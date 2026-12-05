@@ -103,3 +103,77 @@ core::arch::global_asm!(
     "unimp",
     main = sym sentry_main,
 );
+
+/// Memory routines for linking without libc.
+///
+/// The compiler may turn any copy, fill or comparison into a call to
+/// `memcpy`, `memmove`, `memset`, `memcmp` or `bcmp`. `*-linux-*` targets
+/// expect libc to provide them, and their `compiler_builtins` doesn't, so
+/// this binary does. Bare-metal targets already get them from
+/// `compiler_builtins`.
+///
+/// Volatile accesses stop the optimizer from recognizing these loops and
+/// turning them back into calls to the very function being defined.
+/// Speed doesn't matter here.
+#[cfg(target_os = "linux")]
+mod mem {
+    use core::ptr::{read_volatile, write_volatile};
+
+    #[unsafe(no_mangle)]
+    unsafe extern "C" fn memcpy(dst: *mut u8, src: *const u8, n: usize) -> *mut u8 {
+        let mut i = 0;
+        while i < n {
+            // SAFETY: the caller guarantees both ranges are valid for `n` bytes.
+            unsafe { write_volatile(dst.add(i), read_volatile(src.add(i))) };
+            i += 1;
+        }
+        dst
+    }
+
+    #[unsafe(no_mangle)]
+    unsafe extern "C" fn memmove(dst: *mut u8, src: *const u8, n: usize) -> *mut u8 {
+        if (dst as usize) <= (src as usize) {
+            // SAFETY: copying forwards never overwrites bytes still to be read.
+            unsafe { memcpy(dst, src, n) }
+        } else {
+            let mut i = n;
+            while i > 0 {
+                i -= 1;
+                // SAFETY: as in memcpy; copying backwards for overlapping ranges.
+                unsafe { write_volatile(dst.add(i), read_volatile(src.add(i))) };
+            }
+            dst
+        }
+    }
+
+    #[unsafe(no_mangle)]
+    unsafe extern "C" fn memset(dst: *mut u8, c: i32, n: usize) -> *mut u8 {
+        let mut i = 0;
+        while i < n {
+            // SAFETY: the caller guarantees `dst` is valid for `n` bytes.
+            unsafe { write_volatile(dst.add(i), c as u8) };
+            i += 1;
+        }
+        dst
+    }
+
+    #[unsafe(no_mangle)]
+    unsafe extern "C" fn memcmp(a: *const u8, b: *const u8, n: usize) -> i32 {
+        let mut i = 0;
+        while i < n {
+            // SAFETY: the caller guarantees both ranges are valid for `n` bytes.
+            let (x, y) = unsafe { (read_volatile(a.add(i)), read_volatile(b.add(i))) };
+            if x != y {
+                return i32::from(x) - i32::from(y);
+            }
+            i += 1;
+        }
+        0
+    }
+
+    #[unsafe(no_mangle)]
+    unsafe extern "C" fn bcmp(a: *const u8, b: *const u8, n: usize) -> i32 {
+        // SAFETY: same contract as memcmp.
+        unsafe { memcmp(a, b, n) }
+    }
+}
