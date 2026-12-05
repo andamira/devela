@@ -22,6 +22,7 @@ modules or binaries with the same dependency and feature requirements.
 Current probe environments:
 
 - `probes/arch` — architecture-specific instruction experiments.
+- `probes/linux` — Linux syscall ABI checks, run on every supported architecture.
 - `probes/log` — cross-platform diagnostic-output portability.
 - `probes/num` — numeric code-generation experiments.
 
@@ -62,3 +63,38 @@ cd probes/arch
 
 The generic inspector owns compilation and generated artifacts;
 probe-local tools interpret those artifacts for a particular experiment.
+
+
+## Linux syscalls
+
+`probes/linux` checks devela's raw syscall entry (`Linux::syscall0..6`)
+on every architecture devela supports for Linux, by running it.
+
+```sh
+cd probes/linux
+
+./run.sh              # every Linux target
+./run.sh linux64      # x86_64, aarch64, riscv64
+./run.sh a32l t32l    # arm, in ARM and in Thumb mode
+./check-asm.sh linux  # generated code for each arity
+```
+
+The `syscalls` binary is freestanding: no libc and no startup files, linked
+statically by `rust-lld`. A target only needs its rustup component, plus
+`qemu-user` to run anything the host can't run itself:
+
+```sh
+rustup target add i686-unknown-linux-gnu armv7-unknown-linux-gnueabihf \
+  thumbv7neon-unknown-linux-gnueabihf aarch64-unknown-linux-gnu \
+  riscv64gc-unknown-linux-gnu riscv32imac-unknown-none-elf
+sudo apt install qemu-user    # or your distribution's equivalent
+```
+
+Targets missing a component or an emulator are skipped and listed as such.
+
+Each check calls a syscall whose kernel implementation validates the argument
+under test, once with a valid value that must succeed and once with an invalid
+value that must fail with a known errno. Passing both proves that the argument
+reaches the kernel in the right register for that arity. Another check keeps
+values live across syscalls, to catch registers overwritten without being
+declared. See `probes/linux/src/suite.rs`.

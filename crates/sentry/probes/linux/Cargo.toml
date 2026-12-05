@@ -1,0 +1,12 @@
+[package]
+name = "sentry-linux"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+devela = { workspace = true, features = ["linux"] }
+
+[[bin]]
+name = "syscalls"
+test = false
+bench = false

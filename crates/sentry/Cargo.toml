@@ -5,6 +5,7 @@ resolver = "3"
 members = [
     "probes/arch",
     "probes/boot",
+    "probes/linux",
     "probes/log",
     "probes/num",
 ]
