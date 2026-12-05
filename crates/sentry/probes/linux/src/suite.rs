@@ -19,11 +19,12 @@ const EBADF: isize = 9;
 const EINVAL: isize = 22;
 const ESRCH: isize = 3;
 const EFAULT: isize = 14;
+const EAGAIN: isize = 11;
 
 const SIGUSR1: usize = 10;
 const SIGSET_SIZE: usize = 8; // _NSIG / 8 on every supported architecture
 const PR_GET_NO_NEW_PRIVS: usize = 39;
-const FUTEX_WAKE_BITSET_PRIVATE: usize = 10 | 128;
+const FUTEX_CMP_REQUEUE_PRIVATE: usize = 4 | 128;
 const GRND_INVALID_FLAG: usize = 0x100;
 
 /// Runs every check, logging one line per check through `log`.
@@ -83,14 +84,17 @@ pub fn run(log: fn(&[u8])) -> u32 {
         let r = sc::syscall6(PRCTL, n, 0, 0, 1, 0, 0);
         s.check(b"syscall6 prctl a4", r, r == -EINVAL);
 
-        // FUTEX_WAKE_BITSET rejects an empty bitset (6th argument).
-        let word = 0u32;
-        let w = &raw const word as usize;
-        let op = FUTEX_WAKE_BITSET_PRIVATE;
-        let r = sc::syscall6(FUTEX, w, op, 1, 0, 0, 0xffff_ffff);
-        s.check(b"syscall6 futex wake", r, r == 0);
-        let r = sc::syscall6(FUTEX, w, op, 1, 0, 0, 0);
-        s.check(b"syscall6 futex(empty bitset) a6", r, r == -EINVAL);
+        // FUTEX_CMP_REQUEUE compares the futex word with the 6th argument,
+        // and fails with EAGAIN when they differ. (qemu-user doesn't emulate
+        // every futex operation; it has long supported this one.)
+        let word = black_box(7u32);
+        let other = black_box(0u32);
+        let (w, o) = (&raw const word as usize, &raw const other as usize);
+        let op = FUTEX_CMP_REQUEUE_PRIVATE;
+        let r = sc::syscall6(FUTEX, w, op, 1, 0, o, 7);
+        s.check(b"syscall6 futex cmp_requeue", r, r == 0);
+        let r = sc::syscall6(FUTEX, w, op, 1, 0, o, 8);
+        s.check(b"syscall6 futex cmp_requeue(mismatch) a6", r, r == -EAGAIN);
 
         // Values live across a syscall must survive it: catches registers
         // that the asm overwrites without declaring them.

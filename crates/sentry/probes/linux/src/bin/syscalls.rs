@@ -33,11 +33,7 @@ fn exit(code: usize) -> ! {
 #[unsafe(no_mangle)]
 extern "C" fn sentry_main() -> ! {
     let failed = sentry_linux::suite::run(log);
-    log(if failed == 0 {
-        b"all checks passed\n"
-    } else {
-        b"SOME CHECKS FAILED\n"
-    });
+    log(if failed == 0 { b"all checks passed\n" } else { b"SOME CHECKS FAILED\n" });
     exit(failed as usize)
 }
 
@@ -71,6 +67,7 @@ core::arch::global_asm!(
 );
 #[cfg(target_arch = "arm")]
 core::arch::global_asm!(
+    ".arm", // in Thumb builds too: the symbol is ARM, `bl` becomes `blx`
     ".globl _start",
     ".type _start, %function",
     "_start:",
@@ -117,54 +114,59 @@ core::arch::global_asm!(
 /// Speed doesn't matter here.
 #[cfg(target_os = "linux")]
 mod mem {
+    use core::ffi::{c_int, c_void};
     use core::ptr::{read_volatile, write_volatile};
 
     #[unsafe(no_mangle)]
-    unsafe extern "C" fn memcpy(dst: *mut u8, src: *const u8, n: usize) -> *mut u8 {
+    unsafe extern "C" fn memcpy(dst: *mut c_void, src: *const c_void, n: usize) -> *mut c_void {
+        let (d, s) = (dst.cast::<u8>(), src.cast::<u8>());
         let mut i = 0;
         while i < n {
             // SAFETY: the caller guarantees both ranges are valid for `n` bytes.
-            unsafe { write_volatile(dst.add(i), read_volatile(src.add(i))) };
+            unsafe { write_volatile(d.add(i), read_volatile(s.add(i))) };
             i += 1;
         }
         dst
     }
 
     #[unsafe(no_mangle)]
-    unsafe extern "C" fn memmove(dst: *mut u8, src: *const u8, n: usize) -> *mut u8 {
+    unsafe extern "C" fn memmove(dst: *mut c_void, src: *const c_void, n: usize) -> *mut c_void {
         if (dst as usize) <= (src as usize) {
             // SAFETY: copying forwards never overwrites bytes still to be read.
             unsafe { memcpy(dst, src, n) }
         } else {
+            let (d, s) = (dst.cast::<u8>(), src.cast::<u8>());
             let mut i = n;
             while i > 0 {
                 i -= 1;
                 // SAFETY: as in memcpy; copying backwards for overlapping ranges.
-                unsafe { write_volatile(dst.add(i), read_volatile(src.add(i))) };
+                unsafe { write_volatile(d.add(i), read_volatile(s.add(i))) };
             }
             dst
         }
     }
 
     #[unsafe(no_mangle)]
-    unsafe extern "C" fn memset(dst: *mut u8, c: i32, n: usize) -> *mut u8 {
+    unsafe extern "C" fn memset(dst: *mut c_void, c: c_int, n: usize) -> *mut c_void {
+        let d = dst.cast::<u8>();
         let mut i = 0;
         while i < n {
             // SAFETY: the caller guarantees `dst` is valid for `n` bytes.
-            unsafe { write_volatile(dst.add(i), c as u8) };
+            unsafe { write_volatile(d.add(i), c as u8) };
             i += 1;
         }
         dst
     }
 
     #[unsafe(no_mangle)]
-    unsafe extern "C" fn memcmp(a: *const u8, b: *const u8, n: usize) -> i32 {
+    unsafe extern "C" fn memcmp(a: *const c_void, b: *const c_void, n: usize) -> c_int {
+        let (a, b) = (a.cast::<u8>(), b.cast::<u8>());
         let mut i = 0;
         while i < n {
             // SAFETY: the caller guarantees both ranges are valid for `n` bytes.
             let (x, y) = unsafe { (read_volatile(a.add(i)), read_volatile(b.add(i))) };
             if x != y {
-                return i32::from(x) - i32::from(y);
+                return c_int::from(x) - c_int::from(y);
             }
             i += 1;
         }
@@ -172,7 +174,7 @@ mod mem {
     }
 
     #[unsafe(no_mangle)]
-    unsafe extern "C" fn bcmp(a: *const u8, b: *const u8, n: usize) -> i32 {
+    unsafe extern "C" fn bcmp(a: *const c_void, b: *const c_void, n: usize) -> c_int {
         // SAFETY: same contract as memcmp.
         unsafe { memcmp(a, b, n) }
     }
