@@ -8,6 +8,7 @@ use crate::items;
 
 crate::mods_in! {
     mod_ consts; // LINUX_SYS
+    mod_ raw; // Linux::syscall[0-6]
     mod shared_docs;
 }
 crate::mods_out! { // _mods

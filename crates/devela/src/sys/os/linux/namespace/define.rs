@@ -21,6 +21,7 @@
 /// - [signal](#signal-handling)
 /// - [random](#randomness-related-methods)
 /// - syscalls:
+///   - [raw entry](#syscalls-raw-entry)
 ///   - [file-descriptors](#syscalls-file-descriptors)
 ///   - [filesystem](#syscalls-filesystem)
 ///   - [device and special I/O](#syscalls-device-and-special-io)
