@@ -29,6 +29,12 @@ publish.workspace = true
 [dependencies]
 devela = { workspace = true, features = ["dep_rand_core"] }
 
+# The linux probe's freestanding binary needs `panic = "abort"` in every
+# profile it's built with, including `cargo check` and `cargo build`.
+# (Tests and benches ignore this setting.)
+[profile.dev]
+panic = "abort"
+
 [profile.release]
 opt-level = "s"
 codegen-units = 1

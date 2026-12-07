@@ -45,6 +45,15 @@ fn panic(_: &core::panic::PanicInfo) -> ! {
     exit(101)
 }
 
+/// Required by the prebuilt `core` and `compiler_builtins`.
+///
+/// They're compiled with unwinding, so their unwind tables can name this
+/// routine: on arm whenever one of their functions is linked (e.g. 64-bit
+/// division), elsewhere in unoptimized builds. This binary aborts on panic,
+/// so nothing ever calls it.
+#[unsafe(no_mangle)]
+extern "C" fn rust_eh_personality() {}
+
 /* entry points: clear the frame pointer, align the stack, call sentry_main */
 
 #[cfg(target_arch = "x86_64")]
