@@ -3,14 +3,19 @@
 //!
 //! - [`probe`]: one exported function per raw syscall arity,
 //!   for inspecting the generated code (`./check-asm.sh`).
-//! - [`suite`]: runtime checks of the raw syscall ABI, run by the `syscalls`
-//!   binary on every target (`./run.sh`).
+//! - [`suite`]: runtime checks of the raw syscall ABI.
+//! - [`wrappers`]: runtime checks of the `Linux::sys_*` wrappers,
+//!   with the known issues of each target.
+//!
+//! Both run in the `syscalls` binary on every target (`./run.sh`).
 //
 
 #![no_std]
 
 pub mod probe;
+pub mod report;
 pub mod suite;
+pub mod wrappers;
 
 /// The syscall surface the suite runs against.
 mod sc {

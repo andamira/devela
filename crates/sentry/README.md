@@ -98,3 +98,8 @@ value that must fail with a known errno. Passing both proves that the argument
 reaches the kernel in the right register for that arity. Another check keeps
 values live across syscalls, to catch registers overwritten without being
 declared. See `probes/linux/src/suite.rs`.
+
+`probes/linux/src/wrappers.rs` checks the `Linux::sys_*` wrappers the same way.
+Known issues are listed at its top, each as a `cfg!` of the targets it affects:
+there a failing check reports `xfail` and doesn't fail the run, and a passing one
+reports `XPASS`, meaning the issue may be fixed and its targets can be removed.

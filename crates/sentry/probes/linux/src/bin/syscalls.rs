@@ -3,22 +3,21 @@
 //!
 //! No libc and no startup files: `_start` below aligns the stack and calls
 //! [`sentry_main`], which prints one line per check and exits with the
-//! number of failed checks. Build and run it with `../run.sh`.
+//! number of unexpected failures. Build and run it with `../run.sh`.
 //
 
 #![no_std]
 #![no_main]
 
-use devela::{LINUX_SYS as SYS, Linux};
+use devela::{LINUX_SYS as SYS, Linux, is};
+use sentry_linux::report::Report;
 
 fn log(bytes: &[u8]) {
     let mut rest = bytes;
     while !rest.is_empty() {
         // SAFETY: `rest` is valid for reads of `rest.len()` bytes.
         let n = unsafe { Linux::syscall3(SYS::WRITE, 1, rest.as_ptr() as usize, rest.len()) };
-        if n <= 0 {
-            return;
-        }
+        is! { n <= 0, return }
         rest = &rest[n as usize..];
     }
 }
@@ -32,9 +31,12 @@ fn exit(code: usize) -> ! {
 
 #[unsafe(no_mangle)]
 extern "C" fn sentry_main() -> ! {
-    let failed = sentry_linux::suite::run(log);
-    log(if failed == 0 { b"all checks passed\n" } else { b"SOME CHECKS FAILED\n" });
-    exit(failed as usize)
+    let mut report = Report::new(log);
+    sentry_linux::suite::run(&mut report);
+    sentry_linux::wrappers::run(&mut report);
+    report.summary();
+    report.log(is![report.failed == 0, b"no unexpected failures\n", b"SOME CHECKS FAILED\n"]);
+    exit(report.failed as usize)
 }
 
 #[panic_handler]
@@ -114,8 +116,7 @@ core::arch::global_asm!(
 /// Speed doesn't matter here.
 #[cfg(target_os = "linux")]
 mod mem {
-    use core::ffi::{c_int, c_void};
-    use core::ptr::{read_volatile, write_volatile};
+    use devela::{Ptr, c_int, c_void, is, whilst};
 
     #[unsafe(no_mangle)]
     unsafe extern "C" fn memcpy(dst: *mut c_void, src: *const c_void, n: usize) -> *mut c_void {
@@ -123,7 +124,7 @@ mod mem {
         let mut i = 0;
         while i < n {
             // SAFETY: the caller guarantees both ranges are valid for `n` bytes.
-            unsafe { write_volatile(d.add(i), read_volatile(s.add(i))) };
+            unsafe { Ptr::write_volatile(d.add(i), Ptr::read_volatile(s.add(i))) };
             i += 1;
         }
         dst
@@ -140,7 +141,7 @@ mod mem {
             while i > 0 {
                 i -= 1;
                 // SAFETY: as in memcpy; copying backwards for overlapping ranges.
-                unsafe { write_volatile(d.add(i), read_volatile(s.add(i))) };
+                unsafe { Ptr::write_volatile(d.add(i), Ptr::read_volatile(s.add(i))) };
             }
             dst
         }
@@ -149,27 +150,21 @@ mod mem {
     #[unsafe(no_mangle)]
     unsafe extern "C" fn memset(dst: *mut c_void, c: c_int, n: usize) -> *mut c_void {
         let d = dst.cast::<u8>();
-        let mut i = 0;
-        while i < n {
+        whilst! { i in 0.. n; {
             // SAFETY: the caller guarantees `dst` is valid for `n` bytes.
-            unsafe { write_volatile(d.add(i), c as u8) };
-            i += 1;
-        }
+            unsafe { Ptr::write_volatile(d.add(i), c as u8) };
+        }}
         dst
     }
 
     #[unsafe(no_mangle)]
     unsafe extern "C" fn memcmp(a: *const c_void, b: *const c_void, n: usize) -> c_int {
         let (a, b) = (a.cast::<u8>(), b.cast::<u8>());
-        let mut i = 0;
-        while i < n {
+        whilst! { i in 0.. n; {
             // SAFETY: the caller guarantees both ranges are valid for `n` bytes.
-            let (x, y) = unsafe { (read_volatile(a.add(i)), read_volatile(b.add(i))) };
-            if x != y {
-                return c_int::from(x) - c_int::from(y);
-            }
-            i += 1;
-        }
+            let (x, y) = unsafe { (Ptr::read_volatile(a.add(i)), Ptr::read_volatile(b.add(i))) };
+            is! { x != y, return c_int::from(x) - c_int::from(y) }
+        }}
         0
     }
 

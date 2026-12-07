@@ -13,6 +13,7 @@
 //
 
 use super::sc::{self, *};
+use crate::report::Report;
 use core::hint::black_box;
 
 const EBADF: isize = 9;
@@ -27,11 +28,9 @@ const PR_GET_NO_NEW_PRIVS: usize = 39;
 const FUTEX_CMP_REQUEUE_PRIVATE: usize = 4 | 128;
 const GRND_INVALID_FLAG: usize = 0x100;
 
-/// Runs every check, logging one line per check through `log`.
-///
-/// Returns the number of failed checks.
-pub fn run(log: fn(&[u8])) -> u32 {
-    let mut s = Suite { log, failed: 0 };
+/// Runs every check, recording the results in `s`.
+pub fn run(s: &mut Report) {
+    s.section(b"raw syscall entry");
     // SAFETY: each call follows its syscall's contract; pointers are valid
     // or deliberately invalid but never dereferenced by a successful call.
     unsafe {
@@ -101,7 +100,6 @@ pub fn run(log: fn(&[u8])) -> u32 {
         let r = pressure(pid);
         s.check(b"live values across syscalls", r, r == 0);
     }
-    s.failed
 }
 
 /// Returns 0 if values kept live across syscalls are preserved.
@@ -161,40 +159,4 @@ fn step(x: &mut [usize; 12], i: usize) {
         j += 1;
     }
     x[11] = t.wrapping_mul(0x9e37_79b9) ^ i;
-}
-
-struct Suite {
-    log: fn(&[u8]),
-    failed: u32,
-}
-impl Suite {
-    fn check(&mut self, name: &[u8], result: isize, pass: bool) {
-        if !pass {
-            self.failed += 1;
-        }
-        (self.log)(if pass { b"ok    " } else { b"FAIL  " });
-        (self.log)(name);
-        (self.log)(b" = ");
-        let mut buf = [0u8; 24];
-        (self.log)(fmt_isize(result, &mut buf));
-        (self.log)(b"\n");
-    }
-}
-
-fn fmt_isize(n: isize, buf: &mut [u8; 24]) -> &[u8] {
-    let mut i = buf.len();
-    let mut u = n.unsigned_abs();
-    loop {
-        i -= 1;
-        buf[i] = b'0' + (u % 10) as u8;
-        u /= 10;
-        if u == 0 {
-            break;
-        }
-    }
-    if n < 0 {
-        i -= 1;
-        buf[i] = b'-';
-    }
-    &buf[i..]
 }
