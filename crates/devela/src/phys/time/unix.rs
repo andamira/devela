@@ -1,19 +1,17 @@
 //
+//! Defines [`TimeUnixI64`], [`TimeUnixU32`].
+//
+// Unix epoch = days since 1970/01/01 * 86400 + seconds since midnight.
+//
 // # LINKS
 // - https://en.wikipedia.org/wiki/Unix_time
 // - https://doc.rust-lang.org/std/time/struct.SystemTime.html
 // - https://www.gnu.org/software/libc/manual/html_node/Getting-the-Time.html
 // - https://www.gnu.org/software/libc/manual/html_node/Time-Functions-Example.html
 //
-//! Defines [`TimeUnixI64`], [`TimeUnixU32`].
-//
-// Unix epoch = days since 1970/01/01 * 86400 + seconds since midnight.
-//
 
-use crate::{
-    Debug, Display, FmtResult, Formatter, Month, TimeSplit, TimeSplitYearSec, TryFromIntError, is,
-    is_leap_year,
-};
+use crate::{Debug, Display, FmtResult, Formatter};
+use crate::{Gregorian, TimeSplit, TimeSplitYearSec, TryFromIntError};
 
 #[doc = crate::_tags!(time)]
 /// 64-bit Unix time, supporting negative values.
@@ -69,7 +67,7 @@ impl TimeUnixI64 {
         Self { seconds: Self::unix_time_64() }
     }
 
-    /// Splits the `TimeUnixI64` into `{ y, mo, d, h, m, s }`.
+    /// Splits Unix time into proleptic Gregorian UTC components `{ y, mo, d, h, m, s }`.
     ///
     /// # Examples
     /// ```
@@ -79,66 +77,16 @@ impl TimeUnixI64 {
     /// assert_eq![(1969, 12, 31, 23, 59, 59),
     ///     TimeUnixI64::new(-1).split().to_tuple_y_s().unwrap()];
     /// ```
-    // 72b
-    pub const fn split(&self) -> TimeSplitYearSec<i32, u8, u8, u8, u8, u8> {
-        let secs_per_min: u32 = 60;
-        let mins_per_hour: u32 = 60;
-        let hours_per_day: u32 = 24;
-        let days_per_year: u32 = 365;
-
-        let mut secs_left = self.seconds.abs();
-        let mut year = if self.seconds >= 0 { 1970 } else { 1969 };
-        let mut leap = is_leap_year(year);
-
-        while secs_left >= (hours_per_day * mins_per_hour * secs_per_min * days_per_year) as i64 {
-            leap = is_leap_year(year);
-            let days_in_year = if leap { 366 } else { 365 };
-            secs_left -= (hours_per_day * mins_per_hour * secs_per_min * days_in_year) as i64;
-            is![self.seconds >= 0, year += 1, year -= 1];
-        }
-        let mut month = Month::January;
-        while secs_left
-            >= (hours_per_day * mins_per_hour * secs_per_min * month.len(leap) as u32) as i64
-        {
-            secs_left -=
-                (hours_per_day * mins_per_hour * secs_per_min * month.len(leap) as u32) as i64;
-            month = month.next();
-        }
-
-        let day = (secs_left / (hours_per_day * mins_per_hour * secs_per_min) as i64) as u8 + 1;
-        secs_left %= (hours_per_day * mins_per_hour * secs_per_min) as i64;
-
-        let hour = secs_left / (mins_per_hour * secs_per_min) as i64;
-        secs_left %= (mins_per_hour * secs_per_min) as i64;
-
-        let minute = secs_left / secs_per_min as i64;
-        let second = secs_left % secs_per_min as i64;
-
-        if self.seconds >= 0 {
-            TimeSplit::new_year_sec(
-                year,
-                month.number(),
-                day,
-                hour as u8,
-                minute as u8,
-                second as u8,
-            )
-        } else {
-            TimeSplit::new_year_sec(
-                year,
-                13 - month.number(),
-                Month::December.previous_nth(month.index()).len(leap) - day + 1,
-                23 - hour as u8,
-                59 - minute as u8,
-                60 - second as u8,
-            )
-        }
+    // 104b
+    #[must_use]
+    pub const fn split(&self) -> TimeSplitYearSec<i64, u8, u8, u8, u8, u8> {
+        split_unix_seconds(self.seconds)
     }
 }
 
-// private functions
+// private methods
 impl TimeUnixI64 {
-    // Returns the number of seconds since `1970-01-01 00:00:00 UTC`.
+    /// Returns the number of seconds since `1970-01-01 00:00:00 UTC`.
     #[cfg(feature = "std")]
     fn unix_time_64() -> i64 {
         use crate::SystemTime;
@@ -149,9 +97,9 @@ impl TimeUnixI64 {
             .min(i64::MAX as u64) as i64
     }
 
-    // // Returns the number of seconds since 1970-01-01 00:00:00 UTC.
-    // //
-    // // Because of `u32` this will only work until `06:28:15 UTC on 07 February 2106`.
+    // /// Returns the number of seconds since 1970-01-01 00:00:00 UTC.
+    // ///
+    // /// Because of `u32` this will only work until `06:28:15 UTC on 07 February 2106`.
     // #[cfg(all(not(feature = "std"), feature = "unsafe", feature = "libc"))]
     // fn unix_time_64() -> i64 {
     //     // https://docs.rs/libc/latest/libc/fn.time.html
@@ -186,7 +134,7 @@ impl TimeUnixU32 {
         Self { seconds: Self::unix_time_32() }
     }
 
-    /// Splits the `TimeUnixU32` into `{ y, mo, d, h, m, s }`.
+    /// Splits Unix time into proleptic Gregorian UTC components `{ y, mo, d, h, m, s }`.
     ///
     /// # Examples
     /// ```
@@ -196,54 +144,18 @@ impl TimeUnixU32 {
     /// assert_eq![(2038, 1, 19, 3, 14, 7),
     ///     TimeUnixU32::new(i32::MAX as u32).split().to_tuple_y_s().unwrap()];
     /// ```
+    // 56b
     pub const fn split(&self) -> TimeSplitYearSec<u16, u8, u8, u8, u8, u8> {
-        let secs_per_min: u32 = 60;
-        let mins_per_hour: u32 = 60;
-        let hours_per_day: u32 = 24;
-        let days_per_year: u32 = 365;
-
-        let mut secs_left = self.seconds;
-        let mut year = 1970;
-        let mut leap = is_leap_year(year);
-
-        while secs_left >= (hours_per_day * mins_per_hour * secs_per_min * days_per_year) {
-            year += 1;
-            leap = is_leap_year(year);
-            let days_in_year = if leap { 366 } else { 365 };
-            secs_left -= hours_per_day * mins_per_hour * secs_per_min * days_in_year;
-        }
-
-        let mut month = Month::January;
-        while secs_left >= hours_per_day * mins_per_hour * secs_per_min * month.len(leap) as u32 {
-            secs_left -= hours_per_day * mins_per_hour * secs_per_min * month.len(leap) as u32;
-            month = month.next();
-        }
-
-        let day = (secs_left / (hours_per_day * mins_per_hour * secs_per_min)) + 1;
-        secs_left %= hours_per_day * mins_per_hour * secs_per_min;
-
-        let hour = secs_left / (mins_per_hour * secs_per_min);
-        secs_left %= mins_per_hour * secs_per_min;
-
-        let minute = secs_left / secs_per_min;
-        let second = secs_left % secs_per_min;
-
-        TimeSplit::new_year_sec(
-            year as u16,
-            month.number(),
-            day as u8,
-            hour as u8,
-            minute as u8,
-            second as u8,
-        )
+        let TimeSplit { y, mo, d, h, m, s, .. } = split_unix_seconds(self.seconds as i64);
+        TimeSplit::new_year_sec(y as u16, mo, d, h, m, s)
     }
 }
 
-// private functions
+// private methods
 impl TimeUnixU32 {
-    // Returns the number of seconds since `1970-01-01 00:00:00 UTC`.
-    //
-    // Because of `u32` this will only work until `06:28:15 UTC on 07 February 2106`.
+    /// Returns the number of seconds since `1970-01-01 00:00:00 UTC`.
+    ///
+    /// Because of `u32` this will only work until `06:28:15 UTC on 07 February 2106`.
     #[cfg(feature = "std")]
     fn unix_time_32() -> u32 {
         use crate::SystemTime;
@@ -254,15 +166,27 @@ impl TimeUnixU32 {
             .min(u32::MAX as u64) as u32
     }
 
-    // // Returns the number of seconds since 1970-01-01 00:00:00 UTC.
-    // //
-    // // Because of `u32` this will only work until `06:28:15 UTC on 07 February 2106`.
+    // /// Returns the number of seconds since 1970-01-01 00:00:00 UTC.
+    // ///
+    // /// Because of `u32` this will only work until `06:28:15 UTC on 07 February 2106`.
     // #[cfg(all(not(feature = "std"), feature = "unsafe", feature = "libc"))]
     // fn unix_time_32() -> u32 {
     //     // SAFETY: safe since we pass a null pointer and do not dereference anything.
     //     unsafe { libc::time(core::ptr::null_mut()).clamp(0, u32::MAX as i64) as u32 }
     // }
 }
+
+/* private functions */
+
+/// Decomposes signed Unix seconds into Gregorian date and time components.
+const fn split_unix_seconds(seconds: i64) -> TimeSplitYearSec<i64, u8, u8, u8, u8, u8> {
+    let days = seconds.div_euclid(86_400);
+    let sod = seconds.rem_euclid(86_400);
+    let (y, mo, d) = Gregorian::civil_from_days(days);
+    TimeSplit::new_year_sec(y, mo, d, (sod / 3600) as u8, (sod / 60 % 60) as u8, (sod % 60) as u8)
+}
+
+/* impl traits */
 
 impl Display for TimeUnixI64 {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
@@ -381,3 +305,63 @@ macro_rules! _phys_time_unix_impl_try_from_prim {
 }
 _phys_time_unix_impl_try_from_prim![TimeUnixI64, u64, u128, usize, i128, isize];
 _phys_time_unix_impl_try_from_prim![TimeUnixU32, u64, u128, usize, i8, i16, i32, i64, i128, isize];
+
+#[cfg(test)]
+mod _test {
+    use super::*;
+
+    #[test]
+    fn unix_split() {
+        let cases = [
+            // Epoch boundaries.
+            (-86_401, (1969, 12, 30, 23, 59, 59)),
+            (-86_400, (1969, 12, 31, 0, 0, 0)),
+            (-60, (1969, 12, 31, 23, 59, 0)),
+            (-1, (1969, 12, 31, 23, 59, 59)),
+            (0, (1970, 1, 1, 0, 0, 0)),
+            (1, (1970, 1, 1, 0, 0, 1)),
+            (86_400, (1970, 1, 2, 0, 0, 0)),
+            // Leap-year boundaries.
+            (68_169_600, (1972, 2, 29, 0, 0, 0)),
+            (68_256_000, (1972, 3, 1, 0, 0, 0)),
+            (94_694_400, (1973, 1, 1, 0, 0, 0)),
+            // Gregorian century boundaries.
+            (-2_203_891_200, (1900, 3, 1, 0, 0, 0)),
+            (951_782_400, (2000, 2, 29, 0, 0, 0)),
+            (4_107_542_400, (2100, 3, 1, 0, 0, 0)),
+            // Representation boundaries.
+            (i32::MAX as i64, (2038, 1, 19, 3, 14, 7)),
+            (u32::MAX as i64, (2106, 2, 7, 6, 28, 15)),
+            (253_402_300_799, (9999, 12, 31, 23, 59, 59)),
+        ];
+
+        for (seconds, expected) in cases {
+            assert_eq!(
+                TimeUnixI64::new(seconds).split().to_tuple_y_s(),
+                Some(expected),
+                "Unix timestamp: {seconds}",
+            );
+
+            if let Ok(seconds) = u32::try_from(seconds) {
+                let (y, mo, d, h, m, s) = expected;
+                assert_eq!(
+                    TimeUnixU32::new(seconds).split().to_tuple_y_s(),
+                    Some((y as u16, mo, d, h, m, s)),
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn unix_split_extremes() {
+        for seconds in [i64::MIN, i64::MAX] {
+            let t = TimeUnixI64::new(seconds).split();
+
+            assert!((1..=12).contains(&t.mo));
+            assert!((1..=31).contains(&t.d));
+            assert!(t.h < 24);
+            assert!(t.m < 60);
+            assert!(t.s < 60);
+        }
+    }
+}

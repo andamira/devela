@@ -170,6 +170,15 @@ This release…
 #### num::quant
 - feature gate `Ratio*` and `Scale` implementations.
 
+#### phys::time
+- add the `Gregorian` namespace for proleptic Gregorian calendar operations,
+  replacing `is_leap_year` with `Gregorian::is_leap_year` and widening its year to `i64`.
+- replace iterative Unix timestamp decomposition with constant-time Gregorian calendar arithmetic.
+- correct negative timestamp and leap-year boundary handling.
+- widen the year returned by `TimeUnixI64::split` to `i64`,
+  supporting the entire representable Unix timestamp range.
+- share the decomposition kernel between both Unix timestamp types.
+
 ### run
 - feature-gate the `run` module.
 

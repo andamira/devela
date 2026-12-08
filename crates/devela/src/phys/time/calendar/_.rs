@@ -3,14 +3,14 @@
 //
 
 crate::mods_in! {
-    mod fns;
+    mod gregorian;
     mod month;
     mod weekday;
 }
 crate::mods_out! { // _mods
     _mods {
         pub use super::{
-            fns::is_leap_year,
+            gregorian::Gregorian,
             month::Month,
             weekday::Weekday,
         };

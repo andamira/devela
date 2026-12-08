@@ -28,7 +28,7 @@ crate::mods_in! {
     // NOTE: "time"-gated inside for everything except std re-exports
     pub mod_ source; // TimeSource, TimeSourceCfg, TimeFake, TimeFakeRef
 }
-crate::mods_out! { // _mods, _pub_mods
+crate::mods_out! { // _mods, _pub_mods, _reexports
     _mods {
         pub use super::{
             timed::*
