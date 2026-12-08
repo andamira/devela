@@ -15,67 +15,67 @@ use crate::{Slice, Str};
 ///
 /// `/* generic slices */`
 ///
-/// `slice![s, l, ..= u]                 // `[`Slice::range_inclusive`]`(s, l, u)`
-/// `slice![s, l, .. u]                  // `[`Slice::range`]`(s, l, u)`
-/// `slice![s, l, ..]                    // `[`Slice::range_from`]`(s, l, u)`
-/// `slice![s, ..= u]                    // `[`Slice::range_to_inclusive`]`(s, l, u)`
-/// `slice![s, .. u]                     // `[`Slice::range_to`]`(s, l, u)`
+/// `slice![s, l, ..= u]                 // `[`Slice::range_inclusive`]`(s, l, u)`<br/>
+/// `slice![s, l, .. u]                  // `[`Slice::range`]`(s, l, u)`<br/>
+/// `slice![s, l, ..]                    // `[`Slice::range_from`]`(s, l, u)`<br/>
+/// `slice![s, ..= u]                    // `[`Slice::range_to_inclusive`]`(s, l, u)`<br/>
+/// `slice![s, .. u]                     // `[`Slice::range_to`]`(s, l, u)`<br/>
 ///
-/// `slice![checked s, l, ..= u]         // `[`Slice::range_inclusive_checked`]`(s, l, u)`
-/// `slice![checked s, l, .. u]          // `[`Slice::range_checked`]`(s, l, u)`
-/// `slice![checked s, l, ..]            // `[`Slice::range_from_checked`]`(s, l, u)`
-/// `slice![checked s, ..= u]            // `[`Slice::range_to_inclusive_checked`]`(s, l, u)`
-/// `slice![checked s, .. u]             // `[`Slice::range_to_checked`]`(s, l, u)`
+/// `slice![checked s, l, ..= u]         // `[`Slice::range_inclusive_checked`]`(s, l, u)`<br/>
+/// `slice![checked s, l, .. u]          // `[`Slice::range_checked`]`(s, l, u)`<br/>
+/// `slice![checked s, l, ..]            // `[`Slice::range_from_checked`]`(s, l, u)`<br/>
+/// `slice![checked s, ..= u]            // `[`Slice::range_to_inclusive_checked`]`(s, l, u)`<br/>
+/// `slice![checked s, .. u]             // `[`Slice::range_to_checked`]`(s, l, u)`<br/>
 ///
-/// `slice![unchecked s, l, ..= u]       // `[`Slice::range_inclusive_unchecked`]`(s, l, u)`
-/// `slice![unchecked s, l, .. u]        // `[`Slice::range_unchecked`]`(s, l, u)`
-/// `slice![unchecked s, l, ..]          // `[`Slice::range_from_unchecked`]`(s, l, u)`
-/// `slice![unchecked s, ..= u]          // `[`Slice::range_to_inclusive_unchecked`]`(s, l, u)`
-/// `slice![unchecked s, .. u]           // `[`Slice::range_to_unchecked`]`(s, l, u)`
+/// `slice![unchecked s, l, ..= u]       // `[`Slice::range_inclusive_unchecked`]`(s, l, u)`<br/>
+/// `slice![unchecked s, l, .. u]        // `[`Slice::range_unchecked`]`(s, l, u)`<br/>
+/// `slice![unchecked s, l, ..]          // `[`Slice::range_from_unchecked`]`(s, l, u)`<br/>
+/// `slice![unchecked s, ..= u]          // `[`Slice::range_to_inclusive_unchecked`]`(s, l, u)`<br/>
+/// `slice![unchecked s, .. u]           // `[`Slice::range_to_unchecked`]`(s, l, u)`<br/>
 ///
-/// `slice![mut s, l, ..= u]             // `[`Slice::range_inclusive_mut`]`(s, l, u)`
-/// `slice![mut s, l, .. u]              // `[`Slice::range_mut`]`(s, l, u)`
-/// `slice![mut s, l, ..]                // `[`Slice::range_from_mut`]`(s, l, u)`
-/// `slice![mut s, ..= u]                // `[`Slice::range_to_inclusive_mut`]`(s, l, u)`
-/// `slice![mut s, .. u]                 // `[`Slice::range_to_mut`]`(s, l, u)`
+/// `slice![mut s, l, ..= u]             // `[`Slice::range_inclusive_mut`]`(s, l, u)`<br/>
+/// `slice![mut s, l, .. u]              // `[`Slice::range_mut`]`(s, l, u)`<br/>
+/// `slice![mut s, l, ..]                // `[`Slice::range_from_mut`]`(s, l, u)`<br/>
+/// `slice![mut s, ..= u]                // `[`Slice::range_to_inclusive_mut`]`(s, l, u)`<br/>
+/// `slice![mut s, .. u]                 // `[`Slice::range_to_mut`]`(s, l, u)`<br/>
 ///
-/// `slice![mut_checked s, l, ..= u]     // `[`Slice::range_inclusive_mut_checked`]`(s, l, u)`
-/// `slice![mut_checked s, l, .. u]      // `[`Slice::range_mut_checked`]`(s, l, u)`
-/// `slice![mut_checked s, l, ..]        // `[`Slice::range_from_mut_checked`]`(s, l, u)`
-/// `slice![mut_checked s, ..= u]        // `[`Slice::range_to_inclusive_mut_checked`]`(s, l, u)`
-/// `slice![mut_checked s, .. u]         // `[`Slice::range_to_mut_checked`]`(s, l, u)`
+/// `slice![mut_checked s, l, ..= u]     // `[`Slice::range_inclusive_mut_checked`]`(s, l, u)`<br/>
+/// `slice![mut_checked s, l, .. u]      // `[`Slice::range_mut_checked`]`(s, l, u)`<br/>
+/// `slice![mut_checked s, l, ..]        // `[`Slice::range_from_mut_checked`]`(s, l, u)`<br/>
+/// `slice![mut_checked s, ..= u]        // `[`Slice::range_to_inclusive_mut_checked`]`(s, l, u)`<br/>
+/// `slice![mut_checked s, .. u]         // `[`Slice::range_to_mut_checked`]`(s, l, u)`<br/>
 ///
-/// `slice![mut_unchecked s, l, ..= u]   // `[`Slice::range_inclusive_mut_unchecked`]`(s, l, u)`
-/// `slice![mut_unchecked s, l, .. u]    // `[`Slice::range_mut_unchecked`]`(s, l, u)`
-/// `slice![mut_unchecked s, l, ..]      // `[`Slice::range_from_mut_unchecked`]`(s, l, u)`
-/// `slice![mut_unchecked s, ..= u]      // `[`Slice::range_to_inclusive_mut_unchecked`]`(s, l, u)`
-/// `slice![mut_unchecked s, .. u]       // `[`Slice::range_to_mut_unchecked`]`(s, l, u)`
+/// `slice![mut_unchecked s, l, ..= u]   // `[`Slice::range_inclusive_mut_unchecked`]`(s, l, u)`<br/>
+/// `slice![mut_unchecked s, l, .. u]    // `[`Slice::range_mut_unchecked`]`(s, l, u)`<br/>
+/// `slice![mut_unchecked s, l, ..]      // `[`Slice::range_from_mut_unchecked`]`(s, l, u)`<br/>
+/// `slice![mut_unchecked s, ..= u]      // `[`Slice::range_to_inclusive_mut_unchecked`]`(s, l, u)`<br/>
+/// `slice![mut_unchecked s, .. u]       // `[`Slice::range_to_mut_unchecked`]`(s, l, u)`<br/>
 ///
 /// `/* string slices */`
 ///
-/// `slice![str s, l, ..= u]             // `[`Str::range_inclusive`]`(s, l, u)`
-/// `slice![str s, l, .. u]              // `[`Str::range`]`(s, l, u)`
-/// `slice![str s, l, ..]                // `[`Str::range_from`]`(s, l, u)`
-/// `slice![str s, ..= u]                // `[`Str::range_to_inclusive`]`(s, l, u)`
-/// `slice![str s, .. u]                 // `[`Str::range_to`]`(s, l, u)`
+/// `slice![str s, l, ..= u]             // `[`Str::range_inclusive`]`(s, l, u)`<br/>
+/// `slice![str s, l, .. u]              // `[`Str::range`]`(s, l, u)`<br/>
+/// `slice![str s, l, ..]                // `[`Str::range_from`]`(s, l, u)`<br/>
+/// `slice![str s, ..= u]                // `[`Str::range_to_inclusive`]`(s, l, u)`<br/>
+/// `slice![str s, .. u]                 // `[`Str::range_to`]`(s, l, u)`<br/>
 ///
-/// `slice![str_checked s, l, ..= u]     // `[`Str::range_inclusive_checked`]`(s, l, u)`
-/// `slice![str_checked s, l, .. u]      // `[`Str::range_checked`]`(s, l, u)`
-/// `slice![str_checked s, l, ..]        // `[`Str::range_from_checked`]`(s, l, u)`
-/// `slice![str_checked s, ..= u]        // `[`Str::range_to_inclusive_checked`]`(s, l, u)`
-/// `slice![str_checked s, .. u]         // `[`Str::range_to_checked`]`(s, l, u)`
+/// `slice![str_checked s, l, ..= u]     // `[`Str::range_inclusive_checked`]`(s, l, u)`<br/>
+/// `slice![str_checked s, l, .. u]      // `[`Str::range_checked`]`(s, l, u)`<br/>
+/// `slice![str_checked s, l, ..]        // `[`Str::range_from_checked`]`(s, l, u)`<br/>
+/// `slice![str_checked s, ..= u]        // `[`Str::range_to_inclusive_checked`]`(s, l, u)`<br/>
+/// `slice![str_checked s, .. u]         // `[`Str::range_to_checked`]`(s, l, u)`<br/>
 ///
-/// `slice![str_mut s, l, ..= u]         // `[`Str::range_inclusive_mut`]`(s, l, u)`
-/// `slice![str_mut s, l, .. u]          // `[`Str::range_mut`]`(s, l, u)`
-/// `slice![str_mut s, l, ..]            // `[`Str::range_from_mut`]`(s, l, u)`
-/// `slice![str_mut s, ..= u]            // `[`Str::range_to_inclusive_mut`]`(s, l, u)`
-/// `slice![str_mut s, .. u]             // `[`Str::range_to_mut`]`(s, l, u)`
+/// `slice![str_mut s, l, ..= u]         // `[`Str::range_inclusive_mut`]`(s, l, u)`<br/>
+/// `slice![str_mut s, l, .. u]          // `[`Str::range_mut`]`(s, l, u)`<br/>
+/// `slice![str_mut s, l, ..]            // `[`Str::range_from_mut`]`(s, l, u)`<br/>
+/// `slice![str_mut s, ..= u]            // `[`Str::range_to_inclusive_mut`]`(s, l, u)`<br/>
+/// `slice![str_mut s, .. u]             // `[`Str::range_to_mut`]`(s, l, u)`<br/>
 ///
-/// `slice![str_mut_checked s, l, ..= u] // `[`Str::range_inclusive_mut_checked`]`(s, l, u)`
-/// `slice![str_mut_checked s, l, .. u]  // `[`Str::range_mut_checked`]`(s, l, u)`
-/// `slice![str_mut_checked s, l, ..]    // `[`Str::range_from_mut_checked`]`(s, l, u)`
-/// `slice![str_mut_checked s, ..= u]    // `[`Str::range_to_inclusive_mut_checked`]`(s, l, u)`
-/// `slice![str_mut_checked s, .. u]     // `[`Str::range_to_mut_checked`]`(s, l, u)`
+/// `slice![str_mut_checked s, l, ..= u] // `[`Str::range_inclusive_mut_checked`]`(s, l, u)`<br/>
+/// `slice![str_mut_checked s, l, .. u]  // `[`Str::range_mut_checked`]`(s, l, u)`<br/>
+/// `slice![str_mut_checked s, l, ..]    // `[`Str::range_from_mut_checked`]`(s, l, u)`<br/>
+/// `slice![str_mut_checked s, ..= u]    // `[`Str::range_to_inclusive_mut_checked`]`(s, l, u)`<br/>
+/// `slice![str_mut_checked s, .. u]     // `[`Str::range_to_mut_checked`]`(s, l, u)`<br/>
 ///
 /// # Notes
 /// - Commas are always required to separate expressions: `slice![s, a(), ..= b()]`
