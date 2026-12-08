@@ -110,6 +110,9 @@ This release…
 #### data::codec
 - update `Radix`: gate Base32 and Base64 codecs.
 
+##### data::codec::crypto
+- new namespace: `ShareVisual`, for Naor–Shamir visual secret sharing.
+
 ##### lang::prog::script
 - replace the generic `ScriptValue<R>` enum with `Value64` as the canonical scripting word.
 - remove `R` from `ScriptOp`, `ScriptOutcome`, `ScriptMachine` and `ScriptHost`.

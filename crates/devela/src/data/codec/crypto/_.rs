@@ -5,7 +5,8 @@
 #![doc = crate::_doc!(hr)]
 //!
 //! Cryptographic codecs implement standardized transformations
-//! used for digests, authentication, and related security constructions.
+//! used for digests, authentication, secret sharing,
+//! and related security constructions.
 //!
 //! Their cryptographic suitability depends on the particular algorithm
 //! and the protocol in which it is used.
@@ -23,6 +24,7 @@ crate::mods_in! {
     mod otp; // Otp
     mod sha1; // (__crypto_impl_sha1)
     mod sha2; // (__crypto_impl_sha2)
+    mod_ share; // ShareVisual
 }
 crate::mods_out! { // _mods, crate_internals, _hidden
     _mods {
@@ -31,6 +33,7 @@ crate::mods_out! { // _mods, crate_internals, _hidden
             digest::{Digest, digest},
             error::*,
             otp::Otp,
+            share::_all::*,
         };
         #[cfg(any(test, feature = "_docs_examples"))]
         pub use super::_test_example::*;
