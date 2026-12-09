@@ -3,7 +3,7 @@
 //
 
 use crate::UiRound::{self, Ceil, Floor, Inward, Nearest, Outward};
-use crate::{Cmp, Lunit, RegionS2, UiNum, UiRect};
+use crate::{Cmp, Lunit, RegionS2, UiNum, UiRect, UiTextCell};
 
 #[doc = crate::_tags!(ui layout quant)]
 /// Cell size in logical UI layout space.
@@ -48,6 +48,13 @@ impl UiCellMetric {
     /// Returns `None` if either dimension is zero or negative.
     pub const fn from_px(width: i32, height: i32) -> Option<Self> {
         Self::new(Lunit::px(width), Lunit::px(height))
+    }
+    /// Constructs the metric whose cells are the size of a text cell.
+    ///
+    /// Native cell text, such as a terminal's own font, puts one Unicode scalar
+    /// in each output cell. With this metric, it falls where `cell` measured it.
+    pub const fn from_text_cell(cell: UiTextCell) -> Self {
+        Self::new_unchecked(cell.width(), cell.height())
     }
 
     /* queries */
@@ -138,6 +145,16 @@ mod _test {
         let metric = UiCellMetric::from_px(8, 16).unwrap();
         assert_eq!(metric.x_to_col(Lunit::px(24), UiRound::Nearest), 3,);
         assert_eq!(metric.y_to_row(Lunit::px(48), UiRound::Nearest), 3,);
+    }
+    #[test]
+    fn text_cells_project_to_one_cell_per_scalar() {
+        let cell = UiTextCell::DEFAULT;
+        let metric = UiCellMetric::from_text_cell(cell);
+        assert_eq!(metric, UiCellMetric::from_px(8, 16).unwrap());
+        let run =
+            cell.measure_run("Continue").rect_at(crate::UiPos::new([Lunit::px(8), Lunit::px(16)]));
+        let cells = metric.rect_to_cells(run, UiRound::Nearest);
+        assert_eq!(cells, RegionS2::from_xy_wh(1, 1, 8, 1));
     }
     #[test]
     fn outward_projection_covers_partial_cells() {

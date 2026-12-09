@@ -8,7 +8,7 @@
     <script type="module">
       import { initWasm } from "./devela/api.js";
       window.addEventListener("DOMContentLoaded", async () => {
-        window.wasmInstance = await initWasm("web_api.wasm");
+        window.wasmInstance = await initWasm("../web_api.wasm");
         console.log("WASM initialized:", window.wasmInstance);
       });
     </script>

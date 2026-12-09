@@ -10,6 +10,8 @@ crate::mods_in! {
     // items
 
     #[cfg(feature = "bitfont")]
+    mod face; // FontBitmap
+    #[cfg(feature = "bitfont")]
     mod pixel;
     #[cfg(feature = "bitfont")]
     mod view;
@@ -29,6 +31,7 @@ crate::mods_out! { // _mods
     _mods {
         #[cfg(feature = "bitfont")]
         pub use super::{
+            face::FontBitmap,
             pixel::{FontBitmapPixel, FontBitmapPixelIter},
             view::{FontBitmapView, GlyphBitmapView},
             word::FontBitmapWord,

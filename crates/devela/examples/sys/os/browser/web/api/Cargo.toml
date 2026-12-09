@@ -16,7 +16,7 @@ path = "main.rs"
 # git = "https://github.com/andamira/devela"
 path = "../../../../../.."
 features = [
-	"web", "event",
+	"web", "event", "run",
 	"alloc", "unsafe_layout",
 ]
 

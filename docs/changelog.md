@@ -90,75 +90,78 @@ This release…
 
 - move `org` and `vita` modules to the `revela` crate.
 
-#### code::any
+### code::any
 - remove `AnyExt::type_hash` while preserving the hasher-parametric `type_hash_with`.
 
-#### code::init
+### code::init
 - keep the extended `ConstInit` implementations behind the `init` feature.
 - Change `Option`'s `ConstInit` impl to `None`.
 
-#### code::ops
+### code::ops
 - remove vendored `ScopeGuard`.
 
-#### code::result
+### code::result
 - remove unused `Mismatch<Interval<…>, H>` convenience constructors.
 - remove `Infallible`, replace with `!`.
 
-#### data::access
+### data::access
 - add `search` with caller-buffered breadth-first search (`Search`, `SearchNode`).
 
-#### data::codec
+### data::codec
 - update `Radix`: gate Base32 and Base64 codecs.
 
-##### data::codec::crypto
+#### data::codec::crypto
 - new namespace: `ShareVisual`, for Naor–Shamir visual secret sharing.
 
-##### lang::prog::script
+#### lang::prog::script
 - replace the generic `ScriptValue<R>` enum with `Value64` as the canonical scripting word.
 - remove `R` from `ScriptOp`, `ScriptOutcome`, `ScriptMachine` and `ScriptHost`.
 - add the `script` and `script_all` capability features, gating scripting and its value dependency.
 - check arithmetic against the compact signed integer range and support opaque reference-token equality.
 - reduce `ScriptMachine<4>` from 80 to 48 bytes on 64-bit targets.
 
-##### media::visual::color
+### media::font
+- new trait `FontBitmap`.
+
+#### media::visual::color
 - new type: `Palette`.
 - new aliases: `RgbBytes`, `RgbaBytes`.
 - add conversion methods to `Rgb8` and `Rgba8`.
 - add sRGB hex parsing and decoding,
 
-###### media::visual::image::raster
+##### media::visual::image::raster
 - new types: `RasterIndexed8`, `RasterIndexed8Error`.
 
-#### num::dom
+### num::dom
 - remove traits: `Num`, `NumRef`, `NumInt`, and `NumRefInt`.
 - replace `dom::real::float` with public `dom::float` and expose `dom::frac`.
 - introduce public `dom::fixed` and `dom::complex` modules as placeholders.
 
-##### num::dom::int
+#### num::dom::int
 - add macro `int!`.
 - add example type `IntExample`.
 - correct digit counts and digital roots for signed minima; define radices below 2 as zero.
 - extract carrier-level digit and digital-root algorithms from `Int` for reuse by generated integer types.
 
-#### num::fin
+### num::fin
 - add `bitwise!` macro.
 - feature gate `Bitwise` and `BitOps` behind `bitwise`.
 - migrate `set!`, `bitfield!`, `BitSpan`, and X11 bit-mask checks to `bitwise!`.
 
-##### num::fin::seq
+#### num::fin::seq
 - add macro `seq!` for selective generation of const, indexed mathematical sequences over unsigned primitive carriers.
   - support concrete, generic and deferred implementations, with individual or all operations.
   - implement Thue-Morse, generalized Prouhet, Gray code, Fibonacci and Van der Corput sequences.
   - represent radical inverses as exact, unreduced ratios with nonzero denominators.
 - add example type `SeqExample`.
 
-#### num::grain
+### num::grain
 - feature gate `Cast` implementations.
 - feature gate `PrimCast`, `PrimJoin` and `PrimSplit` traits.
 - add `ReprInt::VALUE_BITS` to expose numeric value-bit capacity across integer representations.
 - impl `ReprInt` for `NonValue*` and `NonZero*`.
 
-##### num::grain::niche
+#### num::grain::niche
 - add `BittenU16<B>` for all 17 capacities and `BittenU32<B>` for all 33 capacities, 
   using compact byte-composed representations that preserve niches across byte boundaries.
 - expand niche module documentation from the byte-specific type to the supported `BittenU*` family.
@@ -167,10 +170,10 @@ This release…
 - make `BittenU*::BITTEN` and `BittenU*::BITS` available generically for every supported capacity.
 - gate `NonNiche` and `NonZero` impls from `MaybeNiche`.
 
-#### num::quant
+### num::quant
 - feature gate `Ratio*` and `Scale` implementations.
 
-#### phys::time
+### phys::time
 - add the `Gregorian` namespace for proleptic Gregorian calendar operations,
   replacing `is_leap_year` with `Gregorian::is_leap_year` and widening its year to `i64`.
 - replace iterative Unix timestamp decomposition with constant-time Gregorian calendar arithmetic.
@@ -179,13 +182,16 @@ This release…
   supporting the entire representable Unix timestamp range.
 - share the decomposition kernel between both Unix timestamp types.
 
-### run
+## run
 - feature-gate the `run` module.
 
-#### run::app
+### run::app
 - rename `AppConfig` to `AppInfo` and expose it as application identity metadata.
 
-#### sys::fs
+##### sys::device::display::x11
+- `XSurfaceUi` takes a text face and font instead of text_scale.
+
+### sys::fs
 - move application-specific directory resolution from `sys::env` into `sys::fs::app`.
 - rename `AppEnv` to `AppPaths` and the platform implementations to `AppPathsXdg`,
   `AppPathsUnix`, `AppPathsApple`, and `AppPathsWindows`.
@@ -212,6 +218,13 @@ This release…
   - Use `Digits` for const decimal formatting of primitive integers.
   - Support explicit custom number formatters via `with Formatter`.
 - default `FmtResult`'s type parameter to `()` and simplify formatting signatures.
+
+### ui::layout
+- new trait `UiTextMeasure`.
+- new types `UiTextBox`, `UiTextCell`, `UiTextFont`.
+
+### ui::view
+- new method `UiCellMetric::from_text_cell`.
 
 ### yard
 - reduce compilation overhead by skipping documentation-only

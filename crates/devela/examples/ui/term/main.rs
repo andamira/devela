@@ -3,19 +3,21 @@
 //
 
 use devela::{Error, ansi, ext};
-use devela::{Lunit, TermCellUi, UiCellMetric, UiDraw, UiOutputView, UiRect};
+use devela::{Lunit, TermCellUi, UiCellMetric, UiDraw, UiOutputView, UiPos, UiRect, UiTextCell};
 use devela::{TermColor, TermColorMode, TermColors, TermGrid, TermRenderer, TermStyle, Termel};
 
-/* output geometry */
+/* text and output geometry */
 
-const COLS: usize = 50;
-const ROWS: usize = 13;
+/// The logical size of one character, shared by every UI example.
+const TEXT: UiTextCell = UiTextCell::DEFAULT;
+
+/// Native terminal text puts one character in each terminal cell.
+const TERM_UI: TermCellUi = TermCellUi::new(UiCellMetric::from_text_cell(TEXT));
+
+const COLS: usize = 60;
+const ROWS: usize = 16;
 
 type Cell = Termel<char>;
-// type Grid = TermGrid<Cell, [Cell; COLS * ROWS]>;
-
-const CELL_METRIC: UiCellMetric = UiCellMetric::from_px(10, 20).unwrap();
-const TERM_UI: TermCellUi = TermCellUi::new(CELL_METRIC);
 
 /* demonstration style */
 
@@ -52,23 +54,31 @@ impl DemoStyle {
 
 type DemoDraw = UiDraw<DemoStyle>;
 
-const fn rect(x: i32, y: i32, width: i32, height: i32) -> UiRect {
-    UiRect::from_xy_wh(Lunit::px(x), Lunit::px(y), Lunit::px(width), Lunit::px(height))
+/// Returns a rectangle of `cols` by `rows` text cells, starting at cell `(x, y)`.
+const fn cells(x: i32, y: i32, cols: i32, rows: i32) -> UiRect {
+    let (pos, ext) = (TEXT.extent(x, y), TEXT.extent(cols, rows));
+    UiRect::from_xy_wh(pos.w(), pos.h(), ext.w(), ext.h())
+}
+/// Returns a text run whose box, as `TEXT` measures it, starts at cell `(x, y)`.
+const fn label(x: i32, y: i32, text: &'static str) -> DemoDraw {
+    let pos = TEXT.extent(x, y);
+    let rect = TEXT.measure_run(text).rect_at(UiPos::new([pos.w(), pos.h()]));
+    UiDraw::text(rect, text, DemoStyle::Text)
 }
 
 static DEMO_DRAWS: [DemoDraw; 8] = [
     // Complete logical output background
-    UiDraw::rect_fill(rect(0, 0, 500, 260), DemoStyle::Background),
+    UiDraw::rect_fill(cells(0, 0, 60, 16), DemoStyle::Background),
     // Main panel
-    UiDraw::rect_fill(rect(20, 20, 460, 220), DemoStyle::Panel),
-    UiDraw::rect_stroke(rect(20, 20, 460, 220), Lunit::px(2), DemoStyle::Border),
+    UiDraw::rect_fill(cells(2, 1, 56, 14), DemoStyle::Panel),
+    UiDraw::rect_stroke(cells(2, 1, 56, 14), Lunit::px(2), DemoStyle::Border),
     // Heading
-    UiDraw::text(rect(40, 42, 400, 24), "devela UI", DemoStyle::Text),
-    UiDraw::text(rect(40, 70, 400, 24), "UiOutputView -> TermCellUi -> TermGrid", DemoStyle::Text),
+    label(5, 3, "devela UI"),
+    label(5, 5, "UiOutputView -> TermCellUi -> TermGrid"),
     // Button-like composition
-    UiDraw::rect_fill(rect(40, 112, 140, 42), DemoStyle::Accent),
-    UiDraw::rect_stroke(rect(40, 112, 140, 42), Lunit::px(2), DemoStyle::Border),
-    UiDraw::text(rect(68, 126, 100, 18), "Continue", DemoStyle::Text),
+    UiDraw::rect_fill(cells(5, 8, 14, 3), DemoStyle::Accent),
+    UiDraw::rect_stroke(cells(5, 8, 14, 3), Lunit::px(2), DemoStyle::Border),
+    label(8, 9, "Continue"),
 ];
 
 fn demo_output() -> UiOutputView<'static, DemoStyle> {

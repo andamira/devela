@@ -11,4 +11,4 @@ path = "main.rs"
 
 [dependencies.devela]
 path = "../../.."
-features = ["x11", "ui", "font"]
+features = ["x11", "ui", "dvbf"]

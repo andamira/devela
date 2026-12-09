@@ -21,6 +21,12 @@ use crate::{UiCellMetric, UiDrawKind, UiDrawListView, UiRound};
 /// use its character and appearance, while text operations replace its
 /// character with the corresponding text scalar.
 ///
+/// Text is native: each Unicode scalar takes one terminal cell. A metric made
+/// with [`UiCellMetric::from_text_cell`] puts every scalar in the cell where
+/// that [`UiTextCell`] measured it.
+///
+/// [`UiTextCell`]: crate::UiTextCell
+///
 /// Transparent foreground and background colors preserve the previously drawn
 /// cell colors. Other unresolved composition modes remain available for later
 /// processing.

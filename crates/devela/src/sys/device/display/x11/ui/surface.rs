@@ -2,60 +2,69 @@
 //! Defines [`XSurfaceUi`].
 //
 
-use crate::{FontBitmapWord, RegionS2, XError, XSurfaceFrame, is};
-use crate::{UiDensity, UiDrawKind, UiDrawListView, UiRound};
+use crate::{FontBitmap, RegionS2, XError, XSurfaceFrame, is};
+use crate::{Lunit, UiDensity, UiDrawKind, UiDrawListView, UiRect, UiRound, UiTextMeasure};
 
 #[doc = crate::_tags!(ui unix)]
 /// A graphic-form UI adapter for X11 pixel surfaces.
 #[doc = crate::_doc_meta! {
     location("sys/device/display/x11", struct XSurfaceUi),
     #[cfg(target_pointer_width = "64")]
-    test_size_of(XSurfaceUi = 12|96),
+    test_size_of(XSurfaceUi = 8|64),
 }]
 /// Projects backend-neutral UI drawing records directly into an
 /// [`XSurfaceFrame`].
 ///
 /// Geometry is converted from logical UI space into pixels using the configured
-/// [`UiDensity`]. Text is rasterized with a caller-provided [`FontBitmapWord`].
+/// [`UiDensity`].
+///
+/// Text is measured by a [`UiTextMeasure`] face and drawn with a [`FontBitmap`].
+/// Each glyph starts at the pen position the face measured. The font keeps its
+/// aspect: it is scaled by the largest whole factor that fits both the face's
+/// line box and each glyph's advance, and glyph baselines sit on the face's baseline.
+///
+/// When the face is measured by the same font with square units, as with
+/// [`UiTextFont::from_px`], glyphs land exactly where they were measured.
+/// Any other font is fitted into the face, as into a [`UiTextCell`],
+/// so the layout still holds.
 ///
 /// The current implementation supports little-endian, 32-bit stored XRGB surfaces.
+///
+/// [`UiTextFont::from_px`]: crate::UiTextFont::from_px
+/// [`UiTextCell`]: crate::UiTextCell
 #[must_use]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct XSurfaceUi {
     density: UiDensity,
-    text_scale: u8,
 }
 
 #[rustfmt::skip]
 impl XSurfaceUi {
     /// Constructs an X11 surface UI adapter.
-    ///
-    /// # Panics
-    /// Panics if `text_scale` is zero.
-    pub const fn new(density: UiDensity, text_scale: u8) -> Self {
-        assert!(text_scale != 0, "text scale must be non-zero");
-        Self { density, text_scale }
+    pub const fn new(density: UiDensity) -> Self {
+        Self { density }
     }
 
     /// Returns the logical-to-pixel density.
     pub const fn density(&self) -> UiDensity { self.density }
-
-    #[must_use] /// Returns the bitmap-font scale.
-    pub const fn text_scale(&self) -> u8 { self.text_scale }
 }
 
 impl XSurfaceUi {
     /// Renders a painter-ordered UI draw list into `surface`.
-    pub fn render_with<S, T, G>(
+    ///
+    /// Text runs are measured by `face` and drawn with `font`.
+    pub fn render_with<S, T, M, F>(
         &self,
         draws: &UiDrawListView<'_, S, T>,
         surface: &mut XSurfaceFrame<'_>,
-        font: &FontBitmapWord<'_, G>,
+        face: &M,
+        font: &F,
         mut resolve: impl FnMut(&S) -> [u8; 4],
     ) -> Result<(), XError>
     where
         T: AsRef<str>,
-        G: Copy + Into<u64>,
+        M: UiTextMeasure + ?Sized,
+        F: FontBitmap + ?Sized,
     {
         let mut pixels = Xrgb8888Surface::new(surface)?;
 
@@ -69,14 +78,9 @@ impl XSurfaceUi {
                     render_inner_stroke(&mut pixels, rect, width, resolve(style));
                 }
                 UiDrawKind::Text { text, style } => {
-                    render_text(
-                        &mut pixels,
-                        rect,
-                        text.as_ref(),
-                        resolve(style),
-                        font,
-                        self.text_scale,
-                    );
+                    let rgba = resolve(style);
+                    let run = TextRun { rect: draw.rect(), text: text.as_ref(), face, font };
+                    run.render(self.density, &mut |x, y| pixels.put_pixel(x, y, rgba));
                 }
             }
         }
@@ -185,52 +189,173 @@ fn render_inner_stroke(
     pixels.fill_rect(PixelRect::from_xy_wh(right_x, middle_y, width, middle_h), rgba);
 }
 
-/// Renders one top-aligned, unwrapped bitmap-font text run.
-///
-/// Text is clipped to both `rect` and the X11 surface. Line breaks terminate
-/// the run.
-fn render_text<G>(
-    pixels: &mut Xrgb8888Surface<'_>,
-    rect: PixelRect,
-    text: &str,
-    rgba: [u8; 4],
-    font: &FontBitmapWord<'_, G>,
-    scale: u8,
-) where
-    G: Copy + Into<u64>,
-{
-    is! { text.is_empty() || rect.w() <= 0 || rect.h() <= 0, return }
-    let scale = scale as i32;
-    let glyph_width = font.width() as usize;
-    let glyph_height = font.height() as usize;
-    let advance = (font.advance_x() as i32).saturating_mul(scale);
-    let right = rect.x().saturating_add(rect.w());
-    let bottom = rect.y().saturating_add(rect.h());
-    let mut pen_x = rect.x();
-    for ch in text.chars() {
-        is! { matches!(ch, '\r' | '\n'), break }
-        is! { pen_x >= right, break }
-        let glyph = font.glyph(ch).or_else(|| font.glyph('?'));
-        if let Some(glyph) = glyph {
-            let glyph: u64 = glyph.into();
-            for row in 0..glyph_height {
-                for col in 0..glyph_width {
-                    let bit = row * glyph_width + col;
-                    is! { glyph & (1_u64 << bit) == 0, continue }
-                    let glyph_x = pen_x.saturating_add((col as i32).saturating_mul(scale));
-                    let glyph_y = rect.y().saturating_add((row as i32).saturating_mul(scale));
-                    for sy in 0..scale {
-                        let y = glyph_y.saturating_add(sy);
-                        is! { y < rect.y() || y >= bottom, continue }
-                        for sx in 0..scale {
-                            let x = glyph_x.saturating_add(sx);
-                            is! { x < rect.x() || x >= right, continue }
-                            pixels.put_pixel(x, y, rgba);
-                        }
+/// One unwrapped text run, measured by a face and drawn with a bitmap font.
+struct TextRun<'a, M: ?Sized, F: ?Sized> {
+    /// The logical rectangle whose top-left corner is the run's line top.
+    rect: UiRect,
+    text: &'a str,
+    face: &'a M,
+    font: &'a F,
+}
+
+impl<M: UiTextMeasure + ?Sized, F: FontBitmap + ?Sized> TextRun<'_, M, F> {
+    /// Calls `put(x, y)` for every text pixel, clipped to the run's rectangle.
+    ///
+    /// Line breaks terminate the run.
+    fn render(&self, density: UiDensity, put: &mut dyn FnMut(i32, i32)) {
+        let clip = density.rect_to_px(self.rect, UiRound::Nearest);
+        is! { self.text.is_empty() || clip.w() <= 0 || clip.h() <= 0, return }
+        let (right, bottom) =
+            (clip.x().saturating_add(clip.w()), clip.y().saturating_add(clip.h()));
+        let scale = self.font_scale(density);
+        let baseline = to_px(density, self.rect.y().sat_add(self.face.ascent()));
+        let glyph_top = baseline.saturating_sub((self.font.ascent() as i32).saturating_mul(scale));
+        let mut pen = self.rect.x();
+        for c in self.chars() {
+            let (x0, x1) = (to_px(density, pen), to_px(density, pen.sat_add(self.face.advance(c))));
+            pen = pen.sat_add(self.face.advance(c));
+            is! { x0 >= right, break }
+            // A scaled glyph narrower than its advance is centered in it.
+            let glyph_width = (self.font.advance(c) as i32).saturating_mul(scale);
+            let left =
+                x0.saturating_add((x1.saturating_sub(x0).saturating_sub(glyph_width) / 2).max(0));
+            self.font.glyph_pixels(c, &mut |gx, gy| {
+                let x = left.saturating_add(gx.saturating_mul(scale));
+                let y = glyph_top.saturating_add(gy.saturating_mul(scale));
+                for py in y.max(clip.y())..y.saturating_add(scale).min(bottom) {
+                    for px in x.max(clip.x())..x.saturating_add(scale).min(right) {
+                        put(px, py);
                     }
                 }
-            }
+            });
         }
-        pen_x = pen_x.saturating_add(advance);
+    }
+
+    /// Returns the largest whole font scale that fits the face's line box
+    /// and every glyph advance of the run, and at least 1.
+    fn font_scale(&self, density: UiDensity) -> i32 {
+        let top = to_px(density, self.rect.y());
+        let line = to_px(density, self.rect.y().sat_add(self.face.line_height())) - top;
+        let mut scale = line / (self.font.line_advance() as i32).max(1);
+        let mut pen = self.rect.x();
+        for c in self.chars() {
+            let x0 = to_px(density, pen);
+            pen = pen.sat_add(self.face.advance(c));
+            let advance = self.font.advance(c) as i32;
+            is! { advance > 0, scale = scale.min((to_px(density, pen) - x0) / advance) }
+        }
+        scale.max(1)
+    }
+
+    /// Returns the Unicode scalars of the run, before its first line break.
+    fn chars(&self) -> impl Iterator<Item = char> + '_ {
+        self.text.chars().take_while(|c| !matches!(c, '\n' | '\r'))
+    }
+}
+
+/// Projects a logical coordinate to the nearest pixel.
+const fn to_px(density: UiDensity, value: Lunit) -> i32 {
+    density.lunit_to_px(value, UiRound::Nearest)
+}
+
+#[cfg(test)]
+mod _test {
+    use super::*;
+    use crate::{FontBitmap, Fonts, UiExt, UiTextCell, UiTextFont};
+
+    const W: usize = 48;
+    const H: usize = 40;
+
+    /// Renders `text` in a 48×40 pixel mask.
+    fn mask<M: UiTextMeasure + ?Sized, F: FontBitmap + ?Sized>(
+        density: UiDensity,
+        rect: UiRect,
+        text: &str,
+        face: &M,
+        font: &F,
+    ) -> [[bool; W]; H] {
+        let mut grid = [[false; W]; H];
+        TextRun { rect, text, face, font }.render(density, &mut |x, y| {
+            if (0..W as i32).contains(&x) && (0..H as i32).contains(&y) {
+                grid[y as usize][x as usize] = true;
+            }
+        });
+        grid
+    }
+    /// Places the glyph mask of `c` scaled by `k` with its top-left at `(x, y)`.
+    fn glyph<F: FontBitmap>(grid: &mut [[bool; W]; H], font: &F, c: char, x: i32, y: i32, k: i32) {
+        font.glyph_pixels(c, &mut |gx, gy| {
+            for sy in 0..k {
+                for sx in 0..k {
+                    grid[(y + gy * k + sy) as usize][(x + gx * k + sx) as usize] = true;
+                }
+            }
+        });
+    }
+    const fn rect(x: i32, y: i32, w: i32, h: i32) -> UiRect {
+        UiRect::from_xy_wh(Lunit::px(x), Lunit::px(y), Lunit::px(w), Lunit::px(h))
+    }
+
+    #[test]
+    #[cfg(feature = "dvbf")]
+    fn termivela_fills_the_default_cell_exactly() {
+        let font = Fonts::TERMIVELA_8_16;
+        let cell = UiTextCell::DEFAULT;
+        let got = mask(UiDensity::ONE, rect(0, 0, 48, 16), "AB", &cell, &font);
+        let mut expected = [[false; W]; H];
+        glyph(&mut expected, &font, 'A', 0, 0, 1);
+        glyph(&mut expected, &font, 'B', 8, 0, 1);
+        assert_eq!(got, expected);
+        // The same layout at twice the density doubles every glyph pixel.
+        let got = mask(UiDensity::XHDPI, rect(0, 0, 24, 16), "AB", &cell, &font);
+        let mut expected = [[false; W]; H];
+        glyph(&mut expected, &font, 'A', 0, 0, 2);
+        glyph(&mut expected, &font, 'B', 16, 0, 2);
+        assert_eq!(got, expected);
+    }
+    #[test]
+    fn other_fonts_are_fitted_on_the_baseline() {
+        // BIT_3_5 has a 4×6 line box: scaled by 2 into an 8×16 cell,
+        // with its 4-pixel ascent (8 scaled) ending at the cell's baseline (12).
+        let font = Fonts::BIT_3_5;
+        let got = mask(UiDensity::ONE, rect(0, 0, 48, 16), "17", &UiTextCell::DEFAULT, &font);
+        let mut expected = [[false; W]; H];
+        glyph(&mut expected, &font, '1', 0, 12 - 8, 2);
+        glyph(&mut expected, &font, '7', 8, 12 - 8, 2);
+        assert_eq!(got, expected);
+    }
+    #[test]
+    fn narrow_fonts_are_centered_in_their_advance() {
+        // BIT_3_5 in a 10×16 cell: still scaled by 2, centered in 10 pixels.
+        let font = Fonts::BIT_3_5;
+        let cell = UiTextCell::from_px(10, 12, 4).unwrap();
+        let got = mask(UiDensity::ONE, rect(0, 0, 48, 16), "11", &cell, &font);
+        let mut expected = [[false; W]; H];
+        glyph(&mut expected, &font, '1', 1, 4, 2);
+        glyph(&mut expected, &font, '1', 11, 4, 2);
+        assert_eq!(got, expected);
+    }
+    #[test]
+    fn font_faces_draw_where_they_measure() {
+        let font = Fonts::BIT_5_6;
+        let face = UiTextFont::new(&font, UiExt::new([Lunit::px(1), Lunit::px(2)]));
+        let run = face.measure_run("ab");
+        assert_eq!((run.width(), run.height()), (Lunit::px(12), Lunit::px(16)));
+        // The vertical unit fits a scale of 2, but the horizontal one only fits 1.
+        let got = mask(UiDensity::ONE, rect(0, 0, 48, 16), "ab", &face, &font);
+        let mut expected = [[false; W]; H];
+        glyph(&mut expected, &font, 'a', 0, 10 - 5, 1);
+        glyph(&mut expected, &font, 'b', 6, 10 - 5, 1);
+        assert_eq!(got, expected);
+    }
+    #[test]
+    fn text_is_clipped_to_its_rectangle_and_line_breaks() {
+        let font = Fonts::BIT_3_5;
+        let cell = UiTextCell::DEFAULT;
+        let got = mask(UiDensity::ONE, rect(0, 0, 8, 16), "11", &cell, &font);
+        let mut expected = [[false; W]; H];
+        glyph(&mut expected, &font, '1', 0, 4, 2);
+        assert_eq!(got, expected);
+        assert_eq!(mask(UiDensity::ONE, rect(0, 0, 48, 16), "1\n1", &cell, &font), expected);
     }
 }

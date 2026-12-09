@@ -21,6 +21,8 @@
 //!
 //! available + used  ── recorded by ──> Layout1d
 //! UiId + UiRect     ── recorded by ──> LayoutReceipt
+//!
+//! text + face (UiTextMeasure) ── measured as ──> UiTextBox ── placed as ──> UiRect
 //! ```
 //!
 //! - [`UiRect`] provides deterministic region operations
@@ -29,6 +31,8 @@
 //!   takes consecutive regions while retaining the unassigned remainder.
 //! - [`Layout1d`] records available and consumed space along one axis.
 //! - [`LayoutReceipt`] associates a resolved identity with its assigned region.
+//! - [`UiTextMeasure`] is how layout learns the size of text. A face, such as
+//!   the monospace [`UiTextCell`], measures a run as a [`UiTextBox`] with a baseline.
 //!
 //! # Boundaries
 //!
@@ -41,7 +45,8 @@
 //!   belongs to [`ui::view`][crate::ui::view] and its consumers.
 //!
 //! These types do not imply a layout tree, constraint solver, styling system,
-//! intrinsic measurement protocol, or retained layout engine.
+//! or retained layout engine. Text is the one content they measure,
+//! and only through [`UiTextMeasure`]: how glyphs reach a surface is left to presenters.
 //
 
 crate::mods_in! {
@@ -52,6 +57,7 @@ crate::mods_in! {
     // mod partition; // UiPartition, UiRemainder
     mod receipt; // Layout1d, LayoutReceipt
     mod stack; // UiStack
+    mod text; // UiTextBox, UiTextCell, UiTextFont, UiTextMeasure
     mod unit; // Lunit
 }
 crate::mods_out! { // _mods
@@ -61,6 +67,7 @@ crate::mods_out! { // _mods
             // partition::*,
             receipt::*,
             stack::*,
+            text::*,
             unit::*,
         };
     }

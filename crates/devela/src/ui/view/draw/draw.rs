@@ -123,6 +123,12 @@ pub enum UiDrawKind<S, T> {
     ///
     /// The rectangle defines the available presentation region. A presenter may
     /// clip or truncate text that does not fit, according to its presentation form.
+    ///
+    /// The rectangle's top-left corner is the run's line top at its first pen
+    /// position, as a [`UiTextBox`] measures it: the baseline lies one ascent
+    /// below the top. The run ends before its first line break.
+    ///
+    /// [`UiTextBox`]: crate::UiTextBox
     Text {
         /// Text payload.
         text: T,
