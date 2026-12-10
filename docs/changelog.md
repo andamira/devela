@@ -37,6 +37,9 @@ This release…
   with feature-matrix measurements, module-level attribution, and report comparison.
 - add nightly rustc self-profiling with phase and query timings, multi-run summaries,
   saved-report comparison, automatic profile-data repair, and optional verbose diagnostics.
+- add `gen_grapheme.rs` to generate the grapheme property trie and its conformance cases
+  from the UCD files of any Unicode version.
+
 
 ---
 
@@ -239,6 +242,9 @@ This release…
 
 ### text::metric
 - new type alias `TextCost`.
+
+### text::unicode
+- generate the grapheme property trie and its conformance cases with `tools/gen_grapheme.rs`.
 
 ### ui::layout
 - new trait `UiTextMeasure`.
