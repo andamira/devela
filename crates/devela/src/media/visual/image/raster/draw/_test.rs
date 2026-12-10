@@ -245,3 +245,226 @@ mod line_iter {
         assert_eq!(line.next(), None);
     }
 }
+
+mod triangle_iter {
+    use super::*;
+    use crate::RasterTriangleIter;
+
+    /// Whether lattice position `p` is covered, straight from the fill rule's definition.
+    fn covered(v: [[i64; 2]; 3], p: [i64; 2]) -> bool {
+        let [a, mut b, mut c] = v.map(|q| q.map(i128::from));
+        let cross = |o: [i128; 2], q: [i128; 2], s: [i128; 2]| {
+            (q[0] - o[0]) * (s[1] - o[1]) - (q[1] - o[1]) * (s[0] - o[0])
+        };
+        let area = cross(a, b, c);
+        if area == 0 {
+            return false;
+        }
+        if area < 0 {
+            core::mem::swap(&mut b, &mut c);
+        }
+        let p = p.map(i128::from);
+        [(a, b), (b, c), (c, a)].into_iter().all(|(o, q)| {
+            let e = cross(o, q, p);
+            let (top, left) = (o[1] == q[1] && q[0] > o[0], q[1] < o[1]);
+            e > 0 || (e == 0 && (top || left))
+        })
+    }
+    fn tri(grid: RasterGrid, v: [[i64; 2]; 3]) -> RasterTriangleIter {
+        RasterTriangleIter::new(
+            grid,
+            Position2::new(v[0]),
+            Position2::new(v[1]),
+            Position2::new(v[2]),
+        )
+    }
+    /// Adds one to every cell the triangle emits.
+    fn stamp<const W: usize, const H: usize>(count: &mut [[u8; W]; H], v: [[i64; 2]; 3]) {
+        let grid = RasterGrid::new(ext![W as u32, H as u32]);
+        for element in tri(grid, v) {
+            let [x, y] = element.coord().dim;
+            count[y as usize][x as usize] += 1;
+        }
+    }
+    /// Deterministic coordinates in `lo..hi`.
+    struct Lcg(u64);
+    impl Lcg {
+        fn next(&mut self, lo: i64, hi: i64) -> i64 {
+            self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            lo + ((self.0 >> 33) % (hi - lo) as u64) as i64
+        }
+    }
+
+    const GRID: RasterGrid = RasterGrid::new(ext![8, 8]);
+    const CONST_TRIANGLE: [RasterElement; 9] = {
+        let mut iter =
+            RasterTriangleIter::new(GRID, pos![0_i64, 0], pos![4_i64, 0], pos![0_i64, 3]);
+        let mut elements = [RasterElement::full(pos![0_u32, 0]); 9];
+        let mut len = 0;
+        while let Some(element) = iter.next() {
+            if len == elements.len() {
+                panic!("too many raster-triangle elements");
+            }
+            elements[len] = element;
+            len += 1;
+        }
+        if len != elements.len() {
+            panic!("too few raster-triangle elements");
+        }
+        elements
+    };
+
+    #[test]
+    const fn construction_and_iteration_are_const() {
+        // Rows of 4, 3 and 2 cells: the hypotenuse and the vertex (4, 0) are excluded.
+        const_assert!(Slice::<u32>::eq(&CONST_TRIANGLE[0].coord().dim, &[0, 0]));
+        const_assert!(Slice::<u32>::eq(&CONST_TRIANGLE[3].coord().dim, &[3, 0]));
+        const_assert!(Slice::<u32>::eq(&CONST_TRIANGLE[4].coord().dim, &[0, 1]));
+        const_assert!(Slice::<u32>::eq(&CONST_TRIANGLE[6].coord().dim, &[2, 1]));
+        const_assert!(Slice::<u32>::eq(&CONST_TRIANGLE[7].coord().dim, &[0, 2]));
+        const_assert!(Slice::<u32>::eq(&CONST_TRIANGLE[8].coord().dim, &[1, 2]));
+        const_assert!(CONST_TRIANGLE[0].coverage().is_full());
+        const_assert!(CONST_TRIANGLE[8].coverage().is_full());
+    }
+    #[test]
+    fn split_rectangle_covers_its_half_open_region_once() {
+        let mut count = [[0_u8; 8]; 6];
+        stamp(&mut count, [[1, 1], [5, 1], [5, 4]]);
+        stamp(&mut count, [[1, 1], [5, 4], [1, 4]]);
+        for (y, row) in count.iter().enumerate() {
+            for (x, &n) in row.iter().enumerate() {
+                let inside = (1..5).contains(&x) && (1..4).contains(&y);
+                assert_eq!(n, u8::from(inside), "cell ({x}, {y})");
+            }
+        }
+    }
+    #[test]
+    fn windings_cover_the_same_cells_in_the_same_order() {
+        let grid = RasterGrid::new(ext![12, 12]);
+        let mut ccw = tri(grid, [[2, 1], [10, 5], [4, 11]]);
+        let mut cw = tri(grid, [[2, 1], [4, 11], [10, 5]]);
+        loop {
+            let (a, b) = (ccw.next(), cw.next());
+            assert_eq!(a, b);
+            if a.is_none() {
+                break;
+            }
+        }
+    }
+    #[test]
+    fn degenerate_triangles_cover_nothing() {
+        let grid = RasterGrid::new(ext![8, 8]);
+        assert_eq!(tri(grid, [[0, 0], [2, 2], [5, 5]]).next(), None);
+        assert_eq!(tri(grid, [[3, 3], [3, 3], [6, 1]]).next(), None);
+        assert_eq!(tri(grid, [[4, 4], [4, 4], [4, 4]]).next(), None);
+    }
+    #[test]
+    fn agrees_with_the_fill_rule_and_clips() {
+        const W: usize = 12;
+        const H: usize = 10;
+        let grid = RasterGrid::new(ext![W as u32, H as u32]);
+        let mut rng = Lcg(7);
+        for _ in 0..2000 {
+            let v = [0; 3].map(|_| [rng.next(-6, 18), rng.next(-6, 16)]);
+            let mut count = [[0_u8; W]; H];
+            let upper = tri(grid, v).size_hint().1.unwrap();
+            let mut emitted = 0;
+            for element in tri(grid, v) {
+                let [x, y] = element.coord().dim;
+                count[y as usize][x as usize] += 1;
+                emitted += 1;
+            }
+            assert!(emitted <= upper);
+            for (y, row) in count.iter().enumerate() {
+                for (x, &n) in row.iter().enumerate() {
+                    let expected = covered(v, [x as i64, y as i64]);
+                    assert_eq!(n, u8::from(expected), "{v:?} at ({x}, {y})");
+                }
+            }
+        }
+    }
+    #[test]
+    fn a_mesh_covers_each_cell_once() {
+        // A 5×5-vertex grid with jittered vertices, each quad split along a diagonal
+        // that alternates direction, as a terrain mesh would be.
+        const W: usize = 24;
+        const H: usize = 20;
+        let mut rng = Lcg(42);
+        let mut v = [[[0_i64; 2]; 5]; 5];
+        for (j, row) in v.iter_mut().enumerate() {
+            for (i, p) in row.iter_mut().enumerate() {
+                *p = [2 + i as i64 * 5 + rng.next(-1, 2), 2 + j as i64 * 4 + rng.next(-1, 2)];
+            }
+        }
+        let mut count = [[0_u8; W]; H];
+        for j in 0..4 {
+            for i in 0..4 {
+                let (a, b, c, d) = (v[j][i], v[j][i + 1], v[j + 1][i + 1], v[j + 1][i]);
+                if (i + j) % 2 == 0 {
+                    stamp(&mut count, [a, b, c]);
+                    stamp(&mut count, [a, c, d]);
+                } else {
+                    stamp(&mut count, [a, b, d]);
+                    stamp(&mut count, [b, c, d]);
+                }
+            }
+        }
+        for (y, row) in count.iter().enumerate() {
+            for (x, &n) in row.iter().enumerate() {
+                assert!(n <= 1, "cell ({x}, {y}) covered {n} times");
+                // Well inside the jittered border, every cell is covered.
+                if (4..20).contains(&x) && (4..16).contains(&y) {
+                    assert_eq!(n, 1, "cell ({x}, {y}) uncovered");
+                }
+            }
+        }
+    }
+    #[test]
+    fn runs_resume_where_elements_left_off() {
+        let grid = RasterGrid::new(ext![16, 16]);
+        let v = [[1, 2], [14, 4], [5, 13]];
+        let mut cells = tri(grid, v);
+        let mut runs = tri(grid, v);
+        // Two single elements, then the rest of that row as a run.
+        let first = runs.next().unwrap();
+        let second = runs.next().unwrap();
+        assert_eq!(cells.next(), Some(first));
+        assert_eq!(cells.next(), Some(second));
+        while let Some(run) = runs.next_run() {
+            assert_eq!(run.h(), 1);
+            assert!(run.w() > 0);
+            for x in run.x()..run.x() + run.w() {
+                assert_eq!(cells.next().map(RasterElement::coord), Some(pos![x, run.y()]));
+            }
+        }
+        assert_eq!(cells.next(), None);
+        assert!(runs.is_finished());
+    }
+    #[test]
+    fn accepts_positions_beyond_i32() {
+        let grid = RasterGrid::new(Extent2::new([4, 4]));
+        let far = i32::MAX as i64 + 1;
+        let mut outside = tri(grid, [[far, 0], [far + 9, 0], [far, 9]]);
+        assert_eq!(outside.next(), None);
+        // A huge triangle covering the whole grid.
+        let big = 1_i64 << 40;
+        let covering = tri(grid, [[-big, -big], [3 * big, -big], [-big, 3 * big]]);
+        assert_eq!(covering.count(), 16);
+    }
+    #[test]
+    fn rejects_vertices_beyond_the_range() {
+        let grid = RasterGrid::new(Extent2::new([4, 4]));
+        let huge = 1_i64 << 62;
+        assert_eq!(tri(grid, [[-huge, -1], [3, -1], [0, 3]]).next(), None);
+        assert!(tri(grid, [[-huge + 1, -1], [3, -1], [0, 3]]).next().is_some());
+    }
+    #[test]
+    fn iterator_is_fused() {
+        fn assert_fused<I: IteratorFused>(_: &I) {}
+        let mut iter = tri(RasterGrid::new(ext![4, 4]), [[0, 0], [3, 0], [0, 3]]);
+        assert_fused(&iter);
+        while iter.next().is_some() {}
+        assert_eq!(iter.next(), None);
+        assert_eq!(iter.next_run(), None);
+    }
+}

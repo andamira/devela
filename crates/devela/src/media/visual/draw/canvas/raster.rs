@@ -2,7 +2,7 @@
 //! Defines [`CanvasRaster`], [`CanvasRasterExt`].
 //
 
-use crate::{Canvas, Position2, RasterGrid, RasterLineIter, RegionS2, is, pos};
+use crate::{Canvas, Position2, RasterGrid, RasterLineIter, RasterTriangleIter, RegionS2, is, pos};
 
 #[doc = crate::_tags!(image)]
 /// A [`Canvas`] whose spatial units are canonical raster cells.
@@ -76,6 +76,50 @@ pub trait CanvasRasterExt: CanvasRaster {
         self.canvas_draw_line(pos![right, y], pos![right, bottom], color)?;
         self.canvas_draw_line(pos![right, bottom], pos![x, bottom], color)?;
         self.canvas_draw_line(pos![x, bottom], pos![x, y], color)
+    }
+    /// Fills a triangle with `color`.
+    ///
+    /// `a`, `b` and `c` are signed raster-lattice positions, in either winding,
+    /// and may lie outside the canvas. Covered cells follow [`RasterTriangleIter`]'s
+    /// top-left fill rule, and are written one row run at a time
+    /// through [`canvas_fill_region`][crate::Canvas::canvas_fill_region].
+    fn canvas_fill_triangle(
+        &mut self,
+        a: Position2<i64>,
+        b: Position2<i64>,
+        c: Position2<i64>,
+        color: Self::Color,
+    ) -> Result<(), Self::Error>
+    where
+        Self::Color: Copy,
+    {
+        let mut iter = RasterTriangleIter::new(self.canvas_raster_grid(), a, b, c);
+        while let Some(run) = iter.next_run() {
+            self.canvas_fill_region(run, color)?;
+        }
+        Ok(())
+    }
+    /// Fills the triangle fan around `points[0]` with `color`.
+    ///
+    /// Fills the triangles `(p0, p1, p2)`, `(p0, p2, p3)`… Neighboring triangles
+    /// share an edge, so a convex polygon in either winding, or any polygon
+    /// star-shaped around its first point with its points in angular order,
+    /// is covered once per cell. Fewer than three points fill nothing.
+    #[doc(alias = "polygon")]
+    fn canvas_fill_fan(
+        &mut self,
+        points: &[Position2<i64>],
+        color: Self::Color,
+    ) -> Result<(), Self::Error>
+    where
+        Self::Color: Copy,
+    {
+        is! { points.len() < 3, return Ok(()) }
+        let first = points[0];
+        for pair in points[1..].windows(2) {
+            self.canvas_fill_triangle(first, pair[0], pair[1], color)?;
+        }
+        Ok(())
     }
 }
 

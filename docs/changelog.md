@@ -129,8 +129,12 @@ This release…
 - add conversion methods to `Rgb8` and `Rgba8`.
 - add sRGB hex parsing and decoding,
 
+#### media::visual::draw
+- add `CanvasRasterExt` methods `canvas_fill_triangle` and `canvas_fill_fan`.
+
 ##### media::visual::image::raster
 - new types: `RasterIndexed8`, `RasterIndexed8Error`.
+- new type `RasterTriangleIter`: filled triangles under the top-left rule, as cells or row runs.
 
 ### num::dom
 - remove traits: `Num`, `NumRef`, `NumInt`, and `NumRefInt`.

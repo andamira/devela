@@ -15,7 +15,7 @@ crate::mods_in! {
     mod line; // Aliased raster-line traversal
     // mod path; //
     // mod rect; //
-    // mod triangle; //
+    mod triangle; // Aliased filled-triangle traversal
 }
 crate::mods_out! { // _mods
     _mods {
@@ -24,7 +24,7 @@ crate::mods_out! { // _mods
             line::RasterLineIter,
             // path::*,
             // rect::*,
-            // triangle::*,
+            triangle::RasterTriangleIter,
         };
     }
 }
