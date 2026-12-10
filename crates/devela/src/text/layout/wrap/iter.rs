@@ -79,6 +79,8 @@ impl TextLine {
 /// deciding one line at a time:
 /// - each line ends at its cheapest glue that fits, the latest among equals,
 ///   so with equal costs every line is filled as much as possible;
+/// - negative costs count as zero: a bonus needs something to be weighed
+///   against, such as the unused width a whole-paragraph search measures;
 /// - glue at [`TextCost::MAX`] is never a line end;
 /// - glue vanishes at line ends, and its units count only between boxes;
 /// - hard breaks force a line end.
@@ -183,11 +185,12 @@ impl<'a> TextWrapIter<'a> {
                     if !in_glue {
                         (in_glue, glue_at, glue_units) = (true, i, 0);
                         if content && seg.cost < TextCost::MAX {
+                            let cost = is! { seg.cost < 0, 0, seg.cost };
                             let better = match best {
-                                Some((_, _, _, cost)) => seg.cost <= cost,
+                                Some((_, _, _, best)) => cost <= best,
                                 None => true,
                             };
-                            is! { better, best = Some((i, line_units, last_end, seg.cost)) }
+                            is! { better, best = Some((i, line_units, last_end, cost)) }
                         }
                     }
                     glue_units += seg.span.units;

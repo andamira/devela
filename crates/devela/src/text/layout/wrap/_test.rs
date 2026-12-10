@@ -152,6 +152,13 @@ fn wrap_iter_ends_at_the_cheapest_glue() {
     assert_eq![&lines[..n], &[(0, 5, 5), (5, 7, 2), (8, 12, 4)]];
 }
 #[test]
+fn wrap_iter_takes_bonuses_as_neutral() {
+    // "aa, bb cc ddddd": a bonus after the comma doesn't cut the line short.
+    let segs = [b(0, 3), g(3, 1, -100), b(4, 6), g(6, 1, 0), b(7, 9), g(9, 1, 0), b(10, 15)];
+    let (lines, n) = wrap(&segs, 9);
+    assert_eq![&lines[..n], &[(0, 9, 9), (10, 15, 5)]];
+}
+#[test]
 fn wrap_iter_never_ends_at_max_cost() {
     let segs = [b(0, 2), g(2, 1, TextCost::MAX), b(3, 5), g(5, 1, 0), b(6, 9)];
     let (lines, n) = wrap(&segs, 6);

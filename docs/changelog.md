@@ -227,7 +227,8 @@ This release…
 - add `TextSegment` field `cost` and method `with_cost`.
 - add `TextelWidthMode` methods `char_width` and `unit_width`.
 - update `TextWrapIter`:
-  - end each line at its cheapest glue, the latest among equals.
+  - end each line at its cheapest glue, the latest among equals,
+    with negative costs counting as zero.
   - never end a line at glue of cost `TextCost::MAX`, unless nothing else fits.
   - count glue units from their span instead of one per glue.
   - keep adjacent boxes together, ending a line between them only when nothing else fits.
