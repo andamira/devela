@@ -5,7 +5,7 @@
 #![doc = crate::_doc!(hr)]
 
 crate::mods_in! {
-    // mod clock; // RunClock RunDelta
+    mod clock; // RunClock
     mod frame; // RunFrame
     // mod_ loop;
     #[cfg(feature = "time")]
@@ -17,7 +17,7 @@ crate::mods_in! {
 crate::mods_out! { // _mods
     _mods {
         pub use super::{
-            // clock::*,
+            clock::*,
             frame::*,
             // loop::_all::*,
             run::*,

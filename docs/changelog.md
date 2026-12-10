@@ -188,6 +188,10 @@ This release…
 ### run::app
 - rename `AppConfig` to `AppInfo` and expose it as application identity metadata.
 
+### run::time
+- new type `RunClock`: fixed simulation steps apart from presentation,
+  with exact speed ratios, pause, requested steps, a catch-up limit and an interpolation fraction.
+
 ##### sys::device::display::x11
 - `XSurfaceUi` takes a text face and font instead of text_scale.
 

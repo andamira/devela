@@ -19,7 +19,7 @@ crate::mods_in! {
     mod permission; // Permission<Error|Query|State>
     pub mod_ regime; // RunCap*, RunService
     // pub mod_ state; // WIP
-    pub mod_ time; // RunPacer, RunStep, Runtime, RuntimeTick
+    pub mod_ time; // RunClock, RunPacer, RunStep, Runtime, RuntimeTick
 }
 crate::mods_out! { // _mods, _pub_mods, _crate_internals
     _mods {
