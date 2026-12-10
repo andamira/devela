@@ -1,5 +1,5 @@
 use super::*;
-use crate::{TextIndex, assert_eq};
+use crate::{TextCost, TextIndex, TextUnit, assert_eq};
 
 #[test]
 fn segments_from_chars_splits_boxes_glue_and_hard_breaks() {
@@ -115,6 +115,60 @@ fn wrap_iter_width_zero_returns_none() {
     let len = TextSegment::segments_from_chars("abc", &mut segs);
     let mut wrap = TextWrapIter::new(&segs[..len], 0);
     assert_eq![wrap.next_line(), None];
+}
+/// Returns `(start, end, units)` for each wrapped line.
+fn wrap(segs: &[TextSegment], width: TextUnit) -> ([(u32, u32, u32); 8], usize) {
+    let (mut out, mut n) = ([(0, 0, 0); 8], 0);
+    let mut wrap = TextWrapIter::new(segs, width);
+    while let Some(line) = wrap.next_line() {
+        out[n] = (line.span.start().0, line.span.end().0, line.span.units);
+        n += 1;
+    }
+    (out, n)
+}
+fn b(start: u32, end: u32) -> TextSegment {
+    TextSegment::box_from_prim(start, end, end - start)
+}
+fn g(at: u32, units: TextUnit, cost: TextCost) -> TextSegment {
+    TextSegment::glue_from_prim(at, at + 1, units).with_cost(cost)
+}
+#[test]
+fn wrap_iter_counts_glue_units() {
+    let segs = [b(0, 3), g(3, 2, 0), b(4, 7)];
+    let (lines, n) = wrap(&segs, 8);
+    assert_eq![&lines[..n], &[(0, 7, 8)]];
+    let (lines, n) = wrap(&segs, 7);
+    assert_eq![&lines[..n], &[(0, 3, 3), (4, 7, 3)]];
+}
+#[test]
+fn wrap_iter_ends_at_the_cheapest_glue() {
+    // "aa bb.cc dddd": the cheap space wins over the later, dearer zero-width break.
+    let segs = [b(0, 2), g(2, 1, 0), b(3, 5), g(5, 0, 100), b(5, 7), g(7, 1, 0), b(8, 12)];
+    let (lines, n) = wrap(&segs, 6);
+    assert_eq![&lines[..n], &[(0, 2, 2), (3, 7, 4), (8, 12, 4)]];
+    // Among equal costs, the latest.
+    let segs = [b(0, 2), g(2, 1, 0), b(3, 5), g(5, 0, 0), b(5, 7), g(7, 1, 0), b(8, 12)];
+    let (lines, n) = wrap(&segs, 6);
+    assert_eq![&lines[..n], &[(0, 5, 5), (5, 7, 2), (8, 12, 4)]];
+}
+#[test]
+fn wrap_iter_never_ends_at_max_cost() {
+    let segs = [b(0, 2), g(2, 1, TextCost::MAX), b(3, 5), g(5, 1, 0), b(6, 9)];
+    let (lines, n) = wrap(&segs, 6);
+    assert_eq![&lines[..n], &[(0, 5, 5), (6, 9, 3)]];
+    // When nothing else fits, it ends there anyway.
+    let (lines, n) = wrap(&segs, 4);
+    assert_eq![&lines[..n], &[(0, 2, 2), (3, 5, 2), (6, 9, 3)]];
+}
+#[test]
+fn wrap_iter_keeps_adjacent_boxes_together() {
+    let segs = [b(0, 2), b(2, 4), g(4, 1, 0), b(5, 7)];
+    let (lines, n) = wrap(&segs, 4);
+    assert_eq![&lines[..n], &[(0, 4, 4), (5, 7, 2)]];
+    // When nothing else fits, it ends between them.
+    let segs = [b(0, 3), b(3, 6)];
+    let (lines, n) = wrap(&segs, 4);
+    assert_eq![&lines[..n], &[(0, 3, 3), (3, 6, 3)]];
 }
 // TEMP DELETE TODO
 // #[test]

@@ -11,7 +11,7 @@
 //! extent textual units occupy before or during layout/rendering.
 //
 
-use crate::{_impl_init, InvalidValue, TextUnit, enumint, unwrap, word};
+use crate::{_impl_init, Char, CharIter, InvalidValue, TextUnit, enumint, is, unwrap, word};
 
 #[doc = crate::_tags!(text layout data_structure)]
 /// A discrete textual element for cell-like lines, grids, or canvases.
@@ -172,3 +172,47 @@ pub enum TextelWidthMode {
     Terminal,
 }
 _impl_init![Self::Mono => TextelWidthMode];
+
+impl TextelWidthMode {
+    /// Returns the inline width of the scalar `c` under this policy.
+    ///
+    /// - `Mono`: one cell.
+    /// - `Fixed(w)`: `w`.
+    /// - `EastAsian`: two cells if [fullwidth][Char::is_fullwidth], one otherwise.
+    /// - `Terminal`: the [monospace width][Char::width]: zero for controls and
+    ///   combining marks, two if fullwidth, one otherwise.
+    #[must_use]
+    pub const fn char_width(self, c: char) -> TextelWidth {
+        match self {
+            Self::Mono => TextelWidth::ONE,
+            Self::Fixed(width) => width,
+            Self::EastAsian => is! { Char(c).is_fullwidth(), TextelWidth::TWO, TextelWidth::ONE },
+            Self::Terminal => match Char(c).width() {
+                0 => TextelWidth::ZERO,
+                1 => TextelWidth::ONE,
+                _ => TextelWidth::TWO,
+            },
+        }
+    }
+
+    /// Returns the inline width of `unit` taken as one textual unit,
+    /// such as a grapheme cluster.
+    ///
+    /// `Mono` and `Fixed` count the unit once. `EastAsian` and `Terminal`
+    /// take its widest scalar, so combining marks and joiners add nothing.
+    #[must_use]
+    pub const fn unit_width(self, unit: &str) -> TextelWidth {
+        match self {
+            Self::Mono => TextelWidth::ONE,
+            Self::Fixed(width) => width,
+            Self::EastAsian | Self::Terminal => {
+                let (mut chars, mut widest) = (CharIter::<&str>::new(unit), TextelWidth::ZERO);
+                while let Some(c) = chars.next_char() {
+                    let width = self.char_width(c);
+                    is! { width.get() > widest.get(), widest = width }
+                }
+                widest
+            }
+        }
+    }
+}

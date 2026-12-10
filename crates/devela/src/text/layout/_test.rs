@@ -201,6 +201,18 @@ fn symbol_config_builders() {
     assert_eq!(cfg.width_mode, TextelWidthMode::EastAsian);
     assert_eq!(cfg.elide_mode, TextElideMode::Whitespace);
 }
+/// Example: width policies for scalars and grapheme-like units.
+#[test]
+fn textel_width_modes() {
+    use TextelWidthMode::{EastAsian, Fixed, Mono, Terminal};
+    let w = |mode: TextelWidthMode, unit: &str| mode.unit_width(unit).get();
+    assert_eq!([w(Mono, "a"), w(Mono, "漢"), w(Mono, "e\u{301}")], [1, 1, 1]);
+    assert_eq!([w(Fixed(TextelWidth::new(3).unwrap()), "a"), w(EastAsian, "a")], [3, 1]);
+    assert_eq!([w(EastAsian, "漢"), w(EastAsian, "\u{301}")], [2, 1]);
+    assert_eq!([w(Terminal, "a"), w(Terminal, "漢"), w(Terminal, "\u{301}")], [1, 2, 0]);
+    assert_eq!([w(Terminal, "e\u{301}"), w(Terminal, "\t"), w(Terminal, "")], [1, 0, 0]);
+    assert_eq!(Terminal.char_width('漢'), TextelWidth::TWO);
+}
 /// Example: line iterator repeats fixed-width layout steps.
 #[test]
 fn line_iter_repeats_fixed_width_steps() {

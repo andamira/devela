@@ -17,7 +17,7 @@ crate::mods_in! {
     pub mod_ fmt; // DebugWith, FmtNum*, FmtWriter, fmtcat!, format_buf!
         // mod generate; // WIP Procedures that produce text.
     pub mod_ layout; // TextLayout*, …
-    pub mod metric; // TextCursor, TextIndex, TextRange, TextUnit
+    pub mod metric; // TextCost, TextCursor, TextIndex, TextRange, TextUnit
     pub mod_ parse; // ByteSearch, TextScanner, …
     pub mod_ str; // Str, StringNonNul, StringU*
         mod_ translit; // scalar_as_ascii_translit()

@@ -2,7 +2,7 @@
 //! Defines [`TextSegmentKind`], [`TextSegment`].
 //
 
-use crate::{_impl_init, CharIter, ConstInit, TextLayoutSpan, TextUnit, is};
+use crate::{_impl_init, CharIter, ConstInit, TextCost, TextLayoutSpan, TextUnit, is};
 use TextSegmentKind as Kind;
 
 #[doc = crate::_tags!(text layout)]
@@ -15,10 +15,16 @@ use TextSegmentKind as Kind;
 pub enum TextSegmentKind {
     #[doc = crate::_tags!(init)]
     /// Visible content that normally stays together.
+    ///
+    /// Adjacent boxes stay together: a line ends between them
+    /// only when nothing else fits.
     #[default]
     Box,
 
     /// Collapsible boundary space between boxes.
+    ///
+    /// A line may end at glue that follows a box, unless its cost is [`TextCost::MAX`].
+    /// The glue then vanishes. Its units count only between boxes on the same line.
     Glue,
 
     /// Explicit forced line break.
@@ -61,6 +67,12 @@ pub struct TextSegment {
 
     /// Segment behavior during wrapping.
     pub kind: TextSegmentKind,
+
+    /// Cost of ending a line at this segment.
+    ///
+    /// Read for glue: lower is preferred, [`TextCost::MAX`] forbids the break.
+    /// Boxes and hard breaks ignore it.
+    pub cost: TextCost,
 }
 _impl_init![Self::INIT => TextSegment];
 
@@ -69,12 +81,20 @@ impl TextSegment {
     pub const INIT: Self = Self {
         span: TextLayoutSpan::INIT,
         kind: TextSegmentKind::Box,
+        cost: 0,
     };
 
-    /// Creates a text segment.
+    /// Creates a text segment with zero cost.
     #[must_use]
     pub const fn new(span: TextLayoutSpan, kind: TextSegmentKind) -> Self {
-        Self { span, kind }
+        Self { span, kind, cost: 0 }
+    }
+
+    /// Returns this segment with a different cost.
+    #[must_use]
+    pub const fn with_cost(mut self, cost: TextCost) -> Self {
+        self.cost = cost;
+        self
     }
 
     /// Creates a box segment from primitive indices and units.

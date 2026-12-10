@@ -33,6 +33,19 @@ use crate::_impl_init;
 /// More specific wrappers such as [`TextIndex`] refine this primitive into a stricter role.
 pub type TextUnit = u32;
 
+#[doc = crate::_tags!(text layout)]
+/// Price of a layout choice, such as ending a line at a given place.
+#[doc = crate::_doc_meta!{
+    location("text/metric", type TextCost),
+    test_size_of(TextCost = 2|16; niche !Option),
+}]
+/// Lower is preferred. Zero is neutral and negative values are bonuses.
+/// [`TextCost::MAX`] forbids the choice.
+///
+/// Costs are relative: they only mean something compared with each other,
+/// within the same set of rules.
+pub type TextCost = i16;
+
 #[must_use]
 #[doc = crate::_tags!(text layout)]
 /// Position within a caller-defined text-oriented sequence.

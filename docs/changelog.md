@@ -223,6 +223,18 @@ This release…
   - Support explicit custom number formatters via `with Formatter`.
 - default `FmtResult`'s type parameter to `()` and simplify formatting signatures.
 
+### text::layout
+- add `TextSegment` field `cost` and method `with_cost`.
+- add `TextelWidthMode` methods `char_width` and `unit_width`.
+- update `TextWrapIter`:
+  - end each line at its cheapest glue, the latest among equals.
+  - never end a line at glue of cost `TextCost::MAX`, unless nothing else fits.
+  - count glue units from their span instead of one per glue.
+  - keep adjacent boxes together, ending a line between them only when nothing else fits.
+
+### text::metric
+- new type alias `TextCost`.
+
 ### ui::layout
 - new trait `UiTextMeasure`.
 - new types `UiTextBox`, `UiTextCell`, `UiTextFont`.
