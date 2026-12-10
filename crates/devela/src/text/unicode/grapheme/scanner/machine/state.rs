@@ -1,50 +1,65 @@
-use crate::{GraphemePropCb, GraphemePropInCb, GraphemeProps, Mem, impl_trait};
+//
+//! Defines [`GraphemeMachineState`].
+//
 
-/// State for tracking grapheme cluster boundary detection progress.
+use crate::{GraphemePropCb, GraphemePropInCb, GraphemeProps, impl_trait};
+
+/// The context that grapheme boundary rules need from previous code points.
 ///
-/// Encodes the relevant history of category transitions to detect
-/// arbitrary-length clusters with finite storage.
+/// Three rules look further back than the previous code point. Each one
+/// keeps its own track, and the tracks advance independently, because a code
+/// point can matter to more than one. For example, a virama is `Extend` for
+/// an emoji sequence and `InCB=Linker` for an Indic conjunct.
+///
+/// - Regional indicators: whether an odd run of them came last (GB12, GB13).
+/// - Emoji sequences: `Extended_Pictographic Extend*`, then its `ZWJ` (GB11).
+/// - Indic conjuncts: `InCB=Linker InCB=Extend*` (GB9c).
+///
+/// Each track is a bit of a single byte.
 ///
 /// Note: While this machine detects cluster boundaries, rendering very long
 /// clusters may not be supported by the underlying system.
+#[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq)]
-pub(crate) enum GraphemeMachineState {
-    #[doc = crate::_tags!(init)]
-    /// Initial state at text start or after a boundary.
-    #[default]
-    Base,
-
-    /// Saw one RegionalIndicator, awaiting second for emoji flag (GB12/GB13).
-    AwaitRegionalPair,
-
-    /// Extended_Pictographic* Extend* sequence, watching for ZWJ (GB11).
-    BeforeZwj,
-
-    /// Just saw ZWJ after pictographic sequence, GB11 active.
-    AfterZwj,
-
-    /// InCB=Consonant (Extend*) sequence for Indic conjunct rules (GB9c).
-    IndicConsonant,
-
-    /// InCB=Consonant Linker+ (Extend*) sequence for Indic conjunct rules (GB9c).
-    IndicLinker,
+pub(crate) struct GraphemeMachineState {
+    bits: u8,
 }
 
 impl_trait! { PartialEq for GraphemeMachineState |self, other| Self::eq(*self, *other) }
-impl_trait! { Hash for GraphemeMachineState |self, state| { Mem::discriminant(self).hash(state); } }
+impl_trait! { Hash for GraphemeMachineState |self, state| { self.bits.hash(state); } }
 
 impl GraphemeMachineState {
+    #[doc = crate::_tags!(init)]
+    /// Initial state at text start or after a boundary: no track is active.
+    pub const BASE: Self = Self { bits: 0 };
+
+    /// After an odd run of `Regional_Indicator`: the next one pairs with it (GB12, GB13).
+    pub const RI_ODD: Self = Self { bits: 1 << 0 };
+
+    /// After `Extended_Pictographic Extend*`: a `ZWJ` continues the sequence (GB11).
+    pub const PICT: Self = Self { bits: 1 << 1 };
+
+    /// After `Extended_Pictographic Extend* ZWJ`: an `Extended_Pictographic` joins (GB11).
+    pub const PICT_ZWJ: Self = Self { bits: 1 << 2 };
+
+    /// After `InCB=Linker InCB=Extend*`: an `InCB=Consonant` joins (GB9c).
+    pub const LINKER: Self = Self { bits: 1 << 3 };
+}
+
+impl GraphemeMachineState {
+    /// Returns the union of both states' tracks.
+    pub const fn with(self, other: Self) -> Self {
+        Self { bits: self.bits | other.bits }
+    }
+
+    /// Whether all of `other`'s tracks are active in `self`.
+    pub const fn has(self, other: Self) -> bool {
+        self.bits & other.bits == other.bits
+    }
+
     /// Const-compatible `Eq`.
     pub const fn eq(self, other: Self) -> bool {
-        matches!(
-            (self, other),
-            (Self::Base, Self::Base)
-                | (Self::AwaitRegionalPair, Self::AwaitRegionalPair)
-                | (Self::BeforeZwj, Self::BeforeZwj)
-                | (Self::AfterZwj, Self::AfterZwj)
-                | (Self::IndicConsonant, Self::IndicConsonant)
-                | (Self::IndicLinker, Self::IndicLinker)
-        )
+        self.bits == other.bits
     }
 
     /// Determines if there's a grapheme boundary between `prev` and `next` code points.
@@ -68,12 +83,10 @@ impl GraphemeMachineState {
         };
 
         let next_state = self.next_state(next);
-        // Start of input always has a boundary
+        // GB1: Break at the start of input (GB2, at its end, is the caller's)
         let Some(prev) = prev else {
             return (true, next_state);
         };
-
-        // GB1/GB2: Start/end boundaries handled by the `prev.is_none()` case above
 
         #[rustfmt::skip]
         macro_rules! _pair_matches {
@@ -114,22 +127,18 @@ impl GraphemeMachineState {
         if _one_matches!(prev, Prepend) {
             return (false, next_state);
         }
-        // GB9c: Keep Indic conjunct sequences together
-        if self.gb9c_active() {
-            if matches!(prev.incb_property(), GraphemePropInCb::Linker | GraphemePropInCb::Extend)
-                && matches!(next.incb_property(), GraphemePropInCb::Consonant)
-            {
-                return (false, next_state);
-            }
+        // GB9c: Keep Indic conjuncts together: InCB=Linker InCB=Extend* × InCB=Consonant
+        if self.has(Self::LINKER) && matches!(next.incb_property(), GraphemePropInCb::Consonant) {
+            return (false, next_state);
         }
         // GB10: (Obsolete - removed from Unicode specification)
 
         // GB11: Keep emoji ZWJ sequences together
-        if self.gb11_active() && _pair_matches!(Zwj, ExtendedPictographic) {
+        if self.has(Self::PICT_ZWJ) && _one_matches!(next, ExtendedPictographic) {
             return (false, next_state);
         }
         // GB12/13: Keep emoji flag pairs together
-        if self.gb13_active() && _pair_matches!(RegionalIndicator, RegionalIndicator) {
+        if self.has(Self::RI_ODD) && _one_matches!(next, RegionalIndicator) {
             return (false, next_state);
         }
 
@@ -137,53 +146,29 @@ impl GraphemeMachineState {
         (true, next_state)
     }
 
-    /// Returns the next state after processing the given code point.
+    /// Returns the next state after processing the given code point,
+    /// advancing each track on its own.
     const fn next_state(self, next: GraphemeProps) -> Self {
-        use {GraphemeMachineState as S, GraphemePropCb as P};
+        use {GraphemePropCb as P, GraphemePropInCb as I};
+        let mut state = Self::BASE;
 
-        // Start new sequences regardless of current state
-        if matches!(next.gcb_property(), P::ExtendedPictographic) {
-            return S::BeforeZwj;
+        // a regional indicator pairs with an unpaired one before it
+        if matches!(next.gcb_property(), P::RegionalIndicator) && !self.has(Self::RI_ODD) {
+            state = state.with(Self::RI_ODD);
         }
-        if matches!(next.incb_property(), GraphemePropInCb::Consonant) {
-            return S::IndicConsonant;
+        // an emoji sequence starts, extends, or reaches its ZWJ
+        match next.gcb_property() {
+            P::ExtendedPictographic => state = state.with(Self::PICT),
+            P::Extend if self.has(Self::PICT) => state = state.with(Self::PICT),
+            P::Zwj if self.has(Self::PICT) => state = state.with(Self::PICT_ZWJ),
+            _ => {}
         }
-        let gc_prop = next.gcb_property();
-        let incb_prop = next.incb_property();
-
-        match self {
-            S::Base => match gc_prop {
-                P::RegionalIndicator => S::AwaitRegionalPair,
-                _ => S::Base,
-            },
-            S::AwaitRegionalPair => S::Base,
-            S::BeforeZwj => match gc_prop {
-                P::Zwj => S::AfterZwj,
-                P::Extend => S::BeforeZwj,
-                _ => S::Base,
-            },
-            S::AfterZwj => S::Base,
-            S::IndicConsonant => match incb_prop {
-                GraphemePropInCb::Linker => S::IndicLinker,
-                GraphemePropInCb::Extend => S::IndicConsonant,
-                _ => S::Base,
-            },
-            S::IndicLinker => match incb_prop {
-                GraphemePropInCb::Linker | GraphemePropInCb::Extend => S::IndicLinker,
-                _ => S::Base,
-            },
+        // a linker starts a conjunct, and extenders keep it open
+        match next.incb_property() {
+            I::Linker => state = state.with(Self::LINKER),
+            I::Extend if self.has(Self::LINKER) => state = state.with(Self::LINKER),
+            _ => {}
         }
+        state
     }
-
-    /// GB9c is only active in IndicConsonantExtendLinkerLinker state.
-    #[rustfmt::skip]
-    const fn gb9c_active(self) -> bool { matches!(self, Self::IndicLinker) }
-
-    /// GB11 is only active in AfterZwj state.
-    #[rustfmt::skip]
-    const fn gb11_active(self) -> bool { matches!(self, Self::AfterZwj) }
-
-    /// GB12/GB13 are only active in AwaitRegionalPair state.
-    #[rustfmt::skip]
-    const fn gb13_active(self) -> bool { matches!(self, Self::AwaitRegionalPair) }
 }

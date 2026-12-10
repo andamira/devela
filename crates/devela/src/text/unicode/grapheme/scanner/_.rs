@@ -10,6 +10,7 @@ crate::mods_in! {
 
     mod trie;
 
+    #[cfg(feature = "text_layout")]
     mod layout; // text-layout methods for GraphemeScanner
 }
 crate::mods_out! { // _mods

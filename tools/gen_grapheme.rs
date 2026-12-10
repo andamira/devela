@@ -17,7 +17,7 @@ edition = "2024"
 //!   instead of replacing them in the source tree.
 //!
 //! It regenerates, under `src/text/unicode/grapheme/scanner/`:
-//! - `trie.rs`: the property lookup and its tables.
+//! - `trie.rs`: the property lookup, its tables, and their Unicode version.
 //! - `machine/_test/trie.rs`: the cases of `GraphemeBreakTest.txt`.
 //!
 //! Then `cargo test` runs the machine against the new cases. Failures there
@@ -489,6 +489,13 @@ fn emit_trie(version: &str, trie: &Trie) -> String {
         UCD_URL.replace("{V}", version)
     );
     s.push_str(LOOKUP);
+    let v: Vec<u8> = version.split('.').map(|n| n.parse().unwrap()).collect();
+    let _ = write!(
+        s,
+        "\n/// The Unicode version of these tables.\n\
+         pub(crate) const GRAPHEMES_UNICODE_VERSION: (u8, u8, u8) = ({}, {}, {});\n",
+        v[0], v[1], v[2]
+    );
     for (name, table) in [("GRAPHEMES_VALUES", &trie.values), ("GRAPHEMES_INDEX", &trie.index)] {
         let _ = writeln!(s, "\nstatic {name}: [u8; {}] = [", table.len());
         for (n, block) in table.chunks(BLOCK).enumerate() {
@@ -612,7 +619,8 @@ fn describe(p: u8) -> String {
 
 fn is_version(s: &str) -> bool {
     let parts: Vec<_> = s.split('.').collect();
-    parts.len() == 3 && parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+    parts.len() == 3
+        && parts.iter().all(|p| p.bytes().all(|b| b.is_ascii_digit()) && p.parse::<u8>().is_ok())
 }
 
 fn lookup_name(table: &[(&str, u8)], name: &str) -> Option<u8> {

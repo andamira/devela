@@ -73,12 +73,16 @@ impl<'a> GraphemeScanner<'a, charu> {
         let mut g = StringU8::<CAP>::new();
         let mut buf = [0u8; 4];
         while let Some((ch, len)) = charu::from_str_with_len(self.remain) {
-            let boundary = self.machine.next_charu(ch);
+            // decide on a copy, so that the scalar starting the next cluster
+            // is fed to the machine once, when it's taken
+            let mut machine = *self.machine;
+            let boundary = machine.next_charu(ch);
             if boundary.eq(GraphemeBoundary::Split) && !g.is_empty() {
                 return Some(GraphemeU8(g)); // if split occurs return the previous grapheme
             }
             // add char to current grapheme, breaking if capacity is exceeded
             is![g.try_push_str(ch.as_str_into(&mut buf)).is_err(), break];
+            *self.machine = machine;
             self.remain = slice![str self.remain, len as usize, ..];
         }
         is![!g.is_empty(), Some(GraphemeU8(g)), None]
@@ -108,13 +112,17 @@ impl<'a> GraphemeScanner<'a, charu> {
         let mut buf = [0u8; 4];
         let mut has_content = false; // to avoid costly is_empty() calls
         while let Some((ch, len)) = charu::from_str_with_len(self.remain) {
-            let boundary = self.machine.next_charu(ch);
+            // decide on a copy, so that the scalar starting the next cluster
+            // is fed to the machine once, when it's taken
+            let mut machine = *self.machine;
+            let boundary = machine.next_charu(ch);
             // if split occurs return the previous grapheme:
             if boundary.eq(GraphemeBoundary::Split) && !g.is_empty() {
                 return Some(GraphemeNonNul(g)); // if split occurs return the previous grapheme
             }
             // add char to current grapheme, breaking if capacity is exceeded
             is![g.try_push_str(ch.as_str_into(&mut buf)).is_err(), break];
+            *self.machine = machine;
             has_content = true; // we have now at least 1 code point
             self.remain = slice![str self.remain, len as usize, ..];
         }

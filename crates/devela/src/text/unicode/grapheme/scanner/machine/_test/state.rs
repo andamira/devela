@@ -75,7 +75,7 @@ fn code_point_categories() {
 #[test]
 #[cfg(feature = "__std")]
 fn crlf() {
-    use GraphemeMachineState::*;
+    use GraphemeMachineState as S;
     let got: Vec<_> = transitions(&[
         GraphemeProps::None,
         GraphemeProps::CR,
@@ -86,10 +86,10 @@ fn crlf() {
     assert_eq!(
         got,
         &[
-            (true, GraphemeProps::None, Base),
-            (true, GraphemeProps::CR, Base),
-            (false, GraphemeProps::LF, Base),
-            (true, GraphemeProps::None, Base)
+            (true, GraphemeProps::None, S::BASE),
+            (true, GraphemeProps::CR, S::BASE),
+            (false, GraphemeProps::LF, S::BASE),
+            (true, GraphemeProps::None, S::BASE)
         ]
     );
 }
@@ -97,7 +97,7 @@ fn crlf() {
 #[test]
 #[cfg(feature = "__std")]
 fn emoji_flags() {
-    use GraphemeMachineState::*;
+    use GraphemeMachineState as S;
     let got: Vec<_> = transitions(&[
         GraphemeProps::None,
         GraphemeProps::RegionalIndicator,
@@ -119,21 +119,21 @@ fn emoji_flags() {
     assert_eq!(
         got,
         &[
-            (true, GraphemeProps::None, Base),
-            (true, GraphemeProps::RegionalIndicator, AwaitRegionalPair),
-            (true, GraphemeProps::None, Base),
-            (true, GraphemeProps::RegionalIndicator, AwaitRegionalPair),
-            (false, GraphemeProps::RegionalIndicator, Base),
-            (true, GraphemeProps::None, Base),
-            (true, GraphemeProps::RegionalIndicator, AwaitRegionalPair),
-            (false, GraphemeProps::RegionalIndicator, Base),
-            (true, GraphemeProps::RegionalIndicator, AwaitRegionalPair),
-            (true, GraphemeProps::None, Base),
-            (true, GraphemeProps::RegionalIndicator, AwaitRegionalPair),
-            (false, GraphemeProps::RegionalIndicator, Base),
-            (true, GraphemeProps::RegionalIndicator, AwaitRegionalPair),
-            (false, GraphemeProps::RegionalIndicator, Base),
-            (true, GraphemeProps::None, Base),
+            (true, GraphemeProps::None, S::BASE),
+            (true, GraphemeProps::RegionalIndicator, S::RI_ODD),
+            (true, GraphemeProps::None, S::BASE),
+            (true, GraphemeProps::RegionalIndicator, S::RI_ODD),
+            (false, GraphemeProps::RegionalIndicator, S::BASE),
+            (true, GraphemeProps::None, S::BASE),
+            (true, GraphemeProps::RegionalIndicator, S::RI_ODD),
+            (false, GraphemeProps::RegionalIndicator, S::BASE),
+            (true, GraphemeProps::RegionalIndicator, S::RI_ODD),
+            (true, GraphemeProps::None, S::BASE),
+            (true, GraphemeProps::RegionalIndicator, S::RI_ODD),
+            (false, GraphemeProps::RegionalIndicator, S::BASE),
+            (true, GraphemeProps::RegionalIndicator, S::RI_ODD),
+            (false, GraphemeProps::RegionalIndicator, S::BASE),
+            (true, GraphemeProps::None, S::BASE),
         ]
     );
 }
@@ -147,7 +147,7 @@ fn unicode_test_table() {
     for test in UNICODE_GRAPHEME_CLUSTER_TESTS {
         let input = str::from_utf8(test.input).expect("invalid UTF-8 in test input");
         let mut remain = input;
-        let mut state = GraphemeMachineState::Base;
+        let mut state = GraphemeMachineState::BASE;
         let mut prev: Option<GraphemeProps> = None;
         let mut got: Vec<Box<[u8]>> = Vec::new();
         let mut current: Vec<u8> = Vec::new();
@@ -210,7 +210,7 @@ fn unicode_test_table() {
 #[test]
 #[cfg(feature = "__std")]
 fn emoji_extend() {
-    use GraphemeMachineState::*;
+    use GraphemeMachineState as S;
     let got: Vec<_> = transitions(&[
         GraphemeProps::None,
         //
@@ -256,47 +256,87 @@ fn emoji_extend() {
     assert_eq!(
         got,
         &[
-            (true, GraphemeProps::None, Base),
+            (true, GraphemeProps::None, S::BASE),
             //
-            (true, GraphemeProps::ExtendedPictographic, BeforeZwj),
-            (true, GraphemeProps::None, Base),
+            (true, GraphemeProps::ExtendedPictographic, S::PICT),
+            (true, GraphemeProps::None, S::BASE),
             //
-            (true, GraphemeProps::ExtendedPictographic, BeforeZwj),
-            (true, GraphemeProps::ExtendedPictographic, BeforeZwj),
-            (true, GraphemeProps::None, Base),
+            (true, GraphemeProps::ExtendedPictographic, S::PICT),
+            (true, GraphemeProps::ExtendedPictographic, S::PICT),
+            (true, GraphemeProps::None, S::BASE),
             //
-            (true, GraphemeProps::ExtendedPictographic, BeforeZwj),
-            (false, GraphemeProps::Zwj, AfterZwj),
-            (false, GraphemeProps::ExtendedPictographic, BeforeZwj),
-            (true, GraphemeProps::None, Base),
+            (true, GraphemeProps::ExtendedPictographic, S::PICT),
+            (false, GraphemeProps::Zwj, S::PICT_ZWJ),
+            (false, GraphemeProps::ExtendedPictographic, S::PICT),
+            (true, GraphemeProps::None, S::BASE),
             //
-            (true, GraphemeProps::ExtendedPictographic, BeforeZwj),
-            (false, GraphemeProps::Extend, BeforeZwj),
-            (true, GraphemeProps::ExtendedPictographic, BeforeZwj),
-            (true, GraphemeProps::None, Base),
+            (true, GraphemeProps::ExtendedPictographic, S::PICT),
+            (false, GraphemeProps::Extend, S::PICT),
+            (true, GraphemeProps::ExtendedPictographic, S::PICT),
+            (true, GraphemeProps::None, S::BASE),
             //
-            (true, GraphemeProps::ExtendedPictographic, BeforeZwj),
-            (false, GraphemeProps::Extend, BeforeZwj),
-            (false, GraphemeProps::Zwj, AfterZwj),
-            (false, GraphemeProps::ExtendedPictographic, BeforeZwj),
-            (true, GraphemeProps::None, Base),
+            (true, GraphemeProps::ExtendedPictographic, S::PICT),
+            (false, GraphemeProps::Extend, S::PICT),
+            (false, GraphemeProps::Zwj, S::PICT_ZWJ),
+            (false, GraphemeProps::ExtendedPictographic, S::PICT),
+            (true, GraphemeProps::None, S::BASE),
             //
-            (true, GraphemeProps::ExtendedPictographic, BeforeZwj),
-            (false, GraphemeProps::Extend, BeforeZwj),
-            (false, GraphemeProps::Extend, BeforeZwj),
-            (false, GraphemeProps::Zwj, AfterZwj),
-            (false, GraphemeProps::ExtendedPictographic, BeforeZwj),
-            (true, GraphemeProps::None, Base),
+            (true, GraphemeProps::ExtendedPictographic, S::PICT),
+            (false, GraphemeProps::Extend, S::PICT),
+            (false, GraphemeProps::Extend, S::PICT),
+            (false, GraphemeProps::Zwj, S::PICT_ZWJ),
+            (false, GraphemeProps::ExtendedPictographic, S::PICT),
+            (true, GraphemeProps::None, S::BASE),
             //
-            (true, GraphemeProps::ExtendedPictographic, BeforeZwj),
-            (false, GraphemeProps::Extend, BeforeZwj),
-            (false, GraphemeProps::Extend, BeforeZwj),
-            (false, GraphemeProps::Zwj, AfterZwj),
-            (false, GraphemeProps::Extend, Base),
-            (true, GraphemeProps::ExtendedPictographic, BeforeZwj),
-            (true, GraphemeProps::None, Base),
+            (true, GraphemeProps::ExtendedPictographic, S::PICT),
+            (false, GraphemeProps::Extend, S::PICT),
+            (false, GraphemeProps::Extend, S::PICT),
+            (false, GraphemeProps::Zwj, S::PICT_ZWJ),
+            (false, GraphemeProps::Extend, S::BASE),
+            (true, GraphemeProps::ExtendedPictographic, S::PICT),
+            (true, GraphemeProps::None, S::BASE),
         ]
     );
+}
+
+#[test]
+#[cfg(feature = "__std")]
+fn tracks_are_independent() {
+    use {crate::GraphemePropInCb as In, GraphemeMachineState as S, GraphemePropCb as Cb};
+    const CONSONANT: GraphemeProps = GraphemeProps::new(Cb::None, In::Consonant);
+    const LINKER: GraphemeProps = GraphemeProps::new(Cb::Extend, In::Linker); // a virama
+    const ZWJ: GraphemeProps = GraphemeProps::new(Cb::Zwj, In::Extend);
+    let (pict, ri) = (GraphemeProps::ExtendedPictographic, GraphemeProps::RegionalIndicator);
+
+    // a flag right after an emoji, and right after a consonant
+    let got: Vec<_> = transitions(&[pict, ri, ri, CONSONANT, ri, ri]).collect();
+    assert_eq!(
+        got,
+        &[
+            (true, pict, S::PICT),
+            (true, ri, S::RI_ODD),
+            (false, ri, S::BASE),
+            (true, CONSONANT, S::BASE),
+            (true, ri, S::RI_ODD),
+            (false, ri, S::BASE),
+        ]
+    );
+    // a virama in an emoji sequence is both an Extend and a conjunct linker
+    let got: Vec<_> = transitions(&[pict, LINKER, ZWJ, pict, LINKER, CONSONANT]).collect();
+    assert_eq!(
+        got,
+        &[
+            (true, pict, S::PICT),
+            (false, LINKER, S::PICT.with(S::LINKER)),
+            (false, ZWJ, S::PICT_ZWJ.with(S::LINKER)),
+            (false, pict, S::PICT),
+            (false, LINKER, S::PICT.with(S::LINKER)),
+            (false, CONSONANT, S::BASE),
+        ]
+    );
+    // since Unicode 18.0, GB9c needs no consonant before the linker
+    let got: Vec<_> = transitions(&[LINKER, CONSONANT]).collect();
+    assert_eq!(got, &[(true, LINKER, S::LINKER), (false, CONSONANT, S::BASE)]);
 }
 
 #[cfg(feature = "__std")]
@@ -327,7 +367,7 @@ fn transitions(
 
     Iter {
         remain: cats,
-        state: GraphemeMachineState::Base,
+        state: GraphemeMachineState::BASE,
         prev: None,
     }
 }

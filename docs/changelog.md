@@ -37,8 +37,8 @@ This release…
   with feature-matrix measurements, module-level attribution, and report comparison.
 - add nightly rustc self-profiling with phase and query timings, multi-run summaries,
   saved-report comparison, automatic profile-data repair, and optional verbose diagnostics.
-- add `gen_grapheme.rs` to generate the grapheme property trie and its conformance cases
-  from the UCD files of any Unicode version.
+- add `gen_grapheme.rs` to generate the grapheme property trie, its Unicode version
+  and its conformance cases from the UCD files of any Unicode version.
 
 
 ---
@@ -245,6 +245,12 @@ This release…
 
 ### text::unicode
 - generate the grapheme property trie and its conformance cases with `tools/gen_grapheme.rs`.
+- update grapheme segmentation to Unicode 18.0.0: GB9c no longer needs a consonant before the linker.
+- new const `GraphemeMachine::UNICODE_VERSION`.
+- track regional indicators, emoji sequences and Indic conjuncts independently in `GraphemeMachine`,
+  fixing regional indicator pairs after emoji and Indic consonants.
+- fix `GraphemeScanner` and `GraphemeIter` grapheme methods feeding the first scalar
+  of each cluster to the machine twice, which split consecutive flags.
 
 ### ui::layout
 - new trait `UiTextMeasure`.

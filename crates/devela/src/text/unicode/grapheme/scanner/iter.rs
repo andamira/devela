@@ -71,11 +71,15 @@ impl<'a> GraphemeIter<'a, charu> {
         let mut g = StringU8::<CAP>::new();
         let mut buf = [0u8; 4];
         while let Some((ch, len)) = charu::from_str_with_len(self.remain) {
-            let boundary = self.machine.next_charu(ch);
+            // decide on a copy, so that the scalar starting the next cluster
+            // is fed to the machine once, when it's taken
+            let mut machine = self.machine;
+            let boundary = machine.next_charu(ch);
             if boundary.eq(GraphemeBoundary::Split) && !g.is_empty() {
                 return Some(GraphemeU8(g));
             }
             is![g.try_push_str(ch.as_str_into(&mut buf)).is_err(), break];
+            self.machine = machine;
             self.remain = slice![str self.remain, len as usize, ..];
         }
         is![!g.is_empty(), Some(GraphemeU8(g)), None]
@@ -90,11 +94,15 @@ impl<'a> GraphemeIter<'a, charu> {
         let mut buf = [0u8; 4];
         let mut has_content = false;
         while let Some((ch, len)) = charu::from_str_with_len(self.remain) {
-            let boundary = self.machine.next_charu(ch);
+            // decide on a copy, so that the scalar starting the next cluster
+            // is fed to the machine once, when it's taken
+            let mut machine = self.machine;
+            let boundary = machine.next_charu(ch);
             if boundary.eq(GraphemeBoundary::Split) && !g.is_empty() {
                 return Some(GraphemeNonNul(g));
             }
             is![g.try_push_str(ch.as_str_into(&mut buf)).is_err(), break];
+            self.machine = machine;
             has_content = true;
             self.remain = slice![str self.remain, len as usize, ..];
         }

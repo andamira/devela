@@ -17,6 +17,12 @@ use crate::{GraphemeProps, GraphemeScanner, Mem, charu, impl_trait};
 /// Processes Unicode scalars incrementally, retaining the state
 /// needed to decide whether each scalar starts a new grapheme cluster.
 ///
+/// Follows the extended grapheme cluster rules of [UAX #29], with the
+/// character properties of the Unicode version in [`UNICODE_VERSION`].
+///
+/// [UAX #29]: https://www.unicode.org/reports/tr29/#Grapheme_Cluster_Boundary_Rules
+/// [`UNICODE_VERSION`]: Self::UNICODE_VERSION
+///
 /// For traversing a string while preserving this machine's state,
 /// use [`next_char_from_str`][Self::next_char_from_str] or
 /// [`next_charu_from_str`][Self::next_charu_from_str].
@@ -49,9 +55,14 @@ impl_trait! { Hash for GraphemeMachine |self, state| {
 } }
 
 impl GraphemeMachine {
+    /// The version of Unicode whose grapheme cluster rules and properties this follows.
+    ///
+    /// Like [`char::UNICODE_VERSION`], in `(major, minor, update)` form.
+    pub const UNICODE_VERSION: (u8, u8, u8) = super::super::trie::GRAPHEMES_UNICODE_VERSION;
+
     /// Creates a new grapheme machine in the initial state.
     pub const fn new() -> Self {
-        GraphemeMachine { state: GraphemeMachineState::Base, prev: None }
+        GraphemeMachine { state: GraphemeMachineState::BASE, prev: None }
     }
 
     /// Advances the state machine with the given code point properties.
@@ -106,7 +117,7 @@ impl GraphemeMachine {
     /// Use when the input stream ends or at non-text boundaries (e.g., markup tags).
     /// Always returns [`GraphemeBoundary::Split`] to mark the end of the final cluster.
     pub const fn end_of_input(&mut self) -> GraphemeBoundary {
-        self.state = GraphemeMachineState::Base;
+        self.state = GraphemeMachineState::BASE;
         self.prev = None;
         GraphemeBoundary::Split
     }

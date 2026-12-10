@@ -1,4 +1,4 @@
-use crate::{CharIter, GraphemeBoundary, GraphemeMachine, StringU8, init_array};
+use crate::{CharIter, GraphemeBoundary, GraphemeIter, GraphemeMachine, StringU8, init_array};
 
 // The tests in this file are only for the public-facing `GraphemeCluster` API.
 // The internal state machine implementation has its own tests under
@@ -272,4 +272,31 @@ const fn const_iter() {
         c
     };
     assert![CHAR == 'B'];
+}
+
+#[test]
+fn next_grapheme_after_a_split() {
+    // the scalar that starts each cluster is fed to the machine only once
+    let input = "🇪🇸🇫🇷😀🇪🇸";
+    let expected = ["🇪🇸", "🇫🇷", "😀", "🇪🇸"];
+
+    let mut machine = GraphemeMachine::new();
+    let mut scan = machine.next_charu_from_str(input);
+    let mut iter = GraphemeIter::new_charu(input);
+    for want in expected {
+        assert_eq!(scan.next_grapheme_u8::<16>().unwrap().as_str(), want);
+        assert_eq!(iter.next_grapheme_u8::<16>().unwrap().as_str(), want);
+    }
+    assert!(scan.next_grapheme_u8::<16>().is_none());
+    assert!(iter.next_grapheme_u8::<16>().is_none());
+
+    let mut machine = GraphemeMachine::new();
+    let mut scan = machine.next_charu_from_str(input);
+    let mut iter = GraphemeIter::new_charu(input);
+    for want in expected {
+        assert_eq!(scan.next_grapheme_nonul::<16>().unwrap().as_str(), want);
+        assert_eq!(iter.next_grapheme_nonul::<16>().unwrap().as_str(), want);
+    }
+    assert!(scan.next_grapheme_nonul::<16>().is_none());
+    assert!(iter.next_grapheme_nonul::<16>().is_none());
 }
