@@ -116,6 +116,16 @@ This release…
 #### data::codec::crypto
 - new namespace: `ShareVisual`, for Naor–Shamir visual secret sharing.
 
+##### lang::prog::ffi::glsl
+- new namespace: `Glsl`, for scalar built-in functions with exact GLSL semantics.
+- new trait: `GlslScalar`.
+- new macro: `g_swz!`.
+- implement operators, conversions and GLSL built-in functions for `g_vec[234]` and `g_dvec[234]`,
+  accepting scalars where GLSL overloads do.
+- add float vector methods `extend`, `truncate` and `cross`.
+- remove `PartialOrd` from `g_vec4`.
+- fix `g_uvec*` docs and clarify the dimensions of non-square matrices.
+
 #### lang::prog::script
 - replace the generic `ScriptValue<R>` enum with `Value64` as the canonical scripting word.
 - remove `R` from `ScriptOp`, `ScriptOutcome`, `ScriptMachine` and `ScriptHost`.

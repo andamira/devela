@@ -90,7 +90,7 @@ mod data_types {
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_vec4),
     }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd)]
+    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_vec4 { pub x: g_float, pub y: g_float, pub z: g_float, pub w: g_float }
 
     #[doc = crate::_tags!(geom)]
@@ -138,21 +138,21 @@ mod data_types {
     pub struct g_ivec4 { pub x: g_int, pub y: g_int, pub z: g_int, pub w: g_int }
 
     #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `ivec2`, a vector of 2×[`g_uint`]s.
+    /// Equivalent to GLSL `uvec2`, a vector of 2×[`g_uint`]s.
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_uvec2),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct g_uvec2 { pub x: g_uint, pub y: g_uint }
     #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `ivec3`, a vector of 3×[`g_uint`]s.
+    /// Equivalent to GLSL `uvec3`, a vector of 3×[`g_uint`]s.
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_uvec3),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct g_uvec3 { pub x: g_uint, pub y: g_uint, pub z: g_uint }
     #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `ivec4`, a vector of 4×[`g_uint`]s.
+    /// Equivalent to GLSL `uvec4`, a vector of 4×[`g_uint`]s.
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_uvec4),
     }]
@@ -169,14 +169,14 @@ mod data_types {
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_mat2(pub [g_float; 2 * 2]);
     #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `mat2x3`, a column-major 2×3 matrix of [`g_float`]s.
+    /// Equivalent to GLSL `mat2x3`, a column-major matrix of [`g_float`]s (2 cols, 3 rows).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat2x3),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_mat2x3(pub [g_float; 2 * 3]);
     #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `mat2x4`, a column-major 2×4 matrix of [`g_float`]s.
+    /// Equivalent to GLSL `mat2x4`, a column-major matrix of [`g_float`]s (2 cols, 4 rows).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat2x4),
     }]
@@ -184,7 +184,7 @@ mod data_types {
     pub struct g_mat2x4(pub [g_float; 2 * 4]);
 
     #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `mat3x2`, a column-major 3×2 matrix of [`g_float`]s.
+    /// Equivalent to GLSL `mat3x2`, a column-major matrix of [`g_float`]s (3 cols, 2 rows).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat3x2),
     }]
@@ -198,7 +198,7 @@ mod data_types {
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_mat3(pub [g_float; 3 * 3]);
     #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `mat3x4`, a column-major 3×4 matrix of [`g_float`]s.
+    /// Equivalent to GLSL `mat3x4`, a column-major matrix of [`g_float`]s (3 cols, 4 rows).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat3x4),
     }]
@@ -206,14 +206,14 @@ mod data_types {
     pub struct g_mat3x4(pub [g_float; 3 * 4]);
 
     #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `mat4x2`, a column-major 4×2 matrix of [`g_float`]s.
+    /// Equivalent to GLSL `mat4x2`, a column-major matrix of [`g_float`]s (4 cols, 2 rows).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat4x2),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_mat4x2(pub [g_float; 4 * 2]);
     #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `mat4x3`, a column-major 4×3 matrix of [`g_float`]s.
+    /// Equivalent to GLSL `mat4x3`, a column-major matrix of [`g_float`]s (4 cols, 3 rows).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat4x3),
     }]
