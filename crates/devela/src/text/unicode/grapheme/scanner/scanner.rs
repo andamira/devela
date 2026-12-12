@@ -51,7 +51,11 @@ impl<'a> GraphemeScanner<'a, charu> {
     /// Returns the next complete grapheme cluster as a `GraphemeU8`.
     ///
     /// Returns `None` when there are no more graphemes to process.
-    /// The grapheme will be truncated if it exceeds the capacity `CAP`.
+    ///
+    /// A grapheme longer than `CAP` bytes comes in pieces: each call returns
+    /// as many of its scalars as fit, and the next call continues with the rest.
+    /// A scalar that doesn't fit on its own (`CAP` under 4) returns `None`,
+    /// leaving it and the rest of the text unread.
     ///
     /// # Panics
     /// Panics if `CAP > 255.
@@ -87,12 +91,15 @@ impl<'a> GraphemeScanner<'a, charu> {
         }
         is![!g.is_empty(), Some(GraphemeU8(g)), None]
     }
-    // TODO make another version exact non-truncating.
 
     /// Returns the next complete grapheme cluster as a `GraphemeNonNul`.
     ///
     /// Returns `None` when there are no more graphemes to process.
-    /// The grapheme will be truncated if it exceeds the capacity `CAP`.
+    ///
+    /// A grapheme longer than `CAP` bytes comes in pieces: each call returns
+    /// as many of its scalars as fit, and the next call continues with the rest.
+    /// A scalar that doesn't fit on its own (`CAP` under 4) returns `None`,
+    /// leaving it and the rest of the text unread.
     ///
     /// # Examples
     /// ```

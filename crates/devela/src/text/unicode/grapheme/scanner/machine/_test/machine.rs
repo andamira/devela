@@ -32,7 +32,7 @@ fn t01_grapheme_cluster_logic_directly() {
         }
 
         // Add code point AFTER checking split
-        grapheme.try_push_str(ch.as_str_into(&mut buf));
+        let _ = grapheme.try_push_str(ch.as_str_into(&mut buf));
         remain = &remain[len as usize..];
     }
 
@@ -66,7 +66,7 @@ fn t02_multiple_graphemes_directly() {
             break;
         }
 
-        grapheme.try_push_str(ch.as_str_into(&mut buf));
+        let _ = grapheme.try_push_str(ch.as_str_into(&mut buf));
         remain = &remain[len as usize..];
     }
     graphemes.push(grapheme.as_str().to_string());
@@ -80,7 +80,7 @@ fn t02_multiple_graphemes_directly() {
             break;
         }
 
-        grapheme.try_push_str(ch.as_str_into(&mut buf));
+        let _ = grapheme.try_push_str(ch.as_str_into(&mut buf));
         remain = &remain[len as usize..];
     }
     graphemes.push(grapheme.as_str().to_string());

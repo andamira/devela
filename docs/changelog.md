@@ -251,6 +251,8 @@ This release…
   fixing regional indicator pairs after emoji and Indic consonants.
 - fix `GraphemeScanner` and `GraphemeIter` grapheme methods feeding the first scalar
   of each cluster to the machine twice, which split consecutive flags.
+- make `GraphemeU8::from_str` and `GraphemeNonNul::from_str` return `MismatchedCapacity`
+  for `CAP > 255`, as documented, instead of panicking.
 
 ### ui::layout
 - new trait `UiTextMeasure`.

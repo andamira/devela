@@ -58,20 +58,20 @@ impl<const CAP: usize> GraphemeNonNul<CAP> {
 
     /// Creates a new `GraphemeNonNul` from the first grapheme of a `string` slice.
     ///
-    /// The grapheme will be truncated if it exceeds the capacity `CAP`.
-    ///
-    /// # Panics
-    /// Panics if `CAP > 255.
+    /// A grapheme longer than `CAP` bytes is truncated to the scalars that fit.
+    /// The result is empty if the string is, or if its first scalar doesn't fit
+    /// (`CAP` under 4).
     ///
     /// # Errors
-    /// Returns [`MismatchedCapacity`] if `CAP > 255.
+    /// Returns [`MismatchedCapacity`] if `CAP > 255`.
     pub const fn from_str(string: &str) -> Result<Self, MismatchedCapacity> {
+        let empty = unwrap![ok? Self::new_checked()];
         let mut machine = GraphemeMachine::new();
         let mut scanner = GraphemeScanner::<charu>::new(&mut machine, string);
         if let Some(g) = scanner.next_grapheme_nonul::<CAP>() {
             Ok(g)
         } else {
-            Ok(Self::new())
+            Ok(empty)
         }
     }
     // TODO make another version exact non-truncating.
