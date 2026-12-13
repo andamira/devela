@@ -48,16 +48,16 @@ macro_rules! g_swz· {
     }};
     ($v:expr; $a:ident $b:ident) => {{
         let v = $v;
-        <_ as $crate::GlslScalar>::vec2($crate::g_swz!(%c v $a), $crate::g_swz!(%c v $b))
+        $crate::GlslVec2::new($crate::g_swz!(%c v $a), $crate::g_swz!(%c v $b))
     }};
     ($v:expr; $a:ident $b:ident $c:ident) => {{
         let v = $v;
-        <_ as $crate::GlslScalar>::vec3(
+        $crate::GlslVec3::new(
             $crate::g_swz!(%c v $a), $crate::g_swz!(%c v $b), $crate::g_swz!(%c v $c))
     }};
     ($v:expr; $a:ident $b:ident $c:ident $d:ident) => {{
         let v = $v;
-        <_ as $crate::GlslScalar>::vec4(
+        $crate::GlslVec4::new(
             $crate::g_swz!(%c v $a), $crate::g_swz!(%c v $b),
             $crate::g_swz!(%c v $c), $crate::g_swz!(%c v $d))
     }};

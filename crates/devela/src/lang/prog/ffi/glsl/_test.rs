@@ -2,7 +2,8 @@
 
 #![allow(clippy::float_cmp, reason = "the expected values are exact")]
 
-use crate::{Glsl, g_dvec2, g_dvec3, g_ivec2, g_swz, g_uvec3, g_vec2, g_vec3, g_vec4};
+use crate::{Glsl, GlslFloat, GlslVec2, GlslVec4};
+use crate::{g_bvec2, g_dvec2, g_dvec3, g_ivec2, g_swz, g_uvec3, g_vec2, g_vec3, g_vec4};
 
 #[test]
 fn scalar_semantics() {
@@ -116,4 +117,26 @@ fn raster_interop() {
     // clamped, scaled and rounded to nearest
     assert_eq![g_vec4::new(-1.0, 0.5, 1.5, f32::NAN).to_unorm8(), [0, 128, 255, 0]];
     assert_eq![g_vec3::new(0.0, 1.0 / 255.0, 0.499 / 255.0).to_unorm8(), [0, 1, 0]];
+}
+
+/// A shader written once for any scalar: rings around the center.
+fn rings<S: GlslFloat>(frag_coord: GlslVec2<S>, res: GlslVec2<S>) -> GlslVec4<S> {
+    let half = S::from_f32(0.5);
+    let p = (frag_coord - res * half) / res.y;
+    let ring = (p.length() * S::from_f32(8.0)).fract().step(half);
+    GlslVec4::new(ring, p.x.abs(), p.y.abs(), S::ONE)
+}
+#[test]
+fn generic_scalars() {
+    let single = rings(g_vec2::new(70.0, 40.0), g_vec2::new(100.0, 100.0));
+    let double = rings(g_dvec2::new(70.0, 40.0), g_dvec2::new(100.0, 100.0));
+    assert_eq![single, g_vec4::new(1.0, 0.2, 0.1, 1.0)];
+    assert_eq![double.x, 1.0];
+    assert![(double.y - 0.2).abs() < 1e-12 && (double.z - 0.1).abs() < 1e-12];
+    // GLSL semantics through the trait, even on a concrete f32
+    assert_eq![GlslFloat::fract(-0.25_f32), 0.75];
+    assert_eq![GlslFloat::sign(0.0_f32), 0.0];
+    // non-float vectors are plain data
+    assert_eq![g_bvec2::new(true, false).to_array(), [true, false]];
+    assert_eq![g_swz!(g_bvec2::splat(true); x x y), crate::g_bvec3::new(true, true, true)];
 }

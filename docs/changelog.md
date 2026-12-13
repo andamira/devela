@@ -122,9 +122,11 @@ This release…
 
 ##### lang::prog::ffi::glsl
 - new namespace: `Glsl`, for scalar built-in functions with exact GLSL semantics.
-- new trait: `GlslScalar`.
+- new trait: `GlslFloat`, for shader math with any float-like scalar.
+- new types: `GlslVec2`, `GlslVec3`, `GlslVec4`, generic over their scalar;
+  the GLSL vector types become their aliases.
 - new macro: `g_swz!`.
-- implement operators, conversions and GLSL built-in functions for `g_vec[234]` and `g_dvec[234]`,
+- implement operators, conversions and GLSL built-in functions for vectors of `GlslFloat` scalars,
   accepting scalars where GLSL overloads do.
 - add float vector methods `extend`, `truncate` and `cross`.
 - remove `PartialOrd` from `g_vec4`.

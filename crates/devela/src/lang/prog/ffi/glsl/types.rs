@@ -50,114 +50,133 @@ mod data_types {
     /* vectors */
 
     #[doc = crate::_tags!(geom)]
+    /// A GLSL vector of 2 components of type `S`.
+    #[doc = crate::_doc_meta!{
+        location("lang/prog/ffi/glsl", struct GlslVec2),
+    }]
+    ///
+    /// Its aliases are the GLSL vector types: [`g_vec2`], [`g_dvec2`], [`g_ivec2`], [`g_uvec2`], [`g_bvec2`].
+    ///
+    /// Vectors of a [`GlslFloat`][crate::GlslFloat] scalar implement
+    /// GLSL's component-wise operators and built-in functions.
+    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct GlslVec2<S> { pub x: S, pub y: S }
+    #[doc = crate::_tags!(geom)]
     /// Equivalent to GLSL `bvec2`, a vector of 2×[`g_bool`]s.
     #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_bvec2),
+        location("lang/prog/ffi/glsl", type g_bvec2),
     }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct g_bvec2 { pub x: bool, pub y: bool }
-    #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `bvec3`, a vector of 3×[`g_bool`]s.
-    #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_bvec3),
-    }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct g_bvec3 { pub x: bool, pub y: bool, pub z: bool }
-    #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `bvec4`, a vector of 4×[`g_bool`]s.
-    #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_bvec4),
-    }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct g_bvec4 { pub x: bool, pub y: bool, pub z: bool, pub w: bool }
-
+    pub type g_bvec2 = GlslVec2<g_bool>;
     #[doc = crate::_tags!(geom)]
     /// Equivalent to GLSL `vec2`, a vector of 2×[`g_float`]s.
     #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_vec2),
+        location("lang/prog/ffi/glsl", type g_vec2),
     }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
-    pub struct g_vec2 { pub x: g_float, pub y: g_float }
-    #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `vec3`, a vector of 3×[`g_float`]s.
-    #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_vec3),
-    }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
-    pub struct g_vec3 { pub x: g_float, pub y: g_float, pub z: g_float }
-    #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `vec4`, a vector of 4×[`g_float`]s.
-    #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_vec4),
-    }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
-    pub struct g_vec4 { pub x: g_float, pub y: g_float, pub z: g_float, pub w: g_float }
-
+    pub type g_vec2 = GlslVec2<g_float>;
     #[doc = crate::_tags!(geom)]
     /// Equivalent to GLSL `dvec2`, a vector of 2×[`g_double`]s.
     #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_dvec2),
+        location("lang/prog/ffi/glsl", type g_dvec2),
     }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
-    pub struct g_dvec2 { pub x: g_double, pub y: g_double }
-    #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `dvec3`, a vector of 3×[`g_double`]s.
-    #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_dvec3),
-    }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
-    pub struct g_dvec3 { pub x: g_double, pub y: g_double, pub z: g_double }
-    #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `dvec4`, a vector of 4×[`g_double`]s.
-    #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_dvec4),
-    }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
-    pub struct g_dvec4 { pub x: g_double, pub y: g_double, pub z: g_double, pub w: g_double }
-
+    pub type g_dvec2 = GlslVec2<g_double>;
     #[doc = crate::_tags!(geom)]
     /// Equivalent to GLSL `ivec2`, a vector of 2×[`g_int`]s.
     #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_ivec2),
+        location("lang/prog/ffi/glsl", type g_ivec2),
     }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct g_ivec2 { pub x: g_int, pub y: g_int }
-    #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `ivec3`, a vector of 3×[`g_int`]s.
-    #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_ivec3),
-    }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct g_ivec3 { pub x: g_int, pub y: g_int, pub z: g_int }
-    #[doc = crate::_tags!(geom)]
-    /// Equivalent to GLSL `ivec4`, a vector of 4×[`g_int`]s.
-    #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_ivec4),
-    }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct g_ivec4 { pub x: g_int, pub y: g_int, pub z: g_int, pub w: g_int }
-
+    pub type g_ivec2 = GlslVec2<g_int>;
     #[doc = crate::_tags!(geom)]
     /// Equivalent to GLSL `uvec2`, a vector of 2×[`g_uint`]s.
     #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_uvec2),
+        location("lang/prog/ffi/glsl", type g_uvec2),
     }]
+    pub type g_uvec2 = GlslVec2<g_uint>;
+
+    #[doc = crate::_tags!(geom)]
+    /// A GLSL vector of 3 components of type `S`.
+    #[doc = crate::_doc_meta!{
+        location("lang/prog/ffi/glsl", struct GlslVec3),
+    }]
+    ///
+    /// Its aliases are the GLSL vector types: [`g_vec3`], [`g_dvec3`], [`g_ivec3`], [`g_uvec3`], [`g_bvec3`].
+    ///
+    /// Vectors of a [`GlslFloat`][crate::GlslFloat] scalar implement
+    /// GLSL's component-wise operators and built-in functions.
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct g_uvec2 { pub x: g_uint, pub y: g_uint }
+    pub struct GlslVec3<S> { pub x: S, pub y: S, pub z: S }
+    #[doc = crate::_tags!(geom)]
+    /// Equivalent to GLSL `bvec3`, a vector of 3×[`g_bool`]s.
+    #[doc = crate::_doc_meta!{
+        location("lang/prog/ffi/glsl", type g_bvec3),
+    }]
+    pub type g_bvec3 = GlslVec3<g_bool>;
+    #[doc = crate::_tags!(geom)]
+    /// Equivalent to GLSL `vec3`, a vector of 3×[`g_float`]s.
+    #[doc = crate::_doc_meta!{
+        location("lang/prog/ffi/glsl", type g_vec3),
+    }]
+    pub type g_vec3 = GlslVec3<g_float>;
+    #[doc = crate::_tags!(geom)]
+    /// Equivalent to GLSL `dvec3`, a vector of 3×[`g_double`]s.
+    #[doc = crate::_doc_meta!{
+        location("lang/prog/ffi/glsl", type g_dvec3),
+    }]
+    pub type g_dvec3 = GlslVec3<g_double>;
+    #[doc = crate::_tags!(geom)]
+    /// Equivalent to GLSL `ivec3`, a vector of 3×[`g_int`]s.
+    #[doc = crate::_doc_meta!{
+        location("lang/prog/ffi/glsl", type g_ivec3),
+    }]
+    pub type g_ivec3 = GlslVec3<g_int>;
     #[doc = crate::_tags!(geom)]
     /// Equivalent to GLSL `uvec3`, a vector of 3×[`g_uint`]s.
     #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_uvec3),
+        location("lang/prog/ffi/glsl", type g_uvec3),
     }]
+    pub type g_uvec3 = GlslVec3<g_uint>;
+
+    #[doc = crate::_tags!(geom)]
+    /// A GLSL vector of 4 components of type `S`.
+    #[doc = crate::_doc_meta!{
+        location("lang/prog/ffi/glsl", struct GlslVec4),
+    }]
+    ///
+    /// Its aliases are the GLSL vector types: [`g_vec4`], [`g_dvec4`], [`g_ivec4`], [`g_uvec4`], [`g_bvec4`].
+    ///
+    /// Vectors of a [`GlslFloat`][crate::GlslFloat] scalar implement
+    /// GLSL's component-wise operators and built-in functions.
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct g_uvec3 { pub x: g_uint, pub y: g_uint, pub z: g_uint }
+    pub struct GlslVec4<S> { pub x: S, pub y: S, pub z: S, pub w: S }
+    #[doc = crate::_tags!(geom)]
+    /// Equivalent to GLSL `bvec4`, a vector of 4×[`g_bool`]s.
+    #[doc = crate::_doc_meta!{
+        location("lang/prog/ffi/glsl", type g_bvec4),
+    }]
+    pub type g_bvec4 = GlslVec4<g_bool>;
+    #[doc = crate::_tags!(geom)]
+    /// Equivalent to GLSL `vec4`, a vector of 4×[`g_float`]s.
+    #[doc = crate::_doc_meta!{
+        location("lang/prog/ffi/glsl", type g_vec4),
+    }]
+    pub type g_vec4 = GlslVec4<g_float>;
+    #[doc = crate::_tags!(geom)]
+    /// Equivalent to GLSL `dvec4`, a vector of 4×[`g_double`]s.
+    #[doc = crate::_doc_meta!{
+        location("lang/prog/ffi/glsl", type g_dvec4),
+    }]
+    pub type g_dvec4 = GlslVec4<g_double>;
+    #[doc = crate::_tags!(geom)]
+    /// Equivalent to GLSL `ivec4`, a vector of 4×[`g_int`]s.
+    #[doc = crate::_doc_meta!{
+        location("lang/prog/ffi/glsl", type g_ivec4),
+    }]
+    pub type g_ivec4 = GlslVec4<g_int>;
     #[doc = crate::_tags!(geom)]
     /// Equivalent to GLSL `uvec4`, a vector of 4×[`g_uint`]s.
     #[doc = crate::_doc_meta!{
-        location("lang/prog/ffi/glsl", struct g_uvec4),
+        location("lang/prog/ffi/glsl", type g_uvec4),
     }]
-    #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct g_uvec4 { pub x: g_uint, pub y: g_uint, pub z: g_uint, pub w: g_uint }
+    pub type g_uvec4 = GlslVec4<g_uint>;
 
     /* matrices */
 
