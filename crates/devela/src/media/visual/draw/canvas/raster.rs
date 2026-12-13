@@ -121,6 +121,58 @@ pub trait CanvasRasterExt: CanvasRaster {
         }
         Ok(())
     }
+
+    /// Paints the whole canvas with the colors returned by `paint`.
+    ///
+    /// See [`canvas_paint_region`][Self::canvas_paint_region].
+    fn canvas_paint(
+        &mut self,
+        paint: impl FnMut(Position2<u32>) -> Self::Color,
+    ) -> Result<(), Self::Error> {
+        let bounds = self.canvas_raster_grid().bounds();
+        self.canvas_paint_region(bounds, paint)
+    }
+    /// Paints `region` with the color returned by `paint` for each cell.
+    ///
+    /// Unlike [`canvas_fill_region`][crate::Canvas::canvas_fill_region],
+    /// the color can vary per cell, as in a gradient, a pattern or a fragment shader.
+    ///
+    /// `paint` receives the coordinates of each cell, row by row from the upper-left.
+    /// The region is clipped to the canvas.
+    fn canvas_paint_region(
+        &mut self,
+        region: RegionS2<u32>,
+        mut paint: impl FnMut(Position2<u32>) -> Self::Color,
+    ) -> Result<(), Self::Error> {
+        let extent = self.canvas_extent();
+        let (x0, y0) = (region.x().min(extent.w()), region.y().min(extent.h()));
+        let x1 = region.x().saturating_add(region.w()).min(extent.w());
+        let y1 = region.y().saturating_add(region.h()).min(extent.h());
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let cell = pos![x, y];
+                self.canvas_set_color(cell, paint(cell))?;
+            }
+        }
+        Ok(())
+    }
+    /// Paints a triangle with the color returned by `paint` for each covered cell.
+    ///
+    /// Covers the same cells as [`canvas_fill_triangle`][Self::canvas_fill_triangle],
+    /// one row run at a time through [`canvas_paint_region`][Self::canvas_paint_region].
+    fn canvas_paint_triangle(
+        &mut self,
+        a: Position2<i64>,
+        b: Position2<i64>,
+        c: Position2<i64>,
+        mut paint: impl FnMut(Position2<u32>) -> Self::Color,
+    ) -> Result<(), Self::Error> {
+        let mut iter = RasterTriangleIter::new(self.canvas_raster_grid(), a, b, c);
+        while let Some(run) = iter.next_run() {
+            self.canvas_paint_region(run, &mut paint)?;
+        }
+        Ok(())
+    }
 }
 
 impl<C: CanvasRaster + ?Sized> CanvasRasterExt for C {}

@@ -6,6 +6,7 @@
 // - macro _impl_g_fvec!
 // - macro _impl_g_fvec_dims!
 // - impls
+// - raster interop
 
 use super::scalar::GlslF64;
 use crate::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
@@ -342,4 +343,44 @@ macro_rules! _impl_g_fvec_dims {
 _impl_g_fvec_dims! {
     g_vec2, g_vec3, g_vec4, g_float;
     g_dvec2, g_dvec3, g_dvec4, g_double;
+}
+
+/* raster interop */
+
+#[rustfmt::skip]
+impl g_vec2 {
+    /// Returns the fragment coordinate (GLSL's `gl_FragCoord.xy`)
+    /// of the raster cell at `x`, `y`, in a raster `height` cells tall.
+    ///
+    /// Raster cells have an upper-left origin, with `y` growing downward,
+    /// while fragment coordinates are cell centers, with `y` growing upward.
+    #[inline]
+    pub const fn frag_coord(x: u32, y: u32, height: u32) -> Self {
+        Self::new(x as g_float + 0.5, height as g_float - y as g_float - 0.5)
+    }
+}
+#[rustfmt::skip]
+impl g_vec3 {
+    /// Returns the components as 8-bit normalized values, like a `RGB8` color output.
+    ///
+    /// Each component is clamped to `[0, 1]`, scaled by 255 and rounded to nearest,
+    /// as GLSL's `packUnorm4x8` does.
+    #[inline]
+    pub const fn to_unorm8(self) -> [u8; 3] { [unorm8(self.x), unorm8(self.y), unorm8(self.z)] }
+}
+#[rustfmt::skip]
+impl g_vec4 {
+    /// Returns the components as 8-bit normalized values, like a `RGBA8` color output.
+    ///
+    /// Each component is clamped to `[0, 1]`, scaled by 255 and rounded to nearest,
+    /// as GLSL's `packUnorm4x8` does.
+    #[inline]
+    pub const fn to_unorm8(self) -> [u8; 4] {
+        [unorm8(self.x), unorm8(self.y), unorm8(self.z), unorm8(self.w)]
+    }
+}
+/// Converts a float to an 8-bit normalized value. NaN becomes 0.
+#[inline]
+const fn unorm8(x: g_float) -> u8 {
+    (Glsl::clamp(x, 0.0, 1.0) * 255.0 + 0.5) as u8
 }

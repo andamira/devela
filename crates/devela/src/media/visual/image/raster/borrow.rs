@@ -8,6 +8,8 @@
 // - inner helpers
 
 use crate::{Boundary1d, Extent2, PhantomData, is};
+#[cfg(feature = "draw")]
+use crate::{Canvas, CanvasRaster, Position2, RegionS2};
 use crate::{RasterBuf, RasterBufBytes, RasterFormat, RasterLayout, RasterSamplePacked};
 use crate::{RasterView, RasterViewBytes, RasterViewPacked};
 
@@ -153,6 +155,41 @@ impl<T: RasterSamplePacked, B: AsRef<[T]>> RasterViewPacked for RasterSlice<T, B
         self.layout.bytes_per_line as usize
     }
 }
+
+#[cfg(feature = "draw")]
+impl<T: Copy, B: AsRef<[T]> + AsMut<[T]>> Canvas for RasterSlice<T, B> {
+    type Unit = u32;
+    type Color = T;
+    type Error = !;
+
+    fn canvas_extent(&self) -> Extent2<u32> {
+        self.extent()
+    }
+    fn canvas_clear(&mut self, color: T) -> Result<(), !> {
+        self.raster_fill(color);
+        Ok(())
+    }
+    fn canvas_set_color(&mut self, pos: Position2<u32>, color: T) -> Result<(), !> {
+        if let Some(sample) = self.raster_get_mut(pos) {
+            *sample = color;
+        }
+        Ok(())
+    }
+    fn canvas_fill_region(&mut self, region: RegionS2<u32>, color: T) -> Result<(), !> {
+        let [w, h] = self.extent().dim;
+        let (x0, x1) = (region.x().min(w), region.x().saturating_add(region.w()).min(w));
+        let (y0, y1) = (region.y().min(h), region.y().saturating_add(region.h()).min(h));
+        let (w, samples) = (w as usize, self.samples.as_mut());
+        for y in y0 as usize..y1 as usize {
+            if let Some(run) = samples.get_mut(y * w + x0 as usize..y * w + x1 as usize) {
+                run.fill(color);
+            }
+        }
+        Ok(())
+    }
+}
+#[cfg(feature = "draw")]
+impl<T: Copy, B: AsRef<[T]> + AsMut<[T]>> CanvasRaster for RasterSlice<T, B> {}
 
 /* RasterByteSlice */
 

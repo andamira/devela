@@ -107,3 +107,13 @@ fn swizzle() {
     let s = g_swz!({ n += 1; v }; x x y y);
     assert_eq![(n, s), (1, g_vec4::new(1.0, 1.0, 2.0, 2.0))];
 }
+
+#[test]
+fn raster_interop() {
+    // cell centers, with y flipped
+    assert_eq![g_vec2::frag_coord(0, 0, 540), g_vec2::new(0.5, 539.5)];
+    assert_eq![g_vec2::frag_coord(959, 539, 540), g_vec2::new(959.5, 0.5)];
+    // clamped, scaled and rounded to nearest
+    assert_eq![g_vec4::new(-1.0, 0.5, 1.5, f32::NAN).to_unorm8(), [0, 128, 255, 0]];
+    assert_eq![g_vec3::new(0.0, 1.0 / 255.0, 0.499 / 255.0).to_unorm8(), [0, 1, 0]];
+}

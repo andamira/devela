@@ -135,3 +135,41 @@ fn byte_get_obeys_lower_first_rows() {
     assert_eq!(raster.raster_get_bytes(pos![0, 1]), Some(&[1, 2][..]));
     assert_eq!(raster.raster_get_bytes(pos![1, 1]), Some(&[3, 4][..]));
 }
+
+#[cfg(feature = "draw")]
+mod canvas {
+    use super::*;
+    use crate::{Canvas, CanvasRasterExt, region};
+
+    #[test]
+    fn typed_raster_fills_clipped_regions() {
+        let mut samples = [0_u8; 4 * 3];
+        let mut canvas =
+            RasterSlice::dense_mut(RasterFormat::GRAY8, ext![4_u32, 3], &mut samples).unwrap();
+        let Ok(()) = canvas.canvas_fill_region(region!(2_u32, 1, 10, 10), 7);
+        let Ok(()) = canvas.canvas_set_color(pos![0, 0], 1);
+        let Ok(()) = canvas.canvas_set_color(pos![9, 9], 1); // outside, ignored
+        assert_eq![samples, [1, 0, 0, 0, 0, 0, 7, 7, 0, 0, 7, 7]];
+    }
+    #[test]
+    fn typed_raster_paints_cells_by_coordinate() {
+        let mut samples = [0_u8; 3 * 2];
+        let mut canvas =
+            RasterSlice::dense_mut(RasterFormat::GRAY8, ext![3_u32, 2], &mut samples).unwrap();
+        let Ok(()) = canvas.canvas_paint(|p| (p.x() + 10 * p.y()) as u8);
+        assert_eq![samples, [0, 1, 2, 10, 11, 12]];
+    }
+    #[test]
+    fn painted_triangle_covers_filled_cells() {
+        let (a, b, c) = (pos![-2_i64, 1], pos![7_i64, -1], pos![3_i64, 9]);
+        let extent = ext![8_u32, 8];
+        let mut filled = [0_u8; 8 * 8];
+        let mut painted = [0_u8; 8 * 8];
+        let mut canvas = RasterSlice::dense_mut(RasterFormat::GRAY8, extent, &mut filled).unwrap();
+        let Ok(()) = canvas.canvas_fill_triangle(a, b, c, 1);
+        let mut canvas = RasterSlice::dense_mut(RasterFormat::GRAY8, extent, &mut painted).unwrap();
+        let Ok(()) = canvas.canvas_paint_triangle(a, b, c, |_| 1);
+        assert_eq![filled, painted];
+        assert![filled.contains(&1) && filled.contains(&0)];
+    }
+}

@@ -89,6 +89,9 @@ This release…
 - move `Version` and `VersionFull` buffered text encoding into `text::fmt`;
   keep the types and their core operations in `code::source`.
 
+### examples
+- add `draw_shader`: GLSL-style fragment shaders painted on the CPU and saved as a PPM image.
+
 ## Modules
 
 - move `org` and `vita` modules to the `revela` crate.
@@ -125,6 +128,7 @@ This release…
 - add float vector methods `extend`, `truncate` and `cross`.
 - remove `PartialOrd` from `g_vec4`.
 - fix `g_uvec*` docs and clarify the dimensions of non-square matrices.
+- add `g_vec2::frag_coord`, and `to_unorm8` to `g_vec3` and `g_vec4`, to run shaders on rasters.
 
 #### lang::prog::script
 - replace the generic `ScriptValue<R>` enum with `Value64` as the canonical scripting word.
@@ -144,10 +148,13 @@ This release…
 
 #### media::visual::draw
 - add `CanvasRasterExt` methods `canvas_fill_triangle` and `canvas_fill_fan`.
+- add `CanvasRasterExt` methods `canvas_paint`, `canvas_paint_region` and `canvas_paint_triangle`,
+  coloring each cell from its coordinates.
 
 ##### media::visual::image::raster
 - new types: `RasterIndexed8`, `RasterIndexed8Error`.
 - new type `RasterTriangleIter`: filled triangles under the top-left rule, as cells or row runs.
+- impl `Canvas` and `CanvasRaster` for `RasterSlice`, with its sample type as the color.
 
 ### num::dom
 - remove traits: `Num`, `NumRef`, `NumInt`, and `NumRefInt`.

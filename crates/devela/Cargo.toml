@@ -734,6 +734,12 @@ doc-scrape-examples = false
 name = "id_seq"
 path = "examples/data/id/seq.rs"
 
+# media
+[[example]]
+name = "draw_shader"
+path = "examples/media/visual/draw/shader.rs"
+required-features = ["std", "draw", "glsl", "pnm"]
+
 # sys
 [[example]]
 name = "alsa"
