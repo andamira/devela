@@ -739,6 +739,10 @@ path = "examples/data/id/seq.rs"
 name = "draw_shader"
 path = "examples/media/visual/draw/shader.rs"
 required-features = ["std", "draw", "glsl", "pnm"]
+[[example]]
+name = "draw_shader_x11"
+path = "examples/media/visual/draw/shader_x11.rs"
+required-features = ["std", "x11", "draw", "image", "glsl"]
 
 # sys
 [[example]]

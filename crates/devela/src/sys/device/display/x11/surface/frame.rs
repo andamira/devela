@@ -2,8 +2,12 @@
 //! Defines [`XSurfaceFrame`].
 //
 
+#[cfg(all(feature = "draw", feature = "image"))]
+use crate::CanvasRaster;
 #[cfg(feature = "image")]
 use crate::{Boundary1d, RasterLayout, ext, unwrap};
+#[cfg(feature = "draw")]
+use crate::{Canvas, Extent2, RegionS2, XError};
 use crate::{Position2, XImageFormat, XImageMode, XImageStore, XSurface, XVisualFormat, is};
 
 #[doc = crate::_tags!(unix runtime)]
@@ -27,6 +31,10 @@ use crate::{Position2, XImageFormat, XImageMode, XImageStore, XSurface, XVisualF
 ///
 /// With the `image` feature, `raster_layout` additionally exposes
 /// the storage through devela's generic raster-layout vocabulary.
+///
+/// With the `draw` feature, it's a [`Canvas`] of RGB8 colors,
+/// and with `image` too, a [`CanvasRaster`][crate::CanvasRaster].
+/// Its canvas operations fail if the surface can't encode RGB8 colors.
 pub struct XSurfaceFrame<'a> {
     surface: &'a mut XSurface,
     image_format: XImageFormat,
@@ -145,3 +153,40 @@ impl<'a> XSurfaceFrame<'a> {
     /// Returns the mutable surface bytes for direct rendering.
     pub fn bytes_mut(&mut self) -> &mut [u8] { self.surface.bytes_mut() }
 }
+
+#[cfg(feature = "draw")]
+impl Canvas for XSurfaceFrame<'_> {
+    type Unit = u32;
+    type Color = [u8; 3];
+    type Error = XError;
+
+    fn canvas_extent(&self) -> Extent2<u32> {
+        Extent2::new([self.width() as u32, self.height() as u32])
+    }
+    fn canvas_clear(&mut self, color: [u8; 3]) -> Result<(), XError> {
+        let bounds = RegionS2::new(Position2::new([0, 0]), self.canvas_extent());
+        self.canvas_fill_region(bounds, color)
+    }
+    fn canvas_set_color(&mut self, pos: Position2<u32>, color: [u8; 3]) -> Result<(), XError> {
+        let pixel = self.encode_rgb8(color).ok_or(XError::Other(NO_RGB8))?;
+        self.write_native_pixel(pos, pixel); // ignores positions outside the surface
+        Ok(())
+    }
+    fn canvas_fill_region(&mut self, region: RegionS2<u32>, color: [u8; 3]) -> Result<(), XError> {
+        let pixel = self.encode_rgb8(color).ok_or(XError::Other(NO_RGB8))?;
+        let [w, h] = [self.width() as u32, self.height() as u32];
+        let (x0, x1) = (region.x().min(w), region.x().saturating_add(region.w()).min(w));
+        let (y0, y1) = (region.y().min(h), region.y().saturating_add(region.h()).min(h));
+        for y in y0..y1 {
+            for x in x0..x1 {
+                self.write_native_pixel(Position2::new([x, y]), pixel);
+            }
+        }
+        Ok(())
+    }
+}
+#[cfg(all(feature = "draw", feature = "image"))]
+impl CanvasRaster for XSurfaceFrame<'_> {}
+
+#[cfg(feature = "draw")]
+const NO_RGB8: &str = "the X11 surface can't encode RGB8 colors";

@@ -91,6 +91,7 @@ This release…
 
 ### examples
 - add `draw_shader`: GLSL-style fragment shaders painted on the CPU and saved as a PPM image.
+- add `draw_shader_x11`: a plasma animated in an X11 window, painted by every thread.
 
 ## Modules
 
@@ -222,6 +223,7 @@ This release…
 
 ##### sys::device::display::x11
 - `XSurfaceUi` takes a text face and font instead of text_scale.
+- impl `Canvas` and `CanvasRaster` for `XSurfaceFrame`, with RGB8 colors.
 
 ### sys::fs
 - move application-specific directory resolution from `sys::env` into `sys::fs::app`.
