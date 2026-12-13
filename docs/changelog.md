@@ -253,6 +253,7 @@ This release…
 #### sys::os::term
 - new type `TermStatusLine`: a live status line under ordinary output lines,
   redrawn in place on terminals and written once as a final line elsewhere.
+- Add `TermBackend::{listen_resize, wait_event}`.
 
 ### text::draw
 - new module `text::draw`.

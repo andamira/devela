@@ -34,6 +34,14 @@ impl TermBackend for TermLinux {
         TermLinux::probe_term_capabilities(self)
     }
     #[cfg(feature = "event")]
+    fn listen_resize(&mut self) {
+        TermLinux::listen_resize(self)
+    }
+    #[cfg(feature = "event")]
+    fn wait_event(&mut self) -> LinuxResult<EventKind> {
+        TermLinux::wait_event(self)
+    }
+    #[cfg(feature = "event")]
     fn poll_event_with(&mut self, policy: TermPollPolicy) -> LinuxResult<Option<EventKind>> {
         TermLinux::poll_event_with(self, policy)
     }

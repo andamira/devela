@@ -11,6 +11,10 @@ use crate::{EventKind, TermPollPolicy};
 #[doc = crate::_doc_meta!{
     location("sys/os/term/backend", trait TermBackend),
 }]
+///
+/// With `event`, polling and waiting consume the same event stream.
+/// Backends with deadline support also implement `RunWait<P>` with
+/// `Event = EventKind` and the same error type. The host chooses the clock.
 pub trait TermBackend: Sized {
     /// Backend error type.
     type Error;
@@ -38,7 +42,23 @@ pub trait TermBackend: Sized {
     /// Returns the last known terminal protocol capabilities.
     fn term_capabilities(&self) -> TermCaps;
 
+    /// Enables resize events. Backends already delivering them need no setup.
+    ///
+    /// Call once before waiting. Registration may install a process-wide handler.
+    #[cfg(feature = "event")]
+    fn listen_resize(&mut self);
+
+    /// Waits for one event, handling transient interruptions internally.
+    ///
+    /// Equivalent to a successful blocking poll with the event unwrapped.
+    #[cfg(feature = "event")]
+    fn wait_event(&mut self) -> Result<EventKind, Self::Error>;
+
     /// Polls for one terminal event using `policy`.
+    ///
+    /// Blocking returns an event or an error. The timeout policy only resolves
+    /// ambiguous Escape input. Hosts delivering decoded keys can poll immediately
+    /// for all nonblocking policies. Use `RunWait::wait_event_until` for deadlines.
     #[cfg(feature = "event")]
     fn poll_event_with(&mut self, policy: TermPollPolicy)
     -> Result<Option<EventKind>, Self::Error>;

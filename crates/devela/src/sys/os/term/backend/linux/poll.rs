@@ -222,7 +222,14 @@ impl crate::RunWait<u64> for TermLinux {
 #[cfg(all(test, feature = "time"))]
 #[test]
 fn deadline_preserves_partial_escape_and_queued_key() {
-    use crate::Key;
+    use crate::{Key, TermBackend};
+    #[cfg(feature = "run")]
+    fn check_host<T>()
+    where
+        T: TermBackend + crate::RunWait<u64, Event = EventKind, Error = <T as TermBackend>::Error>,
+    {}
+    #[cfg(feature = "run")]
+    check_host::<TermLinux>();
     let mut term = TermLinux::open().unwrap();
     assert!(!term.feed_byte_to_event_queue(27));
     let before = term.escape_ns;
@@ -231,5 +238,6 @@ fn deadline_preserves_partial_escape_and_queued_key() {
     assert!(!term.feed_byte_to_event_queue(b'['));
     assert!(term.feed_byte_to_event_queue(b'A'));
     assert!(term.wait_event_until(TimeDeadline::At(0)).unwrap().is_none());
-    assert_eq!(term.wait_event().unwrap().some_key().unwrap().semantic, Key::Up);
+    let event = TermBackend::wait_event(&mut term).unwrap();
+    assert_eq!(event.some_key().unwrap().semantic, Key::Up);
 }
