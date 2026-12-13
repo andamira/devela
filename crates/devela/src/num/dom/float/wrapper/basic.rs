@@ -30,9 +30,8 @@ macro_rules! _num_dom_float_impl_basic {
             #[doc = crate::_FLOAT_FORMULA_FLOOR!()]
             pub const fn const_floor(self) -> Float<$f> {
                 let mut result = self.const_trunc().0;
-                if self.0.is_sign_negative() && Float(self.0 - result).abs().0 > <$f>::EPSILON {
-                    result -= 1.0;
-                }
+                // any fractional part below zero, however small
+                if self.0 < result { result -= 1.0; }
                 Float(result)
             }
 
@@ -41,9 +40,8 @@ macro_rules! _num_dom_float_impl_basic {
             #[doc = crate::_FLOAT_FORMULA_CEIL!()]
             pub const fn const_ceil(self) -> Float<$f> {
                 let mut result = self.const_trunc().0;
-                if self.0.is_sign_positive() && Float(self.0 - result).abs().0 > <$f>::EPSILON {
-                    result += 1.0;
-                }
+                // any fractional part above zero, however small
+                if self.0 > result { result += 1.0; }
                 Float(result)
             }
 

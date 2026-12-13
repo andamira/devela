@@ -29,6 +29,28 @@ fn abs() {
     assert_eq!(Float(-7.5_f32).abs(), 7.5);
 }
 #[test]
+fn const_floor_ceil() {
+    // fractional parts smaller than EPSILON
+    let below_neg1 = f32::from_bits((-1.0_f32).to_bits() + 1); // -1.0000001
+    let above_1 = f32::from_bits(1.0_f32.to_bits() + 1); // 1.0000001
+    assert_eq!(Float(-5e-9_f32).const_floor(), -1.0);
+    assert_eq!(Float(below_neg1).const_floor(), -2.0);
+    assert_eq!(Float(5e-9_f32).const_ceil(), 1.0);
+    assert_eq!(Float(above_1).const_ceil(), 2.0);
+    // integers, halves and signed zeros
+    assert_eq!(Float(-2.0_f32).const_floor(), -2.0);
+    assert_eq!(Float(-2.5_f32).const_floor(), -3.0);
+    assert_eq!(Float(2.5_f32).const_floor(), 2.0);
+    assert_eq!(Float(2.5_f32).const_ceil(), 3.0);
+    assert_eq!(Float(-2.5_f32).const_ceil(), -2.0);
+    assert!(Float(-0.5_f32).const_ceil().0.is_sign_negative()); // -0.0
+    assert!(Float(-0.0_f32).const_floor().0.is_sign_negative()); // -0.0
+    // non-finite values
+    assert!(Float(f32::NAN).const_floor().0.is_nan());
+    assert_eq!(Float(f32::NEG_INFINITY).const_floor(), f32::NEG_INFINITY);
+    assert_eq!(Float(f32::INFINITY).const_ceil(), f32::INFINITY);
+}
+#[test]
 fn round_ties_even() {
     assert_eq!(Float(2.51_f32).round_ties_even(), 3.0);
     assert_eq!(Float(2.50_f32).round_ties_even(), 2.0);

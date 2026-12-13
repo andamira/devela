@@ -154,6 +154,10 @@ This release…
 - replace `dom::real::float` with public `dom::float` and expose `dom::frac`.
 - introduce public `dom::fixed` and `dom::complex` modules as placeholders.
 
+#### num::dom::float
+- fix `Float::const_floor` and `const_ceil`, also used by `floor` and `ceil` without `std`,
+  for values whose fractional part is smaller than `EPSILON`.
+
 #### num::dom::int
 - add macro `int!`.
 - add example type `IntExample`.
