@@ -179,8 +179,8 @@ impl TextelWidthMode {
     /// - `Mono`: one cell.
     /// - `Fixed(w)`: `w`.
     /// - `EastAsian`: two cells if [fullwidth][Char::is_fullwidth], one otherwise.
-    /// - `Terminal`: the [monospace width][Char::width]: zero for controls and
-    ///   combining marks, two if fullwidth, one otherwise.
+    /// - `Terminal`: the [terminal width][Char::width]: zero for controls and
+    ///   marks, two for East Asian Wide and Fullwidth characters, one otherwise.
     #[must_use]
     pub const fn char_width(self, c: char) -> TextelWidth {
         match self {

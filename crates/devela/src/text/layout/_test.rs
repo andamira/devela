@@ -211,6 +211,10 @@ fn textel_width_modes() {
     assert_eq!([w(EastAsian, "漢"), w(EastAsian, "\u{301}")], [2, 1]);
     assert_eq!([w(Terminal, "a"), w(Terminal, "漢"), w(Terminal, "\u{301}")], [1, 2, 0]);
     assert_eq!([w(Terminal, "e\u{301}"), w(Terminal, "\t"), w(Terminal, "")], [1, 0, 0]);
+    assert_eq!(
+        [w(Terminal, "😀"), w(Terminal, "ｶ"), w(Terminal, "👩\u{200D}👩\u{200D}👧")],
+        [2, 1, 2]
+    );
     assert_eq!(Terminal.char_width('漢'), TextelWidth::TWO);
 }
 /// Example: line iterator repeats fixed-width layout steps.

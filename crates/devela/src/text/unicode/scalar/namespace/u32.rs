@@ -1,3 +1,4 @@
+use crate::text::unicode::width::{WIDTHS, WIDTHS_UNICODE_VERSION};
 use crate::{__unicode_scalar_write_utf8_at, Ascii, Char, Pcg32};
 
 /// # Methods over `u32`.
@@ -157,19 +158,33 @@ impl Char<u32> {
         }
     }
 
-    /// Returns the monospace display width.
+    /// The Unicode version of [`width`][Self::width].
+    pub const WIDTH_UNICODE_VERSION: (u8, u8, u8) = WIDTHS_UNICODE_VERSION;
+
+    /// Returns the cells the scalar takes in a terminal, drawn alone.
     ///
-    /// - 0: Non-printing characters (controls, combining marks)
-    /// - 1: Regular characters (Latin, Greek, Cyrillic, etc.)
-    /// - 2: Wide characters (CJK, emoji, fullwidth forms)
+    /// - 0: controls, separators, combining and enclosing marks, format characters,
+    ///   the vowels and final consonants of conjoining Hangul.
+    /// - 2: East Asian Wide and Fullwidth characters: ideographs, kana, Hangul, most emoji.
+    /// - 1: the rest, including East Asian Ambiguous characters and non-scalars.
+    ///
+    /// It follows `wcwidth`, generated from the Unicode Character Database
+    /// of [`WIDTH_UNICODE_VERSION`][Self::WIDTH_UNICODE_VERSION],
+    /// except that controls take 0 cells instead of -1.
+    ///
+    /// A grapheme cluster is measured by
+    /// [`TextelWidthMode::unit_width`][crate::TextelWidthMode::unit_width].
     #[must_use]
     pub const fn width(self) -> usize {
-        if self.is_control() || self.is_combining() {
-            0
-        } else if self.is_fullwidth() {
-            2
-        } else {
-            1
+        if self.0 < 0x7F {
+            return (self.0 >= 0x20) as usize;
+        }
+        match char::from_u32(self.0) {
+            Some(c) => match WIDTHS.get(c) {
+                Some(width) => (width & 0x0F) as usize,
+                None => 1,
+            },
+            None => 1,
         }
     }
     /// Returns the monospace display width using faster calculation.
@@ -282,47 +297,12 @@ impl Char<u32> {
         ]
     }
 
-    /// Returns `true` for all Unicode fullwidth characters.
+    /// Returns `true` if the scalar takes two cells in a terminal.
+    ///
+    /// These are the East Asian Wide and Fullwidth characters, except the
+    /// few combining marks among them. See [`width`][Self::width].
     #[must_use]
-    pub const fn is_fullwidth(self) -> bool {
-        matches![self.0,
-            // fullwidth Forms block (FF00-FFEF)
-            0xFF01..=0xFF5E | // Fullwidth ASCII
-            0xFF5F..=0xFF60 | // Fullwidth brackets
-            0xFF61..=0xFF9F | // Halfwidth Katakana (considered fullwidth in context)
-            0xFFE0..=0xFFE6 | // Fullwidth symbols
-            0xFFE8..=0xFFEE | // Fullwidth halfwidth forms
-
-            // CJK Unified Ideographs and extensions
-            0x4E00..=0x9FFF |   // CJK Unified Ideographs
-            0x3400..=0x4DBF |   // CJK Extension A
-            0x20000..=0x2A6DF | // CJK Extension B
-            0x2A700..=0x2B73F | // CJK Extension C
-            0x2B740..=0x2B81F | // CJK Extension D
-            0x2B820..=0x2CEAF | // CJK Extension E
-            0x2CEB0..=0x2EBEF | // CJK Extension F
-
-            // Hangul Syllables
-            0xAC00..=0xD7AF |
-
-            // Other East Asian wide characters
-            0x3000..=0x303F |   // CJK Symbols and Punctuation
-            0x3040..=0x309F |   // Hiragana
-            0x30A0..=0x30FF |   // Katakana
-            0x3100..=0x312F |   // Bopomofo
-            0x3130..=0x318F |   // Hangul Compatibility Jamo
-            0x3190..=0x319F |   // Kanbun
-            0x31A0..=0x31BF |   // Bopomofo Extended
-            0x31C0..=0x31EF |   // CJK Strokes
-            0x31F0..=0x31FF |   // Katakana Phonetic Extensions
-            0x3200..=0x32FF |   // Enclosed CJK Letters and Months
-            0x3300..=0x33FF |   // CJK Compatibility
-            0xFE10..=0xFE1F |   // Vertical Forms
-            0xFE30..=0xFE4F |   // CJK Compatibility Forms
-            0xFE50..=0xFE6F |   // Small Form Variants
-            0x1F200..=0x1F2FF   // Enclosed Ideographic Supplement
-        ]
-    }
+    pub const fn is_fullwidth(self) -> bool { self.width() == 2 }
 
     /// Returns `true` for common fullwidth characters (ASCII variants, basic CJK)
     pub const fn is_fullwidth_common(self) -> bool {
@@ -331,9 +311,7 @@ impl Char<u32> {
             // Fullwidth ASCII variants and basic East Asian punctuation
             0xFF01..=0xFF5E |
             0xFF5F..=0xFF60 |
-            0xFF61..=0xFF9F |
             0xFFE0..=0xFFE6 |
-            0xFFE8..=0xFFEE |
             // Basic CJK ranges
             0x4E00..=0x9FFF |
             0x3000..=0x303F

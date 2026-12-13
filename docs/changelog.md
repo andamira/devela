@@ -37,8 +37,8 @@ This release…
   with feature-matrix measurements, module-level attribution, and report comparison.
 - add nightly rustc self-profiling with phase and query timings, multi-run summaries,
   saved-report comparison, automatic profile-data repair, and optional verbose diagnostics.
-- add `gen_grapheme.rs` to generate the grapheme property trie, its Unicode version
-  and its conformance cases from the UCD files of any Unicode version.
+- add `gen_unicode.rs` to generate devela's Unicode tables from the UCD files of any version:
+  the grapheme property trie and its conformance cases, and the terminal widths of scalars.
 
 
 ---
@@ -282,7 +282,7 @@ This release…
 - new type alias `TextCost`.
 
 ### text::unicode
-- generate the grapheme property trie and its conformance cases with `tools/gen_grapheme.rs`.
+- generate the grapheme property trie and its conformance cases with `tools/gen_unicode.rs`.
 - update grapheme segmentation to Unicode 18.0.0: GB9c no longer needs a consonant before the linker.
 - new const `GraphemeMachine::UNICODE_VERSION`.
 - track regional indicators, emoji sequences and Indic conjuncts independently in `GraphemeMachine`,
@@ -291,6 +291,12 @@ This release…
   of each cluster to the machine twice, which split consecutive flags.
 - make `GraphemeU8::from_str` and `GraphemeNonNul::from_str` return `MismatchedCapacity`
   for `CAP > 255`, as documented, instead of panicking.
+- base `Char::width` and `Char::is_fullwidth` on terminal widths generated from the UCD
+  with `tools/gen_unicode.rs`, following `wcwidth`, fixing emoji and other wide characters
+  counted as one cell, halfwidth forms as two, marks of most scripts as one,
+  and musical symbols and Siyaq numbers as zero.
+- new const `Char::WIDTH_UNICODE_VERSION`.
+- fix `Char::is_fullwidth_common` counting halfwidth forms.
 
 ### ui::layout
 - new trait `UiTextMeasure`.

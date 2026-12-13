@@ -12,9 +12,9 @@ crate::mods_in! {
     pub mod_ grapheme; // Grapheme[NonNul|U8], Grapheme[Boundary|Machine|Prop[Cb|InCb|s]|Scanner]
         // mod norm;
         // mod prop; // Unicode properties
-        // mod width;
     #[allow(hidden_glob_reexports, reason = "re-exported `char`")]
     pub mod_ scalar; // Char[Ascii|Iter], Digits, UnicodeScalar, char[7|8|16|utf8]
+    mod_ width; // (CharMap, WIDTHS)
 }
 crate::mods_out! { // _mods, _pub_mods, _reexports
     _mods {

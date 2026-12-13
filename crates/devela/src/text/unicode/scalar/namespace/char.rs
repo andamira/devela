@@ -15,11 +15,14 @@ impl Char<char> {
         match self.0 as u32 { 0..0x80 => 1, 0x80..0x800 => 2, 0x800..0x10_000 => 3, _ => 4 }
     }
 
-    /// Returns the monospace display width.
+    /// Returns the cells the scalar takes in a terminal, drawn alone.
     ///
-    /// - 0: Non-printing characters (controls, combining marks)
-    /// - 1: Regular characters (Latin, Greek, Cyrillic, etc.)
-    /// - 2: Wide characters (CJK, emoji, fullwidth forms)
+    /// - 0: controls, separators, combining and enclosing marks, format characters,
+    ///   the vowels and final consonants of conjoining Hangul.
+    /// - 2: East Asian Wide and Fullwidth characters: ideographs, kana, Hangul, most emoji.
+    /// - 1: the rest, including East Asian Ambiguous characters.
+    ///
+    /// See `Char::<u32>`[`width`][Char::<u32>::width].
     #[must_use]
     pub const fn width(self) -> usize { Char(self.0 as u32).width() }
 
@@ -54,7 +57,9 @@ impl Char<char> {
     #[must_use]
     pub const fn is_control_common(self) -> bool { Char(self.0 as u32).is_control_common() }
 
-    /// Returns `true` for all Unicode fullwidth characters.
+    /// Returns `true` if the scalar takes two cells in a terminal.
+    ///
+    /// See `Char::<u32>`[`is_fullwidth`][Char::<u32>::is_fullwidth].
     #[must_use]
     pub const fn is_fullwidth(self) -> bool { Char(self.0 as u32).is_fullwidth() }
 
