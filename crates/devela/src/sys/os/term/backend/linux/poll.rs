@@ -3,7 +3,7 @@
 //
 
 #[cfg(feature = "time")]
-use crate::{Duration, EventTimestamp, LinuxInstant, TimeSource};
+use crate::{Duration, EventTimestamp, LinuxInstant, TimeDeadline, TimeSource};
 use crate::{Event, EventKind, EventWindow};
 use crate::{Linux, LinuxResult, TermLinux, TermPollPolicy};
 use crate::{ext, is};
@@ -75,32 +75,54 @@ impl TermLinux {
     /// With `time`, a pending lone `ESC` is briefly disambiguated
     /// before being emitted as an Escape event.
     pub fn wait_event(&mut self) -> LinuxResult<EventKind> {
-        loop {
-            is! { let Some(ev) = self.poll_buffered_event(), return Ok(ev) }
-            let byte = Linux::get_byte()?;
-            let _ = self.feed_byte_to_event_queue(byte);
-            is! { let Some(ev) = self.pop_event_kind(), return Ok(ev) }
-            // Drain ready bytes so multibyte input and escape sequences can finish.
-            while self.input_buf.refill_from_stdin()? != 0 {
-                self.fill_event_queue_from_input();
-                is! { let Some(ev) = self.pop_event_kind(), return Ok(ev) }
+        #[cfg(feature = "time")]
+        return self.wait_event_until(TimeDeadline::Never).map(|ev| ev.expect("unbounded wait"));
+        #[cfg(not(feature = "time"))]
+        {
+            let fd = super::signal::wake_fd()?;
+            loop {
+                if let Some(ev) = self.poll_buffered_event() { return Ok(ev); }
+                if self.refill_wait()? { continue; }
+                if let Some(ev) = self.parser.flush_escape() { return Ok(ev); }
+                Linux::term_wait(fd, None)?;
             }
-            // Resolve a standalone ESC without bypassing the semantic event queue.
+        }
+    }
+
+    fn refill_wait(&mut self) -> LinuxResult<bool> {
+        match self.input_buf.refill_from_stdin() {
+            Err(crate::LinuxError::Sys(n)) if n == -crate::LINUX_ERRNO::EINTR => Ok(true),
+            result => result.map(|n| n != 0),
+        }
+    }
+
+    /// Waits for input, a registered signal or a monotonic deadline.
+    ///
+    /// Points are [`LinuxInstant`] nanoseconds. Use one raw terminal reader.
+    /// When signals are registered, the first wait reserves one
+    /// process-wide close-on-exec descriptor for notifications.
+    /// A deadline leaves partial input intact.
+    #[cfg(feature = "time")]
+    pub fn wait_event_until(&mut self, deadline: TimeDeadline<u64>)
+    -> LinuxResult<Option<EventKind>> {
+        let fd = super::signal::wake_fd()?;
+        loop {
+            if deadline.remaining::<LinuxInstant>() == Some(0) { return Ok(None); }
+            if let Some(ev) = self.poll_buffered_event() { return Ok(Some(ev)); }
+            if self.refill_wait()? { continue; }
+            let mut next = deadline;
             if self.parser.is_pending_escape() {
-                #[cfg(feature = "time")]
-                {
-                    Linux::sleep(TERM_ESC_BLOCKING_TIMEOUT)?;
-                    if self.input_buf.refill_from_stdin()? != 0 {
-                        self.fill_event_queue_from_input();
-                        is! { let Some(ev) = self.pop_event_kind(), return Ok(ev) }
+                let escape = TimeDeadline::At(self.escape_ns);
+                if escape.is_due_at(<LinuxInstant as TimeSource<u64>>::time_now()) {
+                    if let Some(ev) = self.parser.flush_escape() {
+                        let queued = self.queue_event(ev);
+                        debug_assert!(queued);
+                        return Ok(self.pop_event_kind());
                     }
                 }
-                if let Some(ev) = self.parser.flush_escape() {
-                    let queued = self.queue_event(ev);
-                    debug_assert!(queued);
-                    is! { let Some(ev) = self.pop_event_kind(), return Ok(ev) }
-                }
+                next = next.earliest(escape);
             }
+            Linux::term_wait(fd, next.remaining::<LinuxInstant>())?;
         }
     }
 }
@@ -122,7 +144,13 @@ impl TermLinux {
     ///
     /// Returns `true` if an event was queued.
     fn feed_byte_to_event_queue(&mut self, byte: u8) -> bool {
-        is! { let Some(ev) = self.parser.feed(byte), self.queue_event(ev), false }
+        let event = self.parser.feed(byte);
+        #[cfg(feature = "time")]
+        if self.parser.is_pending_escape() {
+            self.escape_ns = <LinuxInstant as TimeSource<u64>>::time_now()
+                .saturating_add(TERM_ESC_BLOCKING_TIMEOUT.as_nanos() as u64);
+        }
+        is! { let Some(ev) = event, self.queue_event(ev), false }
     }
     /// Feeds buffered bytes into the parser
     /// until the semantic event queue is full or the byte buffer is empty.
@@ -180,4 +208,28 @@ impl TermLinux {
     fn pop_event_kind(&mut self) -> Option<EventKind> {
         self.events.pop().map(|ev| ev.kind)
     }
+}
+
+#[cfg(all(feature = "time", feature = "run"))]
+impl crate::RunWait<u64> for TermLinux {
+    type Event = EventKind;
+    type Error = crate::LinuxError;
+    fn wait_event_until(&mut self, deadline: TimeDeadline<u64>) -> LinuxResult<Option<EventKind>> {
+        TermLinux::wait_event_until(self, deadline)
+    }
+}
+
+#[cfg(all(test, feature = "time"))]
+#[test]
+fn deadline_preserves_partial_escape_and_queued_key() {
+    use crate::Key;
+    let mut term = TermLinux::open().unwrap();
+    assert!(!term.feed_byte_to_event_queue(27));
+    let before = term.escape_ns;
+    assert!(term.wait_event_until(TimeDeadline::At(0)).unwrap().is_none());
+    assert_eq!(term.escape_ns, before);
+    assert!(!term.feed_byte_to_event_queue(b'['));
+    assert!(term.feed_byte_to_event_queue(b'A'));
+    assert!(term.wait_event_until(TimeDeadline::At(0)).unwrap().is_none());
+    assert_eq!(term.wait_event().unwrap().some_key().unwrap().semantic, Key::Up);
 }

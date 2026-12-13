@@ -84,7 +84,34 @@ impl<T> RunDriver<T> {
             return Err(RunDriverError::InvalidPhase(self.runtime.phase()));
         }
         let written = backend.collect_events(events).map_err(RunDriverError::Backend)?;
-        let step = RunStep::new(self.runtime.tick(), self.runtime.phase(), &events[..written]);
+        self.advance(app, &events[..written])
+    }
+
+    /// Advances once with one event, or an empty slice when the deadline is due.
+    /// The caller chooses the next deadline after observing the step.
+    #[cfg(feature = "time")]
+    pub fn step_until<P, W, A>(
+        &mut self,
+        host: &mut W,
+        app: &mut A,
+        deadline: crate::TimeDeadline<P>,
+    ) -> Result<RunControl, RunDriverError<W::Error, A::Error>>
+    where
+        P: crate::TimePoint,
+        W: crate::RunWait<P, Event = A::Event>,
+        A: RunApp,
+    {
+        if !self.runtime.can_advance() {
+            return Err(RunDriverError::InvalidPhase(self.runtime.phase()));
+        }
+        let event = host.wait_event_until(deadline).map_err(RunDriverError::Backend)?;
+        self.advance(app, event.as_slice())
+    }
+
+    fn advance<A: RunApp, E>(
+        &mut self, app: &mut A, events: &[A::Event],
+    ) -> Result<RunControl, RunDriverError<E, A::Error>> {
+        let step = RunStep::new(self.runtime.tick(), self.runtime.phase(), events);
         let control = app.run_step(step).map_err(RunDriverError::App)?;
         match control {
             RunControl::Continue => self.runtime.tick_once(),
@@ -295,5 +322,47 @@ impl<T> RunDriver<T> {
             );
         }
         Ok(())
+    }
+}
+
+#[cfg(all(test, feature = "time"))]
+mod wait_tests {
+    use crate::{RunApp, RunControl, RunDriver, RunDriverError, RunStep, RunWait, Runtime};
+    use crate::TimeDeadline::{self, At, Never};
+
+    struct Host(u32);
+    impl RunWait<u32> for Host {
+        type Event = u8;
+        type Error = ();
+        fn wait_event_until(&mut self, d: TimeDeadline<u32>) -> Result<Option<u8>, ()> {
+            self.0 += 1;
+            if d.is_due_at(self.0) { Ok(None) } else { Ok(Some(7)) }
+        }
+    }
+
+    struct App;
+    impl RunApp for App {
+        type Event = u8;
+        type Error = ();
+        fn run_step(&mut self, step: RunStep<'_, u8>) -> Result<RunControl, ()> {
+            match step.events() {
+                [7] => Ok(RunControl::Continue),
+                [] => Ok(RunControl::Stop),
+                _ => Err(()),
+            }
+        }
+    }
+
+    #[test]
+    fn deadline_drives_one_step() {
+        let mut driver = RunDriver::new(Runtime::new(()));
+        let mut host = Host(0);
+        let mut app = App;
+        driver.start();
+        assert_eq!(driver.step_until(&mut host, &mut app, Never).unwrap(), RunControl::Continue);
+        assert_eq!(driver.step_until(&mut host, &mut app, At(2)).unwrap(), RunControl::Stop);
+        assert!(matches!(driver.step_until(&mut host, &mut app, Never),
+            Err(RunDriverError::InvalidPhase(_))));
+        assert_eq!(host.0, 2);
     }
 }

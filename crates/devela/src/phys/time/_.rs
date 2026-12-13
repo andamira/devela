@@ -19,6 +19,7 @@ crate::mods_in! {
     // #[cfg(feature = "time")] mod drop; // TimeDrop
     // #[cfg(feature = "time")] mod frame; // TimeFramePacer
     // #[cfg(feature = "time")] mod freq; // TimeFreq
+    #[cfg(feature = "time")] mod deadline; // TimeDeadline
     #[cfg(feature = "time")] mod fmt; // Timecode
     #[cfg(feature = "time")] mod no; // NoTime
     #[cfg(feature = "time")] mod scale; // TimeScale
@@ -37,6 +38,7 @@ crate::mods_out! { // _mods, _pub_mods, _reexports
         #[cfg_attr(nightly_doc, doc(cfg(feature = "time")))]
         pub use super::{
             calendar::_all::*,
+            deadline::*,
             delta::_all::*,
             // drop::*,
             // frame::*,

@@ -53,3 +53,59 @@ impl Linux {
         let _ = state.write_state();
     }
 }
+
+#[cfg(feature = "event")]
+mod wait {
+    use crate::{LINUX_ERRNO, LINUX_O_FLAGS, LINUX_SYS, Linux, LinuxError, LinuxResult};
+
+    #[repr(C)]
+    struct PollFd {
+        fd: i32,
+        events: i16,
+        revents: i16,
+    }
+
+    impl Linux {
+        // One nonblocking counter for the process-wide terminal signal handlers.
+        pub(crate) fn term_event_fd() -> LinuxResult<i32> {
+            let flags = LINUX_O_FLAGS::CLOEXEC | LINUX_O_FLAGS::NONBLOCK;
+            // SAFETY: eventfd2 takes an initial counter and flags, both by value.
+            let n = unsafe { Self::syscall2(LINUX_SYS::EVENTFD2, 0, flags as usize) };
+            if n < 0 { Err(LinuxError::Sys(n)) } else { Ok(n as i32) }
+        }
+
+        // Recheck the parser, pending signals and clock after every return.
+        pub(crate) fn term_wait(signal: i32, nanos: Option<u64>) -> LinuxResult<()> {
+            let mut fds = [
+                PollFd { fd: 0, events: 1, revents: 0 },
+                PollFd { fd: signal, events: 1, revents: 0 },
+            ];
+            // The kernel may write back the remaining time. Limit long waits
+            // to a representable chunk on 32-bit targets.
+            let mut ts = [0_isize; 2];
+            let timeout = if let Some(ns) = nanos {
+                ts[0] = (ns / 1_000_000_000).min(isize::MAX as u64) as isize;
+                ts[1] = (ns % 1_000_000_000) as isize;
+                ts.as_mut_ptr() as usize
+            } else { 0 };
+            // SAFETY: both pollfd entries and the optional native timespec
+            // remain writable through ppoll. No signal mask is supplied.
+            let n = unsafe {
+                Self::syscall5(LINUX_SYS::PPOLL, fds.as_mut_ptr() as usize, 2, timeout, 0, 0)
+            };
+            if n == -LINUX_ERRNO::EINTR { return Ok(()); }
+            if n < 0 { return Err(LinuxError::Sys(n)); }
+            if fds[1].revents & 1 != 0 {
+                // A concurrent drain is harmless. Flags carry the actual events.
+                match Self::read_fd(signal, &mut [0; 8]) {
+                    Err(LinuxError::Sys(n)) if n == -LINUX_ERRNO::EAGAIN => {}
+                    result => { result?; }
+                }
+            }
+            if fds.iter().any(|fd| fd.revents & (8 | 16 | 32) != 0) {
+                return Err(LinuxError::Other("terminal wait failed or disconnected"));
+            }
+            Ok(())
+        }
+    }
+}

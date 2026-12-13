@@ -29,13 +29,19 @@ const TERM_INPUT_BUF_CAP: usize = 64;
     #[cfg(all(not(feature = "event"), feature = "cap"))]
     test_size_of(TermLinux = 44|352),
 
-    #[cfg(all(feature = "event", not(feature = "cap"), target_pointer_width = "64"))]
+    #[cfg(all(not(feature = "time"), feature = "event", not(feature = "cap"), target_pointer_width = "64"))]
     test_size_of(TermLinux = 368|2944),
-    #[cfg(all(feature = "event", feature = "cap", target_pointer_width = "64"))]
+    #[cfg(all(feature = "time", feature = "event", not(feature = "cap"), target_pointer_width = "64"))]
+    test_size_of(TermLinux = 376|3008),
+    #[cfg(all(not(feature = "time"), feature = "event", feature = "cap", target_pointer_width = "64"))]
     test_size_of(TermLinux = 392|3136),
+    #[cfg(all(feature = "time", feature = "event", feature = "cap", target_pointer_width = "64"))]
+    test_size_of(TermLinux = 400|3200),
 
-    #[cfg(all(feature = "event", feature = "cap", target_pointer_width = "32"))]
+    #[cfg(all(not(feature = "time"), feature = "event", feature = "cap", target_pointer_width = "32"))]
     test_size_of(TermLinux = 372|2976),
+    #[cfg(all(feature = "time", feature = "event", feature = "cap", target_pointer_width = "32"))]
+    test_size_of(TermLinux = 380|3040),
 }]
 /// Owns terminal input parsing, scoped session control, cached terminal and
 /// runtime capabilities, and the last known terminal size over the lower-level
@@ -44,6 +50,8 @@ const TERM_INPUT_BUF_CAP: usize = 64;
 pub struct TermLinux {
     #[cfg(feature = "event")]
     pub(super) parser: TermInputParser,
+    #[cfg(all(feature = "time", feature = "event"))]
+    pub(super) escape_ns: u64,
     #[cfg(feature = "event")]
     pub(super) input_buf: TermLinuxInputBuf<TERM_INPUT_BUF_CAP>,
     #[cfg(feature = "event")]
@@ -67,6 +75,8 @@ impl TermLinux {
         let mut term = Self {
             #[cfg(feature = "event")]
             parser: TermInputParser::new(),
+            #[cfg(all(feature = "time", feature = "event"))]
+            escape_ns: 0,
             #[cfg(feature = "event")]
             input_buf: TermLinuxInputBuf::new(),
             #[cfg(feature = "event")]

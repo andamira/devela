@@ -546,3 +546,87 @@ impl Drop for XDisplay {
         unsafe { _raw::xcb_disconnect(self.conn) }
     }
 }
+
+#[cfg(all(feature = "time", feature = "std", target_os = "linux"))]
+mod wait {
+    use super::{Event, XDisplay, XError, _raw};
+    use crate::{Duration, SystemInstant, TimeDeadline};
+
+    #[repr(C)]
+    struct PollFd {
+        fd: i32,
+        events: i16,
+        revents: i16,
+    }
+
+    // X11 links libc independently of devela's raw Linux syscall feature.
+    unsafe extern "C" {
+        fn poll(fds: *mut PollFd, count: crate::c_ulong, millis: i32) -> i32;
+    }
+
+    fn wait_readable(fd: i32, remaining: Option<Duration>) -> Result<(), XError> {
+        let mut p = PollFd { fd, events: 1, revents: 0 };
+        let ms = remaining.map_or(-1, |d| {
+            d.as_nanos().div_ceil(1_000_000).min(i32::MAX as u128) as i32
+        });
+        // SAFETY: one writable pollfd. The connection owns the borrowed descriptor.
+        let n = unsafe { poll(&mut p, 1, ms) };
+        if n < 0 {
+            if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
+                return Ok(());
+            }
+            return Err(XError::Other("X11 poll failed"));
+        }
+        if p.revents & 1 == 0 && p.revents & (8 | 16 | 32) != 0 {
+            return Err(XError::ConnectionFailed);
+        }
+        Ok(())
+    }
+
+    impl XDisplay {
+        /// Waits for one X11 event or an absolute [`SystemInstant`] deadline.
+        /// Returns `Ok(None)` only on expiry. Pending input survives expiry.
+        pub fn wait_event_until(&mut self, deadline: TimeDeadline<SystemInstant>)
+        -> Result<Option<Event>, XError> {
+            if deadline.remaining::<SystemInstant>() == Some(Duration::ZERO) { return Ok(None); }
+            // SAFETY: the display owns the connection throughout this call.
+            let fd = unsafe { _raw::xcb_get_file_descriptor(self.conn) };
+            if fd < 0 { return Err(XError::ConnectionFailed); }
+            self.flush();
+            loop {
+                if deadline.remaining::<SystemInstant>() == Some(Duration::ZERO) {
+                    return Ok(None);
+                }
+                if let Some(ev) = self.queue.pop() { return Ok(Some(ev)); }
+                if let Some(raw) = self.poll_raw_event() {
+                    let event = self.handle_raw_event(raw);
+                    if !event.is_none() { return Ok(Some(event)); }
+                    // Internal events may have populated the semantic queue.
+                    continue;
+                }
+                // SAFETY: the display still owns the connection.
+                if unsafe { _raw::xcb_connection_has_error(self.conn) } != 0 {
+                    return Err(XError::ConnectionFailed);
+                }
+                wait_readable(fd, deadline.remaining::<SystemInstant>())?;
+            }
+        }
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn readiness_timeout_and_disconnect() {
+        use std::{io::Write, os::fd::AsRawFd};
+        let (mut reader, mut writer) = std::io::pipe().unwrap();
+        let fd = reader.as_raw_fd();
+        let start = SystemInstant::now();
+        wait_readable(fd, Some(Duration::from_millis(2))).unwrap();
+        assert!(start.elapsed() >= Duration::from_millis(2));
+        writer.write_all(&[1]).unwrap();
+        wait_readable(fd, Some(Duration::from_secs(2))).unwrap();
+        assert!(start.elapsed() < Duration::from_secs(2));
+        drop(writer);
+        std::io::Read::read_exact(&mut reader, &mut [0]).unwrap();
+        assert!(wait_readable(fd, Some(Duration::ZERO)).is_err());
+    }
+}

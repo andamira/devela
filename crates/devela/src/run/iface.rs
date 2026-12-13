@@ -5,6 +5,8 @@
 //
 
 use crate::{RunControl, RunFrame, RunPhase, RunStep, RuntimeTick};
+#[cfg(feature = "time")]
+use crate::{TimeDeadline, TimePoint};
 
 #[doc = crate::_tags!(runtime)]
 /// App logic driven step-by-step by a runtime.
@@ -162,4 +164,30 @@ pub trait RunPresent<E = (), C = ()> {
         frame: &mut RunFrame<'a, E, C>,
         input: Self::Input<'a>,
     ) -> Result<Self::Output, Self::Error>;
+}
+
+#[cfg(feature = "time")]
+#[doc = crate::_tags!(runtime time)]
+/// A host that can wait for one event or an absolute deadline.
+#[doc = crate::_doc_meta!{
+    location("run", trait RunWait),
+}]
+/// The host specifies the timeline for `P`. Return an event as soon as
+/// available, `None` only when due, and failures (including disconnects)
+/// as errors. A due deadline may leave ready events queued for the next call.
+/// Preserve the original deadline across interruptions and internal events.
+///
+/// Independent of [`RunBackend`]. Callback-driven hosts can schedule the
+/// same [`TimeDeadline`][TimeDeadline] without implementing this trait.
+pub trait RunWait<P: TimePoint> {
+    /// The event delivered by this host.
+    type Event;
+    /// The failure reported by this host.
+    type Error;
+
+    /// Waits until one event arrives or the deadline is reached.
+    fn wait_event_until(
+        &mut self,
+        deadline: TimeDeadline<P>,
+    ) -> Result<Option<Self::Event>, Self::Error>;
 }

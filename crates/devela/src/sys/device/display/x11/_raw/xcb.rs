@@ -113,6 +113,8 @@ unsafe extern "C" {
     /// Test whether the connection has shut down due to a fatal error.
     /// - <https://xcb.freedesktop.org/manual/group__XCB__Core__API.html#:~:text=xcb_connection_has_error>
     pub(crate) fn xcb_connection_has_error(c: *mut xcb_connection_t) -> c_int;
+    #[cfg(all(feature = "time", feature = "std", target_os = "linux"))]
+    pub(crate) fn xcb_get_file_descriptor(c: *mut xcb_connection_t) -> c_int;
 
     /// Closes the connection.
     /// - <https://xcb.freedesktop.org/manual/group__XCB__Core__API.html#:~:text=xcb_disconnect>
