@@ -247,6 +247,18 @@ This release…
 ### sys::hw
 - correct 16-bit I²C size assertions to account for AVR and MSP430 alignment differences.
 
+### sys::io
+- re-export `IsTerminal` as `IoIsTerminal`.
+
+#### sys::os::term
+- new type `TermStatusLine`: a live status line under ordinary output lines,
+  redrawn in place on terminals and written once as a final line elsewhere.
+
+### text::draw
+- new module `text::draw`.
+- new type `TextBar`: a run of cells filled in proportion to `done / total`,
+  with presets `EIGHTHS`, `DIGITS`, `ARROW`, `SHADE` and `LEVELS`.
+
 ### text::fmt
 - new macro: `fmt_num!`.
 - remove `FmtNum`.

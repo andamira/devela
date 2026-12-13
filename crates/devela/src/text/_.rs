@@ -8,12 +8,12 @@
 #![cfg_attr(feature = "safe_text", forbid(unsafe_code))]
 // docs
 crate::CONST! { pub(crate) _DOC_TEXT_MODULES =
-    crate::_doc!(modules: crate; text: ascii, fmt, layout, parse, str, unicode);
+    crate::_doc!(modules: crate; text: ascii, draw, fmt, layout, parse, str, unicode);
 }
 
 crate::mods_in! {
     pub mod_ ascii; // AsciiSet, CharAscii
-        // mod_ draw; // WIP Drawing with text.
+    pub mod_ draw; // TextBar
     pub mod_ fmt; // DebugWith, FmtNum*, FmtWriter, fmtcat!, format_buf!
         // mod generate; // WIP Procedures that produce text.
     pub mod_ layout; // TextLayout*, …
@@ -26,7 +26,6 @@ crate::mods_in! {
 crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals
     _mods {
         pub use super::{
-            // draw::_all::*,
             // generate::_all::*,
             translit::_all::*,
         };
@@ -35,6 +34,7 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals
         #[doc(inline)]
         pub use super::{
             ascii::_all::*,
+            draw::_all::*,
             fmt::_all::*,
             layout::_all::*,
             metric::*,

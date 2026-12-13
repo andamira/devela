@@ -389,6 +389,11 @@ pub(crate) mod io {
         doc: "A type of `Read`er which has an internal buffer.",
         @BufRead as IoBufRead
     }
+    _reexport! { rust: std::io,
+        location: "sys/io" => trait IoIsTerminal, tag: _tags!(io term),
+        doc: "Determines if a descriptor or handle refers to a terminal.",
+        @IsTerminal as IoIsTerminal
+    }
     _reexport! { rust: not(std)|std::io,
         location: "sys/io" => trait IoRead, tag: _tags!(io),
         doc: "Allows for reading bytes from a source.",

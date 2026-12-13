@@ -12,7 +12,7 @@ crate::mods_in! {
         #[cfg(feature = "event")]
         mod_ event; // TermInputParser
     pub mod_ grid; // Terminal cell elements, grids, and composition
-        mod_ line; // TermLineMode
+        mod_ line; // TermLineMode, TermStatusLine
         mod metric; // TermSize
         mod pen; // TermPen
         mod_ render; // TermRenderer
