@@ -112,6 +112,15 @@ mod csi_keys {
     use super::*;
 
     #[test]
+    fn csi_control_arrows() {
+        let mut p = TermInputParser::new();
+        for (byte, key) in b"ABCD".iter().zip([Key::Up, Key::Down, Key::Right, Key::Left]) {
+            let k = key_from(feed_seq(&mut p, &[0x1b, b'[', b'1', b';', b'5', *byte]).unwrap());
+            assert_eq!((k.semantic, k.physical, k.state), (key, key, KeyState::Press));
+            assert!(k.mods.has_control());
+        }
+    }
+    #[test]
     fn csi_back_tab() {
         let mut p = TermInputParser::new();
         let k = key_from(feed_seq(&mut p, b"\x1b[Z").unwrap());

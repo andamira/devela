@@ -42,6 +42,16 @@ impl TermInputParser {
 
     /// Maps a complete CSI sequence to an event, parser state change, or terminal reply.
     pub(super) const fn parse_csi(&mut self, args: &[u8], final_byte: u8) -> TermParsed {
+        // Xterm modifier 5 denotes Control.
+        if let (b"1;5", b'A'..=b'D') = (args, final_byte) {
+            let arrow = match final_byte {
+                b'A' => Key::Up,
+                b'B' => Key::Down,
+                b'C' => Key::Right,
+                _ => Key::Left,
+            };
+            return TermParsed::Event(Self::modified_key(arrow, Self::mods_control()));
+        }
         // Back-tab is the ordinary Tab key with Shift held.
         if let (b"", b'Z') = (args, final_byte) {
             let mut mods = KeyMods::new();
