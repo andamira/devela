@@ -122,6 +122,42 @@ impl RunClock {
         timed + requested
     }
 
+    /// Predicts the first host point that will produce a step, without advancing.
+    ///
+    /// Pass the point through which elapsed time has already been accounted.
+    /// Requests are due immediately. A paused or frozen clock without requests
+    /// returns `Some(Never)`. Only an unrepresentable point returns `None`.
+    ///
+    /// ```
+    /// use devela::{RunClock, RunPacer, TimeDeadline::At};
+    /// let mut motion = RunClock::new(20).unwrap();
+    /// let mut draw = RunPacer::new(16_u64).unwrap();
+    /// // Both have accounted for the first 10 milliseconds.
+    /// let now = 10_u64;
+    /// motion.advance(now);
+    /// draw.cycles(now);
+    /// let step = motion.next_deadline(now).unwrap();
+    /// let frame = draw.next_deadline(now).unwrap();
+    /// assert_eq!(frame.earliest(step), At(16));
+    /// // At 16 ms draw with alpha() = 0.8. The next simulation step stays at 20.
+    /// assert_eq!(motion.advance(6), 0);
+    /// assert_eq!(motion.next_deadline(16), Some(At(20)));
+    /// ```
+    #[cfg(feature = "time")]
+    pub const fn next_deadline(&self, now: u64) -> Option<crate::TimeDeadline<u64>> {
+        use crate::TimeDeadline::{At, Never};
+        if self.pending != 0 {
+            return Some(At(now));
+        }
+        if self.paused || self.num == 0 {
+            return Some(Never);
+        }
+        // Invert accumulate(), including the fractional carry. Round up once.
+        let need = (self.step - self.accum) as u128 * self.den as u128 - self.rem as u128;
+        let dt = need.div_ceil(self.num as u128);
+        if dt > (u64::MAX - now) as u128 { None } else { Some(At(now + dt as u64)) }
+    }
+
     /// Adds `dt` scaled by the speed, carrying the remainder of the division.
     const fn accumulate(&mut self, dt: u64) {
         let total = dt as u128 * self.num as u128 + self.rem as u128;
@@ -241,6 +277,34 @@ impl RunClock {
 #[cfg(test)]
 mod _test {
     use super::*;
+
+    #[cfg(feature = "time")]
+    #[test]
+    fn deadline_is_the_first_productive_tick() {
+        use crate::TimeDeadline::{At, Never};
+        for num in 1..=7 {
+            for den in 1..=7 {
+                let mut clock = RunClock::new(13).unwrap();
+                clock.set_speed(num, den);
+                for now in 0..40 {
+                    let Some(At(next)) = clock.next_deadline(now) else { panic!() };
+                    let mut probe = clock;
+                    assert_eq!(probe.advance(next - now - 1), 0);
+                    assert_eq!(probe.advance(1), 1);
+                    clock.advance(1);
+                }
+            }
+        }
+        let mut clock = RunClock::new(u64::MAX).unwrap();
+        assert_eq!(clock.next_deadline(1), None);
+        clock.set_speed(1, u32::MAX);
+        assert_eq!(clock.next_deadline(0), None);
+        clock.set_speed(0, 1);
+        assert_eq!(clock.next_deadline(9), Some(Never));
+        clock.pause();
+        clock.request_step();
+        assert_eq!(clock.next_deadline(9), Some(At(9)));
+    }
 
     #[test]
     fn zero_step_is_rejected() {

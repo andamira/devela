@@ -40,6 +40,20 @@ impl<T: TimeSpan> RunPacer<T> {
         self.accum
     }
 
+    /// Predicts the next presentation from the last accounted point.
+    ///
+    /// A backlog left by [`allow`][Self::allow] is due immediately.
+    /// Returns `None` if the remaining span or point cannot be represented.
+    pub fn next_deadline<P: crate::TimeAdvance<Elapsed = T>>(
+        &self,
+        now: P,
+    ) -> Option<crate::TimeDeadline<P>> {
+        if self.accum >= self.interval {
+            return Some(crate::TimeDeadline::At(now));
+        }
+        crate::TimeDeadline::after_at(now, self.interval.time_sub_checked(self.accum)?)
+    }
+
     /// Returns `true` if at least one presentation interval became due.
     ///
     /// This is the cheaper path. It consumes at most one interval.
@@ -85,4 +99,16 @@ impl<T: TimeSpan> RunPacer<T> {
         }
         Some(cycles)
     }
+}
+
+#[cfg(test)]
+#[test]
+fn presentation_deadline_keeps_phase() {
+    use crate::TimeDeadline::At;
+    let mut pacer = RunPacer::new(16_u64).unwrap();
+    assert!(pacer.allow(37));
+    assert_eq!(pacer.next_deadline(37_u64), Some(At(37)));
+    assert_eq!(pacer.cycles(0), 1);
+    assert_eq!(pacer.next_deadline(37_u64), Some(At(48)));
+    assert_eq!(pacer.next_deadline(u64::MAX), None);
 }

@@ -97,9 +97,13 @@ static WAKE_FD: core::sync::atomic::AtomicI32 = core::sync::atomic::AtomicI32::n
 
 pub(super) fn wake_fd() -> crate::LinuxResult<i32> {
     // A negative descriptor is ignored by ppoll. Register signals before waiting.
-    if !SIGNALS_ACTIVE.load(AtomicOrdering::SeqCst) { return Ok(-1); }
+    if !SIGNALS_ACTIVE.load(AtomicOrdering::SeqCst) {
+        return Ok(-1);
+    }
     let fd = WAKE_FD.load(AtomicOrdering::SeqCst);
-    if fd >= 0 { return Ok(fd); }
+    if fd >= 0 {
+        return Ok(fd);
+    }
     let fd = Linux::term_event_fd()?;
     match WAKE_FD.compare_exchange(-1, fd, AtomicOrdering::SeqCst, AtomicOrdering::SeqCst) {
         Ok(_) => Ok(fd),

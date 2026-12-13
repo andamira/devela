@@ -276,18 +276,38 @@ impl XFrontend {
 impl XFrontend {
     /// Waits for one event or a [`SystemInstant`][crate::SystemInstant] deadline.
     /// See [`XDisplay::wait_event_until`].
-    pub fn wait_event_until(&mut self, deadline: crate::TimeDeadline<crate::SystemInstant>)
-    -> Result<Option<Event>, XError> {
+    pub fn wait_event_until(
+        &mut self,
+        deadline: crate::TimeDeadline<crate::SystemInstant>,
+    ) -> Result<Option<Event>, XError> {
         self.backend.display.wait_event_until(deadline)
     }
 }
 
 #[cfg(all(feature = "time", feature = "std", target_os = "linux"))]
 impl crate::RunWait<crate::SystemInstant> for XFrontend {
+    type Source = crate::SystemInstant;
+    fn wait_config(&self) {}
     type Event = Event;
     type Error = XError;
-    fn wait_event_until(&mut self, deadline: crate::TimeDeadline<crate::SystemInstant>)
-    -> Result<Option<Event>, XError> {
+    fn wait_event_until(
+        &mut self,
+        deadline: crate::TimeDeadline<crate::SystemInstant>,
+    ) -> Result<Option<Event>, XError> {
         XFrontend::wait_event_until(self, deadline)
+    }
+}
+
+#[cfg(all(feature = "time", feature = "std", target_os = "linux"))]
+impl crate::RunWait<crate::SystemInstant> for XBackend {
+    type Source = crate::SystemInstant;
+    type Event = Event;
+    type Error = XError;
+    fn wait_config(&self) {}
+    fn wait_event_until(
+        &mut self,
+        deadline: crate::TimeDeadline<crate::SystemInstant>,
+    ) -> Result<Option<Event>, XError> {
+        self.display.wait_event_until(deadline)
     }
 }

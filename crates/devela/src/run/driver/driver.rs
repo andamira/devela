@@ -109,7 +109,9 @@ impl<T> RunDriver<T> {
     }
 
     fn advance<A: RunApp, E>(
-        &mut self, app: &mut A, events: &[A::Event],
+        &mut self,
+        app: &mut A,
+        events: &[A::Event],
     ) -> Result<RunControl, RunDriverError<E, A::Error>> {
         let step = RunStep::new(self.runtime.tick(), self.runtime.phase(), events);
         let control = app.run_step(step).map_err(RunDriverError::App)?;
@@ -325,18 +327,22 @@ impl<T> RunDriver<T> {
     }
 }
 
-#[cfg(all(test, feature = "time"))]
+#[cfg(all(test, feature = "time", target_has_atomic = "64"))]
 mod wait_tests {
-    use crate::{RunApp, RunControl, RunDriver, RunDriverError, RunStep, RunWait, Runtime};
     use crate::TimeDeadline::{self, At, Never};
+    use crate::{RunApp, RunControl, RunDriver, RunDriverError, RunStep, RunWait, Runtime};
 
-    struct Host(u32);
-    impl RunWait<u32> for Host {
+    struct Host<'a>(&'a crate::TimeFake);
+    impl<'a> RunWait<u64> for Host<'a> {
+        type Source = crate::TimeFakeRef<'a>;
+        fn wait_config(&self) -> Self::Source {
+            self.0.view()
+        }
         type Event = u8;
         type Error = ();
-        fn wait_event_until(&mut self, d: TimeDeadline<u32>) -> Result<Option<u8>, ()> {
-            self.0 += 1;
-            if d.is_due_at(self.0) { Ok(None) } else { Ok(Some(7)) }
+        fn wait_event_until(&mut self, d: TimeDeadline<u64>) -> Result<Option<u8>, ()> {
+            self.0.advance_time(1);
+            if d.is_due_at(self.0.get_time()) { Ok(None) } else { Ok(Some(7)) }
         }
     }
 
@@ -356,13 +362,32 @@ mod wait_tests {
     #[test]
     fn deadline_drives_one_step() {
         let mut driver = RunDriver::new(Runtime::new(()));
-        let mut host = Host(0);
+        let clock = crate::TimeFake::new_millis(0);
+        let mut host = Host(&clock);
         let mut app = App;
         driver.start();
         assert_eq!(driver.step_until(&mut host, &mut app, Never).unwrap(), RunControl::Continue);
         assert_eq!(driver.step_until(&mut host, &mut app, At(2)).unwrap(), RunControl::Stop);
-        assert!(matches!(driver.step_until(&mut host, &mut app, Never),
-            Err(RunDriverError::InvalidPhase(_))));
-        assert_eq!(host.0, 2);
+        assert!(matches!(
+            driver.step_until(&mut host, &mut app, Never),
+            Err(RunDriverError::InvalidPhase(_))
+        ));
+        assert_eq!(clock.get_time(), 2);
+    }
+
+    #[test]
+    fn relative_wait_uses_the_hosts_clock() {
+        use crate::RunWaitError;
+        let clock = crate::TimeFake::new_millis(41);
+        let mut host = Host(&clock);
+        assert_eq!(host.wait_now(), 41);
+        assert_eq!(host.deadline_after(1), Some(At(42)));
+        assert_eq!(host.wait_event_for(1), Ok(None));
+        assert_eq!(host.wait_event_for(2), Ok(Some(7)));
+        assert_eq!(RunWait::deadline_after(&&mut host, 7), Some(At(50)));
+        assert_eq!(host.wait_event_for(u64::MAX), Err(RunWaitError::InvalidDeadline));
+        assert_eq!(clock.get_time(), 43);
+        #[cfg(feature = "alloc")]
+        assert_eq!(RunWait::deadline_after(&crate::Box::new(host), 1), Some(At(44)));
     }
 }

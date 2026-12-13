@@ -87,19 +87,27 @@ mod wait {
                 ts[0] = (ns / 1_000_000_000).min(isize::MAX as u64) as isize;
                 ts[1] = (ns % 1_000_000_000) as isize;
                 ts.as_mut_ptr() as usize
-            } else { 0 };
+            } else {
+                0
+            };
             // SAFETY: both pollfd entries and the optional native timespec
             // remain writable through ppoll. No signal mask is supplied.
             let n = unsafe {
                 Self::syscall5(LINUX_SYS::PPOLL, fds.as_mut_ptr() as usize, 2, timeout, 0, 0)
             };
-            if n == -LINUX_ERRNO::EINTR { return Ok(()); }
-            if n < 0 { return Err(LinuxError::Sys(n)); }
+            if n == -LINUX_ERRNO::EINTR {
+                return Ok(());
+            }
+            if n < 0 {
+                return Err(LinuxError::Sys(n));
+            }
             if fds[1].revents & 1 != 0 {
                 // A concurrent drain is harmless. Flags carry the actual events.
                 match Self::read_fd(signal, &mut [0; 8]) {
                     Err(LinuxError::Sys(n)) if n == -LINUX_ERRNO::EAGAIN => {}
-                    result => { result?; }
+                    result => {
+                        result?;
+                    }
                 }
             }
             if fds.iter().any(|fd| fd.revents & (8 | 16 | 32) != 0) {

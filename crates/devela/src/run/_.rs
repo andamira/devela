@@ -44,6 +44,9 @@ crate::mods_out! { // _mods, _pub_mods, _crate_internals
             cycle::RunCycle,
             time::{Runtime, RunStep},
         };
+        #[cfg(feature = "time")]
+        #[doc(inline)]
+        pub use super::time::RunWait;
         #[doc(inline)]
         #[cfg(all(feature = "cap", feature = "code"))]
         pub use super::{

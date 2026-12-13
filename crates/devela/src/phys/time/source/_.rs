@@ -83,7 +83,7 @@ crate::mods_in! {
     mod impl_source;
 
     #[cfg(feature = "time")]
-    mod point; // TimePoint
+    mod point; // TimePoint, TimeAdvance
     #[cfg(feature = "time")]
     mod source; // TimeSource, TimeSourceCfg
     #[cfg(feature = "time")]

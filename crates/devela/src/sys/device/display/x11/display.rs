@@ -549,7 +549,7 @@ impl Drop for XDisplay {
 
 #[cfg(all(feature = "time", feature = "std", target_os = "linux"))]
 mod wait {
-    use super::{Event, XDisplay, XError, _raw};
+    use super::{_raw, Event, XDisplay, XError};
     use crate::{Duration, SystemInstant, TimeDeadline};
 
     #[repr(C)]
@@ -566,9 +566,8 @@ mod wait {
 
     fn wait_readable(fd: i32, remaining: Option<Duration>) -> Result<(), XError> {
         let mut p = PollFd { fd, events: 1, revents: 0 };
-        let ms = remaining.map_or(-1, |d| {
-            d.as_nanos().div_ceil(1_000_000).min(i32::MAX as u128) as i32
-        });
+        let ms =
+            remaining.map_or(-1, |d| d.as_nanos().div_ceil(1_000_000).min(i32::MAX as u128) as i32);
         // SAFETY: one writable pollfd. The connection owns the borrowed descriptor.
         let n = unsafe { poll(&mut p, 1, ms) };
         if n < 0 {
@@ -583,24 +582,47 @@ mod wait {
         Ok(())
     }
 
+    impl crate::RunWait<SystemInstant> for XDisplay {
+        type Source = SystemInstant;
+        type Event = Event;
+        type Error = XError;
+        fn wait_config(&self) {}
+        fn wait_event_until(
+            &mut self,
+            deadline: TimeDeadline<SystemInstant>,
+        ) -> Result<Option<Event>, XError> {
+            XDisplay::wait_event_until(self, deadline)
+        }
+    }
+
     impl XDisplay {
         /// Waits for one X11 event or an absolute [`SystemInstant`] deadline.
         /// Returns `Ok(None)` only on expiry. Pending input survives expiry.
-        pub fn wait_event_until(&mut self, deadline: TimeDeadline<SystemInstant>)
-        -> Result<Option<Event>, XError> {
-            if deadline.remaining::<SystemInstant>() == Some(Duration::ZERO) { return Ok(None); }
+        pub fn wait_event_until(
+            &mut self,
+            deadline: TimeDeadline<SystemInstant>,
+        ) -> Result<Option<Event>, XError> {
+            if deadline.remaining::<SystemInstant>() == Some(Duration::ZERO) {
+                return Ok(None);
+            }
             // SAFETY: the display owns the connection throughout this call.
             let fd = unsafe { _raw::xcb_get_file_descriptor(self.conn) };
-            if fd < 0 { return Err(XError::ConnectionFailed); }
+            if fd < 0 {
+                return Err(XError::ConnectionFailed);
+            }
             self.flush();
             loop {
                 if deadline.remaining::<SystemInstant>() == Some(Duration::ZERO) {
                     return Ok(None);
                 }
-                if let Some(ev) = self.queue.pop() { return Ok(Some(ev)); }
+                if let Some(ev) = self.queue.pop() {
+                    return Ok(Some(ev));
+                }
                 if let Some(raw) = self.poll_raw_event() {
                     let event = self.handle_raw_event(raw);
-                    if !event.is_none() { return Ok(Some(event)); }
+                    if !event.is_none() {
+                        return Ok(Some(event));
+                    }
                     // Internal events may have populated the semantic queue.
                     continue;
                 }

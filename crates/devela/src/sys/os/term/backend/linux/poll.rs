@@ -81,9 +81,15 @@ impl TermLinux {
         {
             let fd = super::signal::wake_fd()?;
             loop {
-                if let Some(ev) = self.poll_buffered_event() { return Ok(ev); }
-                if self.refill_wait()? { continue; }
-                if let Some(ev) = self.parser.flush_escape() { return Ok(ev); }
+                if let Some(ev) = self.poll_buffered_event() {
+                    return Ok(ev);
+                }
+                if self.refill_wait()? {
+                    continue;
+                }
+                if let Some(ev) = self.parser.flush_escape() {
+                    return Ok(ev);
+                }
                 Linux::term_wait(fd, None)?;
             }
         }
@@ -98,31 +104,53 @@ impl TermLinux {
 
     /// Waits for input, a registered signal or a monotonic deadline.
     ///
-    /// Points are [`LinuxInstant`] nanoseconds. Use one raw terminal reader.
+    /// Points are [`LinuxInstant`] nanoseconds. Do not pass elapsed time from
+    /// a process-local origin. With `std` and `run`, use
+    /// `RunWait::<SystemInstant>::wait_event_until(&mut term, deadline)`
+    /// for the desktop timeline. Use one raw terminal reader.
     /// When signals are registered, the first wait reserves one
     /// process-wide close-on-exec descriptor for notifications.
     /// A deadline leaves partial input intact.
     #[cfg(feature = "time")]
-    pub fn wait_event_until(&mut self, deadline: TimeDeadline<u64>)
-    -> LinuxResult<Option<EventKind>> {
+    pub fn wait_event_until(
+        &mut self,
+        deadline: TimeDeadline<u64>,
+    ) -> LinuxResult<Option<EventKind>> {
+        self.wait_remaining(|| deadline.remaining::<LinuxInstant>())
+    }
+
+    // Only compare remaining spans. The application and parser can have
+    // unrelated clock origins. Recompute both after each interruption.
+    #[cfg(feature = "time")]
+    fn wait_remaining(
+        &mut self,
+        remaining_ns: impl Fn() -> Option<u64>,
+    ) -> LinuxResult<Option<EventKind>> {
         let fd = super::signal::wake_fd()?;
         loop {
-            if deadline.remaining::<LinuxInstant>() == Some(0) { return Ok(None); }
-            if let Some(ev) = self.poll_buffered_event() { return Ok(Some(ev)); }
-            if self.refill_wait()? { continue; }
-            let mut next = deadline;
+            if remaining_ns() == Some(0) {
+                return Ok(None);
+            }
+            if let Some(ev) = self.poll_buffered_event() {
+                return Ok(Some(ev));
+            }
+            if self.refill_wait()? {
+                continue;
+            }
+            let mut delay = remaining_ns();
             if self.parser.is_pending_escape() {
                 let escape = TimeDeadline::At(self.escape_ns);
-                if escape.is_due_at(<LinuxInstant as TimeSource<u64>>::time_now()) {
+                let left = escape.remaining::<LinuxInstant>().expect("finite Escape deadline");
+                if left == 0 {
                     if let Some(ev) = self.parser.flush_escape() {
                         let queued = self.queue_event(ev);
                         debug_assert!(queued);
                         return Ok(self.pop_event_kind());
                     }
                 }
-                next = next.earliest(escape);
+                delay = Some(delay.map_or(left, |ns| ns.min(left)));
             }
-            Linux::term_wait(fd, next.remaining::<LinuxInstant>())?;
+            Linux::term_wait(fd, delay)?;
         }
     }
 }
@@ -212,10 +240,43 @@ impl TermLinux {
 
 #[cfg(all(feature = "time", feature = "run"))]
 impl crate::RunWait<u64> for TermLinux {
+    type Source = LinuxInstant;
+    fn wait_config(&self) {}
     type Event = EventKind;
     type Error = crate::LinuxError;
     fn wait_event_until(&mut self, deadline: TimeDeadline<u64>) -> LinuxResult<Option<EventKind>> {
         TermLinux::wait_event_until(self, deadline)
+    }
+}
+
+#[cfg(all(feature = "time", feature = "run", feature = "std"))]
+impl crate::RunWait<crate::SystemInstant> for TermLinux {
+    type Source = crate::SystemInstant;
+    type Event = EventKind;
+    type Error = crate::LinuxError;
+    fn wait_config(&self) {}
+    fn wait_event_until(
+        &mut self,
+        deadline: TimeDeadline<crate::SystemInstant>,
+    ) -> LinuxResult<Option<EventKind>> {
+        // Cap a single kernel wait, retaining the original absolute point.
+        self.wait_remaining(|| {
+            deadline
+                .remaining::<crate::SystemInstant>()
+                .map(|dt| dt.as_nanos().min(u64::MAX as u128) as u64)
+        })
+    }
+}
+
+#[cfg(all(feature = "time", feature = "run", feature = "std"))]
+impl TermLinux {
+    /// Waits for up to a desktop duration. For raw Linux nanoseconds use
+    /// `RunWait::<u64>::wait_event_for(&mut term, ns)`.
+    pub fn wait_event_for(
+        &mut self,
+        span: Duration,
+    ) -> Result<Option<EventKind>, crate::RunWaitError<crate::LinuxError>> {
+        crate::RunWait::<crate::SystemInstant>::wait_event_for(self, span)
     }
 }
 
@@ -227,12 +288,19 @@ fn deadline_preserves_partial_escape_and_queued_key() {
     fn check_host<T>()
     where
         T: TermBackend + crate::RunWait<u64, Event = EventKind, Error = <T as TermBackend>::Error>,
-    {}
+    {
+    }
     #[cfg(feature = "run")]
     check_host::<TermLinux>();
     let mut term = TermLinux::open().unwrap();
     assert!(!term.feed_byte_to_event_queue(27));
     let before = term.escape_ns;
+    #[cfg(all(feature = "run", feature = "std"))]
+    {
+        assert!(term.wait_event_for(Duration::ZERO).unwrap().is_none());
+        let d = TimeDeadline::At(crate::SystemInstant::now());
+        assert!(crate::RunWait::wait_event_until(&mut term, d).unwrap().is_none());
+    }
     assert!(term.wait_event_until(TimeDeadline::At(0)).unwrap().is_none());
     assert_eq!(term.escape_ns, before);
     assert!(!term.feed_byte_to_event_queue(b'['));

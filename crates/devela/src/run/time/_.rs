@@ -13,6 +13,8 @@ crate::mods_in! {
     mod run; // Runtime
     mod step; // RunStep
     mod tick; // RuntimeTick
+    #[cfg(feature = "time")]
+    mod wait; // RunWait, RunWaitError
 }
 crate::mods_out! { // _mods
     _mods {
@@ -27,6 +29,7 @@ crate::mods_out! { // _mods
         #[cfg(feature = "time")]
         pub use super::{
             pacer::*,
+            wait::*,
         };
     }
 }

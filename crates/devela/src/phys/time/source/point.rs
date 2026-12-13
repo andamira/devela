@@ -1,5 +1,5 @@
 //
-//! Defines [`TimePoint`].
+//! Defines [`TimePoint`] and [`TimeAdvance`].
 //
 
 #[cfg(doc)]
@@ -53,6 +53,34 @@ pub trait TimePoint: Copy {
     }
 }
 
+#[doc = crate::_tags!(time)]
+/// A point that can advance by a representable forward span.
+#[doc = crate::_doc_meta!{location("phys/time/source", trait TimeAdvance)}]
+///
+/// For a successful advance from `a` to `b`, `time_elapsed_checked(b, a)`
+/// must recover the span. Reject negative spans, overflow and wraparound.
+/// Comparing and measuring points alone only requires [`TimePoint`].
+pub trait TimeAdvance: TimePoint {
+    /// Returns the later point, or `None` if the advance is invalid.
+    fn time_advance_checked(self, elapsed: Self::Elapsed) -> Option<Self>;
+}
+
+impl TimeAdvance for u32 {
+    fn time_advance_checked(self, elapsed: u32) -> Option<Self> {
+        self.checked_add(elapsed)
+    }
+}
+impl TimeAdvance for u64 {
+    fn time_advance_checked(self, elapsed: u64) -> Option<Self> {
+        self.checked_add(elapsed)
+    }
+}
+impl TimeAdvance for Duration {
+    fn time_advance_checked(self, elapsed: Duration) -> Option<Self> {
+        self.checked_add(elapsed)
+    }
+}
+
 impl TimePoint for u32 {
     type Elapsed = u32;
     fn time_cmp(a: Self, b: Self) -> Ordering {
@@ -97,6 +125,13 @@ impl TimePoint for Duration {
 mod impl_std {
     use crate::{SystemInstant, SystemTime};
     use super::*;
+
+    impl TimeAdvance for SystemTime {
+        fn time_advance_checked(self, elapsed: Duration) -> Option<Self> { self.checked_add(elapsed) }
+    }
+    impl TimeAdvance for SystemInstant {
+        fn time_advance_checked(self, elapsed: Duration) -> Option<Self> { self.checked_add(elapsed) }
+    }
 
     impl TimePoint for SystemTime {
         type Elapsed = Duration;
