@@ -112,6 +112,14 @@ mod csi_keys {
     use super::*;
 
     #[test]
+    fn csi_back_tab() {
+        let mut p = TermInputParser::new();
+        let k = key_from(feed_seq(&mut p, b"\x1b[Z").unwrap());
+        assert_eq!((k.semantic, k.physical, k.state), (Key::Tab, Key::Tab, KeyState::Press));
+        assert!(k.mods.has_shift());
+        assert_key(b"\t", Key::Tab);
+    }
+    #[test]
     fn csi_arrows() {
         assert_key(b"\x1b[A", Key::Up);
         assert_key(b"\x1b[B", Key::Down);

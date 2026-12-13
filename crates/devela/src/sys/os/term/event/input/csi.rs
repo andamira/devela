@@ -42,6 +42,12 @@ impl TermInputParser {
 
     /// Maps a complete CSI sequence to an event, parser state change, or terminal reply.
     pub(super) const fn parse_csi(&mut self, args: &[u8], final_byte: u8) -> TermParsed {
+        // Back-tab is the ordinary Tab key with Shift held.
+        if let (b"", b'Z') = (args, final_byte) {
+            let mut mods = KeyMods::new();
+            mods.set_shift();
+            return TermParsed::Event(Self::modified_key(Key::Tab, mods));
+        }
         match self.parse_csi_protocol(args, final_byte) {
             TermParsedCsi::Continue => {}
             parsed => return parsed.to_term_parsed(),
