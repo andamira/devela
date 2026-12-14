@@ -20,7 +20,7 @@ include = [
 	"/Cargo.toml",
 	"/LICENSE*",
 	"/src/**/*.rs", "/src/**/*.md", "/src/**/*.html",
-	"/examples/term_crossterm.rs",
+	"/examples/term_crossterm.rs", "/examples/image_png.rs",
 	## excluded
 	"!**/_wip/**",
 ]
@@ -78,7 +78,7 @@ unsafe = []
 
 _docs = [
 	"unsafe", "std", "crossterm",
-	# "image_jpeg", "image_png",
+	"image_png",
 ]
 
 
@@ -86,11 +86,11 @@ _docs = [
 # ------------------------------------------------------------------------------
 
 crossterm = ["std", "dep:crossterm", "devela/term", "devela/event", "devela/time", "devela/run", "devela/io"]
-# image = ["std", "dep:image", "devela/image"]
+image = ["std", "dep:image", "devela/image"]
 # image_all = ["image_jpeg", "image_png"] # "image_gif", "image_webp"
 # image_gif  = ["image", "image/gif"]
 # image_jpeg = ["image", "image/jpeg"]
-# image_png  = ["image", "image/png"]
+image_png = ["image", "image/png"]
 # image_webp = ["image", "image/webp"]
 
 
@@ -101,8 +101,11 @@ devela = { workspace = true }
 #* optional external dependencies *#
 
 crossterm = { workspace = true, optional = true }
-# image = { workspace = true, optional = true }
+image = { workspace = true, optional = true }
 
+
+[dev-dependencies]
+devela = { workspace = true, features = ["pnm"] }
 
 [badges]
 # ==============================================================================
@@ -117,6 +120,10 @@ workspace = true
 [[example]]
 name = "term_crossterm"
 required-features = ["crossterm"]
+
+[[example]]
+name = "image_png"
+required-features = ["image_png"]
 
 # binaries inside /src/bin/*
 # ==============================================================================

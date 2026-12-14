@@ -2,7 +2,24 @@
 
 Ecosystem extensions and adapters for devela.
 
-Incubating.
+Adapters follow devela’s public module paths and are also available at the crate root.
+Enable only the dependencies and formats you use.
+
+| Feature | Module | Items |
+|---|---|---|
+| `crossterm` | `sys::os::term` | `TermCrossterm`, `TermCrosstermRestore` |
+| `image` | `media::visual::image` | `ImageCodecError` and the shared image dependency |
+| `image_png` | `media::visual::image` | `ImagePng` (includes `image`) |
+
+Run the examples from the workspace root.
+
+```sh
+cargo run -p devela_extend -F crossterm --example term_crossterm
+cargo run -p devela_extend -F image_png --example image_png
+```
+
+The terminal example exits on Escape. The image example writes `xor.ppm` and
+`xor.png` in the current directory and checks both decoders against the same RGB pixels.
 
 <!--
 ## Documentation

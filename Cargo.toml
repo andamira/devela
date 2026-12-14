@@ -64,11 +64,6 @@ devela_macros = { version = "=0.31.0-wip", path = "./crates/devela/macros" }
 
 #* devela optional external dependencies *#
 
-[workspace.dependencies.crossterm]
-version = "0.29"
-default-features = false
-features = ["events", "windows"]
-
 [workspace.dependencies.atomic] # https://crates.io/crates/atomic (unsafe)
 version = "0.6.1" # ✗ https://github.com/Amanieu/atomic-rs/commits/master/
 default-features = false # 4 https://docs.rs/crate/atomic/latest/features
@@ -123,9 +118,14 @@ default-features = false # 2 https://docs.rs/crate/wide/latest/features
 
 #* devela_extend optional external dependencies *#
 
-# [workspace.dependencies.image]
-# version = "0.25.10" # ✓ https://github.com/image-rs/image/blob/main/CHANGES.md
-# default-features = false # 22 https://docs.rs/crate/image/latest/features
+[workspace.dependencies.crossterm]
+version = "0.29"
+default-features = false
+features = ["events", "windows"]
+
+[workspace.dependencies.image]
+version = "0.25.10" # ✓ https://github.com/image-rs/image/blob/main/CHANGES.md
+default-features = false # 22 https://docs.rs/crate/image/latest/features
 
 
 # profiles

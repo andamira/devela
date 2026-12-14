@@ -327,9 +327,19 @@ This release…
 
 ## Crate
 
-- add optional dependency: `crossterm`.
+- add optional dependencies: `image`, `crossterm`.
+
+### examples
+
+- add `image_png` and `term_crossterm`.
 
 ## Modules
+
+##### media::visual::image
+
+- add types: `ImagePng` and `ImageCodecError`.
+
+#### sys::os
 
 - add types: `TermCrossterm` and `TermCrosstermRestore`,
 

@@ -2,8 +2,8 @@
 //! Translate decoded host events without inventing physical key codes.
 //
 
-use crate::{TermCrossterm, size};
-use crossterm::event::{
+use super::{TermCrossterm, size};
+use ::crossterm::event::{
     Event, KeyCode as C, KeyEventKind as K, KeyModifiers as M, MouseButton as B,
     MouseEventKind as A,
 };
@@ -116,7 +116,7 @@ impl TermCrossterm {
 #[cfg(test)]
 mod _test {
     use super::*;
-    use crossterm::event::{KeyEvent, MouseEvent};
+    use ::crossterm::event::{KeyEvent, MouseEvent};
     use devela::{RunWait, TermBackend, TermMode, TimeDeadline};
 
     fn host() -> TermCrossterm {

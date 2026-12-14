@@ -16,17 +16,16 @@ use ::devela::__hidden::*;
 use ::devela::all::*;
 
 mods_in! {
+    #[cfg(feature = "image")]
+    pub mod_ media;
     #[cfg(feature = "crossterm")]
-    mod_ term;
+    pub mod_ sys;
 }
-
 mods_out! {
-    _mods {
+    _pub_mods {
+        #[cfg(feature = "image")]
+        pub use super::media::_all::*;
         #[cfg(feature = "crossterm")]
-        pub use super::term::_all::{TermCrossterm, TermCrosstermRestore};
-    }
-    _crate_internals {
-        #[cfg(feature = "crossterm")]
-        pub(crate) use super::term::_crate_internals::*;
+        pub use super::sys::_all::*;
     }
 }

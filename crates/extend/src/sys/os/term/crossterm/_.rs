@@ -2,7 +2,9 @@
 //! Crossterm terminal host.
 //
 
-use crossterm::{cursor, event, execute, style, terminal as tty};
+mod input;
+
+use ::crossterm::{cursor, event, execute, style, terminal as tty};
 use devela::{
     EventKind, RunWait, SystemInstant, TermBackend, TermCap, TermCaps, TermLineMode, TermMode,
     TermPollPolicy, TermSession, TermSize, TimeDeadline,
@@ -20,8 +22,8 @@ use std::{
 /// Crossterm decodes Escape before delivery, so all immediate policies coincide.
 #[derive(Debug)]
 pub struct TermCrossterm {
-    pub(crate) size: Option<TermSize>,
-    pub(crate) mode: Rc<Cell<TermMode>>,
+    size: Option<TermSize>,
+    mode: Rc<Cell<TermMode>>,
 }
 
 /// Restores the modes acquired by a Crossterm session, including partial setup.
@@ -65,7 +67,7 @@ impl Drop for TermCrosstermRestore {
 }
 
 // helper
-pub(crate) fn size((cols, rows): (u16, u16)) -> TermSize {
+fn size((cols, rows): (u16, u16)) -> TermSize {
     TermSize { cols, rows, x: 0, y: 0 }
 }
 
