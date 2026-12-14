@@ -4,13 +4,14 @@
 
 #[cfg(not(doc))]
 #[macro_export]
-macro_rules! _doc_meta· {
+macro_rules! _doc_meta_empty· {
     ($($tokens:tt)*) => {
         ""
     };
 }
 
-#[cfg(doc)]
+// Keep the full implementation available to sibling crates. Cargo builds
+// devela with rustc even when the consuming crate is built by rustdoc.
 #[doc = crate::_tags!(internal)]
 /// Composes a small rustdoc metadata section for an item.
 #[doc = crate::_doc_meta!{
@@ -48,21 +49,21 @@ macro_rules! _doc_meta· {
     (@items location($($args:tt)*) $(, $($rest:tt)*)?) => {
         concat!(
             $crate::_doc_location!(%from_meta $($args)*),
-            $crate::_doc_meta!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(@items $($($rest)*)?)
         )
     };
     /* public section: vendor */
     (@items vendor($crate_id:literal) $(, $($rest:tt)*)?) => {
         concat!(
             $crate::_doc_vendor!(%from_meta $crate_id),
-            $crate::_doc_meta!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(@items $($($rest)*)?)
         )
     };
     /* public section: test_size_of */
     (@items $(#[$meta:meta])* test_size_of($($args:tt)*) $(, $($rest:tt)*)?) => {
         concat!(
             $crate::_doc_test_size_of!($(#[$meta])* $($args)*),
-            $crate::_doc_meta!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(@items $($($rest)*)?)
         )
     };
     /* exact renamed Rust item */
@@ -72,8 +73,8 @@ macro_rules! _doc_meta· {
         ; renamed($old:ident as $new:ident)
     ) $(, $($rest:tt)*)?) => {
         concat!(" ",
-            $crate::_doc_meta!(@emit_origin_rust_item_as $root $(:: $path)*; $kind $old as $new),
-            $crate::_doc_meta!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(@emit_origin_rust_item_as $root $(:: $path)*; $kind $old as $new),
+            $crate::_doc_meta·!(@items $($($rest)*)?)
         )
     };
     /* exact non-renamed Rust item */
@@ -82,24 +83,24 @@ macro_rules! _doc_meta· {
         ; item($kind:ident $item:ident)
     ) $(, $($rest:tt)*)?) => {
         concat!(" ",
-            $crate::_doc_meta!(@emit_origin_rust_item $root $(:: $path)*; $kind $item),
-            $crate::_doc_meta!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(@emit_origin_rust_item $root $(:: $path)*; $kind $item),
+            $crate::_doc_meta·!(@items $($($rest)*)?)
         )
     };
     /* public section: origin from Rust core/alloc/std */
     (@items origin(rust $root:ident $(:: $path:ident)* $(;
         renamed($($old:ident as $new:ident),* $(,)?))?) $(, $($rest:tt)*)?) => {
         concat!(" ",
-            $crate::_doc_meta!(@emit_origin_rust $root $(:: $path)* ; $($($old as $new),*)?),
-            $crate::_doc_meta!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(@emit_origin_rust $root $(:: $path)* ; $($($old as $new),*)?),
+            $crate::_doc_meta·!(@items $($($rest)*)?)
         )
     };
     /* public section: origin from external crate */
     (@items origin(crate $dep:literal
         $(; renamed($($old:ident as $new:ident),* $(,)?))?) $(, $($rest:tt)*)?) => {
         concat!(" ",
-            $crate::_doc_meta!(@emit_origin_crate $dep; $($($old as $new),*)?),
-            $crate::_doc_meta!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(@emit_origin_crate $dep; $($($old as $new),*)?),
+            $crate::_doc_meta·!(@items $($($rest)*)?)
         )
     };
 
@@ -107,8 +108,8 @@ macro_rules! _doc_meta· {
     (@items origin(crate $shown:literal => $docs:literal
         $(; renamed($($old:ident as $new:ident),* $(,)?))?) $(, $($rest:tt)*)?) => {
         concat!(" ",
-            $crate::_doc_meta!(@emit_origin_crate_as $shown => $docs; $($($old as $new),*)?),
-            $crate::_doc_meta!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(@emit_origin_crate_as $shown => $docs; $($($old as $new),*)?),
+            $crate::_doc_meta·!(@items $($($rest)*)?)
         )
     };
 
@@ -139,8 +140,8 @@ macro_rules! _doc_meta· {
     ) => {
         concat!(
             "<sup class='_doc_meta _doc_origin'>re-exported from ",
-            $crate::_doc_meta!(@emit_origin_rust_module_link $root $(:: $path)*), "::",
-            $crate::_doc_meta!(@emit_origin_rust_item_link $root $(:: $path)*; $kind $item),
+            $crate::_doc_meta·!(@emit_origin_rust_module_link $root $(:: $path)*), "::",
+            $crate::_doc_meta·!(@emit_origin_rust_item_link $root $(:: $path)*; $kind $item),
             "</sup>"
         )
     };
@@ -150,8 +151,8 @@ macro_rules! _doc_meta· {
     ) => {
         concat!(
             "<sup class='_doc_meta _doc_origin'>re-exported from ",
-            $crate::_doc_meta!(@emit_origin_rust_module_link $root $(:: $path)*), "::",
-            $crate::_doc_meta!(@emit_origin_rust_item_link $root $(:: $path)*; $kind $old),
+            $crate::_doc_meta·!(@emit_origin_rust_module_link $root $(:: $path)*), "::",
+            $crate::_doc_meta·!(@emit_origin_rust_item_link $root $(:: $path)*; $kind $old),
             " as `", $crate::_doc_location!(%item_label $kind $new), "`</sup>"
         )
     };
@@ -161,14 +162,14 @@ macro_rules! _doc_meta· {
             ::core::stringify!($root), "`' href=\"https://doc.rust-lang.org/",
             ::core::stringify!($root), "/", $( ::core::stringify!($path), "/", )* "\">",
             ::core::stringify!($root), $("::", ::core::stringify!($path),)* "</a>",
-            $crate::_doc_meta!(@emit_renamed $($renamed)*), "</sup>"
+            $crate::_doc_meta·!(@emit_renamed $($renamed)*), "</sup>"
         )
     };
     (@emit_origin_crate $dep:literal; $($renamed:tt)*) => {
         concat!(
             "<sup class='_doc_meta _doc_origin'>re-exported from the <a title='docs for `", $dep,
             "`' href=\"https://docs.rs/", $dep, "\">", $dep, "</a> crate",
-            $crate::_doc_meta!(@emit_renamed $($renamed)*), ".</sup>"
+            $crate::_doc_meta·!(@emit_renamed $($renamed)*), ".</sup>"
         )
     };
 
@@ -176,7 +177,7 @@ macro_rules! _doc_meta· {
         concat!(
             "<sup class='_doc_meta _doc_origin'>re-exported from the <a title='docs for `", $shown,
             "`' href=\"https://docs.rs/", $docs, "\">", $shown, "</a> crate",
-            $crate::_doc_meta!(@emit_renamed $($renamed)*), ".</sup>"
+            $crate::_doc_meta·!(@emit_renamed $($renamed)*), ".</sup>"
         )
     };
     (@emit_renamed) => { "" };
@@ -198,10 +199,13 @@ macro_rules! _doc_meta· {
     ($($rest:tt)+) => {
         concat!(
             "\n\n",
-            $crate::_doc_meta!(@items $($rest)+),
+            $crate::_doc_meta·!(@items $($rest)+),
             "\n\n", "\n\n",
         )
     };
 }
 #[doc(inline)]
+#[cfg(doc)]
 pub use _doc_meta· as _doc_meta;
+#[cfg(not(doc))]
+pub use _doc_meta_empty· as _doc_meta;

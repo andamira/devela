@@ -18,6 +18,11 @@ use ::devela::__hidden::*;
 #[allow(unused_imports)]
 use ::devela::all::*;
 
+// Select at the consumer, where cfg(doc) reflects this rustdoc invocation.
+#[cfg(doc)]
+#[allow(unused_imports)]
+use ::devela::{_doc_meta· as _doc_meta, _tags· as _tags};
+
 crate::mods_in! {
     pub mod_ media;
     pub mod_ sys;

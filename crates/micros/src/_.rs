@@ -20,6 +20,11 @@ extern crate self as devela_micros;
 use ::devela::__hidden::*;
 use ::devela::all::*;
 
+// Select at the consumer, where cfg(doc) reflects this rustdoc invocation.
+#[cfg(doc)]
+#[allow(unused_imports)]
+use ::devela::{_doc_meta· as _doc_meta, _tags· as _tags};
+
 crate::mods_in! {
     #[cfg_attr(not(nightly_doc), cfg(feature = "board"))]
     pub mod_ board;

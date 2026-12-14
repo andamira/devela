@@ -6,6 +6,7 @@ path = "src/_.rs"
 bench = false
 
 [package]
+build = "build/_.rs"
 name = "devela_extend"
 description = "Ecosystem extensions and adapters for devela."
 documentation = "https://docs.rs/devela_extend"
@@ -17,6 +18,7 @@ authors.workspace = true
 license.workspace = true
 publish = true
 include = [
+	"/build/**/*.rs",
 	"/Cargo.toml",
 	"/LICENSE*",
 	"/src/**/*.rs", "/src/**/*.md", "/src/**/*.html",
