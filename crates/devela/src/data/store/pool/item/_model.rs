@@ -6,7 +6,7 @@
 //! and stale-handle behavior after every transition.
 //
 
-use crate::{PoolExample as Pool, PoolHandleExample as Handle, Vec};
+use crate::{PoolExample as Pool, PoolHandleExample as Handle};
 
 const CAP: usize = 2;
 const REGS: usize = 2;
@@ -111,23 +111,23 @@ impl State {
         // Keep all registers so every previously recorded handle becomes stale.
     }
     fn apply_bump_all(&mut self) {
-        // Exercise handle-bearing exclusive iteration.
-        let actual_handles = self
-            .pool
-            .entries_mut()
-            .map(|(handle, value)| {
-                *value = (*value).wrapping_add(1);
-                handle
-            })
-            .collect::<Vec<_>>();
-        // Update the model independently of what the pool iterator yielded.
+        // Update the model independently of what the pool iterator yields.
         for entry in self.live.iter_mut().flatten() {
             entry.1 = entry.1.wrapping_add(1);
         }
-        let mut expected_handles =
-            self.live.iter().flatten().map(|(handle, _)| *handle).collect::<Vec<_>>();
-        expected_handles.sort_by_key(|handle| handle.get_index_prim());
-        assert_eq!(actual_handles, expected_handles);
+        let live = self.ordered_live();
+        let mut entries = self.pool.entries_mut();
+        for (expected, _) in live {
+            let (handle, value) = entries.next().unwrap();
+            assert_eq!(handle, expected);
+            *value = (*value).wrapping_add(1);
+        }
+        assert!(entries.next().is_none());
+    }
+    fn ordered_live(&self) -> impl Iterator<Item = (Handle, u8)> + use<> {
+        let mut live = self.live;
+        live.sort_unstable_by_key(|slot| slot.map(|(handle, _)| handle.get_index_prim()));
+        live.into_iter().flatten()
     }
     fn assert_equivalent(&self) {
         let live_len = self.live.iter().flatten().count();
@@ -150,18 +150,18 @@ impl State {
             assert_eq!(self.pool.contains(handle), expected.is_some());
             assert_eq!(self.pool.get(handle).copied(), expected);
         }
-        let mut expected_entries = self.live.iter().flatten().copied().collect::<Vec<_>>();
-        expected_entries.sort_by_key(|(handle, _)| handle.get_index_prim());
-        let actual_entries =
-            self.pool.entries().map(|(handle, value)| (handle, *value)).collect::<Vec<_>>();
-        assert_eq!(actual_entries, expected_entries);
-        let actual_handles = self.pool.handles().collect::<Vec<_>>();
-        let expected_handles =
-            expected_entries.iter().map(|(handle, _)| *handle).collect::<Vec<_>>();
-        assert_eq!(actual_handles, expected_handles);
-        let iterated = self.pool.iter().copied().collect::<Vec<_>>();
-        let expected_values = expected_entries.iter().map(|(_, value)| *value).collect::<Vec<_>>();
-        assert_eq!(iterated, expected_values);
+        // Compare all three iterators in slot order without allocating per state.
+        let mut entries = self.pool.entries();
+        let mut handles = self.pool.handles();
+        let mut values = self.pool.iter();
+        for (handle, value) in self.ordered_live() {
+            assert_eq!(entries.next(), Some((handle, &value)));
+            assert_eq!(handles.next(), Some(handle));
+            assert_eq!(values.next(), Some(&value));
+        }
+        assert_eq!(entries.next(), None);
+        assert_eq!(handles.next(), None);
+        assert_eq!(values.next(), None);
     }
 }
 
@@ -191,6 +191,6 @@ fn explore(state: State, depth: usize, seed: u8) {
 
 #[test]
 fn check_all_short_operation_sequences() {
-    let depth = if cfg!(miri) { 3 } else { 5 }; // NOTE:MIRI
+    let depth = if cfg!(miri) { 3 } else { 5 };
     explore(State::new(), depth, 1);
 }

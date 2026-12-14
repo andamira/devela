@@ -250,25 +250,28 @@ mod triangle_iter {
     use super::*;
     use crate::RasterTriangleIter;
 
-    /// Whether lattice position `p` is covered, straight from the fill rule's definition.
-    fn covered(v: [[i64; 2]; 3], p: [i64; 2]) -> bool {
+    /// Prepare the reference fill rule once per triangle.
+    fn fill_rule(v: [[i64; 2]; 3]) -> impl Fn([i64; 2]) -> bool {
         let [a, mut b, mut c] = v.map(|q| q.map(i128::from));
         let cross = |o: [i128; 2], q: [i128; 2], s: [i128; 2]| {
             (q[0] - o[0]) * (s[1] - o[1]) - (q[1] - o[1]) * (s[0] - o[0])
         };
         let area = cross(a, b, c);
-        if area == 0 {
-            return false;
-        }
         if area < 0 {
             core::mem::swap(&mut b, &mut c);
         }
-        let p = p.map(i128::from);
-        [(a, b), (b, c), (c, a)].into_iter().all(|(o, q)| {
-            let e = cross(o, q, p);
-            let (top, left) = (o[1] == q[1] && q[0] > o[0], q[1] < o[1]);
-            e > 0 || (e == 0 && (top || left))
-        })
+        let edges = [(a, b), (b, c), (c, a)].map(|(o, q)| {
+            let inclusive = q[1] < o[1] || (q[1] == o[1] && q[0] > o[0]);
+            (o, q, inclusive)
+        });
+        move |[x, y]| {
+            let p = [i128::from(x), i128::from(y)];
+            area != 0
+                && edges.iter().all(|&(o, q, inclusive)| {
+                    let e = cross(o, q, p);
+                    e > 0 || (e == 0 && inclusive)
+                })
+        }
     }
     fn tri(grid: RasterGrid, v: [[i64; 2]; 3]) -> RasterTriangleIter {
         RasterTriangleIter::new(
@@ -364,7 +367,7 @@ mod triangle_iter {
         const H: usize = 10;
         let grid = RasterGrid::new(ext![W as u32, H as u32]);
         let mut rng = Lcg(7);
-        let cases = if cfg!(miri) { 16 } else { 2000 }; // NOTE:MIRI
+        let cases = if cfg!(miri) { 16 } else { 2000 };
         for _ in 0..cases {
             let v = [0; 3].map(|_| [rng.next(-6, 18), rng.next(-6, 16)]);
             let mut count = [[0_u8; W]; H];
@@ -376,9 +379,10 @@ mod triangle_iter {
                 emitted += 1;
             }
             assert!(emitted <= upper);
+            let covered = fill_rule(v);
             for (y, row) in count.iter().enumerate() {
                 for (x, &n) in row.iter().enumerate() {
-                    let expected = covered(v, [x as i64, y as i64]);
+                    let expected = covered([x as i64, y as i64]);
                     assert_eq!(n, u8::from(expected), "{v:?} at ({x}, {y})");
                 }
             }

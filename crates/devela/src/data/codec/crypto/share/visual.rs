@@ -255,7 +255,7 @@ mod _test {
     use super::*;
     use crate::{NotEnoughElements, RandFake};
 
-    /// Checks the secrecy and contrast of a form over all randomness and share subsets.
+    /// Checks the secrecy and contrast of a form over all random outcomes.
     fn check_form<const K: usize, const N: usize>() {
         let outcomes = 1_usize << ShareVisual::<K, N>::RAND_BITS;
         assert_eq!(outcomes, ShareVisual::<K, N>::SUBPIXELS as usize);
@@ -272,6 +272,10 @@ mod _test {
         }
         for subset in 1_u32..(1 << N) {
             let size = subset.count_ones() as usize;
+            // OR only adds bits. Every larger stack contains a K-stack and is contained
+            // in the full stack, so their weights bound all intermediate contrasts.
+            is! { cfg!(miri) && K < size && size < N, continue }
+
             // The selected shares of each outcome, packed into a u64 to compare.
             let (mut white, mut black) = ([0_u64; 8], [0_u64; 8]);
             for (rand, pair) in splits[..outcomes].iter().enumerate() {
