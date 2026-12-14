@@ -5,9 +5,29 @@
 //! [`_devela`] for a single import combining both crates.
 //
 
+/* crate configuration */
+//
+// lints
 // #![deny(rustdoc::missing_debug_implementations)]
+//
+// environment
 #![cfg_attr(not(feature = "std"), no_std)]
+//
+// safety
+#![cfg_attr(feature = "safe", forbid(unsafe_code))]
+//
+// nightly
 #![cfg_attr(nightly_doc, feature(doc_cfg))]
+//
+// documentation
+#![cfg_attr(nightly_doc, doc(auto_cfg(
+    // rustc flags:
+    hide(
+        root_code, root_data, root_error, root_geom, root_lang,
+        root_media, root_num, root_phys, root_run, root_sys,
+        root_text, root_ui, root_work, root_yard,
+    )))
+)]
 
 /* imports */
 

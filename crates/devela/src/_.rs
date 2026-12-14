@@ -165,11 +165,9 @@
     // rustc flags:
     hide(
         miri, ffi··, ffi_alsa··, ffi_xcb_shm··,
-        root_code,
-        root_data, root_error, root_geom, root_lang,
-        root_media, root_num, root_phys, root_run,
-        root_sys, root_text, root_ui, root_work,
-        root_yard,
+        root_code, root_data, root_error, root_geom, root_lang,
+        root_media, root_num, root_phys, root_run, root_sys,
+        root_text, root_ui, root_work, root_yard,
     ),
     // features:
     hide(feature, values(

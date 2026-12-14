@@ -30,7 +30,13 @@
 //   - repeat
 //
 // WAIT: [proc_macro_hygiene](https://github.com/rust-lang/rust/issues/54727#issuecomment-485181171)
+
+/* crate configuration */
+//
+// safety
 #![cfg_attr(feature = "safe", forbid(unsafe_code))]
+//
+// nightly
 #![cfg_attr(nightly_doc, feature(doc_cfg))]
 // ----------------------------
 // `nightly_stable_later`: 1.?? core, alloc, std, not(miri)…

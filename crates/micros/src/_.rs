@@ -2,15 +2,29 @@
 //! Microcontroller, microcomputer, board, and embedded hardware support.
 //
 
+/* crate configuration */
+//
 // environment
 #![no_std]
+//
 // safety
 #![cfg_attr(feature = "safe", forbid(unsafe_code))]
+//
 // nightly
 #![cfg_attr(nightly_doc, doc(test(attr(feature(doc_cfg)))))] // enable for all doctests
 #![cfg_attr(nightly_doc, feature(doc_cfg, doc_notable_trait))]
 #![cfg_attr(all(target_arch = "avr", feature = "unsafe_hint"), feature(asm_experimental_arch))]
 #![cfg_attr(all(target_arch = "z80", feature = "unsafe_hint"), feature(asm_experimental_arch))]
+//
+// documentation
+#![cfg_attr(nightly_doc, doc(auto_cfg(
+    // rustc flags:
+    hide(
+        root_code, root_data, root_error, root_geom, root_lang,
+        root_media, root_num, root_phys, root_run, root_sys,
+        root_text, root_ui, root_work, root_yard,
+    )))
+)]
 //
 
 /* imports */
