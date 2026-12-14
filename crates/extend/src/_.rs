@@ -1,7 +1,7 @@
 //
 //! Ecosystem extensions and adapters for devela.
 //!
-//! See [`all`] for the feature map, [`all_`] for grouped adapters and
+//! See [`all`] for enabled adapters, [`all_`] for grouped exports and
 //! [`_devela`] for a single import combining both crates.
 //
 
@@ -45,18 +45,7 @@ pub mod all_ {
 
 #[doc = ::devela::boot::_DOC_ALL!()]
 ///
-/// | Feature | Module | Items |
-/// |---|---|---|
-/// | `image` | [image](crate::media::visual::image) | `ImageCodecError` |
-/// | `image_png` (includes `image`) | [image](crate::media::visual::image) | `ImagePng` |
-/// | `image_jpeg` (includes `image`) | [image](crate::media::visual::image) | `ImageJpeg` |
-/// | `image_all` | [image](crate::media::visual::image) | All supported image codecs |
-/// | `cosmic_text` | [font](crate::media::font) | `FontCosmic`, `TextCosmic`, `TextCosmicAlign` |
-/// | `cpal` | [device audio](crate::sys::device::audio) | `CpalHost`, `CpalStream` |
-/// | `symphonia` | [audio](crate::media::audio) | `PcmSymphonia` |
-/// | `crossterm` | [term](crate::sys::os::term) | `TermCrossterm`, `TermCrosstermRestore` |
-///
-/// See [`all_`](crate::all_) for grouped exports and [`_devela`](crate::_devela)
+/// See [`all_`] for grouped exports and [`_devela`]
 /// for the combined vocabulary.
 pub mod all {
     #[allow(unused_imports)]

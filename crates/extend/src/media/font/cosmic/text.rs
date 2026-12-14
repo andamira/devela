@@ -2,7 +2,12 @@ use super::FontCosmic;
 use cosmic_text::{Attrs, Buffer, Color, Family, Metrics, Shaping};
 use devela::{RasterByteSlice, RasterFormat};
 
-/// Horizontal alignment of a shaped line.
+#[doc(inline)]
+#[doc = crate::_tags!(font layout)]
+/// Horizontal alignment for [`TextCosmic::set_text`].
+#[doc = crate::_doc_meta!{ location("media/font", enum TextCosmicAlign) }]
+/// Re-export of [`cosmic_text::Align`](https://docs.rs/cosmic-text/0.19/cosmic_text/enum.Align.html).
+/// Pass `None` to follow the line's natural direction.
 pub use cosmic_text::Align as TextCosmicAlign;
 
 #[doc = crate::_tags!(font)]
