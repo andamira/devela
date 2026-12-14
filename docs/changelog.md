@@ -336,12 +336,13 @@ This release…
 
 ## Crate
 
-- add optional dependencies: `cpal`, `crossterm`, `image`, `symphonia` and
+- add optional dependencies: `cosmic-text`, `cpal`, `crossterm`, `image`, `symphonia` and
   `symphonia-adapter-libopus`.
 
 ### examples
 
 - add `audio_tone`, `audio_decode` and `audio_preview`.
+- add `font_cosmic`.
 - add `image_png` and `term_crossterm`.
 
 ## Modules
@@ -350,6 +351,10 @@ This release…
 
 - add `PcmSymphonia` implementing `PcmSource<f32>` for MP3, FLAC, Ogg Vorbis,
   Ogg Opus and M4A (AAC and ALAC).
+
+#### media::font
+
+- add `FontCosmic` and `TextCosmic` for shaping and drawing text into RGB8 rasters.
 
 ##### media::visual::image
 

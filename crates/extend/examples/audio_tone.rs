@@ -1,6 +1,10 @@
+//
 //! Play a quiet 440 Hz tone for one second on the selected host.
-use devela_extend::devela::{CpalHost, IoResult};
-use std::{sync::mpsc, time::Duration};
+//
+
+use devela::{Duration, IoResult, is};
+use devela_extend::CpalHost;
+use std::sync::mpsc;
 
 fn main() -> IoResult<()> {
     let arg = std::env::args().nth(1);
@@ -33,8 +37,6 @@ fn main() -> IoResult<()> {
     )?;
     println!("{} · {}", host.name(), stream.spec());
     stream.play()?;
-    if let Ok(e) = rx.recv_timeout(Duration::from_millis(1300)) {
-        return Err(e);
-    }
+    is! { let Ok(e) = rx.recv_timeout(Duration::from_millis(1300)), return Err(e) }
     Ok(())
 }

@@ -1,5 +1,8 @@
+//
 //! Inspect an audio file in blocks of 257 frames.
-use devela_extend::devela::{IoError, IoResult, PcmBuf, PcmSource, PcmSymphonia};
+//
+
+use devela_extend::devela::{IoError, IoResult, PcmBuf, PcmSource, PcmSymphonia, is};
 
 fn main() -> IoResult<()> {
     let path = std::env::args_os().nth(1).ok_or_else(|| IoError::other("expected a file"))?;
@@ -10,9 +13,7 @@ fn main() -> IoResult<()> {
     let mut peak = 0.0f32;
     loop {
         let n = source.read(PcmBuf::from_interleaved_mut(&mut samples, spec))?;
-        if n == 0 {
-            break;
-        }
+        is! { n == 0, break }
         frames += n as u64;
         for sample in &samples[..n * spec.channel_count()] {
             peak = peak.max(sample.abs());

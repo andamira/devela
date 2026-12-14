@@ -23,6 +23,7 @@ include = [
 	"/LICENSE*",
 	"/src/**/*.rs", "/src/**/*.md", "/src/**/*.html",
 	"/examples/audio_tone.rs",
+	"/examples/font_cosmic.rs",
 	"/examples/audio_decode.rs",
 	"/examples/audio_preview.rs",
 	"/examples/term_crossterm.rs", "/examples/image_png.rs",
@@ -84,6 +85,7 @@ unsafe = []
 _docs = [
 	"unsafe", "std", "crossterm",
 	"image_all",
+	"cosmic_text",
 	"cpal",
 	"symphonia_all",
 ]
@@ -92,26 +94,34 @@ _docs = [
 #* Dependency features *#
 # ------------------------------------------------------------------------------
 
-symphonia = ["std", "dep:symphonia", "devela/pcm", "symphonia/id3v2"]
-symphonia_mp3 = ["symphonia", "symphonia/mp3"]
-symphonia_flac = ["symphonia", "symphonia/flac"]
-symphonia_ogg = ["symphonia", "symphonia/ogg", "symphonia/vorbis"]
-symphonia_m4a = ["symphonia", "symphonia/isomp4", "symphonia/aac", "symphonia/alac"]
-symphonia_opus = ["symphonia", "symphonia/ogg", "dep:symphonia-adapter-libopus"]
-symphonia_all = ["symphonia_mp3", "symphonia_flac", "symphonia_ogg", "symphonia_m4a", "symphonia_opus"]
-
 cpal = ["std", "dep:cpal", "devela/pcm"]
-cpal_pulseaudio = ["cpal", "cpal/pulseaudio"]
-# libspa 0.10.1 needs PipeWire >= 0.3.65 headers. See README.md.
-cpal_pipewire = ["cpal", "cpal/pipewire"]
+	cpal_pulseaudio = ["cpal", "cpal/pulseaudio"]
+	cpal_pipewire = ["cpal", "cpal/pipewire"] # libspa 0.10.1 needs PipeWire >= 0.3.65 headers.
 
-crossterm = ["std", "dep:crossterm", "devela/term", "devela/event", "devela/time", "devela/run", "devela/io"]
+cosmic_text = ["std", "dep:cosmic-text", "devela/image", "devela/font"]
+
+crossterm = [
+	"std", "dep:crossterm", "devela/term", "devela/event", "devela/time", "devela/run", "devela/io",
+]
+
 image = ["std", "dep:image", "devela/image"]
-image_all = ["image_jpeg", "image_png"]
-# image_gif  = ["image", "image/gif"]
-image_jpeg = ["image", "image/jpeg"]
-image_png = ["image", "image/png"]
-# image_webp = ["image", "image/webp"]
+image_all = [
+	"image_jpeg", "image_png",
+]
+	# image_gif  = ["image", "image/gif"]
+	image_jpeg = ["image", "image/jpeg"]
+	image_png = ["image", "image/png"]
+	# image_webp = ["image", "image/webp"]
+
+symphonia = ["std", "dep:symphonia", "devela/pcm", "symphonia/id3v2"]
+symphonia_all = [
+	"symphonia_mp3", "symphonia_flac", "symphonia_ogg", "symphonia_m4a", "symphonia_opus",
+]
+	symphonia_mp3 = ["symphonia", "symphonia/mp3"]
+	symphonia_flac = ["symphonia", "symphonia/flac"]
+	symphonia_ogg = ["symphonia", "symphonia/ogg", "symphonia/vorbis"]
+	symphonia_m4a = ["symphonia", "symphonia/isomp4", "symphonia/aac", "symphonia/alac"]
+	symphonia_opus = ["symphonia", "symphonia/ogg", "dep:symphonia-adapter-libopus"]
 
 
 [dependencies]
@@ -122,6 +132,7 @@ devela = { workspace = true }
 
 symphonia = { workspace = true, optional = true }
 symphonia-adapter-libopus = { workspace = true, optional = true }
+cosmic-text = { workspace = true, optional = true }
 cpal = { workspace = true, optional = true }
 crossterm = { workspace = true, optional = true }
 image = { workspace = true, optional = true }
@@ -164,3 +175,7 @@ required-features = ["symphonia"]
 [[example]]
 name = "audio_preview"
 required-features = ["symphonia", "cpal"]
+
+[[example]]
+name = "font_cosmic"
+required-features = ["cosmic_text"]

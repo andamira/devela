@@ -1,6 +1,11 @@
+//
 //! Preview up to five seconds. Decode before starting the device.
-use devela_extend::devela::{CpalHost, IoError, IoResult, PcmBuf, PcmSource, PcmSymphonia};
-use std::{sync::mpsc, time::Duration};
+//
+
+use devela_extend::devela::{
+    CpalHost, Duration, IoError, IoResult, PcmBuf, PcmSource, PcmSymphonia, is,
+};
+use std::sync::mpsc;
 
 fn main() -> IoResult<()> {
     let mut args = std::env::args_os().skip(1);
@@ -40,8 +45,6 @@ fn main() -> IoResult<()> {
     println!("{spec} → {} · {}", host.name(), stream.spec());
     stream.play()?;
     let wait = Duration::from_secs_f64(frames as f64 / rate as f64 + 0.3);
-    if let Ok(e) = rx.recv_timeout(wait) {
-        return Err(e);
-    }
+    is! { let Ok(e) = rx.recv_timeout(wait), return Err(e) }
     Ok(())
 }

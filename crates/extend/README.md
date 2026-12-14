@@ -7,6 +7,7 @@ Enable only the dependencies and formats you use.
 
 | Feature | Module | Items |
 |---|---|---|
+| `cosmic_text` | `media::font` | `FontCosmic`, `TextCosmic`, `TextCosmicAlign` |
 | `cpal` | `sys::device::audio` | `CpalHost`, `CpalStream` |
 | `symphonia` | `media::audio` | `PcmSymphonia` |
 | `crossterm` | `sys::os::term` | `TermCrossterm`, `TermCrosstermRestore` |
@@ -74,3 +75,15 @@ cargo run -p devela_extend -F symphonia_flac,cpal_pulseaudio --example audio_pre
 The decoder reports frames including any untrimmed codec delay or padding
 (especially AAC in M4A). The preview buffers at most five seconds and uses
 linear interpolation to match the output rate. File I/O stays off the callback.
+
+### Font rendering
+
+```sh
+cargo run -p devela_extend -F cosmic_text --example font_cosmic
+cargo run -p devela_extend -F cosmic_text --example font_cosmic -- path/to/font.otf
+```
+
+The example writes `font_cosmic.ppm` and reports missing glyphs. Without a path,
+it uses installed fonts and fallback. Supplying TTF or OTF bytes isolates the
+font database, so unsupported scripts may be missing. The example uses devela's
+PNM encoder and needs no optional image codec.
