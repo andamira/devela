@@ -10,25 +10,18 @@ on:
 name: "test"
 jobs:
 
-  # 1.
-  required:
-    name: "ubuntu / ${{ matrix.toolchain }}"
+  linux:
+    name: ubuntu / tests / ${{ matrix.group }}
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        toolchain: [stable]
-        # toolchain: [stable, beta]
+        group: [nightly, std, alloc]
     steps:
-      - name: "checkout"
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
-            submodules: true
-
-      - name: "Install ${{ matrix.toolchain }}"
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: ${{ matrix.toolchain }}
-
+          submodules: true
+      - uses: dtolnay/rust-toolchain@stable
       - name: "Install libraries via APT"
         run: |
           sudo apt update
@@ -36,17 +29,25 @@ jobs:
           sudo apt install -y libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libxcb-shm0-dev
 
-      - name: "cargo generate-lockfile"
+      - name: Generate missing lockfile
         if: hashFiles('Cargo.lock') == ''
         run: cargo generate-lockfile
+      - name: Install nightly for check.rs
+        run: rustup toolchain install nightly --profile minimal
+      - name: Install workspace MSRV
+        if: matrix.group != 'nightly'
+        run: |
+          msrv=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["rust-version"])')
+          rustup toolchain install "$msrv" --profile minimal
+      - run: ./tools/check.rs --tests=${{ matrix.group }}
 
-      # https://twitter.com/jonhoo/status/1571290371124260865
-
-      - name: "./tools/check.rs --install-arches --install-nightly"
-        run: ./tools/check.rs --install-arches --install-nightly
-
-      - name: "./tools/check.rs --tests"
-        run: ./tools/check.rs --tests
+  required:
+    name: ubuntu / stable
+    needs: linux
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.linux.result }}" = success
 
   # 2.
   minimal:

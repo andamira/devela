@@ -207,58 +207,39 @@ fn main() -> Result<()> {
 
     /* tests */
 
-    if args.tests {
-        let cmd = "test";
-        sf! { headline(0, &format!["`all` test checking [alloc|std] + [safe|unsafe]):"]); }
-
-        // WAIT: https://github.com/rust-lang/cargo/issues/1983 (colored output)
-
-        // nightly unsafe without dependencies
-        sf! { run_cargo_with_env(NIGHTLY, cmd,
-        &["-F _docs_nodep", "--workspace", "--",
-          "-Z", "unstable-options", "--report-time", "--color=always"],
-        &[("RUSTFLAGS", "--cfg nightly")])?; }
-
-        // std (un)safe (max capabilities)
-        //
-        // NOTE:RETHINK: now that we're unabling unsafe_ffi we need to rethink these tests
-        // sf! { run_cargo(&msrv, cmd,
-        // &["-F all,std,safe,_docs_min,_max", "--workspace", "--", "--color=always"])?; }
-        //
-        sf! { run_cargo(&msrv, cmd,
-        &["-F all,std,unsafe,_docs_min,_max", "--workspace", "--", "--color=always"])?; }
-
-        // nightly unsafe with dependencies
-        sf! { run_cargo_with_env(NIGHTLY, cmd,
-        &["-F _docs", "--workspace", "--",
-          "-Z", "unstable-options", "--report-time", "--color=always"],
-        &[("RUSTFLAGS", "--cfg nightly")])?; }
-
-        // std (un)safe + dep_all
-        sf! { run_cargo(&msrv, cmd,
-        &["-F all,std,safe,dep_all", "--workspace", "--", "--color=always"])?; }
-        sf! { run_cargo(&msrv, cmd,
-        &["-F all,std,unsafe,dep_all", "--workspace", "--", "--color=always"])?; }
-
-        // alloc (un)safe
-        sf! { run_cargo(&msrv, cmd,
-        &["-F all,alloc,safe", "--workspace", "--", "--color=always"])?; }
-        sf! { run_cargo(&msrv, cmd,
-        &["-F all,alloc,unsafe", "--workspace", "--", "--color=always"])?; }
-
-        // alloc (un)safe + dep_all
-        sf! { run_cargo(&msrv, cmd,
-        &["-F all,alloc,safe,dep_all", "--workspace", "--", "--color=always"])?; }
-        sf! { run_cargo(&msrv, cmd,
-        &["-F all,alloc,unsafe,dep_all", "--workspace", "--", "--color=always"])?; }
-
-        // no_std (un)safe
-        // run_cargo(&msrv, cmd, &["-F all,no_std,safe"])?;
-        // run_cargo(&msrv, cmd, &["-F all,no_std,unsafe"])?;
-
-        // no_std (un)safe + dep_all
-        // run_cargo(&msrv, cmd, &["-F all,no_std,safe,dep_all"])?;
-        // run_cargo(&msrv, cmd, &["-F all,no_std,unsafe,dep_all"])?;
+    if let Some(group) = args.tests {
+        let start = Instant::now();
+        for (kind, flags) in [
+            ("nightly", "_docs_nodep"),
+            ("std", "all,std,unsafe,_docs_min,_max"),
+            ("nightly", "_docs"),
+            ("std", "all,std,safe,dep_all"),
+            ("std", "all,std,unsafe,dep_all"),
+            ("alloc", "all,alloc,safe"),
+            ("alloc", "all,alloc,unsafe"),
+            ("alloc", "all,alloc,safe,dep_all"),
+            ("alloc", "all,alloc,unsafe,dep_all"),
+        ] {
+            is! { group != "all" && group != kind, continue }
+            let mut run = TestTimes::default();
+            let now = Instant::now();
+            let nightly = kind == "nightly";
+            let mut args = vec!["-F", flags, "--workspace", "--", "--color=always"];
+            is! { nightly, args.extend(["-Z", "unstable-options", "--report-time"]) }
+            let envs = [("RUSTFLAGS", "--cfg nightly")];
+            let result = run_cargo_inner(
+                if nightly { NIGHTLY } else { &msrv },
+                "test",
+                &args,
+                if nightly { &envs } else { &[] },
+                Some(&mut run),
+            );
+            run.wall = now.elapsed();
+            headline(1, &format!("Test timings · {kind} · {flags}"));
+            run.phases();
+            result?;
+        }
+        println!("Tests ({group}) · {:.3}s elapsed", start.elapsed().as_secs_f64());
     }
 
     /* docs */
@@ -343,21 +324,22 @@ fn main() -> Result<()> {
 
     /* miri */
 
-    if args.miri {
+    if let Some(group) = args.miri {
         let deps = filter_deps(DEP_ALL, &[DEP_NO_CROSS_COMPILE_EVER]);
         let with_deps = format!("_docs_min,std,unsafe,{}", deps.join(","));
         let std = "-Zmiri-disable-isolation";
         let configs = [
-            ("std,unsafe", "_docs_min,std,unsafe", std),
-            ("std,unsafe,dep_all(filtered:_ever)", with_deps.as_str(), std),
-            ("no_std,unsafe", "_docs_min,no_std,unsafe", "-Zmiri-env-forward=TERM"),
+            ("std", "std,unsafe", "_docs_min,std,unsafe", std),
+            ("deps", "std,unsafe,dep_all(filtered:_ever)", with_deps.as_str(), std),
+            ("no_std", "no_std,unsafe", "_docs_min,no_std,unsafe", "-Zmiri-env-forward=TERM"),
         ];
         let mut times = TestTimes::default();
-        let atotal = configs.len() * STD_ARCHES.len();
+        let selected = configs.iter().filter(|(key, ..)| group == "all" || group == *key);
+        let atotal = selected.clone().count() * STD_ARCHES.len();
         let mut a = 1_usize;
         sf! { headline(0, &format!("miri testing ({atotal} runs):")); }
 
-        for (label, features, flags) in configs {
+        for &(_, label, features, flags) in selected {
             let envs = [("RUSTFLAGS", "--cfg nightly"), ("MIRIFLAGS", flags)];
             for arch in STD_ARCHES {
                 sf! { headline(1, &format!("{label}: {arch} ({a}/{atotal})")); }
@@ -515,16 +497,25 @@ fn main() -> Result<()> {
 #[derive(Debug, Default, Clone, Eq, PartialEq)]
 struct Args {
     no_msrv: bool,
-    tests: bool,
+    tests: Option<&'static str>,
     docs: bool,
     arches: bool,
     single_modules: bool,
     all_modules_combinations: bool,
     all_modules_except: Option<String>,
     minimal_versions: bool,
-    miri: bool,
+    miri: Option<&'static str>,
     install_arches: bool,
     install_nightly: bool,
+}
+
+/// A bare flag runs every group. Only an attached value selects a subset.
+fn test_group(parser: &mut lexopt::Parser, groups: &[&'static str]) -> Result<&'static str> {
+    let Some(value) = parser.optional_value() else { return Ok("all") };
+    for &group in groups {
+        is! { value == group, return Ok(group) }
+    }
+    Err(format!("invalid test group {value:?}, expected {}", groups.join(", ")).into())
 }
 
 /// CLI arguments parser.
@@ -532,14 +523,14 @@ fn get_args() -> Result<Args> {
     use lexopt::prelude::*;
 
     let mut no_msrv = false;
-    let mut tests = false;
+    let mut tests = None;
     let mut docs = false;
     let mut arches = false;
     let mut single_modules = false;
     let mut all_modules_combinations = false;
     let mut all_modules_except = None;
     let mut minimal_versions = false;
-    let mut miri = false;
+    let mut miri = None;
     let mut install_arches = false;
     let mut install_nightly = false;
 
@@ -554,7 +545,10 @@ fn get_args() -> Result<Args> {
     sf! { while let Some(arg) = parser.next()? {
         match arg {
             Short('h') | Long("help") => { print_help(&parser); exit(0); }
-            Short('t') | Long("tests") => { tests = true; }
+            Short('t') => { tests = Some("all"); }
+            Long("tests") => {
+                tests = Some(test_group(&mut parser, &["nightly", "std", "alloc"])?);
+            }
             Short('d') | Long("docs") => { docs = true; }
             Short('a') | Long("arches") => { arches = true; }
             // Short('s') | Long("show-arches") => { show_arches = true; }
@@ -564,7 +558,9 @@ fn get_args() -> Result<Args> {
                 all_modules_except = Some(exceptions);
             }
             Long("all-modules-combinations") => { all_modules_combinations = true; }
-            Long("miri") => { miri = true; }
+            Long("miri") => {
+                miri = Some(test_group(&mut parser, &["std", "deps", "no_std"])?);
+            }
             Long("minimal-versions") => { minimal_versions = true; }
             Long("no-msrv") => { no_msrv = true; }
             Short('A') | Long("install-arches") => { install_arches = true; }
@@ -600,10 +596,10 @@ fn print_help(parser: &lexopt::Parser) {
     println!(
         "Usage: {name} [OPTIONS]
 
-  -t, --tests                      run the tests
+  -t, --tests[=GROUP]              run all tests or select nightly, std, alloc
   -d, --docs                       compile the documentation
   -a, --arches                     check {arches} architectures; install missing MSRV targets
-      --miri                       use `miri` to check each architecture
+      --miri[=GROUP]               run both targets for all groups or select std, deps, no_std
   -m, --single-modules             check roots/capabilities individually,
                                    using selective roots where supported;
                                    then omit each root once
@@ -852,13 +848,31 @@ fn run_cargo_inner(
 #[derive(Default)]
 struct TestTimes {
     wall: Duration,
+    unit: Duration,
+    docs: Duration,
+    suite: Option<(Instant, bool)>,
     tests: HashMap<String, (Duration, usize)>,
 }
 
 impl TestTimes {
     fn record(&mut self, line: &str) {
+        // Measure suite boundaries on the host, independent of the interpreted clock.
+        if line.starts_with("running ") && (line.ends_with(" tests") || line.ends_with(" test")) {
+            self.suite = Some((Instant::now(), false));
+        } else if line.starts_with("test result:") {
+            if let Some((start, docs)) = self.suite.take() {
+                if docs {
+                    self.docs += start.elapsed();
+                } else {
+                    self.unit += start.elapsed();
+                }
+            }
+        }
         let Some(test) = line.strip_prefix("test ") else { return };
         let Some((name, result)) = test.rsplit_once(" ... ") else { return };
+        if let Some((_, docs)) = &mut self.suite {
+            *docs |= name.contains(" (line ");
+        }
         // Color escapes can surround the status and the entire <0.123s> field.
         let Some((_, time)) = result.rsplit_once('<') else { return };
         let Some((secs, _)) = time.split_once("s>") else { return };
@@ -871,6 +885,8 @@ impl TestTimes {
 
     fn merge(&mut self, run: Self) {
         self.wall += run.wall;
+        self.unit += run.unit;
+        self.docs += run.docs;
         for (name, (elapsed, samples)) in run.tests {
             let (total, count) = self.tests.entry(name).or_default();
             *total += elapsed;
@@ -878,9 +894,17 @@ impl TestTimes {
         }
     }
 
+    fn phases(&self) {
+        let other = self.wall.saturating_sub(self.unit + self.docs);
+        println!("Elapsed (including Cargo): {:.3}s", self.wall.as_secs_f64());
+        println!("  Unit/integration suites: {:.3}s", self.unit.as_secs_f64());
+        println!("  Doctest suites:          {:.3}s", self.docs.as_secs_f64());
+        println!("  Outside complete suites: {:.3}s", other.as_secs_f64());
+    }
+
     fn report(&self, scope: &str) {
         headline(1, &format!("Miri timings · {scope}"));
-        println!("Elapsed (including Cargo): {:.3}s", self.wall.as_secs_f64());
+        self.phases();
         // Rustdoc names include the source location. Doctests may overlap in time.
         for (label, docs) in [("Unit tests", false), ("Doctests", true)] {
             let mut rows: Vec<_> = self

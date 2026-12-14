@@ -10,40 +10,42 @@ on:
 name: "test arches miri"
 jobs:
 
-  # 1.
-  required:
-    name: "ubuntu / ${{ matrix.toolchain }}"
+  arches:
+    name: ubuntu / arches
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        toolchain: [stable]
-        # toolchain: [stable, beta]
     steps:
-      - name: "checkout"
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
-            submodules: true
-
-      - name: "Install ${{ matrix.toolchain }}"
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: ${{ matrix.toolchain }}
-
-      # - name: "Install libraries via APT"
-      #   run: |
-      #     sudo apt update
-
-      - name: "cargo generate-lockfile"
+          submodules: true
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Generate missing lockfile
         if: hashFiles('Cargo.lock') == ''
         run: cargo generate-lockfile
+      - run: rustup toolchain install nightly --profile minimal
+      - run: ./tools/check.rs --install-arches --arches
 
-      # https://twitter.com/jonhoo/status/1571290371124260865
+  miri:
+    name: ubuntu / miri / ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [std, deps, no_std]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Generate missing lockfile
+        if: hashFiles('Cargo.lock') == ''
+        run: cargo generate-lockfile
+      - run: rustup toolchain install nightly --profile minimal --component miri,rust-src
+      - run: ./tools/check.rs --miri=${{ matrix.group }}
 
-      - name: "./tools/check.rs --install-arches --install-nightly"
-        run: ./tools/check.rs --install-arches --install-nightly
-
-      - name: "./tools/check.rs --arches"
-        run: ./tools/check.rs --arches
-
-      - name: "./tools/check.rs --miri"
-        run: ./tools/check.rs --miri
+  required:
+    name: ubuntu / stable
+    needs: [arches, miri]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.arches.result }}" = success && test "${{ needs.miri.result }}" = success
