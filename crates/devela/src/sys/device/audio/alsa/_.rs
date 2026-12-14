@@ -8,7 +8,7 @@
 //! # Features
 //! The `alsa` feature automatically enables: `audio` and `unsafe_ffi`.
 //
-#![cfg_attr(not(ffi_alsa··), allow(dead_code, unused_imports))]
+#![cfg_attr(any(miri, not(ffi_alsa··)), allow(dead_code, unused_imports))]
 
 crate::mods_in! {
     #[cfg(all(test, not(miri)))]

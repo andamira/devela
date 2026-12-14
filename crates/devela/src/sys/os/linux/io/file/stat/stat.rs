@@ -8,7 +8,9 @@
 
 #![allow(non_camel_case_types)]
 
-use crate::{LINUX_S_IFMT, c_long, c_uint, c_ulong};
+use crate::c_uint;
+#[cfg(not(miri))]
+use crate::{LINUX_S_IFMT, c_long, c_ulong};
 
 #[doc = crate::_tags!(linux fs)]
 /// A Linux file type.

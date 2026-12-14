@@ -5,6 +5,7 @@
 use crate::OsStr;
 
 /// Returns an iterator over command line arguments.
+#[cfg_attr(miri, allow(dead_code))] // Env::args_os_ref is unavailable under Miri.
 pub(crate) fn args_os_ref_iter() -> IterArgsOsRef {
     IterArgsOsRef { platform_specific: r#impl::args_os_ref_iter() }
 }
