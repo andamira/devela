@@ -46,3 +46,20 @@ cargo run -p devela_extend -F cpal_pipewire,cpal_pulseaudio --example audio_tone
 This lists compiled hosts. Replace `--list` with `pipewire`, `pulseaudio` or
 `alsa` to play one quiet second. With pipewire-pulse the first two paths
 can reach the same server through different protocols.
+
+### Audio files
+
+Enable the desired formats with `symphonia_mp3`, `symphonia_flac`,
+`symphonia_ogg` (Vorbis), `symphonia_m4a` (AAC and ALAC) or `symphonia_opus`
+(Ogg Opus). The last one pulls in native libopus via symphonia-adapter-libopus.
+Have CMake and a C compiler available for the bundled build.
+`symphonia_all` enables all five features.
+
+```sh
+cargo run -p devela_extend -F symphonia_all --example audio_decode -- song.m4a
+cargo run -p devela_extend -F symphonia_flac,cpal_pipewire --example audio_preview -- song.flac pipewire
+```
+
+The decoder reports frames including any untrimmed codec delay or padding
+(especially AAC in M4A). The preview buffers at most five seconds and uses
+linear interpolation to match the output rate. File I/O stays off the callback.

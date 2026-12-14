@@ -118,6 +118,13 @@ default-features = false # 2 https://docs.rs/crate/wide/latest/features
 
 #* devela_extend optional external dependencies *#
 
+[workspace.dependencies.symphonia]
+version = "0.6.1" # ✓ https://github.com/pdeljanov/Symphonia/releases
+default-features = false # 29 https://docs.rs/crate/symphonia/latest/features
+
+[workspace.dependencies.symphonia-adapter-libopus]
+version = "0.3"
+
 [workspace.dependencies.cpal]
 version = "0.18.2" # ✓ https://github.com/RustAudio/cpal/blob/master/CHANGELOG.md
 default-features = false # 9 https://docs.rs/crate/cpal/latest/features
