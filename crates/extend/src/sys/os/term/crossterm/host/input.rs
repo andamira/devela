@@ -2,7 +2,7 @@
 //! Translate decoded host events without inventing physical key codes.
 //
 
-use super::{TermCrossterm, size};
+use super::TermCrossterm;
 use ::crossterm::event::{
     Event, KeyCode as C, KeyEventKind as K, KeyModifiers as M, MouseButton as B,
     MouseEventKind as A,
@@ -31,7 +31,7 @@ impl TermCrossterm {
     pub(super) fn translate(&mut self, e: Event) -> Option<EventKind> {
         Some(match e {
             Event::Resize(w, h) => {
-                self.size = Some(size((w, h)));
+                self.size = Some(Self::cell_size((w, h)));
                 EventKind::Window(EventWindow::Resized(Some(ext![w as u32, h as u32])))
             }
             Event::FocusGained => EventKind::Window(EventWindow::FocusGained),
