@@ -33,6 +33,10 @@ This release…
 - update `check.rs` to derive module checks from the Cargo feature graph,
   validate aggregate feature contracts, use selective root compilation
   where supported, and provision architecture targets.
+- report nightly test timings in `check.rs` and rank slow Miri tests per target and
+  feature set and across all runs, with elapsed time and separate doctest totals.
+- reduce exhaustive workloads under Miri while keeping full native coverage,
+  and avoid unsupported Windows console calls when printing test results.
 - add compilation benchmarking and LLVM IR analysis tools under `tools/perf/`,
   with feature-matrix measurements, module-level attribution, and report comparison.
 - add nightly rustc self-profiling with phase and query timings, multi-run summaries,

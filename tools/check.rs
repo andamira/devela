@@ -58,6 +58,7 @@ use std::{
     io::{BufRead, BufReader, Read},
     process::{Command, Stdio, exit},
     thread,
+    time::{Duration, Instant},
 };
 use toml_edit::Document;
 
@@ -363,6 +364,7 @@ fn main() -> Result<()> {
                 // Windows libtest uses SetConsoleTextAttribute, unsupported by Miri.
                 let color = is![arch.contains("-windows-"), "--color=never", "--color=always"];
                 let mut run = TestTimes::default();
+                let start = Instant::now();
                 let result = run_cargo_inner(
                     NIGHTLY,
                     "miri",
@@ -383,6 +385,7 @@ fn main() -> Result<()> {
                     &envs,
                     Some(&mut run),
                 );
+                run.wall = start.elapsed();
                 let state = is![result.is_ok(), "run", "partial run"];
                 run.report(&format!("{state} {a}/{atotal} · {arch} · {label}"));
                 times.merge(run);
@@ -847,7 +850,10 @@ fn run_cargo_inner(
 
 /// Cumulative libtest times across Miri targets and feature sets.
 #[derive(Default)]
-struct TestTimes(HashMap<String, (std::time::Duration, usize)>);
+struct TestTimes {
+    wall: Duration,
+    tests: HashMap<String, (Duration, usize)>,
+}
 
 impl TestTimes {
     fn record(&mut self, line: &str) {
@@ -857,27 +863,49 @@ impl TestTimes {
         let Some((_, time)) = result.rsplit_once('<') else { return };
         let Some((secs, _)) = time.split_once("s>") else { return };
         let Ok(secs) = secs.parse::<f64>() else { return };
-        let Ok(elapsed) = std::time::Duration::try_from_secs_f64(secs) else { return };
-        let (total, count) = self.0.entry(name.to_owned()).or_default();
+        let Ok(elapsed) = Duration::try_from_secs_f64(secs) else { return };
+        let (total, count) = self.tests.entry(name.to_owned()).or_default();
         *total += elapsed;
         *count += 1;
     }
 
     fn merge(&mut self, run: Self) {
-        for (name, (elapsed, samples)) in run.0 {
-            let (total, count) = self.0.entry(name).or_default();
+        self.wall += run.wall;
+        for (name, (elapsed, samples)) in run.tests {
+            let (total, count) = self.tests.entry(name).or_default();
             *total += elapsed;
             *count += samples;
         }
     }
 
     fn report(&self, scope: &str) {
-        is! { self.0.is_empty(), return }
-        let mut rows: Vec<_> = self.0.iter().collect();
-        rows.sort_unstable_by_key(|&(name, &(total, _))| (std::cmp::Reverse(total), name));
-        headline(1, &format!("Slowest Miri tests (top 10) · {scope}"));
-        for (name, (total, count)) in rows.into_iter().take(10) {
-            println!("{:>10.3}s  {count:>2}×  {name}", total.as_secs_f64());
+        headline(1, &format!("Miri timings · {scope}"));
+        println!("Elapsed (including Cargo): {:.3}s", self.wall.as_secs_f64());
+        // Rustdoc names include the source location. Doctests may overlap in time.
+        for (label, docs) in [("Unit tests", false), ("Doctests", true)] {
+            let mut rows: Vec<_> = self
+                .tests
+                .iter()
+                .filter(|(name, _)| name.contains(" (line ") == docs)
+                .map(|(name, &(time, count))| (name, time, count))
+                .collect();
+            is! { rows.is_empty(), continue }
+            rows.sort_unstable_by_key(|&(name, time, _)| (std::cmp::Reverse(time), name));
+            let sum = |n| rows.iter().take(n).map(|row| row.1).sum::<Duration>().as_secs_f64();
+            let total = sum(rows.len());
+            println!("{label} · {total:.3}s summed test time");
+            is! { total == 0.0, continue }
+            let percent = |secs: f64| 100.0 * secs / total;
+            let n = rows.len().min(10);
+            let top = sum(n);
+            println!("Top {n} · {top:.3}s ({:.1}% of summed time)", percent(top));
+            if !docs && !self.wall.is_zero() {
+                println!("Top {n} vs elapsed: {:.1}%", 100.0 * top / self.wall.as_secs_f64());
+            }
+            for (name, time, count) in rows.iter().take(n) {
+                let secs = time.as_secs_f64();
+                println!("{secs:>10.3}s  {:>5.1}%  {count:>2}×  {name}", percent(secs));
+            }
         }
     }
 }
