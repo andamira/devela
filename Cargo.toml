@@ -133,7 +133,12 @@ default-features = true # 16 https://docs.rs/crate/cosmic-text/latest/features
 [workspace.dependencies.crossterm]
 version = "0.29" # ✓ https://github.com/crossterm-rs/crossterm/blob/master/CHANGELOG.md
 default-features = false # 10 https://docs.rs/crate/crossterm/latest/features
-features = ["events", "windows"] # IMPROVE: create a windows feature
+features = ["events", "windows"] # IMPROVE: new windows feature
+
+[workspace.dependencies.gilrs]
+version = "0.11.2" # ✓ https://gitlab.com/gilrs-project/gilrs/-/blob/master/gilrs/CHANGELOG.md
+default-feature = false # 4 https://docs.rs/crate/gilrs/latest/features
+features = ["wgi"] # IMPROVE: new windows feature
 
 [workspace.dependencies.image]
 version = "0.25.10" # ✓ https://github.com/image-rs/image/blob/main/CHANGES.md

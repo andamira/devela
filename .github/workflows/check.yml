@@ -77,7 +77,7 @@ jobs:
       - name: "Install devela_extend native dependencies"
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev cmake \
+          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libudev-dev cmake \
             libx11-dev libxext-dev libxcursor-dev libxi-dev libxfixes-dev libxrandr-dev \
             libxrender-dev libxss-dev libxtst-dev
 

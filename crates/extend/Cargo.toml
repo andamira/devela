@@ -26,6 +26,7 @@ include = [
 	"/examples/clipboard_arboard.rs",
 	"/examples/display_sdl3.rs",
 	"/examples/font_cosmic.rs",
+	"/examples/gamepad_gilrs.rs",
 	"/examples/image_png.rs",
 	"/examples/term_crossterm.rs",
 	## excluded
@@ -89,6 +90,7 @@ _docs = [
 	"cosmic_text",
 	"crossterm",
 	"cpal",
+	"gilrs",
 	"image_all",
 	"sdl3_build", "sdl3/build-from-source-unix-console",
 	"symphonia_all",
@@ -110,6 +112,8 @@ cpal = ["std", "dep:cpal", "devela/pcm"]
 crossterm = [
 	"std", "dep:crossterm", "devela/term", "devela/event", "devela/time", "devela/run", "devela/io",
 ]
+
+gilrs = ["std", "dep:gilrs", "devela/event", "devela/run", "devela/time", "devela/io"]
 
 image = ["std", "dep:image", "devela/image"]
 image_all = [
@@ -146,6 +150,7 @@ arboard = { workspace = true, optional = true }
 cosmic-text = { workspace = true, optional = true }
 cpal = { workspace = true, optional = true }
 crossterm = { workspace = true, optional = true }
+gilrs = { workspace = true, optional = true }
 image = { workspace = true, optional = true }
 sdl3 = { workspace = true, optional = true }
 symphonia = { workspace = true, optional = true }
@@ -188,6 +193,10 @@ required-features = ["sdl3"]
 [[example]]
 name = "font_cosmic"
 required-features = ["cosmic_text"]
+
+[[example]]
+name = "gamepad_gilrs"
+required-features = ["gilrs"]
 
 [[example]]
 name = "image_png"

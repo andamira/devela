@@ -11,6 +11,7 @@ Enable only the dependencies and formats you use.
 | `cosmic_text` | `media::font` | `FontCosmic`, `TextCosmic`, `TextCosmicAlign` |
 | `cpal` | `sys::device::audio` | `CpalHost`, `CpalStream` |
 | `crossterm` | `sys::os::term` | `TermCrossterm`, `TermCrosstermRestore` |
+| `gilrs` | `sys::device::gamepad` | `GilrsBackend` |
 | `image` | `media::visual::image` | `ImageCodecError` and the shared image dependency |
 | `image_png` | `media::visual::image` | `ImagePng` (includes `image`) |
 | `image_jpeg` | `media::visual::image` | `ImageJpeg` (includes `image`) |
@@ -128,4 +129,14 @@ To test without opening a visible window, run each command in its own process.
 ```sh
 SDL_VIDEO_DRIVER=dummy cargo run -p devela_extend -F sdl3_build --example display_sdl3 -- --once
 SDL_VIDEO_DRIVER=dummy cargo test -p devela_extend -F sdl3_build --lib sdl3_dummy -- --ignored
+```
+
+### Standalone gamepads
+
+On Debian or Ubuntu install `pkg-config` and `libudev-dev`. Omit `-- --list`
+to watch events. When using Gilrs with an SDL3 window, leave SDL3 gamepad
+input disabled. Device IDs are local to each backend.
+
+```sh
+cargo run -p devela_extend -F gilrs --example gamepad_gilrs -- --list
 ```
