@@ -16,7 +16,13 @@ use std::{
     time::Duration,
 };
 
+#[doc = crate::_tags!(term platform)]
 /// Terminal host for a single synchronous reader on one thread.
+#[doc = crate::_doc_meta!{
+    location("sys/os/term", struct TermCrossterm),
+}]
+/// Translates [Crossterm events](https://docs.rs/crossterm/0.29/crossterm/event/enum.Event.html)
+/// into [`EventKind`]. [`RunWait`] uses [`SystemInstant`] deadlines.
 ///
 /// Use one session at a time. Mouse capture uses cell coordinates.
 /// Crossterm decodes Escape before delivery, so all immediate policies coincide.
@@ -26,7 +32,15 @@ pub struct TermCrossterm {
     mode: Rc<Cell<TermMode>>,
 }
 
+#[doc = crate::_tags!(term guard)]
 /// Restores the modes acquired by a Crossterm session, including partial setup.
+#[doc = crate::_doc_meta!{
+    location("sys/os/term", struct TermCrosstermRestore),
+}]
+///
+/// Held by [`TermSession`]. Dropping it restores acquired state, including
+/// [raw mode](https://docs.rs/crossterm/0.29/crossterm/terminal/fn.disable_raw_mode.html)
+/// when enabled by this session.
 #[derive(Debug)]
 pub struct TermCrosstermRestore {
     active: Rc<Cell<TermMode>>,
@@ -67,7 +81,7 @@ impl Drop for TermCrosstermRestore {
 }
 
 // helper
-fn size((cols, rows): (u16, u16)) -> TermSize {
+const fn size((cols, rows): (u16, u16)) -> TermSize {
     TermSize { cols, rows, x: 0, y: 0 }
 }
 

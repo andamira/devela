@@ -8,7 +8,19 @@ use ::image::{ColorType, ImageDecoder, ImageEncoder, Limits};
 use devela::{ImageInfo, IoWrite, RasterByteSlice, RasterFormat, RasterLayout, ext};
 use std::io::Cursor;
 
+#[doc = crate::_tags!(image namespace)]
 /// PNG operations on dense, top-down 8-bit rasters.
+#[doc = crate::_doc_meta!{
+    location("media/visual/image", struct ImagePng),
+    test_size_of(ImagePng = 0),
+}]
+/// Uses [`PngDecoder`](https://docs.rs/image/0.25/image/codecs/png/struct.PngDecoder.html)
+/// and [`PngEncoder`](https://docs.rs/image/0.25/image/codecs/png/struct.PngEncoder.html)
+/// at runtime.
+/// For const Netpbm operations on caller-provided buffers, see
+/// `Pnm` in [`devela::media::visual::image::format`][format] (feature `devela/pnm`).
+///
+/// [format]: https://andamira.github.io/devela/wip/devela/media/visual/image/format/
 ///
 /// Supports GRAY8, GRAYA8, RGB8 and straight RGBA8. Decoding uses the first
 /// image and assumes sRGB. Color profiles and animation are not preserved.

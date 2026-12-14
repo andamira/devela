@@ -1,5 +1,8 @@
 //
 //! Ecosystem extensions and adapters for devela.
+//!
+//! See [`all`] for the feature map, [`all_`] for grouped adapters and
+//! [`_devela`] for a single import combining both crates.
 //
 
 // #![deny(rustdoc::missing_debug_implementations)]
@@ -15,17 +18,54 @@ use ::devela::__hidden::*;
 #[allow(unused_imports)]
 use ::devela::all::*;
 
-mods_in! {
-    #[cfg(feature = "image")]
+crate::mods_in! {
     pub mod_ media;
-    #[cfg(feature = "crossterm")]
     pub mod_ sys;
 }
-mods_out! {
+
+#[doc = ::devela::boot::_DOC_ALL_!()]
+#[doc = crate::_doc!(br+hr)] // gives way to the first root module
+pub mod all_ {
+    /// All enabled [media](crate::media) adapters.
+    pub mod _media {
+        #[allow(unused_imports)]
+        pub use crate::media::_all::*;
+    }
+    /// All enabled [system](crate::sys) adapters.
+    pub mod _sys {
+        #[allow(unused_imports)]
+        pub use crate::sys::_all::*;
+    }
+}
+
+#[doc = ::devela::boot::_DOC_ALL!()]
+///
+/// | Feature | Module | Items |
+/// |---|---|---|
+/// | `image` | [image](crate::media::visual::image) | `ImageCodecError` |
+/// | `image_png` (includes `image`) | [image](crate::media::visual::image) | `ImagePng` |
+/// | `crossterm` | [term](crate::sys::os::term) | `TermCrossterm`, `TermCrosstermRestore` |
+///
+/// See [`all_`](crate::all_) for grouped exports and [`_devela`](crate::_devela)
+/// for the combined vocabulary.
+pub mod all {
+    #[allow(unused_imports)]
+    pub use crate::_all::*;
+}
+
+#[doc(hidden)]
+pub use _devela as devela;
+/// Enabled adapters together with the corresponding devela vocabulary.
+///
+/// Also available as `devela_extend::devela`.
+pub mod _devela {
+    #[allow(unused_imports)]
+    pub use crate::all::*;
+    pub use ::devela::all::*;
+}
+
+crate::mods_out! {
     _pub_mods {
-        #[cfg(feature = "image")]
-        pub use super::media::_all::*;
-        #[cfg(feature = "crossterm")]
-        pub use super::sys::_all::*;
+        pub use super::{media::_all::*, sys::_all::*};
     }
 }

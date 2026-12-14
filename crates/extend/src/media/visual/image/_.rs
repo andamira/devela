@@ -7,6 +7,7 @@ crate::mods_in! {
 }
 crate::mods_out! {
     _mods {
+        #[cfg(feature = "image")]
         pub use super::image_rs::ImageCodecError;
         #[cfg(feature = "image_png")]
         pub use super::image_rs::ImagePng;

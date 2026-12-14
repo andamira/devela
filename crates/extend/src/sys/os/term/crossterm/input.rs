@@ -12,15 +12,15 @@ use devela::{
     EventMouse, EventWheel, EventWheelUnit, EventWindow, Key, KeyMods, KeyState, ext, is,
 };
 
-fn mods(m: M) -> KeyMods {
+const fn mods(m: M) -> KeyMods {
     let mut out = KeyMods::new();
     is! { m.contains(M::SHIFT), out.set_shift() }
     is! { m.contains(M::CONTROL), out.set_control() }
     is! { m.contains(M::ALT), out.set_alt() }
-    is! { m.intersects(M::SUPER | M::META), out.set_super() }
+    is! { m.intersects(M::SUPER.union(M::META)), out.set_super() }
     out
 }
-fn button(b: B) -> Button {
+const fn button(b: B) -> Button {
     match b {
         B::Left => Button::Left,
         B::Right => Button::Right,
