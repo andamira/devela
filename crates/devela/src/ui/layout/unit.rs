@@ -46,6 +46,19 @@ crate::bound_int! {
         /// Returns the number of internal layout quanta.
         pub const fn quanta(self) -> i32 { self.get() }
 
+        /// Returns whole logical UI pixels, rounding toward negative infinity.
+        pub const fn to_px_floor(self) -> i32 {
+            UiNum::div_floor_i64(self.get() as i64, Self::QUANTA_PER_LOGICAL_PX as i64) as i32
+        }
+        /// Returns whole logical UI pixels, rounding toward positive infinity.
+        pub const fn to_px_ceil(self) -> i32 {
+            UiNum::div_ceil_i64(self.get() as i64, Self::QUANTA_PER_LOGICAL_PX as i64) as i32
+        }
+        /// Returns whole logical UI pixels, rounding halfway cases away from zero.
+        pub const fn to_px_round(self) -> i32 {
+            UiNum::div_nearest_i64(self.get() as i64, Self::QUANTA_PER_LOGICAL_PX as i64) as i32
+        }
+
         /// Returns this value clamped below by zero.
         pub const fn positive_part(self) -> Self {
             self.max_zero()
@@ -108,6 +121,19 @@ mod _test {
         assert_eq!(Lunit::px_frac(1, 2).quanta(), Lunit::QUANTA_PER_LOGICAL_PX / 2);
         assert_eq!(Lunit::px_frac(1, 4).quanta(), Lunit::QUANTA_PER_LOGICAL_PX / 4);
         assert_eq!(Lunit::px_frac(-1, 2).quanta(), -Lunit::QUANTA_PER_LOGICAL_PX / 2);
+    }
+    #[test]
+    fn px_conversion() {
+        for px in [-3, -1, 0, 1, 7] {
+            let l = Lunit::px(px);
+            assert_eq!((l.to_px_floor(), l.to_px_ceil(), l.to_px_round()), (px, px, px));
+        }
+        let half = Lunit::px_frac(3, 2);
+        assert_eq!((half.to_px_floor(), half.to_px_ceil(), half.to_px_round()), (1, 2, 2));
+        let neg = Lunit::px_frac(-3, 2);
+        assert_eq!((neg.to_px_floor(), neg.to_px_ceil(), neg.to_px_round()), (-2, -1, -2));
+        let near = Lunit::px_frac(5, 4);
+        assert_eq!((near.to_px_floor(), near.to_px_ceil(), near.to_px_round()), (1, 2, 1));
     }
     #[test]
     fn sub_floor_zero() {

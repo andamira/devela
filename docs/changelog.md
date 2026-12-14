@@ -305,6 +305,10 @@ This release…
 ### ui::layout
 - new trait `UiTextMeasure`.
 - new types `UiTextBox`, `UiTextCell`, `UiTextFont`.
+- add `Lunit` methods `to_px_floor`, `to_px_ceil` and `to_px_round`.
+
+### ui::route
+- add `HitRegion::from_receipt` and impl `From<LayoutReceipt>` for `HitRegion`.
 
 ### ui::view
 - new method `UiCellMetric::from_text_cell`.

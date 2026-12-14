@@ -5,7 +5,7 @@
 // routing only associates a layout region with a resolved interaction identity.
 //
 
-use crate::{UiId, UiRect};
+use crate::{LayoutReceipt, UiId, UiRect};
 
 #[doc = crate::_tags!(ui)]
 /// Frame-local region that can receive routed interaction.
@@ -37,5 +37,14 @@ impl HitRegion {
     /// Returns the interactive layout region.
     pub const fn rect(self) -> UiRect {
         self.rect
+    }
+    /// Makes the region assigned by layout interactive, keeping its identity.
+    pub const fn from_receipt(receipt: LayoutReceipt) -> Self {
+        Self::new(receipt.id(), receipt.rect())
+    }
+}
+impl From<LayoutReceipt> for HitRegion {
+    fn from(receipt: LayoutReceipt) -> Self {
+        Self::from_receipt(receipt)
     }
 }
