@@ -345,49 +345,29 @@ fn main() -> Result<()> {
     /* miri */
 
     if args.miri {
-        let atotal: usize = STD_ARCHES.len() + NO_STD_ARCHES.len();
+        let deps = filter_deps(DEP_ALL, &[DEP_NO_CROSS_COMPILE_EVER]);
+        let with_deps = format!("_docs_min,std,unsafe,{}", deps.join(","));
+        let std = "-Zmiri-disable-isolation";
+        let configs = [
+            ("std,unsafe", "_docs_min,std,unsafe", std),
+            ("std,unsafe,dep_all(filtered:_ever)", with_deps.as_str(), std),
+            ("no_std,unsafe", "_docs_min,no_std,unsafe", "-Zmiri-env-forward=TERM"),
+        ];
+        let atotal = configs.len() * STD_ARCHES.len();
         let mut a = 1_usize;
+        sf! { headline(0, &format!("miri testing ({atotal} runs):")); }
 
-        sf! { headline(0, &format!["miri testing in each architecture ({atotal}):"]); }
-
-        // std
-        unsafe {
-            env::set_var("MIRIFLAGS", "-Zmiri-disable-isolation");
-        }
-        for arch in STD_ARCHES {
-            sf! { headline(1, &format!("std,unsafe: arch {a}/{atotal}")); }
-            sf! { run_cargo_with_env(NIGHTLY, "miri",
-            &["test", "--target", arch, "--workspace", "-F", "_docs_min,std,unsafe"],
-            &[("RUSTFLAGS", "--cfg nightly")],)?; }
-            a += 1;
-        }
-
-        // std + dep_all (except DEP_*_EVER)
-        unsafe {
-            env::set_var("MIRIFLAGS", "-Zmiri-disable-isolation");
-        }
-        for arch in STD_ARCHES {
-            let deps = filter_deps(DEP_ALL, &[DEP_NO_CROSS_COMPILE_EVER]);
-            let feature_flags = format!("_docs_min,std,unsafe,{}", deps.join(","));
-
-            sf! { headline(1, &format!("std,unsafe,dep_all(filtered:_ever) arch {a}/{atotal}")); }
-            sf! { run_cargo_with_env(NIGHTLY, "miri",
-            &["test", "--target", arch, "--workspace", "-F", &feature_flags],
-            &[("RUSTFLAGS", "--cfg nightly")])?; }
-
-            a += 1;
-        }
-
-        // no_std
-        unsafe {
-            env::remove_var("MIRIFLAGS");
-        }
-        for arch in STD_ARCHES {
-            sf! { headline(1, &format!("no_std,unsafe: arch {a}/{atotal}")); }
-            sf! { run_cargo_with_env(NIGHTLY, "miri",
-            &["test", "--target", arch, "--workspace", "-F", "_docs_min,no_std,unsafe"],
-            &[("RUSTFLAGS", "--cfg nightly")])?; }
-            a += 1;
+        for (label, features, flags) in configs {
+            let envs = [("RUSTFLAGS", "--cfg nightly"), ("MIRIFLAGS", flags)];
+            for arch in STD_ARCHES {
+                sf! { headline(1, &format!("{label}: {arch} ({a}/{atotal})")); }
+                // Cargo and libtest each need color forced through the output pipes.
+                sf! { run_cargo_with_env(NIGHTLY, "miri", &[
+                    "test", "--color=always", "--target", arch, "--workspace", "-F", features,
+                    "--", "-Z", "unstable-options", "--report-time", "--color=always",
+                ], &envs)?; }
+                a += 1;
+            }
         }
         // WAITING for FIX: https://github.com/rust-lang/wg-cargo-std-aware/issues/69
         // for arch in NO_STD_ARCHES {}
@@ -801,7 +781,7 @@ fn run_cargo_inner(
 
         let mut c = Command::new("cargo");
         if command == "miri" {
-            c.arg(&format!("+{msrv}")).arg(command).args(arguments).args(["--color", "always"]);
+            c.arg(&format!("+{msrv}")).arg(command).args(arguments);
         } else {
             c.arg(&format!("+{msrv}")).arg(command).args(["--color", "always"]).args(arguments);
         }
