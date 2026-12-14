@@ -22,6 +22,7 @@ include = [
 	"/Cargo.toml",
 	"/LICENSE*",
 	"/src/**/*.rs", "/src/**/*.md", "/src/**/*.html",
+	"/examples/audio_tone.rs",
 	"/examples/term_crossterm.rs", "/examples/image_png.rs",
 	## excluded
 	"!**/_wip/**",
@@ -81,11 +82,16 @@ unsafe = []
 _docs = [
 	"unsafe", "std", "crossterm",
 	"image_all",
+	"cpal",
 ]
 
 
 #* Dependency features *#
 # ------------------------------------------------------------------------------
+
+cpal = ["std", "dep:cpal", "devela/pcm"]
+cpal_pulseaudio = ["cpal", "cpal/pulseaudio"]
+cpal_pipewire = ["cpal", "cpal/pipewire"]
 
 crossterm = ["std", "dep:crossterm", "devela/term", "devela/event", "devela/time", "devela/run", "devela/io"]
 image = ["std", "dep:image", "devela/image"]
@@ -102,6 +108,7 @@ devela = { workspace = true }
 
 #* optional external dependencies *#
 
+cpal = { workspace = true, optional = true }
 crossterm = { workspace = true, optional = true }
 image = { workspace = true, optional = true }
 
@@ -131,3 +138,7 @@ required-features = ["image_png"]
 # ==============================================================================
 # [[example]]
 # name = ""
+
+[[example]]
+name = "audio_tone"
+required-features = ["cpal"]

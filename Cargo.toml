@@ -118,10 +118,14 @@ default-features = false # 2 https://docs.rs/crate/wide/latest/features
 
 #* devela_extend optional external dependencies *#
 
+[workspace.dependencies.cpal]
+version = "0.18.2" # ✓ https://github.com/RustAudio/cpal/blob/master/CHANGELOG.md
+default-features = false # 9 https://docs.rs/crate/cpal/latest/features
+
 [workspace.dependencies.crossterm]
-version = "0.29"
-default-features = false
-features = ["events", "windows"]
+version = "0.29" # ✓ https://github.com/crossterm-rs/crossterm/blob/master/CHANGELOG.md
+default-features = false # 10 https://docs.rs/crate/crossterm/latest/features
+features = ["events", "windows"] # IMPROVE
 
 [workspace.dependencies.image]
 version = "0.25.10" # ✓ https://github.com/image-rs/image/blob/main/CHANGES.md

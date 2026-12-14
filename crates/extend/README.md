@@ -32,3 +32,17 @@ The terminal example exits on Escape. The image example writes `xor.ppm` and
 [api]: https://docs.rs/devela_extend/latest/devela_extend/
 [wip]: https://andamira.github.io/devela_extend/wip/devela_extend/
 -->
+
+### Audio output
+
+On Debian or Ubuntu install pkg-config and libasound2-dev for ALSA.
+For both optional Linux hosts add libpulse-dev, libpipewire-0.3-dev,
+libspa-0.2-dev and libclang-dev.
+
+```sh
+cargo run -p devela_extend -F cpal_pipewire,cpal_pulseaudio --example audio_tone -- --list
+```
+
+This lists compiled hosts. Replace `--list` with `pipewire`, `pulseaudio` or
+`alsa` to play one quiet second. With pipewire-pulse the first two paths
+can reach the same server through different protocols.

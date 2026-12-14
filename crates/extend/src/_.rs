@@ -51,6 +51,7 @@ pub mod all_ {
 /// | `image_png` (includes `image`) | [image](crate::media::visual::image) | `ImagePng` |
 /// | `image_jpeg` (includes `image`) | [image](crate::media::visual::image) | `ImageJpeg` |
 /// | `image_all` | [image](crate::media::visual::image) | All supported image codecs |
+/// | `cpal` | [device audio](crate::sys::device::audio) | `CpalHost`, `CpalStream` |
 /// | `crossterm` | [term](crate::sys::os::term) | `TermCrossterm`, `TermCrosstermRestore` |
 ///
 /// See [`all_`](crate::all_) for grouped exports and [`_devela`](crate::_devela)
