@@ -23,11 +23,11 @@ macro_rules! _tags· {
     ($($tag:ident)+) => { concat![$( $crate::_tags·![@$tag], " "),+] };
     (@$tag:ident) =>  { $crate::paste! { [<_TAG_ $tag:upper>] !() }};
 }
+#[cfg(not(doc))]
+pub use _tags_empty· as _tags;
 #[allow(unused)]
 #[cfg(doc)]
 pub use _tags· as _tags;
-#[cfg(not(doc))]
-pub use _tags_empty· as _tags;
 
 // helper for defining doc tags with an associated symbol and title attribute
 macro_rules! _define_symbol_tags {

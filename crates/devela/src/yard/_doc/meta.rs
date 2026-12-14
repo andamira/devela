@@ -204,8 +204,8 @@ macro_rules! _doc_meta· {
         )
     };
 }
+#[cfg(not(doc))]
+pub use _doc_meta_empty· as _doc_meta;
 #[doc(inline)]
 #[cfg(doc)]
 pub use _doc_meta· as _doc_meta;
-#[cfg(not(doc))]
-pub use _doc_meta_empty· as _doc_meta;
