@@ -191,5 +191,6 @@ fn explore(state: State, depth: usize, seed: u8) {
 
 #[test]
 fn check_all_short_operation_sequences() {
-    explore(State::new(), 5, 1);
+    let depth = if cfg!(miri) { 3 } else { 5 }; // NOTE:MIRI
+    explore(State::new(), depth, 1);
 }

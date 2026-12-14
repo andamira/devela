@@ -260,16 +260,25 @@ mod _test {
         let outcomes = 1_usize << ShareVisual::<K, N>::RAND_BITS;
         assert_eq!(outcomes, ShareVisual::<K, N>::SUBPIXELS as usize);
 
+        // Splitting depends only on the secret and coins, not on the selected subset.
+        let mut splits = [[[0_u8; N]; 2]; 8];
+        for (rand, pair) in splits[..outcomes].iter_mut().enumerate() {
+            for (secret, shares) in [false, true].into_iter().zip(pair) {
+                *shares = ShareVisual::<K, N>::split(secret, rand as u8);
+                for &share in shares.iter() {
+                    assert_eq!(share as u16 >> ShareVisual::<K, N>::SUBPIXELS, 0);
+                }
+            }
+        }
         for subset in 1_u32..(1 << N) {
             let size = subset.count_ones() as usize;
             // The selected shares of each outcome, packed into a u64 to compare.
             let (mut white, mut black) = ([0_u64; 8], [0_u64; 8]);
-            for rand in 0..outcomes {
+            for (rand, pair) in splits[..outcomes].iter().enumerate() {
                 for (secret, seen) in [(false, &mut white), (true, &mut black)] {
-                    let shares = ShareVisual::<K, N>::split(secret, rand as u8);
+                    let shares = &pair[secret as usize];
                     let (mut packed, mut stacked) = (0_u64, 0_u8);
                     for (i, share) in shares.iter().enumerate() {
-                        assert_eq!(*share as u16 >> ShareVisual::<K, N>::SUBPIXELS, 0);
                         if subset & (1 << i) != 0 {
                             packed = (packed << 8) | *share as u64;
                             stacked |= share;

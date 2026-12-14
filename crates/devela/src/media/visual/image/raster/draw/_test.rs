@@ -364,7 +364,8 @@ mod triangle_iter {
         const H: usize = 10;
         let grid = RasterGrid::new(ext![W as u32, H as u32]);
         let mut rng = Lcg(7);
-        for _ in 0..2000 {
+        let cases = if cfg!(miri) { 16 } else { 2000 }; // NOTE:MIRI
+        for _ in 0..cases {
             let v = [0; 3].map(|_| [rng.next(-6, 18), rng.next(-6, 16)]);
             let mut count = [[0_u8; W]; H];
             let upper = tri(grid, v).size_hint().1.unwrap();

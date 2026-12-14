@@ -47,7 +47,8 @@ mod pcg32 {
     #[test]
     fn bounded_range() {
         let mut rng = Pcg32::new(1, 1);
-        for _ in 0..10_000 {
+        let cases = if cfg!(miri) { 256 } else { 10_000 }; // NOTE:MIRI
+        for _ in 0..cases {
             let v = rng.next_bounded(7);
             assert!(v < 7);
         }
