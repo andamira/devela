@@ -167,7 +167,7 @@ macro_rules! lane· {
                 #[doc = $crate::_ADD_ASSIGN_SIMD!()]
                 pub fn add_assign_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
-                    let a = Wide::new(self.0); let b = Wide::new(rhs.0);
+                    let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a + b).into();
                 } else {
                     $crate::punroll! { $L |i| self.0[i] += rhs.0[i] }
@@ -197,7 +197,7 @@ macro_rules! lane· {
                 #[doc = $crate::_SUB_ASSIGN_SIMD!()]
                 pub fn sub_assign_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
-                    let a = Wide::new(self.0); let b = Wide::new(rhs.0);
+                    let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a - b).into();
                 } else {
                     $crate::punroll! { $L |i| self.0[i] -= rhs.0[i] }
@@ -227,7 +227,7 @@ macro_rules! lane· {
                 #[doc = $crate::_MUL_ASSIGN_SIMD!()]
                 pub fn mul_assign_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
-                    let a = Wide::new(self.0); let b = Wide::new(rhs.0);
+                    let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a + b).into(); // FIXME
                 } else {
                     $crate::punroll! { $L |i| self.0[i] *= rhs.0[i] }
@@ -349,7 +349,7 @@ macro_rules! lane· {
                 #[doc = $crate::_MIN_SIMD!()]
                 pub fn min_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
-                    let a = Wide::new(self.0); let b = Wide::new(rhs.0);
+                    let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = a.min(b).into();
                 } else {
                     $crate::punroll! { $L |i| if rhs.0[i] < self.0[i] { self.0[i] = rhs.0[i]; } }
@@ -370,7 +370,7 @@ macro_rules! lane· {
                 #[doc = $crate::_MAX_SIMD!()]
                 pub fn max_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
-                    let a = Wide::new(self.0); let b = Wide::new(rhs.0);
+                    let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = a.max(b).into();
                 } else {
                     $crate::punroll! { $L |i| if rhs.0[i] > self.0[i] { self.0[i] = rhs.0[i]; } }
@@ -529,7 +529,7 @@ macro_rules! lane· {
                 #[doc = $crate::_BITAND_ASSIGN_SIMD!()]
                 pub fn bitand_assign_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
-                    let a = Wide::new(self.0); let b = Wide::new(rhs.0);
+                    let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a & b).into();
                 } else {
                     $crate::punroll! { $L |i| self.0[i] &= rhs.0[i] }
@@ -557,7 +557,7 @@ macro_rules! lane· {
                 #[doc = $crate::_BITOR_ASSIGN_SIMD!()]
                 pub fn bitor_assign_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
-                    let a = Wide::new(self.0); let b = Wide::new(rhs.0);
+                    let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a | b).into();
                 } else {
                     $crate::punroll! { $L |i| self.0[i] |= rhs.0[i] }
@@ -585,7 +585,7 @@ macro_rules! lane· {
                 #[doc = $crate::_BITXOR_ASSIGN_SIMD!()]
                 pub fn bitxor_assign_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
-                    let a = Wide::new(self.0); let b = Wide::new(rhs.0);
+                    let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a ^ b).into();
                 } else {
                     $crate::punroll! { $L |i| self.0[i] ^= rhs.0[i] }
@@ -615,7 +615,7 @@ macro_rules! lane· {
                 #[doc = $crate::_SHL_ASSIGN_SIMD!()]
                 pub fn shl_assign_wide(&mut self, n: $t) {
                     $crate::_dep_wide_use!($t, $L);
-                    let a = Wide::new(self.0);
+                    let a = Wide::from(self.0);
                     self.0 = (a << n).into();
                 } else {
                     $crate::punroll! { $L |i| self.0[i] <<= n }
@@ -646,7 +646,7 @@ macro_rules! lane· {
                 #[doc = $crate::_SHR_ASSIGN_SIMD!()]
                 pub fn shr_assign_wide(&mut self, n: $t) {
                     $crate::_dep_wide_use!($t, $L);
-                    let a = Wide::new(self.0);
+                    let a = Wide::from(self.0);
                     self.0 = (a >> n).into();
                 } else {
                     $crate::punroll! { $L |i| self.0[i] >>= n }
@@ -693,7 +693,7 @@ macro_rules! lane· {
                 #[doc = $crate::_DIV_ASSIGN_SIMD!()]
                 pub fn div_assign_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
-                    let a = Wide::new(self.0); let b = Wide::new(rhs.0);
+                    let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a / b).into();
                 } else {
                     $crate::punroll! { $L |i| self.0[i] /= rhs.0[i] }
