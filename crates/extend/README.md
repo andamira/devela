@@ -10,12 +10,13 @@ Enable only the dependencies and formats you use.
 | `arboard` | `sys::os::clipboard` | `ClipboardArboard`, `ClipboardArboardError` |
 | `cosmic_text` | `media::font` | `FontCosmic`, `TextCosmic`, `TextCosmicAlign` |
 | `cpal` | `sys::device::audio` | `CpalHost`, `CpalStream` |
-| `symphonia` | `media::audio` | `PcmSymphonia` |
 | `crossterm` | `sys::os::term` | `TermCrossterm`, `TermCrosstermRestore` |
 | `image` | `media::visual::image` | `ImageCodecError` and the shared image dependency |
 | `image_png` | `media::visual::image` | `ImagePng` (includes `image`) |
 | `image_jpeg` | `media::visual::image` | `ImageJpeg` (includes `image`) |
 | `image_all` | `media::visual::image` | All supported image codecs |
+| `sdl3` | `sys::device::display` | `Sdl3Backend` |
+| `symphonia` | `media::audio` | `PcmSymphonia` |
 
 Run the examples from the workspace root.
 
@@ -102,3 +103,26 @@ cargo run -p devela_extend -F arboard --example clipboard_arboard -- read
 On Linux add `--primary` before `read` or `write` for the middle-click selection.
 The default Linux backend uses X11 or XWayland. Use `arboard_wayland` to prefer
 Wayland data control on supporting compositors. Neither feature requests image data.
+
+### SDL3 display
+
+Use `sdl3` with an installed SDL3 development library, or `sdl3_build` to
+compile and link SDL3 statically using CMake and a C compiler.
+For an X11 source build on Debian or Ubuntu install the following first.
+
+```sh
+sudo apt install build-essential cmake pkg-config libx11-dev libxext-dev libxcursor-dev \
+    libxi-dev libxfixes-dev libxrandr-dev libxrender-dev libxss-dev libxtst-dev
+cargo run -p devela_extend -F sdl3_build --example display_sdl3
+```
+
+Move the mouse, resize the window or press Escape to exit. The example
+stretches a fixed RGB8 raster to the window. Input uses window coordinates.
+Keyboard events represent keys and modifiers. They do not provide IME text.
+
+To test without opening a visible window, run each command in its own process.
+
+```sh
+SDL_VIDEO_DRIVER=dummy cargo run -p devela_extend -F sdl3_build --example display_sdl3 -- --once
+SDL_VIDEO_DRIVER=dummy cargo test -p devela_extend -F sdl3_build --lib sdl3_dummy -- --ignored
+```

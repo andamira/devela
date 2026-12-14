@@ -24,6 +24,7 @@ include = [
 	"/src/**/*.rs", "/src/**/*.md", "/src/**/*.html",
 	"/examples/audio_decode.rs", "/examples/audio_preview.rs", "/examples/audio_tone.rs",
 	"/examples/clipboard_arboard.rs",
+	"/examples/display_sdl3.rs",
 	"/examples/font_cosmic.rs",
 	"/examples/image_png.rs",
 	"/examples/term_crossterm.rs",
@@ -89,6 +90,7 @@ _docs = [
 	"crossterm",
 	"cpal",
 	"image_all",
+	"sdl3_build", "sdl3/build-from-source-unix-console",
 	"symphonia_all",
 ]
 
@@ -118,6 +120,11 @@ image_all = [
 	image_png = ["image", "image/png"]
 	# image_webp = ["image", "image/webp"]
 
+sdl3 = [
+	"std", "dep:sdl3", "devela/image", "devela/event", "devela/run", "devela/time", "devela/io",
+]
+	sdl3_build = ["sdl3", "sdl3/build-from-source-static"]
+
 symphonia = ["std", "dep:symphonia", "devela/pcm", "symphonia/id3v2"]
 symphonia_all = [
 	"symphonia_mp3", "symphonia_flac", "symphonia_ogg", "symphonia_m4a", "symphonia_opus",
@@ -140,6 +147,7 @@ cosmic-text = { workspace = true, optional = true }
 cpal = { workspace = true, optional = true }
 crossterm = { workspace = true, optional = true }
 image = { workspace = true, optional = true }
+sdl3 = { workspace = true, optional = true }
 symphonia = { workspace = true, optional = true }
 symphonia-adapter-libopus = { workspace = true, optional = true }
 
@@ -172,6 +180,10 @@ required-features = ["cpal"]
 [[example]]
 name = "clipboard_arboard"
 required-features = ["arboard"]
+
+[[example]]
+name = "display_sdl3"
+required-features = ["sdl3"]
 
 [[example]]
 name = "font_cosmic"

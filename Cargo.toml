@@ -139,6 +139,10 @@ features = ["events", "windows"] # IMPROVE: create a windows feature
 version = "0.25.10" # ✓ https://github.com/image-rs/image/blob/main/CHANGES.md
 default-features = false # 22 https://docs.rs/crate/image/latest/features
 
+[workspace.dependencies.sdl3]
+version = "0.23.0" # ✓ https://github.com/vhspace/sdl3-rs/blob/master/CHANGELOG.md
+default-features = false # 20 https://docs.rs/crate/sdl3/latest/features
+
 [workspace.dependencies.symphonia]
 version = "0.6.1" # ✓ https://github.com/pdeljanov/Symphonia/releases
 default-features = false # 29 https://docs.rs/crate/symphonia/latest/features

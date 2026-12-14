@@ -1,0 +1,170 @@
+use ::sdl3::{EventPump, pixels::PixelFormat, surface::Surface, video::Window};
+use devela::{
+    Duration, EventKind, IoError, IoResult, RasterByteSlice, RasterFormat, RunBackend, RunWait,
+    SystemInstant, TimeDeadline,
+};
+
+#[doc = crate::_tags!(platform runtime)]
+/// A resizable [SDL3 window](https://docs.rs/sdl3/0.23/sdl3/video/struct.Window.html)
+/// with a software display surface and event pump.
+#[doc = crate::_doc_meta!{ location("sys/device/display", struct Sdl3Backend) }]
+/// Use on the main thread. This host owns the single SDL event pump.
+/// Mouse coordinates and resize events use window units, independent of raster size.
+pub struct Sdl3Backend {
+    frame: Option<Surface<'static>>,
+    window: Window,
+    pump: EventPump,
+    pub(super) buttons: devela::EventButtons,
+    pub(super) mods: devela::KeyMods,
+}
+
+impl Sdl3Backend {
+    /// Opens a window with an initial size in window units.
+    pub fn open(title: &str, width: u32, height: u32) -> IoResult<Self> {
+        if width == 0 || height == 0 || title.contains('\0') {
+            return Err(std::io::ErrorKind::InvalidInput.into());
+        }
+        let sdl = ::sdl3::init().map_err(IoError::other)?;
+        let video = sdl.video().map_err(IoError::other)?;
+        let pump = sdl.event_pump().map_err(IoError::other)?;
+        let window =
+            video.window(title, width, height).resizable().build().map_err(IoError::other)?;
+        Ok(Self {
+            frame: None,
+            window,
+            pump,
+            buttons: devela::EventButtons::new(),
+            mods: devela::KeyMods::new(),
+        })
+    }
+
+    /// Returns the current window width and height.
+    pub fn size(&self) -> [u32; 2] {
+        self.window.size().into()
+    }
+
+    /// Copies a nonempty RGB8 raster, stretching it to fill the window with nearest sampling.
+    /// The staging surface is reused until the source dimensions change.
+    pub fn present(&mut self, src: RasterByteSlice<&[u8]>) -> IoResult<()> {
+        let layout = src.layout();
+        let [w, h] = src.extent().dim;
+        if src.format() != RasterFormat::RGB8
+            || layout.bytes_per_pixel != 3
+            || w == 0
+            || h == 0
+            || w > i32::MAX as u32 / 3
+            || h > i32::MAX as u32
+            || !layout.min_len_bytes().is_some_and(|n| n <= src.bytes().len())
+        {
+            return Err(std::io::ErrorKind::InvalidInput.into());
+        }
+        if self.frame.as_ref().is_none_or(|f| f.size() != (w, h)) {
+            self.frame = Some(Surface::new(w, h, PixelFormat::RGB24).map_err(IoError::other)?);
+        }
+        let frame = self.frame.as_mut().unwrap();
+        let pitch = frame.pitch() as usize;
+        let row = w as usize * 3;
+        frame.with_lock_mut(|bytes| {
+            for y in 0..h {
+                let from = layout.row_offset_bytes(y).unwrap();
+                let to = pitch * y as usize;
+                bytes[to..to + row].copy_from_slice(&src.bytes()[from..from + row]);
+            }
+        });
+        let mut dst = self.window.surface(&self.pump).map_err(IoError::other)?;
+        frame
+            .blit_scaled(None, &mut dst, None, ::sdl3::sys::surface::SDL_SCALEMODE_NEAREST)
+            .map_err(IoError::other)?;
+        dst.update_window().map_err(IoError::other)
+    }
+}
+
+impl RunBackend for Sdl3Backend {
+    type Event = EventKind;
+    type Error = IoError;
+    type Context<'a> = &'a mut Self;
+
+    fn collect_events(&mut self, out: &mut [EventKind]) -> IoResult<usize> {
+        let mut n = 0;
+        while n < out.len() {
+            let Some(raw) = self.pump.poll_event() else { break };
+            if let Some(event) = self.translate(raw) {
+                out[n] = event;
+                n += 1;
+            }
+        }
+        Ok(n)
+    }
+
+    fn context(&mut self) -> Self::Context<'_> {
+        self
+    }
+}
+
+impl RunWait<SystemInstant> for Sdl3Backend {
+    type Source = SystemInstant;
+    type Event = EventKind;
+    type Error = IoError;
+    fn wait_config(&self) {}
+
+    fn wait_event_until(
+        &mut self,
+        deadline: TimeDeadline<SystemInstant>,
+    ) -> IoResult<Option<EventKind>> {
+        loop {
+            let dt = deadline.remaining::<SystemInstant>().unwrap_or(Duration::from_secs(3600));
+            if dt.is_zero() {
+                return Ok(None);
+            }
+            let ms = dt.as_nanos().div_ceil(1_000_000).min(3_600_000) as u32;
+            ::sdl3::clear_error();
+            if let Some(raw) = self.pump.wait_event_timeout_ms(ms) {
+                if let Some(event) = self.translate(raw) {
+                    return Ok(Some(event));
+                }
+            } else {
+                let error = ::sdl3::get_error();
+                if !error.to_string().is_empty() {
+                    return Err(IoError::other(error));
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ::sdl3::event::Event;
+    use devela::{Boundary1d, EventWindow, RasterLayout, ext};
+
+    #[test]
+    #[ignore = "run in a separate process with SDL_VIDEO_DRIVER=dummy"]
+    fn sdl3_dummy() -> IoResult<()> {
+        let mut host = Sdl3Backend::open("headless", 32, 24)?;
+        let layout = RasterLayout::interleaved(ext![1, 2], 3, 4, Boundary1d::Lower);
+        let raster =
+            RasterByteSlice::new(RasterFormat::RGB8, layout, &[1, 2, 3, 99, 4, 5, 6]).unwrap();
+        host.present(raster)?;
+        let frame = host.frame.as_ref().unwrap();
+        let stride = frame.pitch() as usize;
+        frame.with_lock(|bytes| {
+            assert_eq!(&bytes[..3], &[4, 5, 6]);
+            assert_eq!(&bytes[stride..stride + 3], &[1, 2, 3]);
+        });
+        let mut out = [EventKind::None];
+        while host.collect_events(&mut out)? != 0 {}
+        let deadline = TimeDeadline::after::<SystemInstant>(Duration::from_millis(5)).unwrap();
+        assert!(host.wait_event_until(deadline)?.is_none());
+        assert!(deadline.remaining::<SystemInstant>() == Some(Duration::ZERO));
+        let events = ::sdl3::init().unwrap().event().unwrap();
+        events.push_event(Event::Quit { timestamp: 0 }).unwrap();
+        assert_eq!(host.collect_events(&mut [])?, 0);
+        let limit = TimeDeadline::after::<SystemInstant>(Duration::from_secs(1)).unwrap();
+        assert!(matches!(
+            host.wait_event_until(limit)?,
+            Some(EventKind::Window(EventWindow::CloseRequested))
+        ));
+        Ok(())
+    }
+}

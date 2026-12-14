@@ -74,10 +74,12 @@ jobs:
         with:
             submodules: true
 
-      - name: "Install devela_extend audio dependencies"
+      - name: "Install devela_extend native dependencies"
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev cmake
+          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev cmake \
+            libx11-dev libxext-dev libxcursor-dev libxi-dev libxfixes-dev libxrandr-dev \
+            libxrender-dev libxss-dev libxtst-dev
 
       - name: "./tools/check.rs --docs --install-nightly"
         run: |
