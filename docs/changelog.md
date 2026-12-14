@@ -309,6 +309,7 @@ This release…
 
 ### ui::event
 - add `EventGamepad`, `GamepadButton` and `GamepadAxis` for mapped gamepad input.
+- add `GamepadState` to accumulate held buttons, pressure and stick axes.
 - include `EventTag::Gamepad` in `EventTagSet::INPUT`.
 
 ### ui::layout

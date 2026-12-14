@@ -63,7 +63,7 @@
 
 crate::mods_in! {
     mod event; // Event
-    mod gamepad; // EventGamepad, GamepadAxis, GamepadButton
+    mod_ gamepad; // EventGamepad, GamepadAxis, GamepadButton, GamepadState
     mod id; // DeviceId, WindowId
     mod_ key; // EventKey[Ffi], Key[Ffi|Media|Mod|Mods|Pad|State]
     mod kind; // EventKind, EventKindTimed, EventTag
@@ -77,7 +77,7 @@ crate::mods_out! { // _mods
     _mods {
         pub use super::{
             event::*,
-            gamepad::*,
+            gamepad::_all::*,
             id::*,
             key::_all::*,
             kind::*,
