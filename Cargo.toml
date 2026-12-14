@@ -118,6 +118,10 @@ default-features = false # 2 https://docs.rs/crate/wide/latest/features
 
 #* devela_extend optional external dependencies *#
 
+[workspace.dependencies.arboard]
+version = "3.7.0" # ✓ https://github.com/1Password/arboard/releases
+default-features = false # 6 https://docs.rs/crate/arboard/latest/features
+
 [workspace.dependencies.cpal]
 version = "0.18.2" # ✓ https://github.com/RustAudio/cpal/blob/master/CHANGELOG.md
 default-features = false # 9 https://docs.rs/crate/cpal/latest/features

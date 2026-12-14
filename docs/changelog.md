@@ -336,12 +336,13 @@ This release…
 
 ## Crate
 
-- add optional dependencies: `cosmic-text`, `cpal`, `crossterm`, `image`, `symphonia` and
+- add optional dependencies: `arboard`, `cosmic-text`, `cpal`, `crossterm`, `image`, `symphonia` and
   `symphonia-adapter-libopus`.
 
 ### examples
 
 - add `audio_tone`, `audio_decode` and `audio_preview`.
+- add `clipboard_arboard`.
 - add `font_cosmic`.
 - add `image_png` and `term_crossterm`.
 
@@ -364,6 +365,10 @@ This release…
 
 - add `CpalHost` and `CpalStream` for callback-driven PCM output,
   with optional PulseAudio and PipeWire hosts on Linux.
+
+##### sys::os::clipboard
+
+- add `ClipboardArboard` and `ClipboardArboardError` for desktop text transfer.
 
 ##### sys::os::term
 

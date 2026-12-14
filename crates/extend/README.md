@@ -7,6 +7,7 @@ Enable only the dependencies and formats you use.
 
 | Feature | Module | Items |
 |---|---|---|
+| `arboard` | `sys::os::clipboard` | `ClipboardArboard`, `ClipboardArboardError` |
 | `cosmic_text` | `media::font` | `FontCosmic`, `TextCosmic`, `TextCosmicAlign` |
 | `cpal` | `sys::device::audio` | `CpalHost`, `CpalStream` |
 | `symphonia` | `media::audio` | `PcmSymphonia` |
@@ -87,3 +88,17 @@ The example writes `font_cosmic.ppm` and reports missing glyphs. Without a path,
 it uses installed fonts and fallback. Supplying TTF or OTF bytes isolates the
 font database, so unsupported scripts may be missing. The example uses devela's
 PNM encoder and needs no optional image codec.
+
+### Clipboard
+
+Keep one handle per application. On Linux the owner may need to serve paste
+requests, so the writer waits for Enter. Try these in separate terminals.
+
+```sh
+cargo run -p devela_extend -F arboard --example clipboard_arboard -- write "¡Hola!"
+cargo run -p devela_extend -F arboard --example clipboard_arboard -- read
+```
+
+On Linux add `--primary` before `read` or `write` for the middle-click selection.
+The default Linux backend uses X11 or XWayland. Use `arboard_wayland` to prefer
+Wayland data control on supporting compositors. Neither feature requests image data.

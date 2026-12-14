@@ -22,11 +22,11 @@ include = [
 	"/Cargo.toml",
 	"/LICENSE*",
 	"/src/**/*.rs", "/src/**/*.md", "/src/**/*.html",
-	"/examples/audio_tone.rs",
+	"/examples/audio_decode.rs", "/examples/audio_preview.rs", "/examples/audio_tone.rs",
+	"/examples/clipboard_arboard.rs",
 	"/examples/font_cosmic.rs",
-	"/examples/audio_decode.rs",
-	"/examples/audio_preview.rs",
-	"/examples/term_crossterm.rs", "/examples/image_png.rs",
+	"/examples/image_png.rs",
+	"/examples/term_crossterm.rs",
 	## excluded
 	"!**/_wip/**",
 ]
@@ -83,10 +83,12 @@ unsafe = []
 # ---------------
 
 _docs = [
-	"unsafe", "std", "crossterm",
-	"image_all",
+	"unsafe", "std",
+	"arboard",
 	"cosmic_text",
+	"crossterm",
 	"cpal",
+	"image_all",
 	"symphonia_all",
 ]
 
@@ -94,11 +96,14 @@ _docs = [
 #* Dependency features *#
 # ------------------------------------------------------------------------------
 
+arboard = ["std", "dep:arboard"]
+	arboard_wayland = ["arboard", "arboard/wayland-data-control"]
+
+cosmic_text = ["std", "dep:cosmic-text", "devela/image", "devela/font"]
+
 cpal = ["std", "dep:cpal", "devela/pcm"]
 	cpal_pulseaudio = ["cpal", "cpal/pulseaudio"]
 	cpal_pipewire = ["cpal", "cpal/pipewire"] # libspa 0.10.1 needs PipeWire >= 0.3.65 headers.
-
-cosmic_text = ["std", "dep:cosmic-text", "devela/image", "devela/font"]
 
 crossterm = [
 	"std", "dep:crossterm", "devela/term", "devela/event", "devela/time", "devela/run", "devela/io",
@@ -130,12 +135,13 @@ devela = { workspace = true }
 
 #* optional external dependencies *#
 
-symphonia = { workspace = true, optional = true }
-symphonia-adapter-libopus = { workspace = true, optional = true }
+arboard = { workspace = true, optional = true }
 cosmic-text = { workspace = true, optional = true }
 cpal = { workspace = true, optional = true }
 crossterm = { workspace = true, optional = true }
 image = { workspace = true, optional = true }
+symphonia = { workspace = true, optional = true }
+symphonia-adapter-libopus = { workspace = true, optional = true }
 
 
 [dev-dependencies]
@@ -152,23 +158,6 @@ workspace = true
 # ==============================================================================
 
 [[example]]
-name = "term_crossterm"
-required-features = ["crossterm"]
-
-[[example]]
-name = "image_png"
-required-features = ["image_png"]
-
-# binaries inside /src/bin/*
-# ==============================================================================
-# [[example]]
-# name = ""
-
-[[example]]
-name = "audio_tone"
-required-features = ["cpal"]
-
-[[example]]
 name = "audio_decode"
 required-features = ["symphonia"]
 
@@ -177,5 +166,27 @@ name = "audio_preview"
 required-features = ["symphonia", "cpal"]
 
 [[example]]
+name = "audio_tone"
+required-features = ["cpal"]
+
+[[example]]
+name = "clipboard_arboard"
+required-features = ["arboard"]
+
+[[example]]
 name = "font_cosmic"
 required-features = ["cosmic_text"]
+
+[[example]]
+name = "image_png"
+required-features = ["image_png"]
+
+[[example]]
+name = "term_crossterm"
+required-features = ["crossterm"]
+
+
+# binaries inside /src/bin/*
+# ==============================================================================
+# [[example]]
+# name = ""
