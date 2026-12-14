@@ -374,6 +374,7 @@ This release…
 ##### sys::device::display
 
 - add `Sdl3Backend` implementing `RunBackend` and `RunWait` with RGB8 presentation.
+- return addressed `Event`s from `Sdl3Backend` and add opt-in gamepad input.
 
 ##### sys::os::clipboard
 

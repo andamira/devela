@@ -1,6 +1,6 @@
 use ::sdl3::{EventPump, pixels::PixelFormat, surface::Surface, video::Window};
 use devela::{
-    Duration, EventKind, IoError, IoResult, RasterByteSlice, RasterFormat, RunBackend, RunWait,
+    Duration, Event, IoError, IoResult, RasterByteSlice, RasterFormat, RunBackend, RunWait,
     SystemInstant, TimeDeadline,
 };
 
@@ -14,6 +14,7 @@ pub struct Sdl3Backend {
     frame: Option<Surface<'static>>,
     window: Window,
     pump: EventPump,
+    pads: Option<super::gamepad::Pads>,
     pub(super) buttons: devela::EventButtons,
     pub(super) mods: devela::KeyMods,
 }
@@ -33,6 +34,7 @@ impl Sdl3Backend {
             frame: None,
             window,
             pump,
+            pads: None,
             buttons: devela::EventButtons::new(),
             mods: devela::KeyMods::new(),
         })
@@ -80,15 +82,15 @@ impl Sdl3Backend {
 }
 
 impl RunBackend for Sdl3Backend {
-    type Event = EventKind;
+    type Event = Event;
     type Error = IoError;
     type Context<'a> = &'a mut Self;
 
-    fn collect_events(&mut self, out: &mut [EventKind]) -> IoResult<usize> {
+    fn collect_events(&mut self, out: &mut [Event]) -> IoResult<usize> {
         let mut n = 0;
         while n < out.len() {
             let Some(raw) = self.pump.poll_event() else { break };
-            if let Some(event) = self.translate(raw) {
+            if let Some(event) = self.address(raw)? {
                 out[n] = event;
                 n += 1;
             }
@@ -103,14 +105,14 @@ impl RunBackend for Sdl3Backend {
 
 impl RunWait<SystemInstant> for Sdl3Backend {
     type Source = SystemInstant;
-    type Event = EventKind;
+    type Event = Event;
     type Error = IoError;
     fn wait_config(&self) {}
 
     fn wait_event_until(
         &mut self,
         deadline: TimeDeadline<SystemInstant>,
-    ) -> IoResult<Option<EventKind>> {
+    ) -> IoResult<Option<Event>> {
         loop {
             let dt = deadline.remaining::<SystemInstant>().unwrap_or(Duration::from_secs(3600));
             if dt.is_zero() {
@@ -119,7 +121,7 @@ impl RunWait<SystemInstant> for Sdl3Backend {
             let ms = dt.as_nanos().div_ceil(1_000_000).min(3_600_000) as u32;
             ::sdl3::clear_error();
             if let Some(raw) = self.pump.wait_event_timeout_ms(ms) {
-                if let Some(event) = self.translate(raw) {
+                if let Some(event) = self.address(raw)? {
                     return Ok(Some(event));
                 }
             } else {
@@ -135,13 +137,21 @@ impl RunWait<SystemInstant> for Sdl3Backend {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ::sdl3::event::Event;
     use devela::{Boundary1d, EventWindow, RasterLayout, ext};
+    use devela::{EventKind, EventTarget};
 
     #[test]
     #[ignore = "run in a separate process with SDL_VIDEO_DRIVER=dummy"]
     fn sdl3_dummy() -> IoResult<()> {
         let mut host = Sdl3Backend::open("headless", 32, 24)?;
+        host.enable_gamepads()?;
+        let id = host.window.id();
+        let raw = ::sdl3::event::Event::Window {
+            timestamp: 0,
+            window_id: id,
+            win_event: ::sdl3::event::WindowEvent::FocusGained,
+        };
+        assert_eq!(host.address(raw)?.unwrap().target, EventTarget::Window(devela::WindowId(id)));
         let layout = RasterLayout::interleaved(ext![1, 2], 3, 4, Boundary1d::Lower);
         let raster =
             RasterByteSlice::new(RasterFormat::RGB8, layout, &[1, 2, 3, 99, 4, 5, 6]).unwrap();
@@ -152,19 +162,49 @@ mod tests {
             assert_eq!(&bytes[..3], &[4, 5, 6]);
             assert_eq!(&bytes[stride..stride + 3], &[1, 2, 3]);
         });
-        let mut out = [EventKind::None];
+        let mut out = [Event::default()];
         while host.collect_events(&mut out)? != 0 {}
         let deadline = TimeDeadline::after::<SystemInstant>(Duration::from_millis(5)).unwrap();
         assert!(host.wait_event_until(deadline)?.is_none());
         assert!(deadline.remaining::<SystemInstant>() == Some(Duration::ZERO));
         let events = ::sdl3::init().unwrap().event().unwrap();
-        events.push_event(Event::Quit { timestamp: 0 }).unwrap();
+        events.push_event(::sdl3::event::Event::Quit { timestamp: 0 }).unwrap();
         assert_eq!(host.collect_events(&mut [])?, 0);
         let limit = TimeDeadline::after::<SystemInstant>(Duration::from_secs(1)).unwrap();
         assert!(matches!(
             host.wait_event_until(limit)?,
-            Some(EventKind::Window(EventWindow::CloseRequested))
+            Some(Event {
+                target: EventTarget::Global,
+                kind: EventKind::Window(EventWindow::CloseRequested),
+                ..
+            })
         ));
         Ok(())
+    }
+}
+
+impl Sdl3Backend {
+    /// Enables mapped controllers. Already connected pads and hotplugged pads
+    /// produce device-targeted events through both polling and waiting.
+    /// Leave disabled when a separate input provider handles gamepads.
+    pub fn enable_gamepads(&mut self) -> IoResult<()> {
+        if self.pads.is_none() {
+            self.pads = Some(super::gamepad::Pads::open()?);
+        }
+        Ok(())
+    }
+
+    fn address(&mut self, raw: ::sdl3::event::Event) -> IoResult<Option<Event>> {
+        let target = match raw.get_window_id() {
+            Some(id) => devela::EventTarget::Window(devela::WindowId(id)),
+            None if matches!(raw, ::sdl3::event::Event::Quit { .. }) => devela::EventTarget::Global,
+            None => {
+                return match &mut self.pads {
+                    Some(pads) => pads.translate(raw),
+                    None => Ok(None),
+                };
+            }
+        };
+        Ok(self.translate(raw).map(|kind| Event::new_with(target, kind, None)))
     }
 }

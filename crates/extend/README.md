@@ -119,6 +119,9 @@ cargo run -p devela_extend -F sdl3_build --example display_sdl3
 Move the mouse, resize the window or press Escape to exit. The example
 stretches a fixed RGB8 raster to the window. Input uses window coordinates.
 Keyboard events represent keys and modifiers. They do not provide IME text.
+nPass `-- --gamepads` to print controller events. Call `host.enable_gamepads()?`
+once before polling to open existing and newly connected controllers. Match
+`event.kind` for input and `event.target` for the window or device.
 
 To test without opening a visible window, run each command in its own process.
 
