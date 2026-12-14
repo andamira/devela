@@ -195,6 +195,10 @@ mod _test {
     #[test]
     fn product_matches_rounded_normalized_reference() {
         for a in u8::MIN..=u8::MAX {
+            // Keep every b. Both 127 and 128 generate all residues modulo 255.
+            if cfg!(miri) && !matches!(a, 0..=2 | 127 | 128 | 253..=255) {
+                continue;
+            }
             for b in u8::MIN..=u8::MAX {
                 let expected = ((a as u16 * b as u16 + 127) / 255) as u8;
                 let ca = Coverage8::new(a);

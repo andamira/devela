@@ -243,6 +243,10 @@ mod _test {
         const MAX: usize = 16;
         for height in 0..=MAX as u32 {
             for width in 0..=MAX as u32 {
+                // Cover a full 8-cell period plus one, and both axes near the next boundary.
+                if cfg!(miri) && !(width.max(height) <= 9 || width.min(height) >= 15) {
+                    continue;
+                }
                 let mut seen = [false; MAX * MAX];
                 let mut count = 0_u64;
                 for row in Adam7Rows::new(Extent2::new([width, height])) {
