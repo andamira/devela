@@ -307,6 +307,10 @@ This release…
 - new const `Char::WIDTH_UNICODE_VERSION`.
 - fix `Char::is_fullwidth_common` counting halfwidth forms.
 
+### ui::event
+- add `EventGamepad`, `GamepadButton` and `GamepadAxis` for mapped gamepad input.
+- include `EventTag::Gamepad` in `EventTagSet::INPUT`.
+
 ### ui::layout
 - new trait `UiTextMeasure`.
 - new types `UiTextBox`, `UiTextCell`, `UiTextFont`.

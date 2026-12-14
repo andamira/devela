@@ -5,7 +5,9 @@
 #[cfg(feature = "control")]
 use crate::AppControl;
 use crate::{ConstInit, MaybeTimed};
-use crate::{EventKey, EventMouse, EventPointer, EventTimestamp, EventWheel, EventWindow};
+use crate::{
+    EventGamepad, EventKey, EventMouse, EventPointer, EventTimestamp, EventWheel, EventWindow,
+};
 
 /// Defines `EventTag` with optional variants selected before `enumset!` expands.
 /// Preserves its original counting and indexing without adding cfg-aware machinery.
@@ -51,13 +53,16 @@ macro_rules! define_event_tag {
                 /// An event related to a window, viewport, or presentation surface.
                 Window,
                 $($extra)*
+                /// A mapped gamepad event.
+                Gamepad,
             }
             impl set #[doc = "Common event category groups."] {
-                /// Events caused by direct user input.
+                /// Input categories, including gamepad connection changes.
                 pub const INPUT: Self = Self::Key
                     .with(Self::Mouse)
                     .with(Self::Pointer)
-                    .with(Self::Wheel);
+                    .with(Self::Wheel)
+                    .with(Self::Gamepad);
                 /// Events related to pointing devices.
                 pub const POINTING: Self = Self::Mouse
                     .with(Self::Pointer)
@@ -139,10 +144,9 @@ pub enum EventKind {
     /// External control notice directed at the application.
     #[cfg(feature = "control")]
     Control(AppControl),
-    /* */
-    // /// A gamepad event.
-    // Gamepad(GamepadEvent),
 
+    /// A mapped gamepad event.
+    Gamepad(EventGamepad),
     // /// A midi event.
     // Midi(MidiEvent),
 }
@@ -171,6 +175,7 @@ impl EventKind {
             Self::Mouse(_) => EventTag::Mouse,
             Self::Pointer(_) => EventTag::Pointer,
             Self::Wheel(_) => EventTag::Wheel,
+            Self::Gamepad(_) => EventTag::Gamepad,
             Self::Window(_) => EventTag::Window,
             #[cfg(feature = "control")]
             Self::Control(_) => EventTag::Control,
@@ -216,8 +221,9 @@ impl EventKind {
     // /// Returns `true` if it's a keyboard event.
     // pub const fn is_midi(&self) -> bool { matches![self, EventKind::Midi(_)] }
 
-    // /// Returns `true` if it's a mouse event.
-    // pub const fn is_gamepad(&self) -> bool { matches![self, EventKind::Gamepad(_)] }
+    #[must_use]
+    /// Whether it's a gamepad event.
+    pub const fn is_gamepad(&self) -> bool { matches![self, EventKind::Gamepad(_)] }
 
     #[must_use]
     /// Returns some keyboard event, if that's the kind.
@@ -250,10 +256,11 @@ impl EventKind {
     pub const fn some_control(&self) -> Option<&AppControl> {
         if let EventKind::Control(e) = &self { Some(e) } else { None }
     }
-    // /// Returns some gamepad event, if that's the kind.
-    // pub const fn some_gamepad(&self) -> Option<&GamepadEvent> {
-    //     if let EventKind::Gamepad(e) = &self { Some(e) } else { None }
-    // }
+    #[must_use]
+    /// Returns the gamepad payload, if present.
+    pub const fn some_gamepad(&self) -> Option<&EventGamepad> {
+        if let EventKind::Gamepad(e) = &self { Some(e) } else { None }
+    }
     // /// Returns some midi event, if that's the kind.
     // pub const fn some_midi(&self) -> Option<&MidiEvent> {
     //     if let EventKind::Midi(e) = &self { Some(e) } else { None }

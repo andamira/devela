@@ -19,6 +19,7 @@
 //! ├── EventKind   ── tag ──> EventTag
 //! │   ├── Key
 //! │   ├── Mouse | Pointer | Wheel
+//! │   ├── Gamepad
 //! │   ├── Window
 //! │   └── Control
 //! ├── emitted
@@ -62,6 +63,7 @@
 
 crate::mods_in! {
     mod event; // Event
+    mod gamepad; // EventGamepad, GamepadAxis, GamepadButton
     mod id; // DeviceId, WindowId
     mod_ key; // EventKey[Ffi], Key[Ffi|Media|Mod|Mods|Pad|State]
     mod kind; // EventKind, EventKindTimed, EventTag
@@ -75,6 +77,7 @@ crate::mods_out! { // _mods
     _mods {
         pub use super::{
             event::*,
+            gamepad::*,
             id::*,
             key::_all::*,
             kind::*,

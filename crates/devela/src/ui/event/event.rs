@@ -7,8 +7,8 @@
 
 use crate::{_impl_init, NonZeroU64};
 use crate::{
-    DeviceId, EventKey, EventKind, EventKindTimed, EventMouse, EventPointer, EventTag, EventTagSet,
-    EventTarget, EventTimestamp, EventWheel, EventWindow, WindowId,
+    DeviceId, EventGamepad, EventKey, EventKind, EventKindTimed, EventMouse, EventPointer,
+    EventTag, EventTagSet, EventTarget, EventTimestamp, EventWheel, EventWindow, WindowId,
 };
 
 #[doc = crate::_tags!(event)]
@@ -207,8 +207,9 @@ impl Event {
     /// Whether it's a wheel event.
     pub const fn is_wheel(&self) -> bool { matches![self.kind, EventKind::Wheel(_)] }
 
-    // /// Returns true if it's a gamepad event.
-    // pub const fn is_gamepad(&self) -> bool { self.kind.is_gamepad() }
+    #[must_use]
+    /// Whether it's a gamepad event.
+    pub const fn is_gamepad(&self) -> bool { self.kind.is_gamepad() }
 
     // /// Returns true if it's a midi event.
     // pub const fn is_midi(&self) -> bool { self.kind.is_midi() }
@@ -237,8 +238,9 @@ impl Event {
         if let EventKind::Wheel(e) = &self.kind { Some(e) } else { None }
     }
 
-    // /// Returns some gamepad event, if that's the kind.
-    // pub const fn some_gamepad(&self) -> Option<&GamepadEvent> { self.kind.some_gamepad() }
+    #[must_use]
+    /// Returns the gamepad payload, if present.
+    pub const fn some_gamepad(&self) -> Option<&EventGamepad> { self.kind.some_gamepad() }
 
     // /// Returns some midi event, if that's the kind.
     // pub const fn some_midi(&self) -> Option<&MidiEvent> { self.kind.some_midi() }
