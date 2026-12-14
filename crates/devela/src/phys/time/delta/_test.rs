@@ -68,11 +68,10 @@ mod std {
         assert_eq!(zero_delta - now, now);
 
         // Maximum and minimum values
-        let max_delta = TimeDelta::new(i64::MAX, 999_999_999);
-        let min_delta = TimeDelta::new(i64::MIN, -999_999_999);
-
         #[cfg(not(windows))] // FIXME
         {
+            let max_delta = TimeDelta::new(i64::MAX, 999_999_999);
+            let min_delta = TimeDelta::new(i64::MIN, -999_999_999);
             assert![max_delta.checked_after(now).is_none()];
             assert![min_delta.checked_after(now).is_none()];
         }

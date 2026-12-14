@@ -362,14 +362,38 @@ fn main() -> Result<()> {
                 sf! { headline(1, &format!("{label}: {arch} ({a}/{atotal})")); }
                 // Windows libtest uses SetConsoleTextAttribute, unsupported by Miri.
                 let color = is![arch.contains("-windows-"), "--color=never", "--color=always"];
-                sf! { run_cargo_inner(NIGHTLY, "miri", &[
-                    "test", "--color=always", "--target", arch, "--workspace", "-F", features,
-                    "--", "-Z", "unstable-options", "--report-time", color,
-                ], &envs, Some(&mut times))?; }
+                let mut run = TestTimes::default();
+                let result = run_cargo_inner(
+                    NIGHTLY,
+                    "miri",
+                    &[
+                        "test",
+                        "--color=always",
+                        "--target",
+                        arch,
+                        "--workspace",
+                        "-F",
+                        features,
+                        "--",
+                        "-Z",
+                        "unstable-options",
+                        "--report-time",
+                        color,
+                    ],
+                    &envs,
+                    Some(&mut run),
+                );
+                let state = is![result.is_ok(), "run", "partial run"];
+                run.report(&format!("{state} {a}/{atotal} · {arch} · {label}"));
+                times.merge(run);
+                if result.is_err() {
+                    times.report("cumulative, incomplete");
+                    return result;
+                }
                 a += 1;
             }
         }
-        times.report();
+        times.report("cumulative");
         // WAITING for FIX: https://github.com/rust-lang/wg-cargo-std-aware/issues/69
         // for arch in NO_STD_ARCHES {}
     }
@@ -816,7 +840,6 @@ fn run_cargo_inner(
     let status = child.wait()?;
 
     if !status.success() {
-        is! { let Some(times) = times, times.report() }
         return Err("ERROR".into());
     }
     Ok(())
@@ -840,11 +863,19 @@ impl TestTimes {
         *count += 1;
     }
 
-    fn report(&self) {
+    fn merge(&mut self, run: Self) {
+        for (name, (elapsed, samples)) in run.0 {
+            let (total, count) = self.0.entry(name).or_default();
+            *total += elapsed;
+            *count += samples;
+        }
+    }
+
+    fn report(&self, scope: &str) {
         is! { self.0.is_empty(), return }
         let mut rows: Vec<_> = self.0.iter().collect();
         rows.sort_unstable_by_key(|&(name, &(total, _))| (std::cmp::Reverse(total), name));
-        headline(1, "Slowest Miri tests by cumulative time (top 10)");
+        headline(1, &format!("Slowest Miri tests (top 10) · {scope}"));
         for (name, (total, count)) in rows.into_iter().take(10) {
             println!("{:>10.3}s  {count:>2}×  {name}", total.as_secs_f64());
         }
