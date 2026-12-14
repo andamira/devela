@@ -201,12 +201,8 @@ fn main() -> Result<()> {
 
     let cmd = "check";
 
-    if args.install_arches {
-        rust_install_arches(&msrv)?;
-    }
-    if args.install_nightly {
-        rust_install_nightly()?;
-    }
+    is! { args.install_arches, rust_install_arches(&msrv)? }
+    is! { args.install_nightly, rust_install_nightly()? }
 
     /* tests */
 
@@ -218,7 +214,8 @@ fn main() -> Result<()> {
 
         // nightly unsafe without dependencies
         sf! { run_cargo_with_env(NIGHTLY, cmd,
-        &["-F _docs_nodep", "--workspace", "--", "--color=always"],
+        &["-F _docs_nodep", "--workspace", "--",
+          "-Z", "unstable-options", "--report-time", "--color=always"],
         &[("RUSTFLAGS", "--cfg nightly")])?; }
 
         // std (un)safe (max capabilities)
@@ -232,7 +229,8 @@ fn main() -> Result<()> {
 
         // nightly unsafe with dependencies
         sf! { run_cargo_with_env(NIGHTLY, cmd,
-        &["-F _docs", "--workspace", "--", "--color=always"],
+        &["-F _docs", "--workspace", "--",
+          "-Z", "unstable-options", "--report-time", "--color=always"],
         &[("RUSTFLAGS", "--cfg nightly")])?; }
 
         // std (un)safe + dep_all
@@ -353,6 +351,7 @@ fn main() -> Result<()> {
             ("std,unsafe,dep_all(filtered:_ever)", with_deps.as_str(), std),
             ("no_std,unsafe", "_docs_min,no_std,unsafe", "-Zmiri-env-forward=TERM"),
         ];
+        let mut times = TestTimes::default();
         let atotal = configs.len() * STD_ARCHES.len();
         let mut a = 1_usize;
         sf! { headline(0, &format!("miri testing ({atotal} runs):")); }
@@ -361,14 +360,16 @@ fn main() -> Result<()> {
             let envs = [("RUSTFLAGS", "--cfg nightly"), ("MIRIFLAGS", flags)];
             for arch in STD_ARCHES {
                 sf! { headline(1, &format!("{label}: {arch} ({a}/{atotal})")); }
-                // Cargo and libtest each need color forced through the output pipes.
-                sf! { run_cargo_with_env(NIGHTLY, "miri", &[
+                // Windows libtest uses SetConsoleTextAttribute, unsupported by Miri.
+                let color = is![arch.contains("-windows-"), "--color=never", "--color=always"];
+                sf! { run_cargo_inner(NIGHTLY, "miri", &[
                     "test", "--color=always", "--target", arch, "--workspace", "-F", features,
-                    "--", "-Z", "unstable-options", "--report-time", "--color=always",
-                ], &envs)?; }
+                    "--", "-Z", "unstable-options", "--report-time", color,
+                ], &envs, Some(&mut times))?; }
                 a += 1;
             }
         }
+        times.report();
         // WAITING for FIX: https://github.com/rust-lang/wg-cargo-std-aware/issues/69
         // for arch in NO_STD_ARCHES {}
     }
@@ -650,9 +651,7 @@ impl FeatureGraph {
         let mut pending = vec![feature.to_owned()];
 
         while let Some(current) = pending.pop() {
-            if !seen.insert(current.clone()) {
-                continue;
-            }
+            is! { !seen.insert(current.clone()), continue }
             if let Some(children) = self.edges.get(&current) {
                 pending.extend(
                     children.iter().filter(|child| self.edges.contains_key(*child)).cloned(),
@@ -748,7 +747,7 @@ fn get_msrv() -> Result<String> {
 ///
 /// If `msrv` is empty then it will be ignored.
 fn run_cargo(msrv: &str, command: &str, arguments: &[&str]) -> Result<()> {
-    run_cargo_inner(msrv, command, arguments, &[])
+    run_cargo_inner(msrv, command, arguments, &[], None)
 }
 
 /// Runs the given cargo `command` with `arguments`, using the `msrv` rust version,
@@ -759,7 +758,7 @@ fn run_cargo_with_env(
     arguments: &[&str],
     envs: &[(&str, &str)],
 ) -> Result<()> {
-    run_cargo_inner(msrv, command, arguments, envs)
+    run_cargo_inner(msrv, command, arguments, envs, None)
 }
 
 /// Shared internal function to execute cargo with optional environment variables.
@@ -768,6 +767,7 @@ fn run_cargo_inner(
     command: &str,
     arguments: &[&str],
     envs: &[(&str, &str)],
+    mut times: Option<&mut TestTimes>,
 ) -> Result<()> {
     let mut cmd = if msrv.is_empty() {
         println!("$ cargo {command} {}", arguments.join(" "));
@@ -799,13 +799,6 @@ fn run_cargo_inner(
     let stdout = child.stdout.take().unwrap();
     let stderr = child.stderr.take().unwrap();
 
-    let stdout_handle = thread::spawn(move || {
-        let reader = BufReader::new(stdout);
-        for line in reader.lines() {
-            println!("{}", line.unwrap());
-        }
-    });
-
     let stderr_handle = thread::spawn(move || {
         let reader = BufReader::new(stderr);
         for line in reader.lines() {
@@ -813,12 +806,49 @@ fn run_cargo_inner(
         }
     });
 
-    stdout_handle.join().unwrap();
+    for line in BufReader::new(stdout).lines() {
+        let line = line?;
+        println!("{line}");
+        is! { let Some(times) = times.as_deref_mut(), times.record(&line) }
+    }
     stderr_handle.join().unwrap();
 
     let status = child.wait()?;
 
-    if !status.success() { Err("ERROR".into()) } else { Ok(()) }
+    if !status.success() {
+        is! { let Some(times) = times, times.report() }
+        return Err("ERROR".into());
+    }
+    Ok(())
+}
+
+/// Cumulative libtest times across Miri targets and feature sets.
+#[derive(Default)]
+struct TestTimes(HashMap<String, (std::time::Duration, usize)>);
+
+impl TestTimes {
+    fn record(&mut self, line: &str) {
+        let Some(test) = line.strip_prefix("test ") else { return };
+        let Some((name, result)) = test.rsplit_once(" ... ") else { return };
+        // Color escapes can surround the status and the entire <0.123s> field.
+        let Some((_, time)) = result.rsplit_once('<') else { return };
+        let Some((secs, _)) = time.split_once("s>") else { return };
+        let Ok(secs) = secs.parse::<f64>() else { return };
+        let Ok(elapsed) = std::time::Duration::try_from_secs_f64(secs) else { return };
+        let (total, count) = self.0.entry(name.to_owned()).or_default();
+        *total += elapsed;
+        *count += 1;
+    }
+
+    fn report(&self) {
+        is! { self.0.is_empty(), return }
+        let mut rows: Vec<_> = self.0.iter().collect();
+        rows.sort_unstable_by_key(|&(name, &(total, _))| (std::cmp::Reverse(total), name));
+        headline(1, "Slowest Miri tests by cumulative time (top 10)");
+        for (name, (total, count)) in rows.into_iter().take(10) {
+            println!("{:>10.3}s  {count:>2}×  {name}", total.as_secs_f64());
+        }
+    }
 }
 
 /// Ensures the architecture-check targets are installed for `toolchain`.
