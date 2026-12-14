@@ -16,8 +16,8 @@ including the following modifications:
   emoji sequences and Indic conjuncts, fixing regional indicator pairs after them.
 - update the rules and property tables from Unicode 16.0.0 to 18.0.0,
   where GB9c no longer needs a consonant before the linker.
-- generate the property trie and the conformance cases with [`tools/gen_grapheme.rs`],
-  a recreation of the lost original generator.
+- generate the property trie and the conformance cases with [`tools/gen_unicode.rs`],
+  a recreation of the original generator.
 - add const `GraphemeMachine::UNICODE_VERSION`.
 - rename acronyms in identifiers to CamelCase.
 - add const equality comparison for all items.
@@ -25,4 +25,4 @@ including the following modifications:
 - update docs & comments.
 - misc. refactors.
 
-[`tools/gen_grapheme.rs`]: https://github.com/andamira/devela/blob/main/tools/gen_grapheme.rs
+[`tools/gen_unicode.rs`]: https://github.com/andamira/devela/blob/main/tools/gen_unicode.rs
