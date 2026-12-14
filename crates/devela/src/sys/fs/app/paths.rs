@@ -109,6 +109,31 @@ pub trait AppPaths {
     }
 }
 
+/// The usual application paths for the target platform.
+///
+/// [`AppPathsWindows`][crate::AppPathsWindows] on Windows,
+/// [`AppPathsApple`][crate::AppPathsApple] on Apple platforms,
+/// and [`AppPathsXdg`][crate::AppPathsXdg] elsewhere.
+#[doc = crate::_doc_meta!{location("sys/fs/app", type AppPathsNative)}]
+#[cfg(windows)]
+pub type AppPathsNative = crate::AppPathsWindows;
+/// The usual application paths for the target platform.
+///
+/// [`AppPathsWindows`][crate::AppPathsWindows] on Windows,
+/// [`AppPathsApple`][crate::AppPathsApple] on Apple platforms,
+/// and [`AppPathsXdg`][crate::AppPathsXdg] elsewhere.
+#[doc = crate::_doc_meta!{location("sys/fs/app", type AppPathsNative)}]
+#[cfg(all(not(windows), target_vendor = "apple"))]
+pub type AppPathsNative = crate::AppPathsApple;
+/// The usual application paths for the target platform.
+///
+/// [`AppPathsWindows`][crate::AppPathsWindows] on Windows,
+/// [`AppPathsApple`][crate::AppPathsApple] on Apple platforms,
+/// and [`AppPathsXdg`][crate::AppPathsXdg] elsewhere.
+#[doc = crate::_doc_meta!{location("sys/fs/app", type AppPathsNative)}]
+#[cfg(not(any(windows, target_vendor = "apple")))]
+pub type AppPathsNative = crate::AppPathsXdg;
+
 /// Helps construct a path by appending the given `path` to the provided `base` path.
 #[must_use] #[rustfmt::skip]
 fn path_in(mut base: PathBuf, path: &Path) -> PathBuf { base.push(path); base }

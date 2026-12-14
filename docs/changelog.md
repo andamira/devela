@@ -239,6 +239,8 @@ This release…
 - move application-specific directory resolution from `sys::env` into `sys::fs::app`.
 - rename `AppEnv` to `AppPaths` and the platform implementations to `AppPathsXdg`,
   `AppPathsUnix`, `AppPathsApple`, and `AppPathsWindows`.
+- new type alias `AppPathsNative`, selecting the usual implementation for the target.
+- make `AppPathsWindows` honor `%APPDATA%` and `%LOCALAPPDATA%`.
 - fix inverted validation in `AppInfo::new` and add regression tests.
 
 ### sys::mem

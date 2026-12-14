@@ -24,7 +24,7 @@ crate::mods_out! { // _mods
         };
         #[cfg(feature = "std")]
         pub use super::{
-            paths::AppPaths,
+            paths::{AppPaths, AppPathsNative},
             xdg::AppPathsXdg,
             unix::AppPathsUnix,
             apple::AppPathsApple,
