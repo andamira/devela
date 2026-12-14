@@ -323,7 +323,11 @@ This release…
 
 ## Crate
 
+- add optional dependency: `crossterm`.
+
 ## Modules
+
+- add types: `TermCrossterm` and `TermCrosstermRestore`,
 
 ---
 

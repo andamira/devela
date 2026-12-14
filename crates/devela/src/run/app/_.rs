@@ -1,5 +1,4 @@
 //
-#![doc = crate::_tags!(wip)]
 #![doc = crate::_DOC_RUN_APP!()] // private
 #![doc = crate::_doc!(modules: crate::run; app)]
 #![doc = crate::_doc!(flat:"run")]

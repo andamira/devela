@@ -635,8 +635,8 @@ mod wait {
         }
     }
 
-    #[cfg(test)]
     #[test]
+    #[cfg(all(test, not(miri)))]
     fn readiness_timeout_and_disconnect() {
         use std::{io::Write, os::fd::AsRawFd};
         let (mut reader, mut writer) = std::io::pipe().unwrap();

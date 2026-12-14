@@ -20,6 +20,7 @@ include = [
 	"/Cargo.toml",
 	"/LICENSE*",
 	"/src/**/*.rs", "/src/**/*.md", "/src/**/*.html",
+	"/examples/term_crossterm.rs",
 	## excluded
 	"!**/_wip/**",
 ]
@@ -76,7 +77,7 @@ unsafe = []
 # ---------------
 
 _docs = [
-	"unsafe", "std",
+	"unsafe", "std", "crossterm",
 	# "image_jpeg", "image_png",
 ]
 
@@ -84,6 +85,7 @@ _docs = [
 #* Dependency features *#
 # ------------------------------------------------------------------------------
 
+crossterm = ["std", "dep:crossterm", "devela/term", "devela/event", "devela/time", "devela/run", "devela/io"]
 # image = ["std", "dep:image", "devela/image"]
 # image_all = ["image_jpeg", "image_png"] # "image_gif", "image_webp"
 # image_gif  = ["image", "image/gif"]
@@ -98,6 +100,7 @@ devela = { workspace = true }
 
 #* optional external dependencies *#
 
+crossterm = { workspace = true, optional = true }
 # image = { workspace = true, optional = true }
 
 
@@ -110,8 +113,10 @@ workspace = true
 
 # examples inside /examples/*
 # ==============================================================================
-# [[example]]
-# name = ""
+
+[[example]]
+name = "term_crossterm"
+required-features = ["crossterm"]
 
 # binaries inside /src/bin/*
 # ==============================================================================
