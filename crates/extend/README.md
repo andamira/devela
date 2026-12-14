@@ -10,6 +10,8 @@ Enable only the dependencies and formats you use.
 | `crossterm` | `sys::os::term` | `TermCrossterm`, `TermCrosstermRestore` |
 | `image` | `media::visual::image` | `ImageCodecError` and the shared image dependency |
 | `image_png` | `media::visual::image` | `ImagePng` (includes `image`) |
+| `image_jpeg` | `media::visual::image` | `ImageJpeg` (includes `image`) |
+| `image_all` | `media::visual::image` | All supported image codecs |
 
 Run the examples from the workspace root.
 

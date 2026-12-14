@@ -80,7 +80,7 @@ unsafe = []
 
 _docs = [
 	"unsafe", "std", "crossterm",
-	"image_png",
+	"image_all",
 ]
 
 
@@ -89,9 +89,9 @@ _docs = [
 
 crossterm = ["std", "dep:crossterm", "devela/term", "devela/event", "devela/time", "devela/run", "devela/io"]
 image = ["std", "dep:image", "devela/image"]
-# image_all = ["image_jpeg", "image_png"] # "image_gif", "image_webp"
+image_all = ["image_jpeg", "image_png"]
 # image_gif  = ["image", "image/gif"]
-# image_jpeg = ["image", "image/jpeg"]
+image_jpeg = ["image", "image/jpeg"]
 image_png = ["image", "image/png"]
 # image_webp = ["image", "image/webp"]
 
