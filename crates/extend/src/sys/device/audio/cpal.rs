@@ -12,6 +12,7 @@ use devela::{AudioChannels, IoError, IoResult, PcmBuf, PcmLayout, PcmSample, Pcm
 /// A selected [CPAL host](https://docs.rs/cpal/0.18/cpal/struct.Host.html).
 #[doc = crate::_doc_meta!{ location("sys/device/audio", struct CpalHost) }]
 /// Enable `cpal_pipewire` and `cpal_pulseaudio` for direct Linux host selection.
+/// For older PipeWire installations with pipewire-pulse, enable only `cpal_pulseaudio`.
 pub struct CpalHost(::cpal::Host);
 
 impl CpalHost {

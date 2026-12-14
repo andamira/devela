@@ -331,21 +331,33 @@ This release…
 
 ## Crate
 
-- add optional dependencies: `image`, `crossterm`.
+- add optional dependencies: `cpal`, `crossterm`, `image`, `symphonia` and
+  `symphonia-adapter-libopus`.
 
 ### examples
 
+- add `audio_tone`, `audio_decode` and `audio_preview`.
 - add `image_png` and `term_crossterm`.
 
 ## Modules
 
+#### media::audio
+
+- add `PcmSymphonia` implementing `PcmSource<f32>` for MP3, FLAC, Ogg Vorbis,
+  Ogg Opus and M4A (AAC and ALAC).
+
 ##### media::visual::image
 
-- add types: `ImagePng` and `ImageCodecError`.
+- add types: `ImagePng`, `ImageJpeg` and `ImageCodecError`.
 
-#### sys::os
+##### sys::device::audio
 
-- add types: `TermCrossterm` and `TermCrosstermRestore`,
+- add `CpalHost` and `CpalStream` for callback-driven PCM output,
+  with optional PulseAudio and PipeWire hosts on Linux.
+
+##### sys::os::term
+
+- add types: `TermCrossterm` and `TermCrosstermRestore`.
 
 ---
 

@@ -29,6 +29,11 @@ jobs:
           sudo apt install -y libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libxcb-shm0-dev
 
+      - name: "Install devela_extend audio dependencies"
+        if: matrix.group == 'nightly'
+        run: |
+          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev cmake
+
       - name: Generate missing lockfile
         if: hashFiles('Cargo.lock') == ''
         run: cargo generate-lockfile

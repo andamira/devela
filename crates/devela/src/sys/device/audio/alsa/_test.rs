@@ -1,9 +1,18 @@
-use crate::{Alsa, AlsaError, AudioChannels, PcmSample, PcmSpec};
+use crate::{Alsa, AlsaError, AlsaPcmHandle, AudioChannels, AudioStreamDir, PcmSample, PcmSpec};
 
 #[test]
 #[cfg(ffi_alsa··)]
+fn alsa_null_playback_configure_drain() -> Result<(), AlsaError> {
+    playback_configure_drain(Alsa::open_pcm(c"null", AudioStreamDir::Playback)?)
+}
+#[test]
+#[cfg(ffi_alsa··)]
+#[ignore = "requires a configured default ALSA playback device"]
 fn alsa_default_playback_configure_drain() -> Result<(), AlsaError> {
-    let mut pcm = Alsa::open_default_playback()?;
+    playback_configure_drain(Alsa::open_default_playback()?)
+}
+#[cfg(ffi_alsa··)]
+fn playback_configure_drain(mut pcm: AlsaPcmHandle) -> Result<(), AlsaError> {
     let spec =
         pcm.configure_interleaved(PcmSpec::new(PcmSample::I16, AudioChannels::Stereo, 48_000))?;
     assert_eq!(spec.sample, PcmSample::I16);

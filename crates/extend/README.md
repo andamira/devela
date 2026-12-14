@@ -7,6 +7,8 @@ Enable only the dependencies and formats you use.
 
 | Feature | Module | Items |
 |---|---|---|
+| `cpal` | `sys::device::audio` | `CpalHost`, `CpalStream` |
+| `symphonia` | `media::audio` | `PcmSymphonia` |
 | `crossterm` | `sys::os::term` | `TermCrossterm`, `TermCrosstermRestore` |
 | `image` | `media::visual::image` | `ImageCodecError` and the shared image dependency |
 | `image_png` | `media::visual::image` | `ImagePng` (includes `image`) |
@@ -35,17 +37,26 @@ The terminal example exits on Escape. The image example writes `xor.ppm` and
 
 ### Audio output
 
-On Debian or Ubuntu install pkg-config and libasound2-dev for ALSA.
-For both optional Linux hosts add libpulse-dev, libpipewire-0.3-dev,
-libspa-0.2-dev and libclang-dev.
+On Debian or Ubuntu install `pkg-config` and `libasound2-dev` for ALSA.
+For PulseAudio or PipeWire running pipewire-pulse, try the PulseAudio client first.
 
 ```sh
-cargo run -p devela_extend -F cpal_pipewire,cpal_pulseaudio --example audio_tone -- --list
+cargo run -p devela_extend -F cpal_pulseaudio --example audio_tone -- --list
+cargo run -p devela_extend -F cpal_pulseaudio --example audio_tone -- pulseaudio
 ```
 
-This lists compiled hosts. Replace `--list` with `pipewire`, `pulseaudio` or
-`alsa` to play one quiet second. With pipewire-pulse the first two paths
-can reach the same server through different protocols.
+`--list` shows compiled hosts. Pass a host name after `--` to play a quiet
+one-second tone. Use `alsa` to try the default ALSA device.
+
+For native PipeWire install matching `libpipewire-0.3-dev` and `libspa-0.2-dev`
+packages plus `libclang-dev`. With libspa 0.10.1 the SPA video layout needs
+PipeWire headers from at least 0.3.65, even for audio. Check the development
+version before enabling the feature. On 0.3.48 use `cpal_pulseaudio` alone.
+
+```sh
+pkg-config --modversion libpipewire-0.3
+cargo run -p devela_extend -F cpal_pipewire --example audio_tone -- pipewire
+```
 
 ### Audio files
 
@@ -57,7 +68,7 @@ Have CMake and a C compiler available for the bundled build.
 
 ```sh
 cargo run -p devela_extend -F symphonia_all --example audio_decode -- song.m4a
-cargo run -p devela_extend -F symphonia_flac,cpal_pipewire --example audio_preview -- song.flac pipewire
+cargo run -p devela_extend -F symphonia_flac,cpal_pulseaudio --example audio_preview -- song.flac pulseaudio
 ```
 
 The decoder reports frames including any untrimmed codec delay or padding

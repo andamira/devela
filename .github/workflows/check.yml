@@ -74,9 +74,10 @@ jobs:
         with:
             submodules: true
 
-      # - name: "Install libraries via APT"
-      #   run: |
-      #     sudo apt update
+      - name: "Install devela_extend audio dependencies"
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev cmake
 
       - name: "./tools/check.rs --docs --install-nightly"
         run: |

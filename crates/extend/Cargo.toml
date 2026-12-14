@@ -102,6 +102,7 @@ symphonia_all = ["symphonia_mp3", "symphonia_flac", "symphonia_ogg", "symphonia_
 
 cpal = ["std", "dep:cpal", "devela/pcm"]
 cpal_pulseaudio = ["cpal", "cpal/pulseaudio"]
+# libspa 0.10.1 needs PipeWire >= 0.3.65 headers. See README.md.
 cpal_pipewire = ["cpal", "cpal/pipewire"]
 
 crossterm = ["std", "dep:crossterm", "devela/term", "devela/event", "devela/time", "devela/run", "devela/io"]
