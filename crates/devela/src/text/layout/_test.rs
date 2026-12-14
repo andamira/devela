@@ -217,6 +217,24 @@ fn textel_width_modes() {
     );
     assert_eq!(Terminal.char_width('漢'), TextelWidth::TWO);
 }
+/// Example: widths measured in tmux 3.4, which clusters, and in alacritty, which doesn't.
+#[test]
+fn textel_widths_match_terminals() {
+    #[rustfmt::skip]
+    const MEASURED: &[(&str, u8, u8)] = &[ // unit, tmux, alacritty
+        ("a", 1, 1), ("e\u{301}", 1, 1), ("漢", 2, 2), ("ｶ", 1, 1), ("한", 2, 2),
+        ("§", 1, 1), ("Ω", 1, 1), ("→", 1, 1), ("①", 1, 1), ("─", 1, 1), ("█", 1, 1),
+        ("★", 1, 1), ("⣿", 1, 1), ("😀", 2, 2), ("❤", 1, 1), ("❤\u{FE0F}", 2, 1),
+        ("😀\u{FE0E}", 2, 2), ("🇪🇸", 2, 2), ("1\u{FE0F}\u{20E3}", 2, 1), ("👍🏽", 2, 4),
+        ("👩\u{200D}👩\u{200D}👧", 2, 6), ("\u{F07B}", 1, 1),
+    ];
+    let t = TextelWidthMode::Terminal;
+    for &(unit, tmux, alacritty) in MEASURED {
+        assert_eq!(t.unit_width(unit).get(), tmux, "{unit:?} in tmux");
+        let sum: u8 = unit.chars().map(|c| t.char_width(c).get()).sum();
+        assert_eq!(sum, alacritty, "{unit:?} in alacritty");
+    }
+}
 /// Example: line iterator repeats fixed-width layout steps.
 #[test]
 fn line_iter_repeats_fixed_width_steps() {

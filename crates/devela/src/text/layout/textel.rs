@@ -199,7 +199,12 @@ impl TextelWidthMode {
     /// such as a grapheme cluster.
     ///
     /// `Mono` and `Fixed` count the unit once. `EastAsian` and `Terminal`
-    /// take its widest scalar, so combining marks and joiners add nothing.
+    /// take its widest scalar, so combining marks and joiners add nothing,
+    /// except that an emoji presentation sequence (with U+FE0F) and a flag
+    /// (two regional indicators) take two cells, as terminals that cluster draw them.
+    ///
+    /// Terminals that don't cluster advance by each scalar's
+    /// [`char_width`][Self::char_width] instead, and their sum is the unit's width.
     #[must_use]
     pub const fn unit_width(self, unit: &str) -> TextelWidth {
         match self {
@@ -207,11 +212,18 @@ impl TextelWidthMode {
             Self::Fixed(width) => width,
             Self::EastAsian | Self::Terminal => {
                 let (mut chars, mut widest) = (CharIter::<&str>::new(unit), TextelWidth::ZERO);
+                let (mut emoji, mut regional) = (false, 0);
                 while let Some(c) = chars.next_char() {
                     let width = self.char_width(c);
                     is! { width.get() > widest.get(), widest = width }
+                    match c {
+                        '\u{FE0F}' => emoji = true,
+                        '\u{1F1E6}'..='\u{1F1FF}' => regional += 1,
+                        _ => {}
+                    }
                 }
-                widest
+                let presented = (emoji && widest.get() > 0) || regional == 2;
+                is! { presented && widest.get() < 2, TextelWidth::TWO, widest }
             }
         }
     }

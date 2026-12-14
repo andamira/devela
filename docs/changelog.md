@@ -278,7 +278,8 @@ This release…
 
 ### text::layout
 - add `TextSegment` field `cost` and method `with_cost`.
-- add `TextelWidthMode` methods `char_width` and `unit_width`.
+- add `TextelWidthMode` methods `char_width` and `unit_width`, the latter giving
+  emoji presentation sequences and flags two cells, as terminals that cluster draw them.
 - update `TextWrapIter`:
   - end each line at its cheapest glue, the latest among equals,
     with negative costs counting as zero.
