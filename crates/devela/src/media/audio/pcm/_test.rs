@@ -137,3 +137,72 @@ fn pcm_buf_planar_visit_each_mut() {
     assert_eq![pcm.plane(0).unwrap(), &[1, 3]];
     assert_eq![pcm.plane(1).unwrap(), &[4, 6]];
 }
+
+#[test]
+fn pcm_i16_roundtrip() {
+    for s in i16::MIN..=i16::MAX {
+        assert_eq![PcmSample::f32_to_i16(PcmSample::i16_to_f32(s)), s];
+    }
+    assert_eq![PcmSample::f32_to_i16(f32::NAN), 0];
+    assert_eq![PcmSample::f32_to_i16(-2.0), i16::MIN];
+    assert_eq![PcmSample::f32_to_i16(1.0), i16::MAX];
+    assert_eq![PcmSample::f32_to_i16(-0.5 / 32768.0), -1];
+}
+
+#[test]
+fn pcm_render_linear_const() {
+    const OUT: [f32; 10] = {
+        let mono = PcmSpec::new(PcmSample::F32, AudioChannels::Mono, 2);
+        let stereo = PcmSpec::new(PcmSample::F32, AudioChannels::Stereo, 4);
+        let src = PcmBuf::from_interleaved(&[0.0, 1.0], mono);
+        let mut data = [9.0; 10];
+        let mut dst = PcmBuf::from_interleaved_mut(&mut data, stereo);
+        assert!(matches!(src.render_linear(0, &mut dst), Some(4)));
+        data
+    };
+    assert_eq![OUT, [0.0, 0.0, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0, 9.0, 9.0]];
+}
+
+#[test]
+fn pcm_render_linear_windows() {
+    let mut input = [0.0; 294];
+    for (i, v) in input.iter_mut().enumerate() {
+        *v = i as f32 / 294.0;
+    }
+    let stereo = PcmSpec::new(PcmSample::F32, AudioChannels::Stereo, 44_100);
+    let src = PcmBuf::from_interleaved(&input, stereo);
+    let mono = PcmSpec::new(PcmSample::F32, AudioChannels::Mono, 48_000);
+    let mut whole = [0.0; 160];
+    let mut dst = PcmBuf::from_interleaved_mut(&mut whole, mono);
+    assert_eq![src.render_linear(0, &mut dst), Some(160)];
+    assert_eq![src.render_linear(160, &mut dst), Some(0)];
+    assert_eq![src.render_linear(u64::MAX, &mut dst), Some(0)];
+    assert_eq![whole[0], input[1] * 0.5];
+    let mut split = [0.0; 160];
+    let mut start = 0;
+    for block in split.chunks_mut(13) {
+        let mut dst = PcmBuf::from_interleaved_mut(block, mono);
+        start += src.render_linear(start, &mut dst).unwrap() as u64;
+    }
+    assert_eq![split, whole];
+    let mut odd = [7.0; 3];
+    let mut dst = PcmBuf::from_interleaved_mut(&mut odd, stereo);
+    assert_eq![src.render_linear(0, &mut dst), None];
+    assert_eq![odd, [7.0; 3]];
+}
+
+#[test]
+fn pcm_render_linear_downsample() {
+    let mono = PcmSpec::new(PcmSample::F32, AudioChannels::Mono, 3);
+    let src = PcmBuf::from_interleaved(&[0.0, 0.5, 1.0], mono);
+    let mut out = [9.0; 3];
+    let mut dst = PcmBuf::from_interleaved_mut(&mut out, mono);
+    dst.spec.sample_rate = 0;
+    assert_eq![src.render_linear(0, &mut dst), None];
+    dst.spec.sample_rate = 2;
+    dst.spec.sample = PcmSample::I16;
+    assert_eq![src.render_linear(0, &mut dst), None];
+    dst.spec.sample = PcmSample::F32;
+    assert_eq![src.render_linear(0, &mut dst), Some(2)];
+    assert_eq![out, [0.0, 0.75, 9.0]];
+}

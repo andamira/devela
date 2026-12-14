@@ -10,6 +10,7 @@ crate::mods_in! {
     mod _test;
 
     mod buf; // PcmBuf
+    mod convert; // PcmBuf, PcmSample
     mod io; // PcmStream, PcmDrain, PcmSink, PcmSource, PcmSinkPlanar, PcmSourcePlanar
     mod layout; // PcmLayout
     mod sample; // PcmSample, PcmSampleType

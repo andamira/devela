@@ -18,31 +18,19 @@ fn main() -> IoResult<()> {
     let channels = spec.channel_count();
     let mut clip = vec![0.0; 5 * rate * channels];
     let frames = source.read(PcmBuf::from_interleaved_mut(&mut clip, spec))?;
-    let mut phase = 0u64;
+    clip.truncate(frames * channels);
+    let mut start = 0u64;
     let (tx, rx) = mpsc::sync_channel(1);
     let stream = host.output(
         move |mut buf| {
-            let out_rate = u64::from(buf.sample_rate());
-            let width = buf.channel_count();
-            for dst in buf.data_mut().chunks_exact_mut(width) {
-                let i = (phase / out_rate) as usize;
-                if i >= frames {
-                    break;
+            let src = PcmBuf::from_interleaved(&clip, spec);
+            // CPAL zeroes the block, including any tail beyond the clip.
+            if let Some(n) = src.render_linear(start, &mut buf) {
+                start += n as u64;
+                let used = n * buf.channel_count();
+                for sample in &mut buf.data_mut()[..used] {
+                    *sample *= 0.2;
                 }
-                // Linear interpolation for this preview only.
-                let t = (phase % out_rate) as f32 / out_rate as f32;
-                let sample = |channel| {
-                    let a = clip[i * channels + channel];
-                    let b = clip[(i + 1).min(frames - 1) * channels + channel];
-                    (a + t * (b - a)) * 0.2
-                };
-                let (left, right) = (sample(0), sample(channels - 1));
-                if width == 1 {
-                    dst[0] = (left + right) * 0.5;
-                } else {
-                    dst.copy_from_slice(&[left, right]);
-                }
-                phase += rate as u64;
             }
         },
         move |e| {

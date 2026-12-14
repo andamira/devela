@@ -144,6 +144,10 @@ This release…
 - check arithmetic against the compact signed integer range and support opaque reference-token equality.
 - reduce `ScriptMachine<4>` from 80 to 48 bytes on 64-bit targets.
 
+#### media::audio::pcm
+- add const conversions `PcmSample::i16_to_f32` and `PcmSample::f32_to_i16`.
+- add `PcmBuf::render_linear` for interleaved mono and stereo f32 clips.
+
 ### media::font
 - new trait `FontBitmap`.
 
