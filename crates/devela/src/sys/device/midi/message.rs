@@ -5,7 +5,7 @@
 #[doc = crate::_tags!(audio event)]
 /// A complete fixed-length [MIDI 1.0 message](https://midi.org/summary-of-midi-1-0-messages).
 #[doc = crate::_doc_meta!{
-    location("media/midi", enum MidiMessage),
+    location("sys/device/midi", enum MidiMessage),
     test_size_of(MidiMessage = 4|32; niche Option),
 }]
 /// Channels are zero-based (0..=15). Data bytes are seven bits. Pitch bend
@@ -13,8 +13,8 @@
 ///
 /// Decoding preserves the original status, including a zero-velocity Note On.
 /// Use [`Self::is_note_off`] to recognize either form of note release.
-/// System Exclusive, running status and interleaved bytes require framing
-/// outside this codec.
+/// For running status and interleaved real-time messages, use
+/// [`MidiDecoder`][crate::MidiDecoder].
 #[non_exhaustive]
 #[allow(missing_docs)] // Named fields follow the MIDI terminology above.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
