@@ -166,7 +166,7 @@ macro_rules! _unroll {
 
     let tests_code1 = r#"
 #[cfg(all(test, feature = "alloc"))]
-mod tests {
+mod _test {
     use crate::{unroll, vec_ as vec, Vec};
 
     #[test]

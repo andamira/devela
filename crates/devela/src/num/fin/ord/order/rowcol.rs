@@ -388,8 +388,9 @@ impl Order {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use crate::Order;
+
     #[test]
     fn row_major_2d_roundtrip() {
         let (width, height) = (4, 3);

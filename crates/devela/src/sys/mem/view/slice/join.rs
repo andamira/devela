@@ -168,7 +168,7 @@ macro_rules! const_join· {
 pub use const_join· as const_join;
 
 #[cfg(test)]
-mod tests {
+mod _test {
     #![allow(unused)]
 
     use crate::{const_assert, const_join};

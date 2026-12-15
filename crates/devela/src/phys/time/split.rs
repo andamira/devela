@@ -488,7 +488,7 @@ where
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::*;
     use crate::format_buf;
 

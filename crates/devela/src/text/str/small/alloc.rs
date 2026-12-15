@@ -417,7 +417,7 @@ mod impl_traits {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::{STRING_SMALL_ALLOC_DEFAULT_CAP, StringSmallAlloc};
     use crate::{FmtWrite, String, StringU8};
 

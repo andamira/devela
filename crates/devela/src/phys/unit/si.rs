@@ -758,7 +758,7 @@ __phys_unit_impl_try_from![UnitSi, i64 => i32, i16, u64, u32, u16];
 __phys_unit_impl_try_from![UnitSi, i128 => u128];
 
 #[cfg(test)]
-mod tests {
+mod _test {
     #![allow(unused_imports)]
     use super::{
         UnitSi,

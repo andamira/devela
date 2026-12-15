@@ -175,7 +175,7 @@ pub(super) const fn check_consistency_raw(dense: &[usize], sparse: &[usize], cou
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::*;
 
     #[test]

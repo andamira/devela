@@ -86,7 +86,7 @@ union FatPtrRepr<T: ?Sized> {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::FatPtr;
 
     #[test]

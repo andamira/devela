@@ -100,7 +100,7 @@ impl From<EventGamepad> for EventKind {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::*;
     use crate::{EventTag, EventTagSet};
 
@@ -115,7 +115,6 @@ mod tests {
         assert![!E.is_in(EventTagSet::POINTING)];
         assert![EventKind::None.some_gamepad().is_none()];
     }
-
     #[test]
     fn gamepad_ranges() {
         use EventGamepad as G;

@@ -111,7 +111,7 @@ impl VersionFull<'_> {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use crate::{Version, VersionFull};
 
     #[test]

@@ -142,30 +142,25 @@ crate::set! {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use crate::AsciiSet as A;
 
     #[test]
     fn ascii_set_classes() {
         assert!(A::DIGIT.contains_byte(b'7'));
         assert!(!A::DIGIT.contains_byte(b'a'));
-
         assert!(A::HEX_DIGIT.contains_byte(b'f'));
         assert!(A::HEX_DIGIT.contains_byte(b'F'));
         assert!(!A::HEX_DIGIT.contains_byte(b'g'));
-
         assert!(A::IDENT_HEAD.contains_byte(b'_'));
         assert!(!A::IDENT_HEAD.contains_byte(b'0'));
-
         assert!(A::IDENT_TAIL.contains_byte(b'0'));
         assert!(A::IDENT_TAIL.contains_byte(b'_'));
-
         assert!(A::PUNCT.contains_byte(b'!'));
         assert!(A::PUNCT.contains_byte(b'~'));
         assert!(!A::PUNCT.contains_byte(b'A'));
         assert!(!A::PUNCT.contains_byte(b' '));
     }
-
     #[test]
     fn ascii_set_non_ascii() {
         assert_eq!(A::from_byte(0x80), None);

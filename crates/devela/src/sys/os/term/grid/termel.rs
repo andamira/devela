@@ -197,7 +197,7 @@ impl<V, S> From<(V, S)> for Termel<V, S, TermColors, ()> {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::*;
     use crate::TermStyleExt;
 

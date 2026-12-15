@@ -8,7 +8,7 @@
 crate::mods_in! {
     // #[cfg(test)]
     // #[cfg(feature = "alloc")]
-    // mod tests;
+    // mod _test;
 
     mod future; // CoroManager, CoroWork, CoroWorker (IMPROVE do not depend on alloc)
 }

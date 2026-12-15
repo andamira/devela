@@ -77,7 +77,7 @@ pub trait ProcessExt: Sealed {
 impl ProcessExt for Process {}
 
 #[cfg(test)]
-mod tests {
+mod _test {
     #[cfg(feature = "shell")]
     use super::*;
 
@@ -86,7 +86,6 @@ mod tests {
     fn command_ext_command_shell() {
         let cmd = Process::command_shell(r#"echo "hello world""#).unwrap();
         let dbg = format!("{cmd:?}");
-
         assert!(dbg.contains("echo"));
         assert!(dbg.contains("hello world"));
     }

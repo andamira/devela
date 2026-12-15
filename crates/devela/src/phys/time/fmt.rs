@@ -209,7 +209,7 @@ impl Timecode {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::*;
 
     #[test]

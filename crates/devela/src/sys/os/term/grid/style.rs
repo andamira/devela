@@ -119,7 +119,7 @@ impl From<TermStyle> for TermStyleExt {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::{TermStyle as S, TermStyleExt as X};
 
     #[test]

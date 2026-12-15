@@ -254,13 +254,12 @@ impl<T: Copy> Extent3<T> {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use crate::{Extent2, ext};
 
     #[test]
     fn test_runtime_conversion_methods() {
         let a = ext!(300_u16, 40_u16);
-
         let _b: Extent2<u32> = a.map_into();
         let _c: Result<Extent2<u8>, _> = a.try_map_into();
         let _d = a.map(|x| x as f32 * 0.5);

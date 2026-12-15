@@ -1015,7 +1015,7 @@ macro_rules! impl_str_u {
 impl_str_u!();
 
 #[cfg(test)]
-mod tests {
+mod _test {
     #[allow(unused_imports)]
     use super::*;
 

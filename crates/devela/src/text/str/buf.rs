@@ -289,7 +289,7 @@ impl FmtWrite for StrBuf<'_> {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use crate::{FmtWrite, StrBuf};
 
     #[test]

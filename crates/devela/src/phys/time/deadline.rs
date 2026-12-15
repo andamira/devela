@@ -103,7 +103,7 @@ impl<P: TimePoint> TimeDeadline<P> {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::TimeDeadline::{self, At, Never};
     use crate::{Duration, TimeAdvance};
 
@@ -126,7 +126,6 @@ mod tests {
             round_trip(crate::SystemTime::now(), dt);
         }
     }
-
     #[cfg(target_has_atomic = "64")]
     #[test]
     fn configured_deadline() {
@@ -138,7 +137,6 @@ mod tests {
         clock.advance_millis(351);
         assert_eq!(d.remaining_with::<TimeFakeRef>(clock.view()), Some(0));
     }
-
     #[test]
     fn combine_and_expire() {
         let d = At(12_u64);

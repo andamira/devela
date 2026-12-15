@@ -202,7 +202,7 @@ impl<'a> TextBar<'a> {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use crate::TextBar;
 
     /// Asserts the run of a bar, written into a stack buffer.

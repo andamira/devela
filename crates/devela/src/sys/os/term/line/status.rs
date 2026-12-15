@@ -273,7 +273,7 @@ fn terminal_cols() -> Option<u16> {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::*;
 
     fn out(s: &TermStatusLine<Vec<u8>>) -> &str {

@@ -490,7 +490,7 @@ __phys_unit_impl_try_from![UnitBi, i64 => i32, i16, u64, u32, u16];
 __phys_unit_impl_try_from![UnitBi, i128 => u128];
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::{
         UnitBi,
         UnitBi::{Exbi, Gibi, Kibi, Mebi, Yobi, Zebi},

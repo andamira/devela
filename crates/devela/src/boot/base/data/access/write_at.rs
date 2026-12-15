@@ -235,7 +235,7 @@ macro_rules! __unicode_scalar_write_utf8_at· {
 pub use __unicode_scalar_write_utf8_at· as __unicode_scalar_write_utf8_at;
 
 #[cfg(any(doctest, test))]
-mod tests {
+mod _test {
     use super::write_at;
 
     #[test]

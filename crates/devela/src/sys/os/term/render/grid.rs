@@ -171,7 +171,7 @@ impl Default for TermRenderState {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::*;
     use crate::{TermColor, TermColorMode, ext};
 

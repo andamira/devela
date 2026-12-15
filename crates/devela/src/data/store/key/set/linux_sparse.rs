@@ -161,7 +161,7 @@ impl Drop for LinuxMmapUsize {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::*;
 
     #[test]

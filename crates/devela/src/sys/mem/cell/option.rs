@@ -100,7 +100,7 @@ impl<T> CellOptionExt<T> for Cell<Option<T>> {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::*;
 
     #[test]
@@ -109,82 +109,64 @@ mod tests {
         cell.modify(|x| x + 5);
         assert_eq!(cell.get(), Some(15));
     }
-
     #[test]
     fn test_modify_with_none() {
         let cell: Cell<Option<i32>> = Cell::new(None);
         cell.modify(|x| x + 5);
         assert_eq!(cell.get(), None);
     }
-
     #[test]
     fn test_modify_ret() {
         let cell = Cell::new(Some(10));
-
         let previous_value = cell.modify_ret(|x| x * 2);
-
         assert_eq!(previous_value, Some(10));
         assert_eq!(cell.get(), Some(20));
     }
-
     #[test]
     fn test_modify_ret_with_none() {
         let cell: Cell<Option<i32>> = Cell::new(None);
-
         let previous_value = cell.modify_ret(|x| x * 2);
-
         assert_eq!(previous_value, None);
         assert_eq!(cell.get(), None);
     }
-
     #[test]
     fn test_modify_mut_previous() {
         let cell = Cell::new(Some(10));
-
         let result = cell.modify_mut(|x| {
             let prev = *x;
             *x *= 2;
             prev
         });
-
         assert_eq!(result, Some(10)); // previous value
         assert_eq!(cell.get(), Some(20));
     }
     #[test]
     fn test_modify_mut() {
         let cell = Cell::new(Some(10));
-
         let result = cell.modify_mut(|x| {
             *x *= 2;
             *x + 5
         });
-
         assert_eq!(result, Some(25));
         assert_eq!(cell.get(), Some(20));
     }
-
     #[test]
     fn test_modify_mut_with_none() {
         let cell: Cell<Option<i32>> = Cell::new(None);
-
         let result = cell.modify_mut(|x| {
             *x *= 2;
             *x + 5
         });
-
         assert_eq!(result, None);
         assert_eq!(cell.get(), None);
     }
-
     #[test]
     fn test_modify_mut_side_effect() {
         let cell = Cell::new(Some(10));
-
         let result = cell.modify_mut(|x| {
             *x += 3;
             "Done"
         });
-
         assert_eq!(result, Some("Done"));
         assert_eq!(cell.get(), Some(13));
     }

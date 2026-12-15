@@ -143,7 +143,7 @@ impl MidiMessage {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::MidiMessage as M;
 
     #[test]
@@ -162,7 +162,6 @@ mod tests {
             }
         }
     }
-
     #[test]
     fn midi_boundaries() {
         const OFF: M = M::decode(&[0x9f, 60, 0]).unwrap();

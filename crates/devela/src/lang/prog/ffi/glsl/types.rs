@@ -313,7 +313,7 @@ impl_matrix_methods!(
 );
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::*;
 
     #[test]
@@ -323,19 +323,16 @@ mod tests {
             3.0, 4.0, 5.0, // Column 1
             6.0, 7.0, 8.0, // Column 2
         ]);
-
         // Test `to_index`
         assert_eq!(m.to_index(0, 0), Some(0));
         assert_eq!(m.to_index(1, 2), Some(7));
         assert_eq!(m.to_index(2, 2), Some(8));
         assert_eq!(m.to_index(3, 2), None); // Out of bounds
-
         // Test `get`
         assert_eq!(m.get(1, 2), Some(7.0));
         assert_eq!(m.get(0, 0), Some(0.0));
         assert_eq!(m.get(2, 1), Some(5.0));
         assert_eq!(m.get(3, 1), None); // Out of bounds
-
         // Test `from_index`
         assert_eq!(m.from_index(0), Some((0, 0)));
         assert_eq!(m.from_index(7), Some((1, 2)));

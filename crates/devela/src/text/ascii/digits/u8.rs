@@ -251,7 +251,7 @@ impl Digits<u8> {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::Digits;
 
     #[test]
@@ -274,7 +274,6 @@ mod tests {
         assert_eq!(&buf[0..6], b"123456");
         assert_eq!(Digits(100_u8).write_digits10_nonzero(&mut buf[0..2], 0), 0); // buffer too small
     }
-
     #[test]
     fn test_write_digits16() {
         let mut buf = [0u8; 10];

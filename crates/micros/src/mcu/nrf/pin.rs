@@ -108,8 +108,9 @@ impl NrfPin {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::{NrfPin, NrfPort};
+
     #[test]
     fn port_boundaries() {
         assert_eq!(NrfPin::new(NrfPort::P0, 31).mask(), 1 << 31);

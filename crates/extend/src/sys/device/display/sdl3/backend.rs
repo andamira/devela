@@ -138,7 +138,7 @@ impl RunWait<SystemInstant> for Sdl3Backend {
 }
 
 #[cfg(test)]
-mod tests {
+mod _test {
     use super::*;
     use devela::{Boundary1d, EventWindow, RasterLayout, ext};
     use devela::{EventKind, EventTarget};
