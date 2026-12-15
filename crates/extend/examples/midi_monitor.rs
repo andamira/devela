@@ -2,14 +2,17 @@
 //! List MIDI ports, monitor an input ID, or inspect a silent demo.
 //
 
-use devela::{Env, Io, IoResult, MidiMessage};
+use devela::{Env, Io, IoResult, MidiMessage, MidiSysExRef};
 use devela_extend::{MidirInput, MidirOutput};
 
 fn display(us: u64, message: Option<MidiMessage>, bytes: &[u8]) {
     match message {
         Some(m) if m.is_note_off() => println!("{us:>10} µs  {m:?} · release"),
         Some(m) => println!("{us:>10} µs  {m:?}"),
-        None => println!("{us:>10} µs  {bytes:02X?}"),
+        None => match MidiSysExRef::decode(bytes) {
+            Some(s) => println!("{us:>10} µs  SysEx {:?} · {:02X?}", s.id(), s.data()),
+            None => println!("{us:>10} µs  {bytes:02X?}"),
+        },
     }
 }
 
@@ -25,6 +28,7 @@ fn main() -> IoResult<()> {
                 (300_000, &[0x81, 60, 64]),
                 (310_000, &[0xf8]),
                 (320_000, &[0xf0, 0x7d, 1, 0xf7]),
+                (330_000, &[0xf0, 0x7e, 0x7f, 6, 1, 0xf7]),
             ] {
                 display(us, MidiMessage::decode(bytes), bytes)
             }

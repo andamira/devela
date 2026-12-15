@@ -155,4 +155,5 @@ cargo run -p devela_extend -F midir --example midi_monitor -- 'PORT_ID'
 ```
 
 The monitor displays the backend timestamp in microseconds.
-It prints unrecognized packets as bytes, including System Exclusive data.
+It shows the System Exclusive identifier and remaining data for complete
+packets, and prints unrecognized input as raw bytes.
