@@ -12,6 +12,8 @@ crate::mods_in! {
     // mod_ ogg;
     #[cfg(feature = "pcm")]
     mod_ raw; // Headerless raw PCM audio.
+    #[cfg(feature = "smf")]
+    mod_ smf; // Standard MIDI Files
     #[cfg(feature = "wav")]
     mod_ wav; // Waveform Audio File Format
 }
@@ -21,6 +23,8 @@ crate::mods_out! { // _mods
         // pub use super::mulaw::_all::*;
         #[cfg(feature = "pcm")]
         pub use super::raw::_all::*;
+        #[cfg(feature = "smf")]
+        pub use super::smf::_all::*;
         #[cfg(feature = "wav")]
         pub use super::wav::_all::*;
     }

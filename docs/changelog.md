@@ -60,11 +60,11 @@ This release…
   `uuid`, `value`, `yijing`.
 - add geom-related features: `angle`, `measure`, `turn`.
 - add lang-related features: `ffi_all`.
-- add num-related features: `bitten`, `bitwise`, `cast`, `niche`, `prob`, `ratio`, `scale`.
 - add media-related features: `audio_all`, `font_all`, `image_all`, `bdf`, `bitfont`, `dvbf`,
-  `pnm`, `pcm`, `wav`.
+  `pnm`, `pcm`, `smf`, `wav`.
+- add num-related features: `bitten`, `bitwise`, `cast`, `niche`, `prob`, `ratio`, `scale`.
 - add run-related features: `cap`, `control`.
-- add sys-related features: `device`, `device_all`, `mem_all`, `os_all`, `replica`, `slice_eq`.
+- add sys-related features: `device`, `device_all`, `mem_all`, `os_all`, `midi`, `replica`, `slice_eq`.
 - add text-related features: `parse`, `text_layout`.
 - add work-related features: `coro`, `future`.
 - remove features: `net`, `service`, `windows`.
@@ -143,6 +143,9 @@ This release…
 - add the `script` and `script_all` capability features, gating scripting and its value dependency.
 - check arithmetic against the compact signed integer range and support opaque reference-token equality.
 - reduce `ScriptMachine<4>` from 80 to 48 bytes on 64-bit targets.
+
+#### media::audio::format
+- add `MidiFile`, `MidiDivision` and `MidiTrack`, `MidiTracks`, `MidiTrackEvent`, `MidiTrackKind`.
 
 #### media::audio::pcm
 - add const conversions `PcmSample::i16_to_f32` and `PcmSample::f32_to_i16`.

@@ -2,7 +2,7 @@
 //! Defines [`RiffError`].
 //
 
-#[cfg(feature = "audio")]
+#[cfg(feature = "wav")]
 use crate::PcmWavError;
 
 #[doc = crate::_tags!(data codec error)]
@@ -42,7 +42,7 @@ crate::impl_trait![fmt::Display+Error for RiffError |self, f| match self {
 }];
 impl RiffError {
     /// Converts the error into a WAVE error.
-    #[cfg(feature = "audio")]
+    #[cfg(feature = "wav")]
     pub const fn to_wav(self) -> PcmWavError {
         PcmWavError::Riff(self)
     }

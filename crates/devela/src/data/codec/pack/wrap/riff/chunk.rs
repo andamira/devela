@@ -2,7 +2,7 @@
 //! Defines [`RiffChunk`], [`RiffChunkIter`].
 //
 
-use crate::{BinTag4, Riff, RiffError, is, slice};
+use crate::{BinTag4, OptRes, Riff, RiffError, is, slice};
 
 #[doc = crate::_tags!(data codec)]
 /// A borrowed RIFF chunk.
@@ -119,7 +119,7 @@ impl<'a> RiffChunkIter<'a> {
     /// Returns `None` once there are no bytes left.
     ///
     /// On error, the iterator is exhausted.
-    pub const fn next_chunk(&mut self) -> Option<Result<RiffChunk<'a>, RiffError>> {
+    pub const fn next_chunk(&mut self) -> OptRes<RiffChunk<'a>, RiffError> {
         is![self.offset >= self.bytes.len(), return None];
         match Riff::chunk_at(self.bytes, self.offset) {
             Ok((chunk, next)) => { self.offset = next; Some(Ok(chunk)) }

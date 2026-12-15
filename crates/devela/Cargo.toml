@@ -294,11 +294,12 @@ media_all = [
 	"visual_all",
 ]
 	audio = ["media"]
-	audio_all = ["audio", "pcm", "wav"]
+	audio_all = ["audio", "pcm", "smf", "wav"]
 		# aiff = ["media"]
 		# mp3 = ["media"]
 		# mulaw = ["media"]
 		pcm = ["audio"]
+		smf = ["audio", "midi"]
 		wav = ["pcm", "riff"]
 
 	# doc = []
