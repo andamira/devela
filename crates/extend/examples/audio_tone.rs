@@ -2,12 +2,12 @@
 //! Play a quiet 440 Hz tone for one second on the selected host.
 //
 
-use devela::{Duration, IoResult, is};
+use devela::{Duration, Env, FloatConst, IoResult, is};
 use devela_extend::CpalHost;
 use std::sync::mpsc;
 
 fn main() -> IoResult<()> {
-    let arg = std::env::args().nth(1);
+    let arg = Env::args().nth(1);
     let host = match arg.as_deref() {
         Some("--list") => {
             for name in CpalHost::names() {
@@ -27,7 +27,7 @@ fn main() -> IoResult<()> {
             for dst in buf.data_mut().chunks_exact_mut(channels) {
                 let t = frame as f32 / rate;
                 let gain = (t.min(1.0 - t) * 100.0).clamp(0.0, 1.0);
-                dst.fill(0.06 * gain * (t * 440.0 * std::f32::consts::TAU).sin());
+                dst.fill(0.06 * gain * (t * 440.0 * f32::TAU).sin());
                 frame += 1;
             }
         },

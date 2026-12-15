@@ -2,18 +2,15 @@
 //! A software raster. Move the pointer to change the pattern, Escape to close.
 //
 
-use devela::{
-    EventKind, EventWindow, IoResult, Key, RasterByteSlice, RasterFormat, RunWait, TimeDeadline,
-    ext, is,
-};
+use devela::{Env, IoResult, RasterByteSlice, RasterFormat, ext, is};
+use devela::{EventKind, EventWindow, Key, RunWait, TimeDeadline};
+
 use devela_extend::Sdl3Backend;
 
 fn main() -> IoResult<()> {
-    let once = std::env::args().any(|a| a == "--once");
+    let once = Env::args().any(|a| a == "--once");
     let mut host = Sdl3Backend::open("devela · SDL3", 768, 512)?;
-    if std::env::args().any(|a| a == "--gamepads") {
-        host.enable_gamepads()?;
-    }
+    is! { Env::args().any(|a| a == "--gamepads"), host.enable_gamepads()? }
     let mut pixels = vec![0u8; 384 * 256 * 3];
     let (mut a, mut b) = (192, 128);
     loop {

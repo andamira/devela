@@ -8,12 +8,13 @@ use ::symphonia::core::{
     io::MediaSourceStream,
 };
 use devela::{AudioChannels, PcmBuf, PcmLayout, PcmSample, PcmSource, PcmSpec, PcmStream};
-use devela::{IoError, IoErrorKind, IoResult};
-use std::{fs::File, path::Path};
+use devela::{File, IoError, IoErrorKind, IoResult, Path};
 
 #[doc = crate::_tags!(audio codec)]
 /// An interleaved f32 source for the default audio track of a file.
-#[doc = crate::_doc_meta!{ location("media/audio", struct PcmSymphonia) }]
+#[doc = crate::_doc_meta!{
+    location("media/audio", struct PcmSymphonia),
+}]
 /// Enable one or more of `symphonia_mp3`, `symphonia_flac`, `symphonia_ogg`
 /// (Vorbis), `symphonia_m4a` (AAC or ALAC) and `symphonia_opus` (Ogg Opus).
 ///

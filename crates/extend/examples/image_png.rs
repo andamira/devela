@@ -2,10 +2,10 @@
 //! Encode one RGB raster twice and verify both decoders.
 //
 
-use devela::{Pnm, RasterByteSlice, RasterFormat, ext};
+use devela::{Error, Fs, Pnm, RasterByteSlice, RasterFormat, ext};
 use devela_extend::media::visual::image::ImagePng;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn Error>> {
     const SIDE: usize = 256;
     let mut pixels = Vec::with_capacity(SIDE * SIDE * 3);
     for y in 0..=255u8 {
@@ -31,8 +31,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let view = ImagePng::decode_into(&png, &mut decoded)?;
     assert_eq!(view.bytes(), pixels);
 
-    std::fs::write("xor.ppm", &ppm)?;
-    std::fs::write("xor.png", &png)?;
+    Fs::write("xor.ppm", &ppm)?;
+    Fs::write("xor.png", &png)?;
     println!("Identical pixels in xor.ppm ({} bytes) and xor.png ({} bytes)", ppm.len(), png.len());
     Ok(())
 }

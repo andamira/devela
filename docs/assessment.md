@@ -21,7 +21,7 @@ Coverage is relative to the currently intended scope, which may evolve.
 | `devela`        |    5     |    3     |
 | `devela_macros` |    4     |    5     |
 | `devela_bridge` |    2     |    1     |
-| `devela_extend` |    1     |    1     |
+| `devela_extend` |    2     |    3     |
 | `devela_micros` |    3     |    2     |
 | `devela_sentry` |    3     |    2     |
 
@@ -37,8 +37,10 @@ is likely, but there are no major known functional gaps.
 demonstrated with C and Odin. It does not yet expose meaningful portions
 of devela's actual API.
 
-**`devela_extend` (1, 1).** A clear purpose and an initial scaffold,
-but no substantive implementation yet.
+**`devela_extend` (2, 3).** Working adapters and examples cover terminal,
+display, clipboard, gamepad, image, font, audio and MIDI use cases.
+Most cover a narrow set of operations. The APIs are young and testing
+across platforms and physical devices remains limited.
 
 **`devela_micros` (3, 2).** Rapidly maturing hardware support,
 with working implementations and a particularly strong set of examples.

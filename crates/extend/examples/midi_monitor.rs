@@ -2,7 +2,7 @@
 //! List MIDI ports, monitor an input ID, or inspect a silent demo.
 //
 
-use devela::{Env, IoResult, MidiMessage};
+use devela::{Env, Io, IoResult, MidiMessage};
 use devela_extend::{MidirInput, MidirOutput};
 
 fn display(us: u64, message: Option<MidiMessage>, bytes: &[u8]) {
@@ -42,7 +42,7 @@ fn main() -> IoResult<()> {
         Some(id) => {
             let _input = MidirInput::open(id, display)?;
             println!("Listening on {id}. Press Enter to stop.");
-            std::io::stdin().read_line(&mut String::new())?;
+            Io::stdin().read_line(&mut String::new())?;
         }
     }
     Ok(())

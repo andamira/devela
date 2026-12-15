@@ -2,12 +2,12 @@
 //! Render a multilingual specimen with system fonts or a single supplied font.
 //
 
-use devela::{Pnm, RasterByteSlice, RasterFormat, ext};
+use devela::{Env, Error, Fs, Pnm, RasterByteSlice, RasterFormat, ext};
 use devela_extend::media::font::{FontCosmic, TextCosmicAlign};
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut fonts = match std::env::args_os().nth(1) {
-        Some(path) => FontCosmic::from_bytes(std::fs::read(path)?).ok_or("invalid font")?,
+fn main() -> Result<(), Box<dyn Error>> {
+    let mut fonts = match Env::args_os().nth(1) {
+        Some(path) => FontCosmic::from_bytes(Fs::read(path)?).ok_or("invalid font")?,
         None => FontCosmic::system(),
     };
     let (w, h) = (960, 480);
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let mut ppm = vec![0; pixels.len() + 64];
     let len = Pnm::encode_p6_rgb8(&pixels, w, h, &mut ppm)?;
-    std::fs::write("font_cosmic.ppm", &ppm[..len])?;
+    Fs::write("font_cosmic.ppm", &ppm[..len])?;
     println!("font_cosmic.ppm · {missing} missing glyphs");
     Ok(())
 }

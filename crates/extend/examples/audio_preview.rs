@@ -2,13 +2,12 @@
 //! Preview up to five seconds. Decode before starting the device.
 //
 
-use devela_extend::devela::{
-    CpalHost, Duration, IoError, IoResult, PcmBuf, PcmSource, PcmSymphonia, is,
-};
+use devela::{Duration, Env, IoError, IoResult, PcmBuf, PcmSource, is};
+use devela_extend::{CpalHost, PcmSymphonia};
 use std::sync::mpsc;
 
 fn main() -> IoResult<()> {
-    let mut args = std::env::args_os().skip(1);
+    let mut args = Env::args_os().skip(1);
     let mut source =
         PcmSymphonia::open(args.next().ok_or_else(|| IoError::other("expected a file"))?)?;
     let host = match args.next() {

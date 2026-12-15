@@ -2,11 +2,11 @@
 //! Read a selection or keep serving copied text until Enter.
 //
 
+use devela::{Env, Error, Io};
 use devela_extend::ClipboardArboard;
-use std::{env, error::Error, io};
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let args: Vec<_> = env::args().skip(1).collect();
+    let args: Vec<_> = Env::args().skip(1).collect();
     let (primary, args) = match args.as_slice() {
         #[cfg(target_os = "linux")]
         [flag, rest @ ..] if flag == "--primary" => (true, rest),
@@ -25,7 +25,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             _ => clipboard.write_text(text)?,
         }
         eprintln!("Serving {label}. Paste elsewhere, then press Enter to exit.");
-        io::stdin().read_line(&mut String::new())?;
+        Io::stdin().read_line(&mut String::new())?;
     } else {
         let text = match primary {
             #[cfg(target_os = "linux")]
