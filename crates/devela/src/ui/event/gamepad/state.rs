@@ -2,7 +2,7 @@
 //! Accumulates mapped controls for one gamepad.
 //
 
-use crate::{ConstInit, EventGamepad, GamepadAxis, GamepadButton};
+use crate::{ButtonChanges, ConstInit, EventGamepad, GamepadAxis, GamepadButton};
 
 // Controls are dense, zero-based indices.
 const AXES: usize = GamepadAxis::RightY as usize + 1; // 4
@@ -64,6 +64,21 @@ impl GamepadState {
             G::Released(b) => self.held &= !(1 << b as u8),
             G::Axis(a, v) => self.axes[a as usize] = v,
             G::Pressure(b, v) => self.pressure[b as usize] = v,
+        }
+    }
+
+    /// Applies an event and records digital transitions for this interval.
+    ///
+    /// Repeats repair held state silently. Device lifecycle events discard
+    /// earlier changes so they cannot leak into a new mapping or connection.
+    pub const fn apply_with(&mut self, event: EventGamepad, changes: &mut ButtonChanges) {
+        use EventGamepad as G;
+        let before = self.held;
+        self.apply(event);
+        match event {
+            G::Pressed(_) | G::Released(_) => changes.record(before, self.held),
+            G::Connected | G::Disconnected | G::Remapped => changes.clear(),
+            G::Repeated(_) | G::Axis(..) | G::Pressure(..) => {}
         }
     }
 

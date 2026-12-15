@@ -62,6 +62,7 @@
 //
 
 crate::mods_in! {
+    mod changes; // ButtonChanges
     mod event; // Event
     mod_ gamepad; // EventGamepad, GamepadAxis, GamepadButton, GamepadState
     mod id; // DeviceId, WindowId
@@ -76,6 +77,7 @@ crate::mods_in! {
 crate::mods_out! { // _mods
     _mods {
         pub use super::{
+            changes::*,
             event::*,
             gamepad::_all::*,
             id::*,
