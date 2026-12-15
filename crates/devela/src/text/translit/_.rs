@@ -11,6 +11,7 @@ crate::mods_in! {
     #[cfg(feature = "translit")]
     #[cfg_attr(nightly_doc, doc(cfg(feature = "translit")))]
     mod_ ascii; // Unicode scalar/string → ASCII approximation
+    mod script; // superscript and subscript forms
     // mod fallback; // replacement policy: '?', "", named, escaped
     // mod latin; // Greek/Cyrillic/etc. → Latin-ish forms
     // mod marks; // strip/keep/approximate diacritics

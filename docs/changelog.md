@@ -306,6 +306,9 @@ This release…
 ### text::str
 - impl `From` `&str`, `char` and `String` for `StringSmallAlloc`.
 
+### text::translit
+- add `Translit` methods `superscript` and `subscript`.
+
 ### text::unicode
 - generate the grapheme property trie and its conformance cases with `tools/gen_unicode.rs`.
 - update grapheme segmentation to Unicode 18.0.0: GB9c no longer needs a consonant before the linker.

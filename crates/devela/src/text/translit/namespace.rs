@@ -11,6 +11,7 @@
 /// from Unicode scalars to simpler textual approximations.
 ///
 /// # Features
-/// All current functionality depends on the `translit` feature.
+/// The ASCII approximations need the `translit` feature, because of the size
+/// of their tables. Superscripts and subscripts are always available.
 #[derive(Debug)]
 pub struct Translit;
