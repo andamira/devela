@@ -137,7 +137,7 @@ features = ["events", "windows"] # IMPROVE: new windows feature
 
 [workspace.dependencies.gilrs]
 version = "0.11.2" # ✓ https://gitlab.com/gilrs-project/gilrs/-/blob/master/gilrs/CHANGELOG.md
-default-feature = false # 4 https://docs.rs/crate/gilrs/latest/features
+default-features = false # 4 https://docs.rs/crate/gilrs/latest/features
 features = ["wgi"] # IMPROVE: new windows feature
 
 [workspace.dependencies.image]

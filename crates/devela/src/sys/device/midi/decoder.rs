@@ -2,10 +2,30 @@
 //! Incremental MIDI 1.0 input.
 //
 
-use crate::{ConstInit, MidiMessage};
+use crate::{ConstInit, MidiMessage, is};
 
 #[doc = crate::_tags!(audio event)]
-/// Decodes short messages from a MIDI 1.0 byte stream.
+/// One step of a MIDI 1.0 System Exclusive transfer.
+#[doc = crate::_doc_meta!{
+    location("sys/device/midi", enum MidiSysEx),
+    test_size_of(MidiSysEx = 2|16; niche Option),
+}]
+/// Process payload bytes as they arrive. Only [`End`][Self::End] confirms
+/// an explicit end of exclusive. Discard unfinished data on a decoder reset.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MidiSysEx {
+    /// Start a transfer (0xF0), discarding any unfinished transfer.
+    Start,
+    /// One seven-bit payload byte, including manufacturer or universal ID bytes.
+    Data(u8),
+    /// Explicit end of exclusive (0xF7).
+    End,
+    /// Another non-real-time status interrupted the transfer.
+    Interrupted,
+}
+
+#[doc = crate::_tags!(audio event)]
+/// Decodes messages from a MIDI 1.0 byte stream.
 #[doc = crate::_doc_meta!{
     location("sys/device/midi", struct MidiDecoder),
     test_size_of(MidiDecoder = 2|16; niche !Option),
@@ -14,7 +34,8 @@ use crate::{ConstInit, MidiMessage};
 /// Channel messages may omit a repeated status. Real-time messages are
 /// emitted immediately, even between data bytes or within System Exclusive.
 ///
-/// System Exclusive payloads are skipped. A new non-real-time status
+/// [`Self::push`] skips System Exclusive payloads. [`Self::push_stream`]
+/// exposes them one byte at a time. A new non-real-time status
 /// replaces any incomplete message. Stray data and reserved statuses
 /// produce no output. Use [`MidiMessage::decode`] for strict packet validation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -47,6 +68,43 @@ impl MidiDecoder {
     /// Consumes one wire byte and returns a message when complete.
     #[must_use]
     pub const fn push(&mut self, byte: u8) -> Option<MidiMessage> {
+        self.push_stream(byte).1
+    }
+
+    /// Whether a System Exclusive transfer is open across reads.
+    #[must_use]
+    pub const fn in_sysex(&self) -> bool {
+        self.status == 0xf0
+    }
+
+    /// Consumes one byte. Process the System Exclusive step first, then
+    /// the short message. Both can occur when Tune Request interrupts a transfer.
+    ///
+    /// Real-time messages leave the transfer open. The next status that
+    /// interrupts a transfer is already consumed and must not be replayed.
+    #[must_use]
+    pub const fn push_stream(&mut self, byte: u8) -> (Option<MidiSysEx>, Option<MidiMessage>) {
+        use MidiSysEx as S;
+        if byte == 0xf0 {
+            self.status = byte;
+            self.first = 0x80;
+            return (Some(S::Start), None);
+        }
+        if self.in_sysex() {
+            match byte {
+                0..=0x7f => return (Some(S::Data(byte)), None),
+                0xf7 => {
+                    self.reset();
+                    return (Some(S::End), None);
+                }
+                0x80..=0xf6 => return (Some(S::Interrupted), self.push_short(byte)),
+                _ => {}
+            }
+        }
+        (None, self.push_short(byte))
+    }
+
+    const fn push_short(&mut self, byte: u8) -> Option<MidiMessage> {
         match byte {
             // Even reserved real-time statuses leave framing untouched.
             0xf8..=0xff => return MidiMessage::decode(&[byte]),
@@ -72,9 +130,7 @@ impl MidiDecoder {
             _ => MidiMessage::decode(&[status, self.first, byte]),
         };
         self.first = 0x80;
-        if status >= 0xf0 {
-            self.status = 0;
-        }
+        is! { status >= 0xf0, self.status = 0 }
         message
     }
 }
@@ -127,9 +183,7 @@ mod _test {
             let mut d = MidiDecoder::new();
             let mut result = None;
             for byte in [0x90, 60, status, 1, 2, 3, 4] {
-                if let Some(m) = d.push(byte) {
-                    assert![result.replace(m).is_none()];
-                }
+                is! { let Some(m) = d.push(byte), assert![result.replace(m).is_none()] }
             }
             let expected = match status {
                 0xf1 => Some(M::QuarterFrame(1)),
@@ -139,6 +193,8 @@ mod _test {
                 _ => None,
             };
             assert_eq![result, expected];
+            assert_eq![d.in_sysex(), status == 0xf0];
+            is! { d.in_sysex(), assert_eq![d.push(0xf7), None] }
             assert_eq![d, MidiDecoder::new()];
         }
     }
@@ -150,5 +206,43 @@ mod _test {
         assert_eq![messages.next(), Some(M::Clock)];
         assert_eq![messages.next(), Some(M::ProgramChange { channel: 1, program: 7 })];
         assert_eq![messages.next(), None];
+    }
+    #[test]
+    fn midi_sysex_stream() {
+        use MidiSysEx as S;
+        const OPEN: MidiDecoder = {
+            let mut d = MidiDecoder::new();
+            let _ = d.push_stream(0xf0);
+            d
+        };
+        assert_eq![core::mem::size_of::<MidiDecoder>(), 2];
+        let mut d = OPEN;
+        for i in 0..65537 {
+            let b = (i & 127) as u8;
+            assert_eq![d.push_stream(b), (Some(S::Data(b)), None)];
+        }
+        for b in 0xf8..=0xff {
+            assert_eq![d.push_stream(b), (None, M::decode(&[b]))];
+            assert_eq![d, OPEN];
+        }
+        assert_eq![d.push_stream(0xf7), (Some(S::End), None)];
+        assert_eq![d.push_stream(0xf7), (None, None)];
+        assert_eq![d.push_stream(42), (None, None)];
+    }
+    #[test]
+    fn midi_sysex_interruptions() {
+        use MidiSysEx as S;
+        let mut d = MidiDecoder::new();
+        for b in 0x80..=0xf6 {
+            assert_eq![d.push_stream(0xf0), (Some(S::Start), None)];
+            assert_eq![d.push_stream(1), (Some(S::Data(1)), None)];
+            let step = if b == 0xf0 { S::Start } else { S::Interrupted };
+            let mut fresh = MidiDecoder::new();
+            assert_eq![d.push_stream(b), (Some(step), fresh.push(b))];
+            assert_eq![d, fresh];
+        }
+        assert_eq![d.push(0xf0), None];
+        d.reset();
+        assert_eq![d.push_stream(1), (None, None)];
     }
 }

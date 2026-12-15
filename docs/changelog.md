@@ -238,6 +238,7 @@ This release…
 #### sys::device::midi
 - add `MidiMessage` for const decoding and encoding of short MIDI 1.0 messages.
 - add `MidiDecoder` for incremental MIDI 1.0 input with running status and real-time messages.
+- stream System Exclusive boundaries and data through `MidiDecoder::push_stream` and `MidiSysEx`.
 
 ### sys::fs
 - move application-specific directory resolution from `sys::env` into `sys::fs::app`.

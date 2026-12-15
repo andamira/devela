@@ -8,7 +8,7 @@ crate::mods_in! {
 }
 crate::mods_out! {
     _mods {
-        pub use super::decoder::MidiDecoder;
+        pub use super::decoder::{MidiDecoder, MidiSysEx};
         pub use super::message::MidiMessage;
     }
 }
