@@ -1,7 +1,7 @@
 //
 //! Defines [`UiDraw`], [`UiDrawKind`].
 
-use crate::{Lunit, UiRect};
+use crate::{Lunit, UiPos, UiRect, UiTextMeasure};
 
 // MAYBE
 // /// A draw record borrowing its text from a string slice.
@@ -28,10 +28,13 @@ use crate::{Lunit, UiRect};
 ///
 /// `S` is the caller-defined presentation style payload.
 ///
-/// `T` is the caller-defined text payload. Common choices include `&str` for
-/// borrowed frame data and an owned string or text handle for retained output.
+/// `T` is the caller-defined text payload. Presenters accept any `T: AsRef<str>`:
+/// - `&str` borrows text that outlives the frame, such as static labels.
+/// - [`StringU8`] holds text composed during the frame, inline and without allocating.
+/// - `StringSmallAlloc` does the same, and moves longer text to the heap.
 ///
 /// [`UiDrawList`]: crate::UiDrawList
+/// [`StringU8`]: crate::StringU8
 #[must_use]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct UiDraw<S, T = &'static str> {
@@ -59,6 +62,22 @@ impl<S, T> UiDraw<S, T> {
     pub const fn text(rect: UiRect, text: T, style: S) -> Self {
         Self::new(rect, UiDrawKind::Text { text, style })
     }
+    /// Constructs a text draw record whose rectangle is the box that `face`
+    /// measures for `text`, with its top-left corner at `pos`.
+    ///
+    /// # Example
+    /// ```
+    /// # use devela::{Lunit, StringU8, UiDraw, UiPos, UiRect, UiTextCell};
+    /// let pos = UiPos::new([Lunit::px(8), Lunit::px(16)]);
+    /// let text = StringU8::<15>::from_str("#514C80").unwrap();
+    /// let draw = UiDraw::text_run(pos, text, (), &UiTextCell::DEFAULT);
+    /// let [w, h] = [Lunit::px(7 * 8), Lunit::px(16)];
+    /// assert_eq!(draw.rect(), UiRect::from_xy_wh(Lunit::px(8), Lunit::px(16), w, h));
+    /// ```
+    pub fn text_run<M: UiTextMeasure + ?Sized>(pos: UiPos, text: T, style: S, face: &M) -> Self
+    where T: AsRef<str> {
+        Self::text(face.measure_run(text.as_ref()).rect_at(pos), text, style)
+    }
 
     /* queries */
 
@@ -77,6 +96,10 @@ impl<S, T> UiDraw<S, T> {
     pub const fn with_rect_const(self, rect: UiRect) -> Self where Self: Copy {
         Self { rect, ..self }
     }
+    /// Sets the logical draw rectangle.
+    ///
+    /// Moves a record in place, whatever its payloads.
+    pub const fn set_rect(&mut self, rect: UiRect) { self.rect = rect; }
 
     /* conversion */
 
@@ -158,7 +181,7 @@ impl<S, T> UiDrawKind<S, T> {
 #[cfg(test)]
 mod _test {
     use super::*;
-    use crate::{Lunit, UiExt, UiPos, UiRect};
+    use crate::{Lunit, UiExt, UiPos, UiRect, UiTextCell};
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
     enum Style {
@@ -212,6 +235,25 @@ mod _test {
             draw.kind(),
             &UiDrawKind::Text { text: TextPayload("hello"), style: Style::Text }
         );
+    }
+    #[test]
+    fn set_rect_moves_in_place() {
+        struct TextPayload;
+        let mut draws = [UiDraw::text(rect(0, 0, 10, 2), TextPayload, Style::Text)];
+        for draw in &mut draws {
+            draw.set_rect(rect(4, 5, 20, 3));
+        }
+        assert_eq!(draws[0].rect(), rect(4, 5, 20, 3));
+    }
+    #[test]
+    fn text_run_takes_the_measured_box() {
+        let face: &dyn UiTextMeasure = &UiTextCell::DEFAULT;
+        let pos = UiPos::new([Lunit::px(3), Lunit::px(5)]);
+        // Scalars are measured, not bytes, and the run ends at the line break.
+        let draw = UiDraw::text_run(pos, "añ€\nb", Style::Text, face);
+        let [w, h] = [Lunit::px(24), Lunit::px(16)];
+        assert_eq!(draw.rect(), UiRect::from_xy_wh(pos.x(), pos.y(), w, h));
+        assert_eq!(draw.kind().text(), Some(&"añ€\nb"));
     }
     #[test]
     fn into_parts() {

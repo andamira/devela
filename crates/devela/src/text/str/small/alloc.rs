@@ -344,7 +344,7 @@ impl<const CAP: usize> StringSmallAlloc<CAP> {
 mod impl_traits {
     use crate::{
         Borrow, ConstInit, Debug, Deref, Display, FmtResult, FmtWrite, Formatter, FromStr, Hash,
-        Hasher, MismatchedCapacity, Ordering, StringSmallAlloc,
+        Hasher, MismatchedCapacity, Ordering, String, StringSmallAlloc,
     };
 
     impl<const CAP: usize> ConstInit for StringSmallAlloc<CAP> { const INIT: Self =  Self::new(); }
@@ -353,6 +353,34 @@ mod impl_traits {
     impl<const CAP: usize> FromStr for StringSmallAlloc<CAP> {
         type Err = MismatchedCapacity;
         fn from_str(string: &str) -> Result<Self, Self::Err> { Self::from_str(string) }
+    }
+
+    /// # Panics
+    /// Panics if `CAP > StringU8::MAX_CAPACITY`.
+    impl<const CAP: usize> From<&str> for StringSmallAlloc<CAP> {
+        fn from(string: &str) -> Self {
+            let mut new = Self::new();
+            new.push_str(string);
+            new
+        }
+    }
+    /// # Panics
+    /// Panics if `CAP > StringU8::MAX_CAPACITY`.
+    impl<const CAP: usize> From<char> for StringSmallAlloc<CAP> {
+        fn from(character: char) -> Self {
+            let mut new = Self::new();
+            new.push(character);
+            new
+        }
+    }
+    /// Reuses the string directly when it does not fit inline.
+    ///
+    /// # Panics
+    /// Panics if `CAP > StringU8::MAX_CAPACITY`.
+    impl<const CAP: usize> From<String> for StringSmallAlloc<CAP> {
+        fn from(string: String) -> Self {
+            Self::from_string(string).expect("CAP > StringU8::MAX_CAPACITY")
+        }
     }
 
     impl<const CAP: usize> FmtWrite for StringSmallAlloc<CAP> {
@@ -480,6 +508,18 @@ mod _test {
         let s = StringSmallAlloc::<4>::from_string(input).unwrap();
         assert_eq![s.as_str(), "hello world"];
         assert![s.is_heap()];
+    }
+    #[test]
+    fn from_infallible() {
+        type S = StringSmallAlloc<4>;
+        for text in ["", "abcd", "abcde"] {
+            for s in [S::from(text), S::from(String::from(text))] {
+                assert_eq![s.as_str(), text];
+                assert_eq![s.is_inline(), text.len() <= 4];
+            }
+        }
+        assert_eq![S::from('€').as_str(), "€"];
+        assert![StringSmallAlloc::<2>::from('€').is_heap()];
     }
     #[test]
     fn push_spills() {

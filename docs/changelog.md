@@ -303,6 +303,9 @@ This release…
 ### text::metric
 - new type alias `TextCost`.
 
+### text::str
+- impl `From` `&str`, `char` and `String` for `StringSmallAlloc`.
+
 ### text::unicode
 - generate the grapheme property trie and its conformance cases with `tools/gen_unicode.rs`.
 - update grapheme segmentation to Unicode 18.0.0: GB9c no longer needs a consonant before the linker.
@@ -336,6 +339,7 @@ This release…
 
 ### ui::view
 - new method `UiCellMetric::from_text_cell`.
+- add `UiDraw` methods `text_run` and `set_rect`.
 
 ### yard
 - reduce compilation overhead by skipping documentation-only
