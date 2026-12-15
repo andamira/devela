@@ -19,8 +19,19 @@ const STRING_SMALL_ALLOC_DEFAULT_CAP: usize = 2 * size_of::<usize>() - 1;
 /// Stores strings of up to `CAP` bytes inline,
 /// and spills to the heap when more capacity is needed.
 ///
-/// The default capacity, `23`, matches the usual inline payload target for
-/// a `String`-sized compact string on 64-bit platforms.
+/// # Capacity and size
+/// `CAP` is the number of text bytes that fit inline, not the size of the type.
+///
+/// The default `CAP` is the largest one that keeps this type the size of a [`String`],
+/// which is three words. One of them distinguishes inline text from a heap string,
+/// and the other two hold the inline text and one byte for its length:
+///
+/// | Pointer width | `size_of::<String>()` | Default `CAP` |
+/// |---------------|-----------------------|---------------|
+/// | 64-bit        | 24 bytes              | 15 bytes      |
+/// | 32-bit        | 12 bytes              | 7 bytes       |
+///
+/// A larger `CAP` makes the type larger than a `String`.
 #[must_use]
 #[derive(Clone)]
 pub struct StringSmallAlloc<const CAP: usize = STRING_SMALL_ALLOC_DEFAULT_CAP> {
@@ -38,18 +49,19 @@ impl<const CAP: usize> StringSmallAlloc<CAP> {
     /// The inline byte capacity of this type.
     pub const INLINE_CAPACITY: usize = CAP;
 
-    /// The default inline byte capacity.
+    /// The default inline capacity, in bytes of text.
     ///
-    /// Chosen so the safe enum-backed `StringSmallAlloc`
-    /// occupies the same stack size as `String`.
+    /// The largest for which `StringSmallAlloc<CAP>` has the size of a `String`.
     pub const DEFAULT_CAPACITY: usize = STRING_SMALL_ALLOC_DEFAULT_CAP;
 
-    /// Inline capacity that makes `StringU8<CAP>` the same size as `String`.
+    /// The inline capacity for which `StringU8<CAP>` has the size of a `String`.
+    ///
+    /// `StringSmallAlloc` needs one more word than a `String` to have this capacity.
     // (23 in 64-bit, 11 in 32-bit, 5 in 16 bit)
     pub const STRING_INLINE_CAPACITY: usize = size_of::<String>() - 1;
 
-    /// Inline capacity that usually makes this safe enum-backed type
-    /// the same size as `String`.
+    /// The largest inline capacity for which `StringSmallAlloc<CAP>`
+    /// has the size of a `String`.
     // (15 in 64-bit, 7 in 32-bit, 3 in 16 bit)
     pub const STRING_SIZED_CAPACITY: usize = 2 * size_of::<usize>() - 1;
 
@@ -460,7 +472,6 @@ mod _test {
         {
             assert_eq![size_of::<String>(), 24];
             assert_eq![size_of::<Option<Option<Option<Option<Option<String>>>>>>(), 24];
-
             assert_eq![size_of::<StringU8<23>>(), 24];
             assert_eq![size_of::<Option<StringU8<23>>>(), 24];
             assert_eq![size_of::<StringSmallAlloc<23>>(), 32];
@@ -474,11 +485,18 @@ mod _test {
             assert_eq![size_of::<Option<StringU8<11>>>(), 12];
             assert_eq![size_of::<StringSmallAlloc<11>>(), 16];
             assert_eq![size_of::<Option<StringSmallAlloc<11>>>(), 16];
-            assert_eq![size_of::<StringSmallAlloc<7>>(), 16];
-            assert_eq![size_of::<Option<StringSmallAlloc<7>>>(), 16];
+            assert_eq![size_of::<StringSmallAlloc<7>>(), 12];
+            assert_eq![size_of::<Option<StringSmallAlloc<7>>>(), 12];
         }
     }
-
+    #[test]
+    fn default_is_the_largest_capacity_in_the_size_of_a_string() {
+        const CAP: usize = StringSmallAlloc::<0>::DEFAULT_CAPACITY;
+        const NEXT: usize = CAP + 1;
+        assert_eq![size_of::<StringSmallAlloc>(), size_of::<String>()];
+        assert_eq![size_of::<StringSmallAlloc<CAP>>(), size_of::<String>()];
+        assert![size_of::<StringSmallAlloc<NEXT>>() > size_of::<String>()];
+    }
     #[test]
     fn new() {
         let s = StringSmallAlloc::<8>::new();
