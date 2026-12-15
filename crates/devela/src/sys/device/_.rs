@@ -1,6 +1,6 @@
 //
 #![doc = crate::_DOC_SYS_DEVICE!()] // public
-#![doc = crate::_doc!(modules: crate::sys; device: audio, display)] // gpu, midi
+#![doc = crate::_doc!(modules: crate::sys; device: audio, display, midi)] // gpu
 #![doc = crate::_doc!(flat:"sys")]
 #![doc = crate::_doc!(hr)]
 //!
@@ -16,7 +16,8 @@ crate::mods_in! {
     pub mod_ audio; // {alsa}
     pub mod_ display; // {x11}
     // pub mod_ gpu; //
-    // pub mod_ midi; //
+    #[cfg(feature = "midi")]
+    pub mod_ midi; //
 }
 crate::mods_out! { // _pub_mods, _reexports, _crate_internals
     _pub_mods {
@@ -24,8 +25,9 @@ crate::mods_out! { // _pub_mods, _reexports, _crate_internals
             audio::_all::*,
             display::_all::*,
             // gpu::_all::*,
-            // midi::_all::*,
         };
+        #[cfg(feature = "midi")]
+        pub use super::midi::_all::*;
     }
     _reexports {
         #[doc(inline)]

@@ -1,9 +1,12 @@
 //
-//! Midi functionality.
+//! MIDI performance messages.
 //
 
-crate::mods_in! {}
-crate::mods_out! { // _mods
+crate::mods_in! {
+    mod message;
+}
+crate::mods_out! {
     _mods {
+        pub use super::message::MidiMessage;
     }
 }

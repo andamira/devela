@@ -235,6 +235,9 @@ This release…
 - `XSurfaceUi` takes a text face and font instead of text_scale.
 - impl `Canvas` and `CanvasRaster` for `XSurfaceFrame`, with RGB8 colors.
 
+#### sys::device::midi
+- add `MidiMessage` for const decoding and encoding of short MIDI 1.0 messages.
+
 ### sys::fs
 - move application-specific directory resolution from `sys::env` into `sys::fs::app`.
 - rename `AppEnv` to `AppPaths` and the platform implementations to `AppPathsXdg`,

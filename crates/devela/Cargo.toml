@@ -372,14 +372,14 @@ sys_all = [
 ]
 	# arch
 	device = ["sys"]
-	device_all = ["alsa", "x11"]
+	device_all = ["alsa", "midi", "x11"]
 		# audio
 			alsa = ["device", "pcm", "unsafe_ffi"]
 		# display
 			# cocoa = []
 			# gdi = []
 			x11 = ["device", "alloc", "event", "run", "unsafe_ffi"]
-		# midi = []
+		midi = ["device"]
 	# fs
 	hw = ["sys"]
 	io = ["sys"]
