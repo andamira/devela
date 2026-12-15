@@ -96,6 +96,7 @@ This release…
 ### examples
 - add `draw_shader`: GLSL-style fragment shaders painted on the CPU and saved as a PPM image.
 - add `draw_shader_x11`: a plasma animated in an X11 window, painted by every thread.
+- add `midi_compose`: generates a MIDI composition in compile time.
 
 ## Modules
 
@@ -146,6 +147,7 @@ This release…
 
 #### media::audio::format
 - add `MidiFile`, `MidiDivision` and `MidiTrack`, `MidiTracks`, `MidiTrackEvent`, `MidiTrackKind`.
+- add `MidiFileWriter` for const SMF encoding into caller-provided storage.
 
 #### media::audio::pcm
 - add const conversions `PcmSample::i16_to_f32` and `PcmSample::f32_to_i16`.

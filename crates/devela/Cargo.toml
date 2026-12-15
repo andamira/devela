@@ -744,6 +744,10 @@ required-features = ["std", "draw", "glsl", "pnm"]
 name = "draw_shader_x11"
 path = "examples/media/visual/draw/shader_x11.rs"
 required-features = ["std", "x11", "draw", "image", "glsl"]
+[[example]]
+name = "midi_compose"
+path = "examples/media/audio/midi_compose.rs"
+required-features = ["std", "smf"]
 
 # sys
 [[example]]

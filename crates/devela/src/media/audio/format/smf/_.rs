@@ -8,9 +8,10 @@ crate::mods_in! {
 
     mod file;
     mod track;
+    mod writer;
 }
 crate::mods_out! {
     _mods {
-        pub use super::{file::*, track::*};
+        pub use super::{file::*, track::*, writer::*};
     }
 }
