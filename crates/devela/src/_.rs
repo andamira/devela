@@ -150,7 +150,7 @@
 )]
 #![cfg_attr(
     all(nightly_stable_later, feature = "std"),
-    feature(exitcode_exit_method, once_wait, path_is_empty)
+    feature(exitcode_exit_method, once_wait, path_is_empty, tcp_keepalive,)
 )]
 #![cfg_attr(
     all(nightly_stable_later, not(miri), feature = "std"),

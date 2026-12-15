@@ -130,6 +130,7 @@ See also
 - 1.??: `c`[string_into_chars](https://github.com/rust-lang/rust/pull/163816)
 - 1.??: `c`[supertrait_item_shadowing](https://github.com/rust-lang/rust/pull/148605)
 - 1.??: `s`[tcp_deferaccept](https://github.com/rust-lang/rust/pull/154834) NOTE: not(miri)
+- 1.??: `s`[tcp_keepalive](https://github.com/rust-lang/rust/pull/167601)
 - 1.??: `c`[unix_kill_process_group](https://github.com/rust-lang/rust/pull/166442)
 - 1.??: `c`[unsafe_cell_from_mut](https://github.com/rust-lang/rust/pull/131261)
 - 1.??: `a`[vec_from_fn](https://github.com/rust-lang/rust/pull/162685)
