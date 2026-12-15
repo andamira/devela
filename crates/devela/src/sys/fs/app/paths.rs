@@ -116,6 +116,7 @@ pub trait AppPaths {
 /// and [`AppPathsXdg`][crate::AppPathsXdg] elsewhere.
 #[doc = crate::_doc_meta!{location("sys/fs/app", type AppPathsNative)}]
 #[cfg(windows)]
+#[cfg_attr(nightly_doc, doc(cfg(feature = "std")))]
 pub type AppPathsNative = crate::AppPathsWindows;
 /// The usual application paths for the target platform.
 ///
@@ -124,6 +125,7 @@ pub type AppPathsNative = crate::AppPathsWindows;
 /// and [`AppPathsXdg`][crate::AppPathsXdg] elsewhere.
 #[doc = crate::_doc_meta!{location("sys/fs/app", type AppPathsNative)}]
 #[cfg(all(not(windows), target_vendor = "apple"))]
+#[cfg_attr(nightly_doc, doc(cfg(feature = "std")))]
 pub type AppPathsNative = crate::AppPathsApple;
 /// The usual application paths for the target platform.
 ///
@@ -132,6 +134,7 @@ pub type AppPathsNative = crate::AppPathsApple;
 /// and [`AppPathsXdg`][crate::AppPathsXdg] elsewhere.
 #[doc = crate::_doc_meta!{location("sys/fs/app", type AppPathsNative)}]
 #[cfg(not(any(windows, target_vendor = "apple")))]
+#[cfg_attr(nightly_doc, doc(cfg(feature = "std")))]
 pub type AppPathsNative = crate::AppPathsXdg;
 
 /// Helps construct a path by appending the given `path` to the provided `base` path.
