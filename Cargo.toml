@@ -144,6 +144,10 @@ features = ["wgi"] # IMPROVE: new windows feature
 version = "0.25.10" # ✓ https://github.com/image-rs/image/blob/main/CHANGES.md
 default-features = false # 22 https://docs.rs/crate/image/latest/features
 
+[workspace.dependencies.midir]
+version = "0.11.2" # ✓ https://github.com/Boddlnagg/midir/blob/master/CHANGELOG.md
+default-features = false # 8 https://docs.rs/crate/midir/latest/features
+
 [workspace.dependencies.sdl3]
 version = "0.23.0" # ✓ https://github.com/vhspace/sdl3-rs/blob/master/CHANGELOG.md
 default-features = false # 20 https://docs.rs/crate/sdl3/latest/features

@@ -5,15 +5,10 @@
 mod input;
 
 use ::crossterm::{cursor, event, execute, style, terminal as tty};
+use devela::{Cell, Duration, EventKind, Rc, RunWait, SystemInstant, TimeDeadline, is};
+use devela::{Io, IoError, IoErrorKind, IoResult, IoWrite};
 use devela::{
-    EventKind, RunWait, SystemInstant, TermBackend, TermCap, TermCaps, TermLineMode, TermMode,
-    TermPollPolicy, TermSession, TermSize, TimeDeadline,
-};
-use std::{
-    cell::Cell,
-    io::{self, Write},
-    rc::Rc,
-    time::Duration,
+    TermBackend, TermCap, TermCaps, TermLineMode, TermMode, TermPollPolicy, TermSession, TermSize,
 };
 
 #[doc = crate::_tags!(term platform)]
@@ -54,50 +49,36 @@ pub struct TermCrosstermRestore {
 }
 impl Drop for TermCrosstermRestore {
     fn drop(&mut self) {
-        let mut out = io::stdout();
+        let mut out = Io::stdout();
         self.active.set(TermMode::new());
-        if self.mouse {
-            let _ = execute!(out, event::DisableMouseCapture);
-        }
-        if self.focus {
-            let _ = execute!(out, event::DisableFocusChange);
-        }
-        if self.reset {
-            let _ = execute!(out, style::SetAttribute(style::Attribute::Reset));
-        }
-        if self.clear {
-            let _ = execute!(out, tty::Clear(tty::ClearType::All));
-        }
-        if self.hidden {
-            let _ = execute!(out, cursor::Show);
-        }
-        if self.alt {
-            let _ = execute!(out, tty::LeaveAlternateScreen);
-        }
-        if self.raw {
-            let _ = tty::disable_raw_mode();
-        }
+        is! { self.mouse, execute!(out, event::DisableMouseCapture); }
+        is! { self.focus, execute!(out, event::DisableFocusChange); }
+        is! { self.reset, execute!(out, style::SetAttribute(style::Attribute::Reset)); }
+        is! { self.clear, execute!(out, tty::Clear(tty::ClearType::All)); }
+        is! { self.hidden, execute!(out, cursor::Show); }
+        is! { self.alt, execute!(out, tty::LeaveAlternateScreen); }
+        is! { self.raw, tty::disable_raw_mode(); }
     }
 }
 
 // helper
 impl TermBackend for TermCrossterm {
-    type Error = io::Error;
+    type Error = IoError;
     type Session = TermSession<TermCrosstermRestore>;
 
-    fn open() -> io::Result<Self> {
+    fn open() -> IoResult<Self> {
         #[cfg(windows)]
         if !crossterm::ansi_support::supports_ansi() {
-            return Err(io::Error::new(io::ErrorKind::Unsupported, "ANSI output required"));
+            return Err(IoError::new(IoErrorKind::Unsupported, "ANSI output required"));
         }
         Ok(Self {
             size: Some(Self::cell_size(tty::size()?)),
             mode: Rc::new(Cell::new(TermMode::new())),
         })
     }
-    fn session(&mut self, mode: TermMode) -> io::Result<Self::Session> {
+    fn session(&mut self, mode: TermMode) -> IoResult<Self::Session> {
         if Rc::strong_count(&self.mode) > 1 {
-            return Err(io::Error::other("terminal session already active"));
+            return Err(IoError::other("terminal session already active"));
         }
         if mode.has_mouse_sgr_pixels()
             || mode.has_bracketed_paste()
@@ -105,7 +86,7 @@ impl TermBackend for TermCrossterm {
             || mode.has_processed_output()
             || matches!(mode.line_mode(), TermLineMode::Event)
         {
-            return Err(io::Error::new(io::ErrorKind::Unsupported, "unsupported terminal mode"));
+            return Err(IoError::new(IoErrorKind::Unsupported, "unsupported terminal mode"));
         }
         let mut g = TermCrosstermRestore {
             active: self.mode.clone(),
@@ -117,7 +98,7 @@ impl TermBackend for TermCrossterm {
             clear: false,
             reset: false,
         };
-        let mut out = io::stdout();
+        let mut out = Io::stdout();
         if matches!(mode.line_mode(), TermLineMode::Raw) && !tty::is_raw_mode_enabled()? {
             tty::enable_raw_mode()?;
             g.raw = true;
@@ -146,15 +127,15 @@ impl TermBackend for TermCrossterm {
         self.mode.set(mode);
         Ok(TermSession::new(g))
     }
-    fn print(&mut self, bytes: &[u8]) -> io::Result<()> {
-        let mut out = io::stdout().lock();
+    fn print(&mut self, bytes: &[u8]) -> IoResult<()> {
+        let mut out = Io::stdout().lock();
         out.write_all(bytes)?;
         out.flush()
     }
     fn size(&self) -> Option<TermSize> {
         self.size
     }
-    fn refresh_size(&mut self) -> io::Result<Option<TermSize>> {
+    fn refresh_size(&mut self) -> IoResult<Option<TermSize>> {
         self.size = Some(Self::cell_size(tty::size()?));
         Ok(self.size)
     }
@@ -166,14 +147,14 @@ impl TermBackend for TermCrossterm {
         caps
     }
     fn listen_resize(&mut self) {}
-    fn wait_event(&mut self) -> io::Result<EventKind> {
+    fn wait_event(&mut self) -> IoResult<EventKind> {
         loop {
             if let Some(e) = self.next_event(None)? {
                 return Ok(e);
             }
         }
     }
-    fn poll_event_with(&mut self, policy: TermPollPolicy) -> io::Result<Option<EventKind>> {
+    fn poll_event_with(&mut self, policy: TermPollPolicy) -> IoResult<Option<EventKind>> {
         if matches!(policy, TermPollPolicy::Blocking) {
             return self.wait_event().map(Some);
         }
@@ -191,7 +172,7 @@ impl TermCrossterm {
         TermSize { cols, rows, x: 0, y: 0 }
     }
 
-    fn next_event(&mut self, timeout: Option<Duration>) -> io::Result<Option<EventKind>> {
+    fn next_event(&mut self, timeout: Option<Duration>) -> IoResult<Option<EventKind>> {
         let read = || {
             if let Some(dt) = timeout
                 && !event::poll(dt)?
@@ -203,7 +184,7 @@ impl TermCrossterm {
         match read() {
             Ok(Some(e)) => Ok(self.translate(e)),
             Ok(None) => Ok(None),
-            Err(e) if e.kind() == io::ErrorKind::Interrupted => Ok(None),
+            Err(e) if e.kind() == IoErrorKind::Interrupted => Ok(None),
             Err(e) => Err(e),
         }
     }
@@ -211,12 +192,12 @@ impl TermCrossterm {
 impl RunWait<SystemInstant> for TermCrossterm {
     type Source = SystemInstant;
     type Event = EventKind;
-    type Error = io::Error;
+    type Error = IoError;
     fn wait_config(&self) {}
     fn wait_event_until(
         &mut self,
         deadline: TimeDeadline<SystemInstant>,
-    ) -> io::Result<Option<EventKind>> {
+    ) -> IoResult<Option<EventKind>> {
         loop {
             let dt = deadline.remaining::<SystemInstant>();
             if dt == Some(Duration::ZERO) {

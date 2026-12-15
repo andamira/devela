@@ -28,6 +28,7 @@ include = [
 	"/examples/font_cosmic.rs",
 	"/examples/gamepad_gilrs.rs",
 	"/examples/image_png.rs",
+	"/examples/midi_monitor.rs",
 	"/examples/term_crossterm.rs",
 	## excluded
 	"!**/_wip/**",
@@ -92,6 +93,7 @@ _docs = [
 	"cpal",
 	"gilrs",
 	"image_all",
+	"midir",
 	"sdl3_build", "sdl3/build-from-source-unix-console",
 	"symphonia_all",
 ]
@@ -124,6 +126,8 @@ image_all = [
 	image_png = ["image", "image/png"]
 	# image_webp = ["image", "image/webp"]
 
+midir = ["std", "dep:midir", "devela/midi", "devela/io"]
+
 sdl3 = [
 	"std", "dep:sdl3", "devela/image", "devela/event", "devela/run", "devela/time", "devela/io",
 ]
@@ -152,6 +156,7 @@ cpal = { workspace = true, optional = true }
 crossterm = { workspace = true, optional = true }
 gilrs = { workspace = true, optional = true }
 image = { workspace = true, optional = true }
+midir = { workspace = true, optional = true }
 sdl3 = { workspace = true, optional = true }
 symphonia = { workspace = true, optional = true }
 symphonia-adapter-libopus = { workspace = true, optional = true }
@@ -201,6 +206,10 @@ required-features = ["gilrs"]
 [[example]]
 name = "image_png"
 required-features = ["image_png"]
+
+[[example]]
+name = "midi_monitor"
+required-features = ["midir"]
 
 [[example]]
 name = "term_crossterm"

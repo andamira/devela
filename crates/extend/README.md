@@ -16,6 +16,7 @@ Enable only the dependencies and formats you use.
 | `image_png` | `media::visual::image` | `ImagePng` (includes `image`) |
 | `image_jpeg` | `media::visual::image` | `ImageJpeg` (includes `image`) |
 | `image_all` | `media::visual::image` | All supported image codecs |
+| `midir` | `sys::device::midi` | `MidirInput`, `MidirOutput` |
 | `sdl3` | `sys::device::display` | `Sdl3Backend` |
 | `symphonia` | `media::audio` | `PcmSymphonia` |
 
@@ -140,3 +141,18 @@ input disabled. Device IDs are local to each backend.
 ```sh
 cargo run -p devela_extend -F gilrs --example gamepad_gilrs -- --list
 ```
+
+### MIDI
+
+On Debian or Ubuntu install `pkg-config` and `libasound2-dev`. Live input
+uses the ALSA sequencer. Try the built-in sequence without a device,
+then copy an input ID from the list to monitor that port until Enter.
+
+```sh
+cargo run -p devela_extend -F midir --example midi_monitor -- --demo
+cargo run -p devela_extend -F midir --example midi_monitor -- --list
+cargo run -p devela_extend -F midir --example midi_monitor -- 'PORT_ID'
+```
+
+The monitor displays the backend timestamp in microseconds.
+It prints unrecognized packets as bytes, including System Exclusive data.

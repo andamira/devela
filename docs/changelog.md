@@ -347,8 +347,8 @@ This release…
 
 ## Crate
 
-- add optional dependencies: `arboard`, `cosmic-text`, `cpal`, `crossterm`, `gilrs`, `image`, `sdl3`,
-  `symphonia` and `symphonia-adapter-libopus`.
+- add optional dependencies: `arboard`, `cosmic-text`, `cpal`, `crossterm`, `gilrs`, `image`, `midir`,
+  `sdl3`, `symphonia` and `symphonia-adapter-libopus`.
 
 ### examples
 
@@ -356,6 +356,7 @@ This release…
 - add `clipboard_arboard`.
 - add `display_sdl3`, `gamepad_gilrs`.
 - add `font_cosmic`.
+- add `midi_monitor`.
 - add `image_png` and `term_crossterm`.
 
 ## Modules
@@ -383,6 +384,10 @@ This release…
 - add `GilrsBackend` for standalone gamepad input.
 - add `Sdl3Backend` implementing `RunBackend` and `RunWait` with RGB8 presentation.
 - return addressed `Event`s from `Sdl3Backend` and add opt-in gamepad input.
+
+##### sys::device::midi
+
+- add `MidirInput` and `MidirOutput` for timestamped MIDI input and short message output.
 
 ##### sys::os::clipboard
 

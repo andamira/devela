@@ -7,10 +7,9 @@ use ::symphonia::core::{
     formats::{FormatReader, TrackType, probe::Hint},
     io::MediaSourceStream,
 };
-use devela::{
-    AudioChannels, IoError, IoResult, PcmBuf, PcmLayout, PcmSample, PcmSource, PcmSpec, PcmStream,
-};
-use std::{fs::File, io::ErrorKind, path::Path};
+use devela::{AudioChannels, PcmBuf, PcmLayout, PcmSample, PcmSource, PcmSpec, PcmStream};
+use devela::{IoError, IoErrorKind, IoResult};
+use std::{fs::File, path::Path};
 
 #[doc = crate::_tags!(audio codec)]
 /// An interleaved f32 source for the default audio track of a file.
@@ -58,7 +57,7 @@ impl PcmSymphonia {
             samples: Vec::new(),
             pos: 0,
         };
-        source.spec = source.next_block()?.ok_or(ErrorKind::UnexpectedEof)?;
+        source.spec = source.next_block()?.ok_or(IoErrorKind::UnexpectedEof)?;
         Ok(source)
     }
 
@@ -79,7 +78,7 @@ impl PcmSymphonia {
             let channels = match buf.spec().channels().count() {
                 1 => AudioChannels::Mono,
                 2 => AudioChannels::Stereo,
-                _ => return Err(ErrorKind::Unsupported.into()),
+                _ => return Err(IoErrorKind::Unsupported.into()),
             };
             let spec = PcmSpec::new(PcmSample::F32, channels, buf.spec().rate());
             if self.spec.sample_rate != 0 && self.spec != spec {
@@ -107,7 +106,7 @@ impl PcmStream for PcmSymphonia {
 impl PcmSource<f32> for PcmSymphonia {
     fn read(&mut self, pcm: PcmBuf<f32, &mut [f32]>) -> IoResult<usize> {
         if pcm.spec != self.spec || pcm.frames().is_none() {
-            return Err(ErrorKind::InvalidInput.into());
+            return Err(IoErrorKind::InvalidInput.into());
         }
         let mut written = 0;
         while written < pcm.data.len() {
@@ -127,7 +126,7 @@ impl PcmSource<f32> for PcmSymphonia {
     fn read_all(&mut self, pcm: PcmBuf<f32, &mut [f32]>) -> IoResult<()> {
         let frames = pcm.frames();
         if Some(self.read(pcm)?) != frames {
-            return Err(ErrorKind::UnexpectedEof.into());
+            return Err(IoErrorKind::UnexpectedEof.into());
         }
         Ok(())
     }

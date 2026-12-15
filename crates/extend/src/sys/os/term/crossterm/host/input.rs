@@ -117,12 +117,12 @@ impl TermCrossterm {
 mod _test {
     use super::*;
     use ::crossterm::event::{KeyEvent, MouseEvent};
-    use devela::{RunWait, TermBackend, TermMode, TimeDeadline};
+    use devela::{Cell, Rc, RunWait, TermBackend, TermMode, TimeDeadline};
 
     fn host() -> TermCrossterm {
         TermCrossterm {
             size: None,
-            mode: std::rc::Rc::new(std::cell::Cell::new(TermMode::raw().mouse())),
+            mode: Rc::new(Cell::new(TermMode::raw().mouse())),
         }
     }
 

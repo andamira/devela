@@ -5,8 +5,7 @@
 use super::ImageCodecError as Error;
 use ::image::codecs::png::{PngDecoder, PngEncoder};
 use ::image::{ImageEncoder, Limits};
-use devela::{ImageInfo, IoWrite, RasterByteSlice};
-use std::io::Cursor;
+use devela::{ImageInfo, IoCursor, IoWrite, RasterByteSlice};
 
 #[doc = crate::_tags!(image namespace)]
 /// PNG operations on dense, top-down 8-bit rasters.
@@ -55,8 +54,8 @@ impl ImagePng {
         Ok(())
     }
 
-    fn decoder(bytes: &[u8]) -> Result<(PngDecoder<Cursor<&[u8]>>, ImageInfo, usize), Error> {
-        let decoder = PngDecoder::with_limits(Cursor::new(bytes), Limits::default())?;
+    fn decoder(bytes: &[u8]) -> Result<(PngDecoder<IoCursor<&[u8]>>, ImageInfo, usize), Error> {
+        let decoder = PngDecoder::with_limits(IoCursor::new(bytes), Limits::default())?;
         super::raster::describe(decoder)
     }
 }

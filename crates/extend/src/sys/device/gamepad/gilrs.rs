@@ -1,15 +1,19 @@
+//
+//!
+//
+
 use ::gilrs::{Axis as A, Button as B, EventType as E, GamepadId, Gilrs};
-use devela::{
-    DeviceId, Event, EventGamepad as G, GamepadAxis as Axis, GamepadButton as Button, IoError,
-    IoResult, RunBackend,
-};
+use devela::{DeviceId, Event, EventGamepad as G, GamepadAxis as Axis, GamepadButton as Button};
 #[cfg(not(target_arch = "wasm32"))]
 use devela::{Duration, RunWait, SystemInstant, TimeDeadline};
-use std::collections::VecDeque;
+use devela::{IoError, IoResult, RunBackend, VecDeque, is};
 
 #[doc = crate::_tags!(platform runtime)]
 /// Standalone gamepad input through [Gilrs](https://docs.rs/gilrs/0.11/gilrs/struct.Gilrs.html).
-#[doc = crate::_doc_meta!{ location("sys/device/gamepad", struct GilrsBackend) }]
+#[doc = crate::_doc_meta!{
+    location("sys/device/gamepad", struct GilrsBackend),
+    // test_size_of(GilrsBackend = ), // TODO
+}]
 /// Reports existing devices first as connected. IDs are local to this host and
 /// may be reused after disconnection. Uses Gilrs' default input filters.
 /// Blocking waits are available on native targets.
@@ -36,9 +40,7 @@ impl GilrsBackend {
         }
         loop {
             let raw = self.inner.next_event()?;
-            if let Some(event) = Self::translate(raw) {
-                return Some(event);
-            }
+            is! { let Some(event) = Self::translate(raw), return Some(event) }
         }
     }
 

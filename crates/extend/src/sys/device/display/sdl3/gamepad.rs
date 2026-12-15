@@ -4,11 +4,8 @@ use ::sdl3::{
     event::Event as E,
     gamepad::{Axis as A, Button as B, Gamepad},
 };
-use devela::{
-    DeviceId, Event, EventGamepad as G, GamepadAxis as Axis, GamepadButton as Button, IoError,
-    IoResult,
-};
-use std::collections::BTreeMap;
+use devela::{BTreeMap, IoError, IoResult};
+use devela::{DeviceId, Event, EventGamepad as G, GamepadAxis as Axis, GamepadButton as Button};
 
 pub(super) struct Pads {
     active: BTreeMap<u32, Gamepad>,

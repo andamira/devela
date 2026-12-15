@@ -1,8 +1,11 @@
+//
+//!
+//
+
 use ::sdl3::{EventPump, pixels::PixelFormat, surface::Surface, video::Window};
-use devela::{
-    Duration, Event, IoError, IoResult, RasterByteSlice, RasterFormat, RunBackend, RunWait,
-    SystemInstant, TimeDeadline,
-};
+use devela::{Duration, Event, RunBackend, RunWait, SystemInstant, TimeDeadline};
+use devela::{IoError, IoErrorKind, IoResult};
+use devela::{RasterByteSlice, RasterFormat};
 
 #[doc = crate::_tags!(platform runtime)]
 /// A resizable [SDL3 window](https://docs.rs/sdl3/0.23/sdl3/video/struct.Window.html)
@@ -23,7 +26,7 @@ impl Sdl3Backend {
     /// Opens a window with an initial size in window units.
     pub fn open(title: &str, width: u32, height: u32) -> IoResult<Self> {
         if width == 0 || height == 0 || title.contains('\0') {
-            return Err(std::io::ErrorKind::InvalidInput.into());
+            return Err(IoErrorKind::InvalidInput.into());
         }
         let sdl = ::sdl3::init().map_err(IoError::other)?;
         let video = sdl.video().map_err(IoError::other)?;
@@ -58,7 +61,7 @@ impl Sdl3Backend {
             || h > i32::MAX as u32
             || !layout.min_len_bytes().is_some_and(|n| n <= src.bytes().len())
         {
-            return Err(std::io::ErrorKind::InvalidInput.into());
+            return Err(IoErrorKind::InvalidInput.into());
         }
         if self.frame.as_ref().is_none_or(|f| f.size() != (w, h)) {
             self.frame = Some(Surface::new(w, h, PixelFormat::RGB24).map_err(IoError::other)?);

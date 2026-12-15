@@ -5,8 +5,7 @@
 use super::ImageCodecError as Error;
 use ::image::ImageEncoder;
 use ::image::codecs::jpeg::{JpegDecoder, JpegEncoder};
-use devela::{ImageInfo, IoWrite, RasterByteSlice};
-use std::io::Cursor;
+use devela::{ImageInfo, IoCursor, IoWrite, RasterByteSlice};
 
 #[doc = crate::_tags!(image namespace)]
 /// Lossy JPEG operations on dense, top-down GRAY8 and RGB8 rasters.
@@ -68,7 +67,7 @@ impl ImageJpeg {
         Ok(())
     }
 
-    fn decoder(bytes: &[u8]) -> Result<(JpegDecoder<Cursor<&[u8]>>, ImageInfo, usize), Error> {
-        super::raster::describe(JpegDecoder::new(Cursor::new(bytes))?)
+    fn decoder(bytes: &[u8]) -> Result<(JpegDecoder<IoCursor<&[u8]>>, ImageInfo, usize), Error> {
+        super::raster::describe(JpegDecoder::new(IoCursor::new(bytes))?)
     }
 }
