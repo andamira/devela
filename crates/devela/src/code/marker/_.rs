@@ -7,18 +7,20 @@
 
 crate::mods_in! {
     mod prim; // Prim, PrimFitPtr
-    mod repr; // ReprMode
     mod type_marker; // zero-cost generic type markers
 }
 crate::mods_out! { // _mods, _reexports
     _mods {
         pub use super::{
             prim::*,
-            repr::ReprMode,
             type_marker::type_marker,
         };
     }
     _reexports {
-        pub use crate::boot::rust::code::marker::*;
+        #[doc(inline)]
+        pub use crate::{
+            boot::base::code::ReprMode,
+            boot::rust::code::marker::*,
+        };
     }
 }

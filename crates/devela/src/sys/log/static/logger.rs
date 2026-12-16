@@ -2,7 +2,7 @@
 //! Defines [`LoggerStatic`].
 //
 
-use crate::{Slice, Str, is, lets, whilst};
+use crate::{Slice, is, lets, whilst};
 
 /// Internal helper to set the re-entrancy guard with a custom panic message.
 ///
@@ -121,9 +121,9 @@ impl<const CAP: usize, const MSG_LEN: usize> LoggerStatic<CAP, MSG_LEN> {
 
         cfg_select! { all(feature = "unsafe_str", not(feature = "safe_text")) => {
             // SAFETY: we ensure to always contain valid UTF-8
-            let s = unsafe { Str::from_utf8_unchecked(msg) };
+            let s = unsafe { ::core::str::from_utf8_unchecked(msg) };
         } _ => {
-            let s = crate::unwrap![ok Str::from_utf8(msg)];
+            let s = crate::unwrap![ok ::core::str::from_utf8(msg)];
         }}
         _slog_guard![self leave];
         Some((s, leftover))
@@ -146,9 +146,9 @@ impl<const CAP: usize, const MSG_LEN: usize> LoggerStatic<CAP, MSG_LEN> {
 
             cfg_select! { all(feature = "unsafe_str", not(feature = "safe_text")) => {
                 // SAFETY: we ensure to always contain valid UTF-8
-                let s = unsafe { Str::from_utf8_unchecked(&msg[..len]) };
+                let s = unsafe { ::core::str::from_utf8_unchecked(&msg[..len]) };
             } _ => {
-                let s = crate::unwrap![ok Str::from_utf8(&msg[..len])];
+                let s = crate::unwrap![ok ::core::str::from_utf8(&msg[..len])];
             }}
             f(i, s, leftover);
         }

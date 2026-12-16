@@ -11,7 +11,7 @@
 //! extent textual units occupy before or during layout/rendering.
 //
 
-use crate::{_impl_init, Char, CharIter, InvalidValue, TextUnit, enumint, is, unwrap, word};
+use crate::{_impl_init, Char, CharIter, TextUnit, enumint, is};
 
 #[doc = crate::_tags!(text layout data_structure)]
 /// A discrete textual element for cell-like lines, grids, or canvases.
@@ -138,11 +138,13 @@ impl Default for TextelWidth {
         Self::ZERO
     }
 }
-word! {
+
+#[cfg(root_data)]
+crate::word! {
     impl TextelWidth => u8 {
-        type Error = InvalidValue;
+        type Error = crate::InvalidValue;
         raw(width) { width.get() }
-        try_from_raw(raw) { unwrap![some_ok_or Self::new(raw), InvalidValue] }
+        try_from_raw(raw) { crate::unwrap![some_ok_or Self::new(raw), crate::InvalidValue] }
     }
 }
 

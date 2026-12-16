@@ -2,7 +2,7 @@
 //! Defines [`SplitMix64`].
 //
 
-use crate::{ConstInit, InfallibleResult, RandQualities, RandSeedable, RandTry, Slice, slice};
+use crate::{ConstInit, InfallibleResult, RandQualities, RandSeedable, RandTry};
 
 #[doc = crate::_tags!(rand)]
 /// SplitMix64 pseudo-random number generator.
@@ -66,18 +66,7 @@ impl SplitMix64 {
     pub const fn fill_bytes(&mut self, buffer: &mut [u8]) {
         let mut i = 0;
         while i < buffer.len() {
-            let r = self.next_u64();
-            let bytes = r.to_le_bytes();
-            let remaining = buffer.len() - i;
-            if remaining >= 8 {
-                // buffer[i..i + 8].copy_from_slice(&bytes);
-                Slice::copy(slice!(mut buffer, i, ..i + 8), &bytes);
-                i += 8;
-            } else {
-                // buffer[i..].copy_from_slice(&bytes[..remaining]);
-                Slice::copy(slice!(mut buffer, i, ..), slice!(&bytes, ..remaining));
-                break;
-            }
+            i += crate::__rand_put_bytes(buffer, i, &self.next_u64().to_le_bytes());
         }
     }
 }

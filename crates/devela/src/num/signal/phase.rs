@@ -2,7 +2,7 @@
 //!
 //
 
-use crate::{SignalNext, word};
+use crate::SignalNext;
 
 #[doc = crate::_tags!(num signal wave primitive)]
 /// A normalized cycle phase represented as wrapping `u32`.
@@ -14,7 +14,8 @@ use crate::{SignalNext, word};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Phase(pub u32);
 
-word! { impl Phase(u32); }
+#[cfg(root_data)]
+crate::word! { impl Phase(u32); }
 
 #[rustfmt::skip]
 impl Phase {
@@ -51,7 +52,8 @@ impl Phase {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PhaseStep(pub u32);
 
-word! { impl PhaseStep(u32); }
+#[cfg(root_data)]
+crate::word! { impl PhaseStep(u32); }
 
 #[rustfmt::skip]
 impl PhaseStep {

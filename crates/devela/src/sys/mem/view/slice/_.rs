@@ -9,6 +9,7 @@ crate::mods_in! {
     mod _test;
 
     mod ext; // SliceExt
+    #[cfg(root_data)] // implements data::access::IteratorLending*
     mod iter; // SliceIter. SliceIterMut
     mod join; // const_join!
     mod_ namespace; // Slice, slice!
@@ -18,9 +19,11 @@ crate::mods_out! { // _mods
         #[doc(inline)]
         pub use super::{
             ext::{SliceExt, SliceExtMut},
-            iter::{SliceIter, SliceIterMut},
             join::const_join,
             namespace::{Slice, slice},
         };
+        #[doc(inline)]
+        #[cfg(root_data)]
+        pub use super::iter::{SliceIter, SliceIterMut};
     }
 }

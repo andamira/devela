@@ -14,6 +14,10 @@ pub mod data;
 pub mod geom;
 #[path = "num/_.rs"]
 pub mod num;
+#[path = "sys/_.rs"]
+pub mod sys;
+#[path = "text/_.rs"]
+pub mod text;
 
 crate::boot::meta::mods_out! { // _pub_mods, _crate_internals, _hidden
     _pub_mods {
@@ -23,10 +27,15 @@ crate::boot::meta::mods_out! { // _pub_mods, _crate_internals, _hidden
             data::_all::*,
             geom::_all::*,
             num::_all::*,
+            sys::_all::*,
+            text::_all::*,
         };
     }
     _crate_internals {
-        pub(crate) use super::code::_crate_internals::*;
+        pub(crate) use super::{
+            code::_crate_internals::*,
+            sys::_crate_internals::*,
+        };
     }
     _hidden {
         pub use super::{

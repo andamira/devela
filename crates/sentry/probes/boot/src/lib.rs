@@ -139,3 +139,56 @@ const _: () = {
     assert!(devela::boot::base::num::bitwise![@inline extract 12_u8; 2..=5] == 3);
     assert!(devela::all_::_boot::bitwise![test 128_u8; bit 7]);
 };
+
+// Lowered construction macros and memory, text and code vocabulary
+// work from outside the crate without any domain root.
+devela::set! {
+    /// A set defined without the `data` root.
+    pub struct Flags(u8) {
+        A = 0;
+        B = 1;
+        BOTH = 0, 1;
+    }
+}
+
+const _: () = {
+    use devela::boot::base::sys::{BitSized, ByteSized};
+    assert!(Flags::A.with_b().bits() == Flags::BOTH.bits());
+    assert!(<Flags as BitSized<2>>::BIT_SIZE == 2);
+    assert!(<Flags as BitSized<2>>::MIN_BYTE_SIZE == 1);
+    assert!(<u32 as ByteSized>::BYTE_SIZE == 4);
+    assert!(<u32 as devela::ByteSized>::BYTE_ALIGN == 4);
+
+    let (mut a, mut b) = (1, 2);
+    devela::cswap![a, b];
+    assert!(a == 2 && b == 1);
+    devela::boot::cswap![mut: a, b];
+    assert!(a == 1 && b == 2);
+};
+
+#[test]
+fn lowered_traits() {
+    use core::fmt::Write;
+    use devela::{ByteSized, DebugExt, ReprMode};
+
+    struct Text([u8; 32], usize);
+    impl Write for Text {
+        fn write_str(&mut self, s: &str) -> core::fmt::Result {
+            self.0[self.1..self.1 + s.len()].copy_from_slice(s.as_bytes());
+            self.1 += s.len();
+            Ok(())
+        }
+    }
+    let mut text = Text([0; 32], 0);
+    write!(text, "{:?}", Flags::BOTH.debug_with(&ReprMode::Named)).unwrap();
+    assert_eq!(&text.0[..text.1], b"Flags(A | B)");
+
+    struct Id(u8);
+    devela::impl_trait! { fmt::Display for Id |self, f| write!(f, "#{}", self.0) }
+    text.1 = 0;
+    write!(text, "{}", Id(7)).unwrap();
+    assert_eq!(&text.0[..text.1], b"#7");
+
+    assert_eq!(0_usize.ptr_size_ratio(), [1, 1]);
+    assert_eq!("".ptr_size_ratio(), [1, 2]);
+}

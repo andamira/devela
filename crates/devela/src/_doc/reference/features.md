@@ -126,9 +126,13 @@ Examples include `__dbg`, `__publish`, and `__select_modules`.
 
 `__select_modules` enables selective compilation of root modules.
 Normally all roots are included; when enabled, only explicitly selected
-roots are compiled, alongside the always-present `code` and `yard`.
+roots are compiled, alongside the always-present `boot` and `yard`.
 
-For example, `-F __select_modules,num` selects `code`, `yard`, and `num`.
+For example, `-F __select_modules,run` selects `boot`, `yard`, and `run`.
+
+Roots that can't compile alone yet have a temporary `__select_modules_*` feature,
+that also selects the other roots they need. For example, `-F __select_modules_num`
+selects `code`, `error` and `num`.
 
 The build script generates `root_*` cfg aliases (e.g. `root_num`, `root_sys`)
 to simplify these conditions. Both the aliases and root-selection features

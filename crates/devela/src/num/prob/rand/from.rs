@@ -2,7 +2,7 @@
 //! Defines [`FromRand`] and [`FromRandTry`].
 //
 
-use crate::{Cast, Char, Rand, RandTry, Result};
+use crate::{Cast, Rand, RandTry, Result};
 
 #[doc = crate::_tags!(rand construction)]
 /// Fallible construction from a source of randomness.
@@ -50,8 +50,12 @@ impl FromRandTry for char {
     ///
     /// This includes unassigned, private-use, control, and non-printing scalars.
     fn from_rand_try<R: RandTry + ?Sized>(rng: &mut R) -> Result<Self, R::Error> {
-        let i = rng.rand_try_below(Char::SCALAR_COUNT as u64)? as u32;
-        let scalar = if i < Char::SURROGATE_START { i } else { i + Char::SURROGATE_COUNT };
+        // Draws a dense scalar rank, and skips the surrogate gap.
+        const SURROGATE_START: u32 = 0xD800;
+        const SURROGATE_COUNT: u32 = 0x800;
+        const SCALAR_COUNT: u32 = char::MAX as u32 + 1 - SURROGATE_COUNT;
+        let i = rng.rand_try_below(SCALAR_COUNT as u64)? as u32;
+        let scalar = if i < SURROGATE_START { i } else { i + SURROGATE_COUNT };
         match char::from_u32(scalar) {
             Some(ch) => Ok(ch),
             None => unreachable!("mapped value is always a valid Unicode scalar"),

@@ -3,7 +3,7 @@
 //
 
 use crate::{_xorshift_basis, InfallibleResult, RandQualities, RandSeedable, RandTry};
-use crate::{Cast, ConstInit, Slice, slice};
+use crate::{Cast, ConstInit};
 
 #[doc = crate::_tags!(rand rework)]
 /// The `XorShift32` <abbr title="Pseudo-Random Number Generator">PRNG</abbr>.
@@ -97,18 +97,7 @@ impl<const BASIS: usize, const A: usize, const B: usize, const C: usize>
     pub const fn fill_bytes(&mut self, buffer: &mut [u8]) {
         let mut i = 0;
         while i < buffer.len() {
-            let random_u32 = self.next_u32();
-            let bytes = random_u32.to_le_bytes();
-            let remaining = buffer.len() - i;
-            if remaining >= 4 {
-                // buffer[i..i + 4].copy_from_slice(&bytes);
-                Slice::copy(slice!(mut buffer, i, ..i + 4), &bytes);
-                i += 4;
-            } else {
-                // buffer[i..].copy_from_slice(&bytes[..remaining]);
-                Slice::copy(slice!(mut buffer, i, ..), slice!(&bytes, ..remaining));
-                break;
-            }
+            i += crate::__rand_put_bytes(buffer, i, &self.next_u32().to_le_bytes());
         }
     }
 }

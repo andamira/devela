@@ -50,7 +50,7 @@ meta::mods_out! {
     _crate_internals {
         pub(crate) use super::{
             _doc::_crate_internals::*,
-            base::_impl_init,
+            base::_crate_internals::*,
             meta::_crate_internals::*,
         };
     }

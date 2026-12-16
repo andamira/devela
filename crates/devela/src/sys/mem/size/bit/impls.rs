@@ -10,7 +10,9 @@ use crate::GraphemeNonNul;
 use crate::{Ansi, AnsiColor, AnsiColor3, AnsiColor8};
 #[cfg(feature = "std")]
 use crate::{Arc, HashMap, HashSet, Mutex, Rc, SystemInstant, SystemTime};
-use crate::{BareBox, BitSized, CharAscii, Duration, PhantomData, PhantomPinned, StringNonNul};
+use crate::{BareBox, BitSized, Duration, PhantomData, PhantomPinned};
+#[cfg(root_text)]
+use crate::{CharAscii, StringNonNul};
 use crate::{
     NonZeroI8, NonZeroI16, NonZeroI32, NonZeroI64, NonZeroI128, NonZeroIsize, NonZeroU8,
     NonZeroU16, NonZeroU32, NonZeroU64, NonZeroU128, NonZeroUsize, Ordering, ReprMode,
@@ -171,14 +173,17 @@ crate::items! {
 
 /* text */
 
-_impl_bit_sized![= 7; for crate::char7];
-_impl_bit_sized![= 8; for crate::char8];
-_impl_bit_sized![= 16; for crate::char16];
+#[cfg(root_text)]
+crate::items! {
+    _impl_bit_sized![= 7; for crate::char7];
+    _impl_bit_sized![= 8; for crate::char8];
+    _impl_bit_sized![= 16; for crate::char16];
 
-_impl_bit_sized![= 7; for CharAscii];
-#[cfg(feature = "grapheme")]
-_impl_bit_sized![<const LEN: usize> = LEN; for GraphemeNonNul<LEN>];
-_impl_bit_sized![<const LEN: usize> = LEN; for StringNonNul<LEN>];
+    _impl_bit_sized![= 7; for CharAscii];
+    #[cfg(feature = "grapheme")]
+    _impl_bit_sized![<const LEN: usize> = LEN; for GraphemeNonNul<LEN>];
+    _impl_bit_sized![<const LEN: usize> = LEN; for StringNonNul<LEN>];
+}
 // WAIT: [generic_const_exprs](https://github.com/rust-lang/rust/issues/76560#issuecomment-1202124275)
 // _impl_bit_sized![<const LEN: usize> = { LEN + 8 }; for StringU8<LEN>, GraphemeU8<LEN>];
 // _impl_bit_sized![<const LEN: usize> = { LEN + 16 }; for StringU16<LEN>];

@@ -70,7 +70,8 @@ This release…
 - remove features: `net`, `service`, `windows`.
 - rename features: `visual` to `visual_all`.
 - generate `root_*` cfg aliases for selective root-module compilation.
-- add `__select_modules` for opt-in root-module selection during development.
+- add `__select_modules` for opt-in root-module selection during development,
+  and temporary `__select_modules_*` features for the roots that still need others.
 - hide internal root-selection conditions from public rustdoc availability annotations.
 - rename feature `rand` to `prng`.
 
@@ -92,6 +93,9 @@ This release…
   and `BitSized` implementations and separating buffered size diagnostics.
 - move `Version` and `VersionFull` buffered text encoding into `text::fmt`;
   keep the types and their core operations in `code::source`.
+- lower `impl_trait!`, `set!`, `cswap!`, `ReprMode`, `BitSized`, `ByteSized`, `DebugExt` and `DebugWith`
+  into `boot::base`.
+- break the dependency cycle between the `data`, `num`, `sys` and `text` roots.
 
 ### examples
 - add `draw_shader`: GLSL-style fragment shaders painted on the CPU and saved as a PPM image.

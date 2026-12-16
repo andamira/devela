@@ -357,10 +357,12 @@ pub mod all {
     // the same identities and operations from their root-independent base.
     #[doc(inline)]
     #[cfg(not(root_code))]
-    pub use super::boot::base::code::{ConstInit, Mismatch, is, lets, punroll, sf, unwrap, whilst};
+    pub use super::boot::base::code::{
+        ConstInit, Mismatch, ReprMode, impl_trait, is, lets, punroll, sf, unwrap, whilst,
+    };
     #[doc(inline)]
     #[cfg(not(root_data))]
-    pub use super::boot::base::data::{read_at, write_at};
+    pub use super::boot::base::data::{read_at, set, write_at};
 
     #[doc(inline)]
     #[cfg(not(root_geom))]
@@ -369,6 +371,14 @@ pub mod all {
     #[doc(inline)]
     #[cfg(not(root_num))]
     pub use super::boot::base::num::{Sign, bitwise};
+
+    #[doc(inline)]
+    #[cfg(not(root_sys))]
+    pub use super::boot::base::sys::{BitSized, ByteSized, cswap};
+
+    #[doc(inline)]
+    #[cfg(not(root_text))]
+    pub use super::boot::base::text::{DebugExt, DebugWith};
 
     // ---------------------------------------------------------
 

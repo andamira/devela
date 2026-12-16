@@ -4,13 +4,15 @@
 
 #[allow(unused_imports, reason = "primitive ratio implementations are feature-gated")]
 use crate::{
-    _impl_init, Char, Digits, FmtError,
-    IntError::{self, MismatchedSizes, NoInverse, NonNegativeRequired, NonZeroRequired, Overflow},
+    _impl_init,
+    IntError::{self, NoInverse, NonNegativeRequired, NonZeroRequired, Overflow},
     Ordering::{self, Equal, Greater, Less},
     Sign::{Negative, Positive},
-    Str, cif, cold_path, compile, cswap, impl_trait, is, isize_up, slice, unlikely, unwrap,
-    usize_up,
+    cif, cold_path, compile, cswap, impl_trait, is, isize_up, unlikely, unwrap, usize_up,
 };
+#[cfg(root_text)]
+#[allow(unused_imports, reason = "primitive ratio implementations are feature-gated")]
+use crate::{Char, Digits, IntError::MismatchedSizes, Str, slice};
 
 #[allow(dead_code, reason = "used by feature-gated ratio implementations")]
 type RatioResult<T> = Result<T, IntError>;
@@ -140,9 +142,7 @@ macro_rules! _impl_ratio_prim {
         impl Default for $Name { fn default() -> Self { Self::ZERO } }
 
         impl_trait! { fmt::Display for $Name |self, f| {
-            let mut buf = [0u8; Self::STR_BUF_LEN];
-            let s = self.write_str_with_sep(&mut buf, ':').map_err(|_| FmtError)?;
-            f.write_str(s)
+            write!(f, "{}:{}", self.n, self.den())
         }}
 
         #[cfg($gate)]
@@ -157,9 +157,6 @@ macro_rules! _impl_ratio_prim {
             #[compile(same($is_signed, true))]
             /// The negative unit ratio `-1/1`.
             pub const NEG_ONE: Self = Self { n: -1, d: Self::_den_one() };
-
-            /// Maximum number of bytes needed to write this ratio in decimal form.
-            pub const STR_BUF_LEN: usize = Digits::<$Unsigned>::MAX_DIGITS_10 as usize * 2 + 6;
 
             /* constructors */
 
@@ -495,37 +492,6 @@ macro_rules! _impl_ratio_prim {
                 if unlikely(self._has_min_term()) { return Err(Overflow(None)); }
                 self._lcm()
             }
-
-            /* formatting */
-
-            /// Writes the ratio into `buf` using `sep` between the stored terms.
-            ///
-            /// Returns the number of bytes written.
-            ///
-            /// Can return `MismatchedSizes` if `buf` is too small.
-            pub const fn write_with_sep(self, buf: &mut [u8], sep: char) -> RatioResult<usize> {
-                let mut offset = 0;
-                offset = unwrap![ok? Self::_write_prim10(buf, offset, self.n)];
-                offset = unwrap![ok? Self::_write_char(buf, offset, sep)];
-                offset = unwrap![ok? Self::_write_prim10(buf, offset, self.den())];
-                Ok(offset)
-            }
-            /// Writes the ratio into `buf` and returns it as `str`.
-            ///
-            /// Can return `MismatchedSizes` if `buf` is too small.
-            ///
-            /// # Features
-            /// Uses `unsafe_str`, when enabled, to avoid duplicated UTF-8 validation.
-            pub const fn write_str_with_sep(self, buf: &mut [u8], sep: char) -> RatioResult<&str> {
-                let len = unwrap![ok? self.write_with_sep(buf, sep)];
-                cfg_select! { all(feature = "unsafe_str", not(feature = "safe_num")) => {
-                    // SAFETY: only decimal ASCII digits, `-`,
-                    // and valid UTF-8 separator written by `Char::write_utf8_to`.
-                    unsafe { Ok(Str::from_utf8_unchecked(slice![mut buf, ..len])) }
-                } _ => {
-                    Ok(unwrap![ok_guaranteed_or_ub Str::from_utf8(slice![mut buf, ..len])])
-                }}
-            }
         }
 
         // Private helpers
@@ -727,8 +693,44 @@ macro_rules! _impl_ratio_prim {
                     Ok(q)
                 }
             }
+        }
 
-            /* formatting */
+        /// # Buffered text formatting.
+        #[cfg(all($gate, root_text))]
+        impl $Name {
+            /// Maximum number of bytes needed to write this ratio in decimal form.
+            pub const STR_BUF_LEN: usize = Digits::<$Unsigned>::MAX_DIGITS_10 as usize * 2 + 6;
+
+            /// Writes the ratio into `buf` using `sep` between the stored terms.
+            ///
+            /// Returns the number of bytes written.
+            ///
+            /// Can return `MismatchedSizes` if `buf` is too small.
+            pub const fn write_with_sep(self, buf: &mut [u8], sep: char) -> RatioResult<usize> {
+                let mut offset = 0;
+                offset = unwrap![ok? Self::_write_prim10(buf, offset, self.n)];
+                offset = unwrap![ok? Self::_write_char(buf, offset, sep)];
+                offset = unwrap![ok? Self::_write_prim10(buf, offset, self.den())];
+                Ok(offset)
+            }
+            /// Writes the ratio into `buf` and returns it as `str`.
+            ///
+            /// Can return `MismatchedSizes` if `buf` is too small.
+            ///
+            /// # Features
+            /// Uses `unsafe_str`, when enabled, to avoid duplicated UTF-8 validation.
+            pub const fn write_str_with_sep(self, buf: &mut [u8], sep: char) -> RatioResult<&str> {
+                let len = unwrap![ok? self.write_with_sep(buf, sep)];
+                cfg_select! { all(feature = "unsafe_str", not(feature = "safe_num")) => {
+                    // SAFETY: only decimal ASCII digits, `-`,
+                    // and valid UTF-8 separator written by `Char::write_utf8_to`.
+                    unsafe { Ok(Str::from_utf8_unchecked(slice![mut buf, ..len])) }
+                } _ => {
+                    Ok(unwrap![ok_guaranteed_or_ub Str::from_utf8(slice![mut buf, ..len])])
+                }}
+            }
+
+            /* private helpers */
 
             const fn _write_char(buf: &mut [u8], offset: usize, ch: char) -> RatioResult<usize> {
                 let written = Char(ch).write_utf8_to(slice![mut buf, offset,..]);

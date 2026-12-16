@@ -34,7 +34,7 @@ crate::mods_out! { // _mods, _hidden
             // manifest::*,
             // recipe::*,
             // view::*,
-            set::set,
+            set::_all::set,
         };
 
         #[cfg(feature = "_docs_examples")]

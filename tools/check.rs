@@ -410,8 +410,9 @@ fn main() -> Result<()> {
 
         for module in &root_modules {
             headline(1, &format!("root-module `{module}` {mod_count}/{mod_total}"));
-            let feature_flags = format!("__select_modules,{module}");
-            run_cargo(&msrv, cmd, &["--workspace", "-F", &feature_flags])?;
+            // Only devela, since other workspace members would unify more roots in.
+            let feature_flags = features.root_selection(module);
+            run_cargo(&msrv, cmd, &["-p", "devela", "-F", &feature_flags])?;
             mod_count += 1;
         }
 
@@ -691,6 +692,12 @@ impl FeatureGraph {
             return Err(format!("`all` references unknown root feature `{root}`").into());
         }
         Ok(roots)
+    }
+
+    /// Returns the features that select `root`, with the other roots it still needs.
+    fn root_selection(&self, root: &str) -> String {
+        let tracked = format!("__select_modules_{root}");
+        is![self.edges.contains_key(&tracked), tracked, format!("__select_modules,{root}")]
     }
 
     /// Concrete public module capabilities reachable from `allest`.

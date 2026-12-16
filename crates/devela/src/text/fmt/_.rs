@@ -17,7 +17,6 @@ crate::mods_in! {
     mod buf; // FmtWriter, format_buf!
     mod cat; // fmtcat!
     // mod case; // WIP
-    mod debug; // DebugExt, DebugWith
     mod namespace; // Fmt
     mod_ num; // FmtNum, FmtNumGroup, FmtNumShape, FmtNumConf, FmtNumSign, fmt_num! WIP
     // mod table; // WIP
@@ -30,12 +29,13 @@ crate::mods_out! { // _mods, _reexports, _hidden
             buf::{FmtWriter, format_buf},
             cat::fmtcat,
             // case::*,
-            debug::{DebugExt, DebugWith},
             num::_all::*,
             // table::*,
         };
     }
     _reexports {
+        #[doc(inline)]
+        pub use crate::boot::base::text::{DebugExt, DebugWith};
         pub use crate::boot::rust::text::fmt::*;
     }
     _hidden {

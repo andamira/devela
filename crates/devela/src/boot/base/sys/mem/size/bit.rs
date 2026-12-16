@@ -2,7 +2,7 @@
 //! Defines [`BitSized`].
 //
 
-use crate::{ByteSized, Mem};
+use super::byte::ByteSized;
 
 #[doc = crate::_tags!(mem)]
 /// Type size information in bits.
@@ -18,7 +18,7 @@ pub trait BitSized<const LEN: usize>: ByteSized {
     /// # Panics
     /// Panics if `MIN_BYTE_SIZE > `[`BYTE_SIZE`][ByteSized::BYTE_SIZE],
     const BIT_SIZE: usize = {
-        let min_byte_size = Mem::bytes_from_bits(LEN);
+        let min_byte_size = LEN.div_ceil(8);
         if min_byte_size > Self::BYTE_SIZE {
             panic!["BitSized::MIN_BYTE_SIZE > ByteSized::BYTE_SIZE"];
         }
@@ -33,7 +33,7 @@ pub trait BitSized<const LEN: usize>: ByteSized {
     /// # Panics
     /// Panics if `MIN_BYTE_SIZE > `[`BYTE_SIZE`][ByteSized::BYTE_SIZE],
     const MIN_BYTE_SIZE: usize = {
-        let min_byte_size = Mem::bytes_from_bits(LEN);
+        let min_byte_size = LEN.div_ceil(8);
         if min_byte_size > Self::BYTE_SIZE {
             panic!["BitSized::MIN_BYTE_SIZE > ByteSized::BYTE_SIZE"];
         }

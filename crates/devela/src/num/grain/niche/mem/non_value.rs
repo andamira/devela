@@ -141,6 +141,7 @@ macro_rules! impl_non_value {
                 const INIT: Self = if V == 0 { Self::MIN } else {
                     $crate::unwrap![some_guaranteed_or_ub Self::new(0)] };
             }
+            #[cfg(root_data)]
             impl<const V: $IP> $crate::WordTry for $name<V> {
                 type Repr = $IP;
                 type Error = $crate::InvalidValue;

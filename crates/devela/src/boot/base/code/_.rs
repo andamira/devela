@@ -3,6 +3,8 @@
 //
 
 mod init;
+#[path = "marker/_.rs"]
+mod marker;
 #[path = "ops/_.rs"]
 mod ops;
 #[path = "result/_.rs"]
@@ -14,6 +16,7 @@ crate::boot::meta::mods_out! {
     _mods {
         pub use super::{
             init::ConstInit,
+            marker::_all::*,
             ops::_all::*,
             result::_all::*,
             util::_all::*,

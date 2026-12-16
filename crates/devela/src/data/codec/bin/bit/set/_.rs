@@ -1,14 +1,10 @@
 crate::mods_in! {
     #[cfg(any(test, doctest))]
     mod _test;
-
-    mod define; // set!
 }
-crate::mods_out! { // _mods
-    _mods {
+crate::mods_out! { // _reexports
+    _reexports {
         #[doc(inline)]
-        pub use super::{
-            define::set,
-        };
+        pub use crate::boot::base::data::set;
     }
 }

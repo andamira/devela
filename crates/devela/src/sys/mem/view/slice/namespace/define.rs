@@ -103,3 +103,8 @@
 /// - [`eq` methods for slices of (slices of) primitives](#method.eq)
 #[derive(Debug)]
 pub struct Slice<T>(crate::PhantomData<T>);
+
+/// Returns the smaller of two lengths.
+pub(super) const fn _min(a: usize, b: usize) -> usize {
+    if a < b { a } else { b }
+}

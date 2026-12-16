@@ -51,7 +51,7 @@ crate::mods_in! {
     #[cfg(test)]
     mod _test;
 
-    mod _helper; // (_impl_dep_rand_core)
+    mod _helper; // (__impl_dep_rand_core, __rand_put_bytes)
 
     mod from; // FromRandTry, FromRand
     // mod_ noise; // Structured deterministic randomness
@@ -87,7 +87,7 @@ crate::mods_out! { // _mods, _crate_internals, _hidden
     _hidden {
         #[doc(hidden)]
         pub use super::{
-            _helper::__impl_dep_rand_core,
+            _helper::{__impl_dep_rand_core, __rand_put_bytes},
             prng::_hidden::*,
         };
     }

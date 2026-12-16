@@ -401,8 +401,7 @@ macro_rules! set· {
     // only allow implementions over unsigned integers
     (%guard_allowed_type $Set:ident, $T:ty) => { $crate::paste! {
         const [<__GUARD_ALLOWED_TYPE_ $Set:upper>]: () = {
-            const fn __allowed_types<P: $crate::PrimUint>() {}
-            __allowed_types::<$T>();
+            assert!(<$T>::MIN == 0, "`set!` must be backed by an unsigned integer primitive.");
         };
     }};
     ($($tt:tt)*) => { compile_error! { concat![

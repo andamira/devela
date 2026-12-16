@@ -1,4 +1,5 @@
-use crate::{Cmp, Slice};
+use super::define::_min;
+use crate::Slice;
 
 /// # `*split*` API methods for subslicing.
 impl<T> Slice<T> {
@@ -18,7 +19,7 @@ impl<T> Slice<T> {
     /// assert_eq!(Slice::lsplit(&v, 10), &[1, 2, 3, 4, 5, 6]);
     /// ```
     pub const fn lsplit(slice: &[T], len: usize) -> &[T] {
-        let end_idx = Cmp(len).clamp(0, slice.len());
+        let end_idx = _min(len, slice.len());
         let (left, _) = slice.split_at(end_idx);
         left
     }
@@ -38,7 +39,7 @@ impl<T> Slice<T> {
     /// ```
     /// See also [`Slice::lsplit_mut`].
     pub const fn lsplit_mut(slice: &mut [T], len: usize) -> &mut [T] {
-        let end_idx = Cmp(len).clamp(0, slice.len());
+        let end_idx = _min(len, slice.len());
         let (left, _) = slice.split_at_mut(end_idx);
         left
     }
@@ -113,7 +114,7 @@ impl<T> Slice<T> {
         let mid_idx = slice.len() / 2;
         let half_len = len / 2;
         let start_idx = mid_idx.saturating_sub(half_len + (len % 2));
-        let end_idx = Cmp(mid_idx + half_len).min(slice.len());
+        let end_idx = _min(mid_idx + half_len, slice.len());
         let (_, right) = slice.split_at(start_idx);
         let (middle, _) = right.split_at(end_idx - start_idx);
         middle
@@ -145,7 +146,7 @@ impl<T> Slice<T> {
         let mid_idx = slice.len() / 2;
         let half_len = len / 2;
         let start_idx = mid_idx.saturating_sub(half_len + (len % 2));
-        let end_idx = Cmp(mid_idx + half_len).min(slice.len());
+        let end_idx = _min(mid_idx + half_len, slice.len());
         let (_, right) = slice.split_at_mut(start_idx);
         let (middle, _) = right.split_at_mut(end_idx - start_idx);
         middle
@@ -178,7 +179,7 @@ impl<T> Slice<T> {
         let mid_idx = slice.len() / 2;
         let half_len = len / 2;
         let start_idx = mid_idx.saturating_sub(half_len);
-        let end_idx = Cmp(mid_idx + half_len + (len % 2)).min(slice.len());
+        let end_idx = _min(mid_idx + half_len + (len % 2), slice.len());
         let (_, right) = slice.split_at(start_idx);
         let (middle, _) = right.split_at(end_idx - start_idx);
         middle
@@ -209,7 +210,7 @@ impl<T> Slice<T> {
         let mid_idx = slice.len() / 2;
         let half_len = len / 2;
         let start_idx = mid_idx.saturating_sub(half_len);
-        let end_idx = Cmp(mid_idx + half_len + (len % 2)).min(slice.len());
+        let end_idx = _min(mid_idx + half_len + (len % 2), slice.len());
         let (_, right) = slice.split_at_mut(start_idx);
         let (middle, _) = right.split_at_mut(end_idx - start_idx);
         middle

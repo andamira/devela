@@ -1,8 +1,6 @@
 //
-//! Functionality related to byte sizes.
+//! Defines [`ByteSized`].
 //
-
-use crate::Ptr;
 
 impl<T> ByteSized for T {}
 
@@ -31,7 +29,7 @@ pub trait ByteSized: Sized {
         size_of_val(self)
     }
 
-    /// Returns the size ratio between [`Ptr::BYTES`]
+    /// Returns the size ratio between [`Ptr::BYTES`][crate::Ptr::BYTES]
     /// and [`BYTE_SIZE`][Self#associatedconstant.BYTE_SIZE].
     ///
     /// For example: the ratio will be (1, 1) if both sizes are the same,
@@ -59,8 +57,19 @@ pub trait ByteSized: Sized {
     /// }
     /// ```
     ///
-    /// For the `const` version see [`Ptr::size_ratio`].
+    /// For the `const` version see [`Ptr::size_ratio`][crate::Ptr::size_ratio].
     fn ptr_size_ratio(&self) -> [usize; 2] {
-        Ptr::size_ratio(Self::BYTE_SIZE)
+        _ptr_size_ratio(Self::BYTE_SIZE)
     }
+}
+
+/// Returns the reduced ratio between the pointer size and `other_size`.
+///
+/// Shared with [`Ptr::size_ratio`][crate::Ptr::size_ratio].
+pub(crate) const fn _ptr_size_ratio(other_size: usize) -> [usize; 2] {
+    const fn gcd(m: usize, n: usize) -> usize {
+        if n == 0 { m } else { gcd(n, m % n) }
+    }
+    let g = gcd(size_of::<usize>(), other_size);
+    [size_of::<usize>() / g, other_size / g]
 }

@@ -6,14 +6,11 @@ crate::mods_in! {
     #[cfg(test)]
     mod _test;
 
-    mod define; // BitSized
-    mod impls;
+    mod impls; // BitSized implementations
 }
-crate::mods_out! { // _mods
-    _mods {
+crate::mods_out! { // _reexports
+    _reexports {
         #[doc(inline)]
-        pub use super::{
-            define::*,
-        };
+        pub use crate::boot::base::sys::BitSized;
     }
 }

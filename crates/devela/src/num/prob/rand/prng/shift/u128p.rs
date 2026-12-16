@@ -2,7 +2,7 @@
 //! 128-bit + version of XorShift.
 //
 
-use crate::{Cast, ConstInit, Slice, read_at, slice};
+use crate::{Cast, ConstInit, read_at};
 use crate::{InfallibleResult, RandQualities, RandSeedable, RandTry};
 
 #[doc = crate::_tags!(rand rework)]
@@ -104,18 +104,7 @@ impl XorShift128p {
     pub const fn fill_bytes(&mut self, buffer: &mut [u8]) {
         let mut i = 0;
         while i < buffer.len() {
-            let random_u64 = self.next_u64();
-            let bytes = random_u64.to_le_bytes();
-            let remaining = buffer.len() - i;
-            if remaining >= 8 {
-                // buffer[i..i + 8].copy_from_slice(&bytes);
-                Slice::copy(slice!(mut buffer, i, ..i + 8), &bytes);
-                i += 8;
-            } else {
-                // buffer[i..].copy_from_slice(&bytes[..remaining]);
-                Slice::copy(slice!(mut buffer, i, ..), slice!(&bytes, ..remaining));
-                break;
-            }
+            i += crate::__rand_put_bytes(buffer, i, &self.next_u64().to_le_bytes());
         }
     }
 }

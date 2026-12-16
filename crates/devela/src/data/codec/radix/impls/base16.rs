@@ -1,4 +1,4 @@
-use crate::{Ascii, ConstInit, Radix, is, unwrap, whilst};
+use crate::{ConstInit, Radix, is, unwrap, whilst};
 
 const HEX_UPPER: &[u8; 16] = b"0123456789ABCDEF";
 const HEX_LOWER: &[u8; 16] = b"0123456789abcdef";
@@ -57,9 +57,9 @@ const fn decode_hex(input: &[u8], output: &mut [u8]) -> Option<usize> {
     let len = input.len() / 2;
     is! { output.len() < len, return None }
     whilst! { i in 0..len; {
-        let hi = unwrap![some? Ascii::hex_digit_value(input[i * 2])];
-        let lo = unwrap![some? Ascii::hex_digit_value(input[i * 2 + 1])];
-        output[i] = hi << 4 | lo;
+        let hi = unwrap![some? (input[i * 2] as char).to_digit(16)];
+        let lo = unwrap![some? (input[i * 2 + 1] as char).to_digit(16)];
+        output[i] = (hi << 4 | lo) as u8;
     }}
     Some(len)
 }

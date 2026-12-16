@@ -1,6 +1,7 @@
+use super::define::_min;
 #[cfg(all(feature = "unsafe_ptr", not(feature = "safe_mem")))]
 use crate::Ptr;
-use crate::{Char, Cmp, Slice};
+use crate::Slice;
 
 /// # Methods for byte slices.
 // TODO: add index
@@ -75,8 +76,8 @@ impl Slice<u8> {
         let remaining = dst.len().saturating_sub(dst_pos);
         if remaining == 0 { return 0; }
         let mut len = if src.len() < remaining { src.len() } else { remaining };
-        // backtrack to nearest valid UTF-8 boundary
-        while len > 0 && !Char(src).is_utf8_boundary(len) { len -= 1; }
+        // backtrack while the first excluded byte is a UTF-8 continuation byte (0b10xx_xxxx)
+        while len > 0 && len < src.len() && src[len] & 0xC0 == 0x80 { len -= 1; }
         let dst = Slice::range_mut(dst, dst_pos, dst_pos + len);
         let src = Slice::range_to(src, len);
         dst.copy_from_slice(src);
@@ -211,7 +212,7 @@ impl Slice<u8> {
     pub const fn trim_leading_min_len(slice: &[u8], byte: u8, min_len: usize) -> &[u8] {
         let mut first = 0;
         while first < slice.len() && slice[first] == byte { first += 1; }
-        let first = Cmp(first).min(slice.len().saturating_sub(min_len));
+        let first = _min(first, slice.len().saturating_sub(min_len));
         Slice::range_from(slice, first)
     }
 
@@ -265,7 +266,7 @@ impl Slice<u8> {
     pub const fn trim_trailing_min_len(slice: &[u8], byte: u8, min_len: usize) -> &[u8] {
         let mut last = slice.len();
         while last > 0 && slice[last - 1] == byte { last -= 1; }
-        let last = slice.len() - Cmp(slice.len() - last).min(slice.len().saturating_sub(min_len));
+        let last = slice.len() - _min(slice.len() - last, slice.len().saturating_sub(min_len));
         Slice::range_to(slice, last)
     }
 
@@ -326,8 +327,8 @@ impl Slice<u8> {
         let bytes_needed = min_len - trailing_trimmed.len();
 
         // Left bias: give the extra byte to the left side
-        let restore_leading = Cmp(leading_kept).min(bytes_needed / 2 + bytes_needed % 2);
-        let restore_trailing = Cmp(trailing_kept).min(bytes_needed - restore_leading);
+        let restore_leading = _min(leading_kept, bytes_needed / 2 + bytes_needed % 2);
+        let restore_trailing = _min(trailing_kept, bytes_needed - restore_leading);
         let start = leading_kept.saturating_sub(restore_leading);
         let end = slice.len() - trailing_kept + restore_trailing;
         Slice::range(slice, start, end)
@@ -358,8 +359,8 @@ impl Slice<u8> {
         let bytes_needed = min_len - trailing_trimmed.len();
 
         // Right bias: give the extra byte to the right side
-        let restore_trailing = Cmp(trailing_kept).min(bytes_needed / 2 + bytes_needed % 2);
-        let restore_leading = Cmp(leading_kept).min(bytes_needed - restore_trailing);
+        let restore_trailing = _min(trailing_kept, bytes_needed / 2 + bytes_needed % 2);
+        let restore_leading = _min(leading_kept, bytes_needed - restore_trailing);
         let start = leading_kept.saturating_sub(restore_leading);
         let end = slice.len() - trailing_kept + restore_trailing;
         Slice::range(slice, start, end)

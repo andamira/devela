@@ -8,7 +8,7 @@
 
 #[cfg(doc)]
 use crate::IoRead;
-use crate::{Fmt, FmtArguments, FmtError, FmtResult, FmtWrite};
+use crate::{FmtArguments, FmtError, FmtResult, FmtWrite};
 #[cfg(doc)]
 use crate::{IoError, IoWrite};
 
@@ -81,7 +81,7 @@ pub trait TextOut {
             }
         }
         let mut a = Adapter { out: self, err: None };
-        match Fmt::write(&mut a, args) {
+        match ::core::fmt::write(&mut a, args) {
             Ok(()) => Ok(()),
             Err(_) => Err(a.err.expect("TextOut::write_fmt adapter lost inner error")),
         }

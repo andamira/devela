@@ -183,11 +183,7 @@ impl Ptr {
     /// Note that when `other_size == 0` it returns `(1, 0)` which is an invalid ratio.
     #[must_use]
     pub const fn size_ratio(other_size: usize) -> [usize; 2] {
-        const fn gcd(m: usize, n: usize) -> usize {
-            is![n == 0, m, gcd(n, m % n)]
-        }
-        let g = gcd(size_of::<usize>(), other_size);
-        [size_of::<usize>() / g, other_size / g]
+        crate::_ptr_size_ratio(other_size)
     }
 
     /// Forms a raw slice from a pointer and a length.

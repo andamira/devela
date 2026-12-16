@@ -1,5 +1,5 @@
 //
-//! Defines [`Repr`].
+//! Defines [`ReprMode`].
 //
 
 #[doc = crate::_tags!(code data)]
