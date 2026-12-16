@@ -2,7 +2,7 @@
 //! Dense/sparse integer sets.
 //
 
-use crate::{ConstInit, is, slice, whilst};
+use crate::{ConstInit, is, whilst};
 
 // Result alias for sparse-set operations.
 pub(crate) type SparseSetResult<T> = Result<T, SparseSetError>;
@@ -83,7 +83,7 @@ impl<const DENSE: usize, const SPARSE: usize> SparseSetArray<DENSE, SPARSE> {
 
     /// Returns the live dense values.
     #[must_use]
-    pub const fn as_slice(&self) -> &[usize] { slice![&self.dense, ..self.count] }
+    pub const fn as_slice(&self) -> &[usize] { self.dense.split_at(self.count).0 }
 
     /// Returns an iterator over the stored values.
     pub fn iter(&self) -> core::slice::Iter<'_, usize> { self.as_slice().iter() }

@@ -2,7 +2,7 @@
 //! Defines [`PoolIter`].
 //
 
-use crate::{IteratorExactSize, IteratorFused, Mem, is};
+use crate::{IteratorExactSize, IteratorFused, is};
 
 #[doc = crate::_tags!(iterator data_structure)]
 /// An iterator over values in occupied item-pool slots.
@@ -89,7 +89,7 @@ impl<'a, T> PoolIter<&'a mut [Option<T>]> {
     pub const fn next(&mut self) -> Option<&'a mut T> {
         is! { self.remaining == 0, return None }
         loop {
-            let slots = Mem::replace(&mut self.slots, &mut []);
+            let slots = ::core::mem::replace(&mut self.slots, &mut []);
             let Some((slot, rest)) = slots.split_first_mut() else {
                 return None;
             };

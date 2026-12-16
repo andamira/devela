@@ -58,9 +58,9 @@ This release…
 - refactor module features for selective capabilities and recursive `_all` aggregations.
 - add features: `aller`, `allest`,
 - add code-related features: `build`, `init`.
-- add data-related features: `codec_all`, `integrity_all`, `pack_all`, `radix_all`, `symbol_all`,
-  `value_all`, `adler`, `base32`, `base64`, `braille`, `byte`, `crc`, `ean`, `riff`, `unitile`,
-  `uuid`, `value`, `yijing`.
+- add data-related features: `access_all`, `codec_all`, `integrity_all`, `layout_all`, `pack_all`,
+  `radix_all`, `symbol_all`, `value_all`, `adler`, `base32`, `base64`, `braille`, `buffer`, `byte`,
+  `crc`, `crypto`, `ean`, `riff`, `sort`, `strided`, `table`, `unitile`, `uuid`, `value`, `yijing`.
 - add geom-related features: `angle`, `measure`, `turn`.
 - add lang-related features: `ffi_all`.
 - add media-related features: `audio_all`, `font_all`, `image_all`, `bdf`, `bitfont`, `dvbf`,
@@ -99,6 +99,7 @@ This release…
 - lower `impl_trait!`, `set!`, `cswap!`, `ReprMode`, `BitSized`, `ByteSized`, `DebugExt` and `DebugWith`
   into `boot::base`.
 - break the dependency cycle between the `data`, `num`, `sys` and `text` roots.
+- lighten the base of `data`, so that `data` and `geom` only need `error`.
 
 ### examples
 - add `draw_shader`: GLSL-style fragment shaders painted on the CPU and saved as a PPM image.
@@ -125,12 +126,17 @@ This release…
 
 ### data::access
 - add `search` with caller-buffered breadth-first search (`Search`, `SearchNode`).
+- gate `StridedIter` and `StridedIterMut` with the `strided` feature.
 
 ### data::codec
 - update `Radix`: gate Base32 and Base64 codecs.
+- gate the `crypto` module with the `crypto` feature.
 
 #### data::codec::crypto
 - new namespace: `ShareVisual`, for Naor–Shamir visual secret sharing.
+
+### data::layout
+- gate `BufferRingU8`, `Sort` and `Table` with the `buffer`, `sort` and `table` features.
 
 ##### lang::prog::ffi::glsl
 - new namespace: `Glsl`, for scalar built-in functions with exact GLSL semantics.

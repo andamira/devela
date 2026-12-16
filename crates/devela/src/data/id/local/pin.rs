@@ -48,7 +48,7 @@ impl<'a> IdPin<'a> {
 }
 
 mod impl_traits {
-    use crate::{IdPin, Ordering, Ptr, impl_trait};
+    use crate::{IdPin, Ordering, impl_trait};
 
     impl_trait![fmt::Debug for IdPin['a]['a] |self, f| write!(f, "{}", self.as_usize())];
     impl_trait![Hash for IdPin['a]['a] |self, s| self.as_usize().hash(s)];
@@ -56,7 +56,7 @@ mod impl_traits {
     impl Eq for IdPin<'_> {}
     impl PartialEq for IdPin<'_> {
         fn eq(&self, other: &Self) -> bool {
-            Ptr::eq(&*self.inner, &*other.inner)
+            ::core::ptr::eq(&*self.inner, &*other.inner)
         }
     }
     impl PartialOrd for IdPin<'_> {

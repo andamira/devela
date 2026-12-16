@@ -13,6 +13,7 @@
 
 crate::mods_in! {
     pub mod_ bin; // Binary representation atoms
+    #[cfg(feature = "crypto")]
     pub mod_ crypto; // Cryptographic primitives
     // mod_ detect; // WIP Format detection
     mod_ encode; // Composable codecs for reading and writing values
@@ -35,13 +36,14 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals, _hidden
     _pub_mods {
         pub use super::{
             bin::_all::*,
-            crypto::_all::*,
             // frame::_all::*,
             hash::_all::*,
             integrity::_all::*,
             pack::_all::*,
             symbol::_all::*,
         };
+        #[cfg(feature = "crypto")]
+        pub use super::crypto::_all::*;
     }
     _reexports {
         #[doc(inline)]
@@ -54,12 +56,12 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals, _hidden
         pub use super::integrity::Crc;
     }
     _crate_internals {
+        #[cfg(feature = "crypto")]
         pub(crate) use super::crypto::_crate_internals::*;
     }
     _hidden {
-        pub use super::{
-            bin::_hidden::*,
-            crypto::_hidden::*,
-        };
+        pub use super::bin::_hidden::*;
+        #[cfg(feature = "crypto")]
+        pub use super::crypto::_hidden::*;
     }
 }

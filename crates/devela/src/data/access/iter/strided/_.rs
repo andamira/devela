@@ -3,17 +3,19 @@
 //
 
 crate::mods_in! {
-    #[cfg(test)]
+    #[cfg(all(test, feature = "strided"))]
     mod _test;
 
+    // In sync with:
+    // - data/layout/table/backing.rs
+    #[cfg(any(feature = "strided", feature = "table"))]
     mod canonical; // StridedIter, StridedIterMut
     mod define; // iter_strided!
 }
 crate::mods_out! { // _mods, _crate_internals
     _mods {
-        pub use super::{
-            canonical::{StridedIter, StridedIterMut},
-            define::iter_strided,
-        };
+        pub use super::define::iter_strided;
+        #[cfg(any(feature = "strided", feature = "table"))]
+        pub use super::canonical::{StridedIter, StridedIterMut};
     }
 }

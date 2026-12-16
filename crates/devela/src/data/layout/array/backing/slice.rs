@@ -3,7 +3,7 @@
 //
 
 use super::validate_storage_len;
-use crate::{Array, ArrayLayout, MismatchedCapacity, Slice};
+use crate::{Array, ArrayLayout, MismatchedCapacity};
 
 /// # Methods over a shared slice.
 impl<'a, T, const RANK: usize> Array<&'a [T], RANK> {
@@ -48,7 +48,7 @@ impl<'a, T, const RANK: usize> Array<&'a [T], RANK> {
     /// Returns the element at `coord`, or `None` if it is out of bounds.
     pub const fn get(&self, coord: [usize; RANK]) -> Option<&'a T> {
         match self.layout.storage_index(coord) {
-            Some(index) => Slice::get(self.data, index),
+            Some(index) => super::_get(self.data, index),
             None => None,
         }
     }
@@ -105,14 +105,14 @@ impl<'a, T, const RANK: usize> Array<&'a mut [T], RANK> {
     /// Returns a shared reference to the element at `coord`.
     pub const fn get(&self, coord: [usize; RANK]) -> Option<&T> {
         match self.layout.storage_index(coord) {
-            Some(index) => Slice::get(&*self.data, index),
+            Some(index) => super::_get(&*self.data, index),
             None => None,
         }
     }
     /// Returns an exclusive reference to the element at `coord`.
     pub const fn get_mut(&mut self, coord: [usize; RANK]) -> Option<&mut T> {
         match self.layout.storage_index(coord) {
-            Some(index) => Slice::get_mut(&mut *self.data, index),
+            Some(index) => super::_get_mut(&mut *self.data, index),
             None => None,
         }
     }

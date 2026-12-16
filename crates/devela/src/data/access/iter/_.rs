@@ -37,6 +37,7 @@ crate::mods_out! { // _mods, _reexports
     _reexports {
         pub use crate::boot::rust::data::access_iter::*;
 
+        #[cfg(root_sys)]
         pub use crate::sys::mem::{SliceIter, SliceIterMut};
     }
 }

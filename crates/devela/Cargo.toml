@@ -105,7 +105,7 @@ targets = [ ## +std:
 ]
 
 
-[features] # 196/300 (104 remaining), 168 visible, 28 hidden
+[features] # 213/300 (87 remaining), 178 visible, 35 hidden
 # ==============================================================================
 # https://doc.rust-lang.org/cargo/reference/features.html
 
@@ -144,8 +144,8 @@ __exclude_test = [] # excludes specific examples from being tested
 __force_miri_dst = [] # inhibits disabling miri on several modules
 __select_modules = [] # include only explicitly selected roots
 # Temporary: the roots that can't compile alone yet, with every other root they need.
-__select_modules_data = ["__select_modules", "data", "code", "error", "num", "sys"]
-__select_modules_geom = ["__select_modules", "geom", "code", "data", "error", "num", "sys"]
+__select_modules_data = ["__select_modules", "data", "error"]
+__select_modules_geom = ["__select_modules", "geom", "data", "error"]
 __select_modules_media = ["__select_modules", "media", "code", "error", "num"]
 __select_modules_num = ["__select_modules", "num", "code", "error"]
 __select_modules_sys = ["__select_modules", "sys", "code"]
@@ -215,25 +215,34 @@ code_all = [
 
 data = [] # ----------------------------
 data_all = [
-	"byte",
+	"access_all",
 	"codec_all",
+	"layout_all",
 	"uuid",
 	"value_all",
 ]
-	# access_all = ["byte"]
-		byte = ["data"]
+	access_all = ["byte", "strided"]
+		byte = ["data", "sys"]
+		strided = ["data", "num"] # StridedIter, StridedIterMut
 
-	codec_all = ["hash", "integrity_all", "pack_all", "radix_all", "symbol_all"]
-		# crypto = ["data"]
-		hash = ["data"] # HashFnv, HashPengy
+	codec_all = [
+		"crypto",
+		"hash",
+		"integrity_all",
+		"pack_all",
+		"radix_all",
+		"symbol_all",
+	]
+		crypto = ["data", "num"] # Digest, Otp, ShareVisual
+		hash = ["data", "num"] # HashFnv, HashPengy
 
 		integrity_all = ["adler", "crc"]
-			adler = ["data"]
+			adler = ["data", "num", "sys"]
 			crc = ["data"]
 
 		pack_all = ["riff"]
 			# lzw = ["data"]
-			riff = ["data"]
+			riff = ["data", "sys"]
 			# zlib = ["data"]
 
 		radix_all = ["base32", "base64"]
@@ -241,18 +250,23 @@ data_all = [
 			base64 = ["data"]
 
 		symbol_all = ["braille", "ean", "unitile", "yijing"]
-			braille = ["data"]
+			braille = ["data", "text"]
 			ean = ["data"]
 			# qr = ["data"]
-			unitile = ["data"]
-			yijing = ["data"]
+			unitile = ["data", "text"]
+			yijing = ["data", "text"]
 
 	# id_all = ["uuid"]
-		uuid = ["data"]
+		uuid = ["data", "text"]
+
+	layout_all = ["buffer", "sort", "table"]
+		buffer = ["data", "num", "sys"] # BufferRingU8
+		sort = ["data", "num"] # Sort
+		table = ["data", "num"] # Table, TableLayout
 
 	value_all = ["oneof", "value"]
-		oneof = ["data"]
-		value = ["data"]
+		oneof = ["data", "code"]
+		value = ["data", "num"]
 
 error = [] # ---------------------------
 error_all = [
@@ -267,12 +281,16 @@ geom_all = [
 	"measure",
 ]
 	# affine_all = []
-		turn = ["geom"] # Point orientation and segment relations
+		turn = ["geom", "sys"] # Point orientation and segment relations
+
 	# dir_all = []
-		angle = ["geom"] # Specialized angle operations
+		angle = ["geom", "num"] # Specialized angle operations
+
 	fig = ["geom"]
+
 	# metric_all = []
 		measure = ["geom"] # Extent measurement methods
+
 	# space_all = []
 
 lang = [] # ----------------------------
@@ -787,7 +805,7 @@ required-features = ["alloc", "coro"]
 [[example]]
 name = "otp"
 path = "src/data/codec/crypto/otp.rs"
-required-features = ["std", "time", "base32"]
+required-features = ["std", "time", "base32", "crypto"]
 
 # sys
 [[example]]

@@ -5,9 +5,9 @@
 // [`const_list`](https://crates.io/crates/const_list/0.1.0)
 //
 
-#[cfg(target_pointer_width = "32")]
+#[cfg(all(test, target_pointer_width = "32"))]
 crate::test_size_of!(test_size_of_ConstListItem: ConstListItem<i32> = 8|64; niche Option);
-#[cfg(target_pointer_width = "64")]
+#[cfg(all(test, target_pointer_width = "64"))]
 crate::test_size_of!(test_size_of_ConstListItem: ConstListItem<i32> = 16|128; niche Option);
 
 #[doc = crate::_tags!(data lifetime)]

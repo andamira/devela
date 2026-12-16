@@ -25,9 +25,11 @@ crate::mods_in! {
     pub mod_ dst; // Dynamically-sized types stored without need of heap allocation
     // pub mod_ erased; // TODO
     pub mod_ linked; // Homogeneous, sequentially accessed structures
+        #[cfg(feature = "sort")]
         mod_ ord; // Sort
         mod_ queue; // Homogeneous data structures that process elements in FIFO order
         mod_ stack; // Homogeneous data structures that process elements in LIFO order
+    #[cfg(feature = "table")]
     pub mod_ table; // Tabular structure over rows, columns, and cells
 }
 crate::mods_out! { // _mods, _pub_mods, _crate_internals
@@ -35,9 +37,10 @@ crate::mods_out! { // _mods, _pub_mods, _crate_internals
         pub use super::{
             collection::DataCollection,
             queue::_all::*,
-            ord::_all::Sort,
             stack::_all::*,
         };
+        #[cfg(feature = "sort")]
+        pub use super::ord::_all::Sort;
     }
     _pub_mods {
         pub use super::{
@@ -45,8 +48,9 @@ crate::mods_out! { // _mods, _pub_mods, _crate_internals
             buffer::_all::*,
             // erased::_all::*,
             linked::_all::*,
-            table::_all::*,
         };
+        #[cfg(feature = "table")]
+        pub use super::table::_all::*;
         #[cfg_attr(not(feature = "__force_miri_dst"), cfg(not(miri)))]
         #[cfg(all(
             not(any(feature = "safe_data", feature = "safe_mem")),

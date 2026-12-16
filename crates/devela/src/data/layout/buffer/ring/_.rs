@@ -8,14 +8,21 @@ crate::mods_in! {
     #[cfg(any(test, feature = "_docs_examples"))]
     mod _example; // BufferRingStaticExample
 
-    mod define; // buffer_ring!, BufferRingU8
+    // In sync with:
+    // - sys/os/term/backend/linux/buf.rs
+    // - ui/event/queue.rs
+    #[cfg(any(feature = "buffer", feature = "event"))]
+    mod canonical; // BufferRingU8
+    mod define; // buffer_ring!
     mod_ impls; // hidden macros for buffer variants
 }
 crate::mods_out! { // _mods, _hidden
     _mods {
         pub use super::{
-            define::{BufferRingU8, buffer_ring},
+            define::buffer_ring,
         };
+        #[cfg(any(feature = "buffer", feature = "event"))]
+        pub use super::canonical::BufferRingU8;
         #[cfg(any(test, feature = "_docs_examples"))]
         pub use super::_example::*;
     }

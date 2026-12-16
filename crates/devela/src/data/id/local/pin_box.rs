@@ -35,7 +35,7 @@ impl IdPinBox {
 }
 
 mod impl_traits {
-    use crate::{Box, Debug, FmtResult, Formatter, Hash, Hasher, IdPinBox, Ordering, Ptr};
+    use crate::{Box, Debug, FmtResult, Formatter, Hash, Hasher, IdPinBox, Ordering};
 
     impl Default for IdPinBox {
         fn default() -> Self {
@@ -55,7 +55,7 @@ mod impl_traits {
     impl Eq for IdPinBox {}
     impl PartialEq for IdPinBox {
         fn eq(&self, other: &Self) -> bool {
-            Ptr::eq(&*self.inner, &*other.inner)
+            ::core::ptr::eq(&*self.inner, &*other.inner)
         }
     }
     impl PartialOrd for IdPinBox {

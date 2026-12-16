@@ -30,35 +30,48 @@ pub struct ArrayFrom<T>(pub T);
 #[rustfmt::skip]
 #[allow(clippy::len_without_is_empty)]
 mod impls {
-    use crate::{Slice, ArrayFrom};
+    use crate::ArrayFrom;
+
+    /// Copies `src` into an array of the same length.
+    const fn to_array<const N: usize>(src: &[u8]) -> [u8; N] {
+        match src.as_array::<N>() {
+            Some(array) => *array,
+            None => panic!("source slice length must match destination array length"),
+        }
+    }
+    /// Copies `src` into `dst`, starting at `offset`.
+    const fn copy_at(dst: &mut [u8], src: &[u8], offset: usize) {
+        assert!(src.len() + offset <= dst.len(), "source slice does not fit in destination array");
+        dst.split_at_mut(offset).1.split_at_mut(src.len()).0.copy_from_slice(src);
+    }
 
     // byte
     impl ArrayFrom<u8> {
         /// Returns 1 (length of single byte).
         pub const fn len(self) -> usize { 1 }
         /// Converts to `[u8; N]` (must have N == 1).
-        pub const fn to_array<const N: usize>(self) -> [u8; N] { Slice::to_array(&[self.0]) }
+        pub const fn to_array<const N: usize>(self) -> [u8; N] { to_array(&[self.0]) }
     }
     // byte array
     impl<const L: usize> ArrayFrom<[u8; L]> {
         /// Returns array length.
         pub const fn len(&self) -> usize { L }
         /// Converts to `[u8; N]` (must have N == len()).
-        pub const fn to_array<const N: usize>(&self) -> [u8; N] { Slice::to_array(&self.0) }
+        pub const fn to_array<const N: usize>(&self) -> [u8; N] { to_array(&self.0) }
     }
     // byte array ref
     impl<const L: usize> ArrayFrom<&[u8; L]> {
         /// Returns L (array length).
         pub const fn len(&self) -> usize { L }
         /// Converts to `[u8; N]` (must have N == L).
-        pub const fn to_array<const N: usize>(&self) -> [u8; N] { Slice::to_array(self.0) }
+        pub const fn to_array<const N: usize>(&self) -> [u8; N] { to_array(self.0) }
     }
     // byte slice
     impl ArrayFrom<&[u8]> {
         /// Returns slice length.
         pub const fn len(&self) -> usize { self.0.len() }
         /// Converts to `[u8; N]` (must have N == len()).
-        pub const fn to_array<const N: usize>(&self) -> [u8; N] { Slice::to_array(self.0) }
+        pub const fn to_array<const N: usize>(&self) -> [u8; N] { to_array(self.0) }
     }
     // slice of byte slices
     impl ArrayFrom<&[&[u8]]> {
@@ -73,7 +86,7 @@ mod impls {
             let (mut buf, mut pos, parts, mut i) = ([0; N], 0, self.0, 0);
             while i < parts.len() {
                 let part = parts[i];
-                Slice::copy_array_at(&mut buf, part, pos);
+                copy_at(&mut buf, part, pos);
                 pos += part.len();
                 i += 1;
             }
@@ -87,7 +100,7 @@ mod impls {
         pub const fn len(&self) -> usize { self.0.len() }
         /// Converts to `[u8; N]` (must have N == len()).
         pub const fn to_array<const N: usize>(&self) -> [u8; N] {
-            Slice::to_array(self.0.as_bytes())
+            to_array(self.0.as_bytes())
         }
     }
     // slice of string slices
@@ -106,7 +119,7 @@ mod impls {
             let (mut buf, mut pos, mut i) = ([0; N], 0, 0);
             while i < self.0.len() {
                 let bytes = self.0[i].as_bytes();
-                crate::Slice::<u8>::copy_array_at(&mut buf, bytes, pos);
+                copy_at(&mut buf, bytes, pos);
                 pos += bytes.len();
                 i += 1;
             }

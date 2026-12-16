@@ -31,6 +31,7 @@
 //
 
 crate::mods_in! {
+    #[cfg(root_sys)] // stores sys::mem::MaybeByte
     mod_ bytes; // arena_bytes!
     mod_ string; // arena_string!
     mod_ typed; // arena!
@@ -38,16 +39,18 @@ crate::mods_in! {
 crate::mods_out! { // _mods, _hidden
     _mods {
         pub use super::{
-            bytes::_all::*,
             string::_all::*,
             typed::_all::*,
         };
+        #[cfg(root_sys)]
+        pub use super::bytes::_all::*;
     }
     _hidden {
         pub use super::{
-            bytes::_hidden::*,
             string::_hidden::*,
             typed::_hidden::*,
         };
+        #[cfg(root_sys)]
+        pub use super::bytes::_hidden::*;
     }
 }
