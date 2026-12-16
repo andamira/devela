@@ -1,21 +1,16 @@
 permissions:
   contents: read
 
-# runs on push to the main branch, and PRs
+# runs on version tags, or manually from the Actions tab
 #
-# It's separate from test.yml because github cancels the job if it can't find a free
-# macos arm64 runner in around 15 minutes, and that would fail the whole workflow.
-# When that happens it's retried by macos-retry.yml.
+# Pushes and PRs don't wait for it, since github cancels the job if it can't find a free
+# macos arm64 runner in around 15 minutes, and that marks the commit as failed.
+# The macos code is checked on every push from linux, in test.yml.
 # - https://github.com/orgs/community/discussions/211885
 on:
   push:
-    branches: [main]
-  pull_request:
-
-# only the latest push waits for a runner
-concurrency:
-  group: macos-${{ github.ref }}
-  cancel-in-progress: true
+    tags: ["v*"]
+  workflow_dispatch:
 
 name: "macos"
 jobs:
