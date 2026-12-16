@@ -65,6 +65,7 @@ macro_rules! linux_entry· {
         );
         #[cfg(target_arch = "arm")]
         $crate::global_asm!(
+            ".arm", // in Thumb builds too: the symbol is ARM, and `bl` becomes `blx`
             ".global _start",
             ".hidden _start",
             ".type _start,%function",
@@ -83,7 +84,8 @@ macro_rules! linux_entry· {
             "_start:",
                 "mov x29, #0", // clear frame pointer
                 "mov x30, #0", // clear link register
-                "and sp, sp, #~15", // align stack
+                "mov x9, sp", // `and` can write to sp, but not read it
+                "and sp, x9, #~15", // align stack
                 "bl {main}",
                 "mov x8, #{EXIT}",
                 "svc #0",

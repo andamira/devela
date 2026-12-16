@@ -286,6 +286,15 @@ This release…
 ### sys::io
 - re-export `IsTerminal` as `IoIsTerminal`.
 
+#### sys::os::linux
+- implement every `Linux::sys_*` method once over the raw `syscall0..6`, replacing the
+  assembly repeated for each architecture.
+  - fix wrong results of `read`, `write`, `ioctl`, `getpid`, `getrandom`, `nanosleep` and
+    `rt_sigaction` on aarch64 and riscv, undeclared registers on arm and riscv,
+    and `rt_sigaction` on x86.
+  - fix 64-bit offsets in `sys_lseek` on 32-bit targets, through `_llseek`.
+- fix `linux_entry!` not assembling on aarch64, and its mode in Thumb builds.
+
 #### sys::os::term
 - new type `TermStatusLine`: a live status line under ordinary output lines,
   redrawn in place on terminals and written once as a final line elsewhere.
