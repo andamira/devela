@@ -5,18 +5,20 @@
 #[cfg(all(feature = "unsafe_layout", not(feature = "safe_mem")))]
 use crate::MemPod;
 use crate::{BitSized, ByteSized};
+#[cfg(feature = "niche")]
 #[allow(unused, reason = "±unsafe")]
 use crate::{
-    NonValueI8, NonValueI16, NonValueI32, NonValueI64, NonValueI128, NonValueIsize, NonValueU8,
-    NonValueU16, NonValueU32, NonValueU64, NonValueU128, NonValueUsize,
+    NonValueI8, NonValueI16, NonValueI32, NonValueI64, NonValueI128, NonValueIsize, NonValueU128,
+    NonValueUsize,
 };
+#[allow(unused, reason = "±unsafe")]
+use crate::{NonValueU8, NonValueU16, NonValueU32, NonValueU64};
 
 macro_rules! _impl_traits_for_non_value {
     () => {
-        _impl_traits_for_non_value![
-            u8, u16, u32, u64, u128, usize,
-            i8, i16, i32, i64, i128, isize,
-        ];
+        _impl_traits_for_non_value![u8, u16, u32, u64];
+        #[cfg(feature = "niche")]
+        _impl_traits_for_non_value![u128, usize, i8, i16, i32, i64, i128, isize];
     };
     ($($IP:ty),+ $(,)?) => { crate::paste! {
         $(

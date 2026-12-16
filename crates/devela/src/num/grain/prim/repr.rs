@@ -12,14 +12,19 @@
     reason = "private traits seal Repr* implementations and constrain supported BittenU* capacities"
 )]
 
+#[cfg(feature = "niche")]
+use crate::NonMaxUsize;
 use crate::{_BittenSpec, _BittenU8Select, BittenU8};
 #[cfg(feature = "bitten")]
 use crate::{_BittenU16Select, _BittenU32Select, BittenU16, BittenU32};
-use crate::{NonMaxU8, NonMaxU16, NonMaxUsize};
+use crate::{NonMaxU8, NonMaxU16};
 #[allow(unused_imports, reason = "depends on target_pointer_width")]
 use crate::{NonMaxU32, NonMaxU64};
+#[cfg(feature = "niche")]
 use crate::{NonValueI8, NonValueI16, NonValueI32, NonValueI64, NonValueI128, NonValueIsize};
-use crate::{NonValueU8, NonValueU16, NonValueU32, NonValueU64, NonValueU128, NonValueUsize};
+use crate::{NonValueU8, NonValueU16, NonValueU32, NonValueU64};
+#[cfg(feature = "niche")]
+use crate::{NonValueU128, NonValueUsize};
 use crate::{NonZeroI8, NonZeroI16, NonZeroI32, NonZeroI64, NonZeroI128, NonZeroIsize};
 use crate::{NonZeroU8, NonZeroU16, NonZeroU32, NonZeroU64, NonZeroU128, NonZeroUsize};
 use crate::{PrimIndex, PrimInt, PrimSint, PrimUint};
@@ -43,9 +48,12 @@ _impl_prim![Sealed for
     NonZeroU8, NonZeroU16, NonZeroU32, NonZeroU64, NonZeroU128, NonZeroUsize,
 ];
 _impl_nv![Sealed for
+    NonValueU8<u8>, NonValueU16<u16>, NonValueU32<u32>, NonValueU64<u64>,
+];
+#[cfg(feature = "niche")]
+_impl_nv![Sealed for
     NonValueI8<i8>, NonValueI16<i16>, NonValueI32<i32>, NonValueI64<i64>,
     NonValueI128<i128>, NonValueIsize<isize>,
-    NonValueU8<u8>, NonValueU16<u16>, NonValueU32<u32>, NonValueU64<u64>,
     NonValueU128<u128>, NonValueUsize<usize>,
 ];
 
@@ -125,16 +133,19 @@ macro_rules! impl_repr_int_nv {
     };
 }
 impl_repr_int_nv! {
+    NonValueU8, u8, 8;
+    NonValueU16, u16, 16;
+    NonValueU32, u32, 32;
+    NonValueU64, u64, 64;
+}
+#[cfg(feature = "niche")]
+impl_repr_int_nv! {
     NonValueI8, i8, 8;
     NonValueI16, i16, 16;
     NonValueI32, i32, 32;
     NonValueI64, i64, 64;
     NonValueI128, i128, 128;
     NonValueIsize, isize, isize::BITS;
-    NonValueU8, u8, 8;
-    NonValueU16, u16, 16;
-    NonValueU32, u32, 32;
-    NonValueU64, u64, 64;
     NonValueU128, u128, 128;
     NonValueUsize, usize, usize::BITS;
 }
@@ -217,7 +228,9 @@ where
 #[doc(alias = "PrimitiveIndexRepresentation")]
 pub trait ReprIndex: ReprUint + ReprInt<Prim: PrimIndex> {}
 
-_impl_prim![ReprIndex for u8, usize, NonMaxU8, NonMaxU16, NonMaxUsize];
+_impl_prim![ReprIndex for u8, usize, NonMaxU8, NonMaxU16];
+#[cfg(feature = "niche")]
+_impl_prim![ReprIndex for NonMaxUsize];
 
 #[cfg(any(target_pointer_width = "32", target_pointer_width = "64"))]
 _impl_prim![ReprIndex for u32, NonMaxU32];

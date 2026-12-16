@@ -11,6 +11,7 @@ crate::mods_in! {
     mod alias; // [i|u]size_[down|up]
 
     mod_ divisor; // divisor!, DivisorExample
+    #[cfg(feature = "int")]
     mod fns; // prime_number_teorem() TEMP
     mod gcd; // GcdReturn
     #[cfg(feature = "int")]
@@ -28,13 +29,13 @@ crate::mods_out! { // _mods, _crate_internals, _hidden
         pub use super::{
             alias::*,
             divisor::_all::*,
-            fns::prime_number_theorem,
             gcd::GcdReturn,
             // prim::*,
             // recip::*,
         };
         #[cfg(feature = "int")]
         pub use super::{
+            fns::prime_number_theorem,
             r#macro::int,
             wrapper::_all::Int,
         };

@@ -21,6 +21,7 @@
 /// via the checked const conversion, independently of downstream crate features.
 ///
 /// `fmt_num!` supports all primitive signed/unsigned integers and `f32`/`f64`.
+/// The floating-point carriers need the `float` feature.
 /// It does not yet support custom carrier types.
 ///
 /// ## Examples
@@ -35,16 +36,21 @@
 ///
 /// // Generic shell, subsequently implemented for selected carriers.
 /// fmt_num!(pub struct MyNum: <>);
-/// fmt_num!(impl MyNum: <> (u8, i16, f32); core, str);
+/// fmt_num!(impl MyNum: <> (u8, i16); core, str);
 /// let n = MyNum(123u8).write(&mut buf, 0);
 /// assert_eq!(&buf[..n], b"123");
 ///
 /// // The integer wrapper can be passed directly to fmtcat!.
-/// // Floats have an extra precision argument on `write` and need an adapter.
-/// fmt_num!(pub struct MyFloat: (f32) impl; core);
 /// let mut pos = 0;
 /// fmtcat!(with MyI32; buf, pos, "answer=", %-42i32);
 /// assert_eq!(&buf[..pos], b"answer=-42");
+///
+/// // Floats have an extra precision argument on `write` and need an adapter.
+/// # #[cfg(feature = "float")] {
+/// fmt_num!(pub struct MyFloat: (f32) impl; core);
+/// let n = MyFloat(1.5).write(&mut buf, 0, 1);
+/// assert_eq!(&buf[..n], b"1.5");
+/// # }
 /// ```
 ///
 /// For `fmtcat!`, the generated integer `write` signature is directly compatible.
@@ -229,10 +235,14 @@ mod _test {
     use super::fmt_num;
 
     fmt_num!(struct IntOnly: (i32) impl; core);
+    #[cfg(feature = "float")]
     fmt_num!(struct FloatOnly: (f32) impl; core);
+    #[cfg(feature = "float")]
     fmt_num!(struct DoubleOnly: (f64) impl; core);
     fmt_num!(struct Multi: <>);
-    fmt_num!(impl Multi: <> (i8, u64, f64); core, group, bytes, str, string);
+    fmt_num!(impl Multi: <> (i8, u64); core, group, bytes, str, string);
+    #[cfg(feature = "float")]
+    fmt_num!(impl Multi: <> (f64); core, group, bytes, str, string);
     fmt_num!(struct Separate: <>);
     fmt_num!(impl Separate: <> (u16); core);
     fmt_num!(impl Separate: <> (u16); bytes);
@@ -254,6 +264,7 @@ mod _test {
         assert_eq!(&buf[..n], b"42");
     }
     #[test]
+    #[cfg(feature = "float")]
     fn concrete_float_wrappers() {
         let mut buf = [0u8; 16];
         let len = FloatOnly(1.5).write(&mut buf, 0, 1);
@@ -264,6 +275,7 @@ mod _test {
         assert!(DoubleOnly(1.0) < DoubleOnly(2.0));
     }
     #[test]
+    #[cfg(feature = "float")]
     fn float_fmt_is_atomic_on_short_buffers() {
         use crate::FmtNumConf;
         let mut buf = [b'!'; 3];

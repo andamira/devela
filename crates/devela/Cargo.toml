@@ -284,7 +284,7 @@ geom_all = [
 		turn = ["geom"] # Point orientation and segment relations
 
 	# dir_all = []
-		angle = ["geom", "num"] # Specialized angle operations
+		angle = ["geom", "float"] # Specialized angle operations
 
 	fig = ["geom"]
 
@@ -306,7 +306,7 @@ lang_all = [
 	# prog_all = ["ffi", "script"]
 		ffi = ["lang"]
 		ffi_all = ["ffi", "glsl", "js"]
-			glsl = ["ffi"]
+			glsl = ["ffi", "float"]
 			js = ["ffi"]
 
 		script_all = ["script", "shell"]   # All scripting capabilities
@@ -339,7 +339,7 @@ media_all = [
 		# otf = ["font"]
 
 	visual_all = ["color", "draw", "image_all"]
-		color = ["media"]
+		color = ["media", "float"]
 		draw = ["media"]
 		image = ["media"]
 		image_all = ["image", "pnm"]
@@ -351,26 +351,29 @@ media_all = [
 num = [] # -----------------------------
 num_all = [
 	"alg",
-	"int",
+	"float", "int",
 	"bitwise",
 	"bitten", "cast", "niche",
 	"prob", "prng",
-	"ratio", "scale"
+	"ratio", "scale",
+	"signal",
 ]
-	alg = ["num"]         # Linear algebra
+	alg = ["float"]       # Linear algebra
 	# dom
-		int = ["num"]     # Integer extensions TEMP
+		float = ["num"]   # Float wrapper and FloatExt trait
+		int = ["float"]   # Integer extensions TEMP
 	# fin
 		bitwise = ["num"] # Extended Bitwise namespace and BitOps trait
 	# grain
 		bitten = ["num"]  # Additional predefined Bitten representations beyond BittenU8
 		cast = ["num"]    # Complete primitive Cast operations and conversion traits
-		niche = ["num"]   # Additional MaybeNiche representation adapters
+		niche = ["num"]   # All the NonValue widths and MaybeNiche representation adapters
 	prob = ["num"]        # Probability and statistical facilities
 		prng = ["num"]    # Additional pseudorandom generators
 	# quant
 		ratio = ["num"]   # Additional predefined primitive ratios
 		scale = ["num"]   # Primitive proportional scaling implementations
+	signal = ["num"]      # Signals, curves and phases
 
 phys = [] # ----------------------------
 phys_all = [
@@ -378,8 +381,8 @@ phys_all = [
 	"unit",
 	"wave",
 ]
-	time = ["phys"]
-	unit = ["phys"]
+	time = ["phys", "float"]
+	unit = ["phys", "float"]
 	wave = ["phys"] # wavelets
 
 run = [] # -----------------------------
@@ -419,7 +422,7 @@ sys_all = [
 	os_all = ["android", "web", "linux", "term"]
 		android = ["sys", "unsafe_ffi"]
 		# browser
-			web = ["sys", "js", "unsafe_ffi", "parse"] # TEMP:parse
+			web = ["sys", "run", "js", "unsafe_ffi", "float", "parse"] # TEMP:parse
 		linux = ["sys", "_linux_abi", "unsafe_syscall"]
 		term = ["sys", "parse"] # TEMP:parse
 		# windows = ["sys"]
@@ -578,7 +581,7 @@ _maxest = ["_max", "_tuple_72", "_unroll_2048"]
 # WAIT [doc(canonical)](https://github.com/rust-lang/rfcs/issues/3011)
 # WAIT [doc(visible)](https://github.com/rust-lang/rust/issues/66528)
 
-_docs_examples = [] # documents examples, generates example items, feature-gate in example scripts
+_docs_examples = ["float", "niche"] # documents examples, generates example items, feature-gate in example scripts
 _docs_min = [ # the minimum scope to document every item independent of alloc/std/unsafe
 	"_docs_examples",
 	"allest",

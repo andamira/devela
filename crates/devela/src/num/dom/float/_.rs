@@ -12,8 +12,10 @@ crate::mods_in! {
 
     mod alias; // fsize
     mod bits; // f[32|64]bits[_niche]
+    #[cfg(feature = "float")]
     mod ext_float; // FloatExt
     mod float_const; // FloatConst
+    #[cfg(feature = "float")]
     mod_ wrapper; // Float
 }
 crate::mods_out! { // _mods, _reexports, _crate_internals
@@ -21,8 +23,11 @@ crate::mods_out! { // _mods, _reexports, _crate_internals
         pub use super::{
             alias::*,
             bits::*,
-            ext_float::FloatExt,
             float_const::FloatConst,
+        };
+        #[cfg(feature = "float")]
+        pub use super::{
+            ext_float::FloatExt,
             wrapper::_all::Float,
         };
     }

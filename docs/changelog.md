@@ -65,7 +65,8 @@ This release…
 - add lang-related features: `ffi_all`.
 - add media-related features: `audio_all`, `font_all`, `image_all`, `bdf`, `bitfont`, `dvbf`,
   `pnm`, `pcm`, `smf`, `wav`.
-- add num-related features: `bitten`, `bitwise`, `cast`, `niche`, `prob`, `ratio`, `scale`.
+- add num-related features: `bitten`, `bitwise`, `cast`, `float`, `niche`, `prob`, `ratio`,
+  `scale`, `signal`.
 - add run-related features: `cap`, `control`.
 - add sys-related features: `device`, `device_all`, `mem_all`, `os_all`, `midi`, `replica`, `slice_eq`.
 - add text-related features: `parse`, `text_layout`.
@@ -201,10 +202,12 @@ This release…
 #### num::dom::float
 - fix `Float::const_floor` and `const_ceil`, also used by `floor` and `ceil` without `std`,
   for values whose fractional part is smaller than `EPSILON`.
+- gate `Float` and `FloatExt` with the `float` feature.
 
 #### num::dom::int
 - add macro `int!`.
 - add example type `IntExample`.
+- gate `prime_number_theorem` with the `int` feature.
 - correct digit counts and digital roots for signed minima; define radices below 2 as zero.
 - extract carrier-level digit and digital-root algorithms from `Int` for reuse by generated integer types.
 
@@ -234,9 +237,14 @@ This release…
   with `MaybeNiche`, `ReprInt`, `ReprIndex`, and `handle!`.
 - make `BittenU*::BITTEN` and `BittenU*::BITS` available generically for every supported capacity.
 - gate `NonNiche` and `NonZero` impls from `MaybeNiche`.
+- gate the `NonValue*` types over `u128`, `usize` and the signed integers with the `niche` feature,
+  along with the less common `MaybeNiche` impls.
 
 ### num::quant
 - feature gate `Ratio*` and `Scale` implementations.
+
+### num::signal
+- gate the `signal` module with the `signal` feature.
 
 ### phys::time
 - add the `Gregorian` namespace for proleptic Gregorian calendar operations,

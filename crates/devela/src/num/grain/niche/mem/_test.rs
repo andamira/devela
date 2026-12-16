@@ -16,6 +16,7 @@ fn non_value_checked_unsigned_max() {
 
 /// i*::MIN (LEA optimization)
 #[test]
+#[cfg(feature = "niche")]
 fn non_value_checked_signed_min() {
     type N = NonValueI8<-128>;
 
@@ -27,6 +28,7 @@ fn non_value_checked_signed_min() {
 
 /// Middle values (XOR)
 #[test]
+#[cfg(feature = "niche")]
 fn non_value_checked_middle() {
     type N = NonValueI8<50>;
 
@@ -43,8 +45,11 @@ fn non_value_checked_edges() {
     assert!(NonValueU8::<0>::new(0).is_none());
     let x = NonValueU8::<0>::new(1).unwrap();
     assert_eq!(x.0.get(), 1); // 1 ^ 0 = 1
-
-    // Signed MAX
+}
+/// Signed MAX (XOR)
+#[test]
+#[cfg(feature = "niche")]
+fn non_value_checked_signed_max() {
     assert!(NonValueI8::<127>::new(127).is_none());
     let x = NonValueI8::<127>::new(-1).unwrap();
     assert_eq!(x.0.get(), -128); // -1 ^ 127 = -128
@@ -67,6 +72,7 @@ fn non_value_lossy_unsigned_max() {
 }
 /// i*::MIN (LEA optimization)
 #[test]
+#[cfg(feature = "niche")]
 fn non_value_lossy_signed_min() {
     type N = NonValueI8<-128>;
 
@@ -80,6 +86,7 @@ fn non_value_lossy_signed_min() {
 }
 /// Middle values (XOR)
 #[test]
+#[cfg(feature = "niche")]
 fn non_value_lossy_middle_values() {
     type N = NonValueI8<50>;
 
@@ -99,8 +106,11 @@ fn non_value_lossy_edges() {
     assert_eq!(Zero::new_lossy(0).get(), 1); // 0 → 1
     assert_eq!(Zero::new_lossy(1).get(), 1);
     assert_eq!(Zero::new_lossy(0).0.get(), 1); // 1 ^ 0 = 1 (special handling)
-
-    // Signed MAX
+}
+/// Signed MAX (XOR)
+#[test]
+#[cfg(feature = "niche")]
+fn non_value_lossy_signed_max() {
     type MaxI = NonValueI8<127>;
     assert_eq!(MaxI::new_lossy(127).get(), 126); // 127 → 126
     assert_eq!(MaxI::new_lossy(126).get(), 126);

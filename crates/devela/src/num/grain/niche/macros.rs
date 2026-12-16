@@ -22,22 +22,32 @@
 ///
 /// Use `lossy` to map a prohibited value to a nearby valid value instead of panicking.
 ///
+/// # Features
+/// Excluding a value other than `0` from the carriers `u128`, `usize`
+/// and the signed integers needs the `niche` feature.
+///
 /// # Examples
 /// ```
-/// use devela::{niche, NonZeroU8, NonMaxU8, NonMinI8, NonValueU8};
+/// use devela::{niche, NonZeroU8, NonMaxU8, NonValueU8};
 ///
 /// let a: NonZeroU8     = niche!(42_u8;  != 0);
 /// let b: NonMaxU8      = niche!(42_u8;  != MAX);
-/// let c: NonMinI8      = niche!(-42_i8; != MIN);
-/// let d: NonValueU8<7> = niche!(42_u8;  != 7);
+/// let c: NonValueU8<7> = niche!(42_u8;  != 7);
 ///
 /// // The carrier type may also be written separately.
-/// let e: NonMaxU8 = niche!(42, u8; != MAX);
+/// let d: NonMaxU8 = niche!(42, u8; != MAX);
 ///
 /// // Lossy construction avoids panicking on the excluded value.
 /// assert_eq![niche!(lossy 0_u8;     != 0).get(), 1];
 /// assert_eq![niche!(lossy u8::MAX;  != MAX).get(), u8::MAX - 1];
+///
+/// // Signed carriers.
+/// # #[cfg(feature = "niche")] {
+/// use devela::NonMinI8;
+///
+/// let e: NonMinI8 = niche!(-42_i8; != MIN);
 /// assert_eq![niche!(lossy i8::MIN;  != MIN).get(), i8::MIN + 1];
+/// # }
 ///
 /// // These would fail:
 /// // let x: NonMaxU32 = niche!(42; != MAX);      // needs a suffix or explicit type
@@ -83,11 +93,17 @@ pub use niche· as niche;
 pub struct NicheNew<T>(pub T);
 macro_rules! impl_niche_new {
     () => {
-        impl_niche_new!(U MAX: u8, u16, u32, u64, u128, usize);
-        impl_niche_new!(I MIN: i8, i16, i32, i64, i128, isize);
+        impl_niche_new!(u8, u16, u32, u64, u128, usize, i8, i16, i32, i64, i128, isize);
+        impl_niche_new!(MAX: u8, u16, u32, u64);
+        #[cfg(feature = "niche")]
+        impl_niche_new!(MAX: u128, usize);
+        #[cfg(feature = "niche")]
+        impl_niche_new!(MIN: i8, i16, i32, i64, i128, isize);
     };
-    ($SIGN:ident $XTR:ident: $($prim:ty),+) => { $crate::paste! {
+    ($($prim:ty),+) => { $crate::paste! {
         $( impl_niche_new!(@NZ [<NonZero $prim:camel>], $prim); )+
+    }};
+    ($XTR:ident: $($prim:ty),+) => { $crate::paste! {
         $( impl_niche_new!(@NV [<NonValue $prim:camel>], $prim); )+
         $( impl_niche_new!(@NM [<Non $XTR:camel $prim:camel>], $prim, $XTR); )+
     }};
@@ -247,21 +263,27 @@ crate::items! {
     fn test_niche_non_value() {
         assert_eq![niche![20u8; != 3], crate::NonValueU8::new(20).unwrap()];
         // alternative syntax
-        assert_eq![niche![20, i32; != 3], crate::NonValueI32::new(20).unwrap()];
+        assert_eq![niche![20, u32; != 3], crate::NonValueU32::new(20).unwrap()];
     }
     #[test]
     #[should_panic(expected = "Invalid value")]
-    fn test_niche_non_value_panic() { let _panic = niche![3, i32; != 3]; }
+    fn test_niche_non_value_panic() { let _panic = niche![3, u32; != 3]; }
 
     #[test]
-    fn test_niche_non_extreme() {
-        assert_eq![niche![20i8; != MIN], crate::NonMinI8::new(20).unwrap()];
+    fn test_niche_non_max() {
         assert_eq![niche![20u8; != MAX], crate::NonMaxU8::new(20).unwrap()];
         // alternative syntax
-        assert_eq![niche![20, i8; != MIN], crate::NonMinI8::new(20).unwrap()];
         assert_eq![niche![20, u8; != MAX], crate::NonMaxU8::new(20).unwrap()];
     }
     #[test]
+    #[cfg(feature = "niche")]
+    fn test_niche_non_min() {
+        assert_eq![niche![20i8; != MIN], crate::NonMinI8::new(20).unwrap()];
+        // alternative syntax
+        assert_eq![niche![20, i8; != MIN], crate::NonMinI8::new(20).unwrap()];
+    }
+    #[test]
+    #[cfg(feature = "niche")]
     #[should_panic(expected = "value must not be MIN")]
     fn test_niche_non_min_panic() { let min = i8::MIN; let _panic = niche![min; != MIN]; }
     #[test]

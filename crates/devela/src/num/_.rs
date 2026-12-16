@@ -24,6 +24,7 @@ crate::mods_in! {
     // pub mod_ optim; // WIP Objective functions, constraints, and numerical optimization.
     pub mod_ prob; // Probability theory and statistical inference
     pub mod_ quant; // Quantification, measurement, and numerical relationships
+    #[cfg(feature = "signal")]
     pub mod_ signal; // Numerical signals and value evolution over domains
 }
 crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals, _hidden
@@ -42,8 +43,9 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals, _hidden
             // optim::_all::*,
             prob::_all::*,
             quant::_all::*,
-            signal::_all::*,
         };
+        #[cfg(feature = "signal")]
+        pub use super::signal::_all::*;
         #[cfg(feature = "alg")]
         pub use super::alg::_all::*;
     }
@@ -54,8 +56,10 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals, _hidden
             grain::{Cast, niche::niche},
             prob::{Pcg32, RandTry},
             quant::{Interval, Ratio},
-            signal::Phase,
         };
+        #[doc(inline)]
+        #[cfg(feature = "signal")]
+        pub use super::signal::Phase;
     }
     _crate_internals {
         pub(crate) use super::{

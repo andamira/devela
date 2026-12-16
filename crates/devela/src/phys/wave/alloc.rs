@@ -10,9 +10,6 @@
 
 use crate::{Vec, WaveletHaar, WaveletUnitRole, vec_ as vec};
 
-#[allow(unused_imports, reason = "!std: abs")]
-use crate::FloatExt;
-
 #[doc = crate::_tags!(wave)]
 /// Trait for lossy compression of wavelet coefficients.
 #[doc = crate::_doc_meta!{

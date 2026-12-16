@@ -8,6 +8,10 @@
 //! and related utilities for domain modeling, sentinel values,
 //! bounded domains, and memory-efficient data structures.
 //!
+//! The `NonValue*` types over `u8`, `u16`, `u32` and `u64` are always available.
+//! The rest of them need the `niche` feature.
+//! `BittenU8` is always available too, and the wider `BittenU*` types need `bitten`.
+//!
 //! Niche types restrict the set of valid values while preserving compact
 //! representations. The excluded representations can provide
 //! niches for enclosing types such as `Option`.

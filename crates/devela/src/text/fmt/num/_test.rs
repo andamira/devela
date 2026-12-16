@@ -7,11 +7,13 @@ use super::{FmtNumConf as Conf, FmtNumGroup as Group, FmtNumSign as Sign, *};
 fmt_num!(struct FmtNum: <> impl (
     i8, i16, i32, i64, i128, isize,
     u8, u16, u32, u64, u128, usize,
-    f32, f64,
 ); core, group, bytes, str, string);
+#[cfg(feature = "float")]
+fmt_num!(impl FmtNum: <> (f32, f64); core, group, bytes, str, string);
 
 /* float */
 
+#[cfg(feature = "float")]
 #[test] #[rustfmt::skip]
 fn fmtnum_float() {
     let mut buf = [0u8; 8];
@@ -29,6 +31,7 @@ fn fmtnum_float() {
     let s = f.as_str_into(&mut buf, 2); assert_eq!(s, "1.20");
 }
 
+#[cfg(feature = "float")]
 #[test] #[rustfmt::skip]
 fn fmtnum_float_conf() {
     let mut buf = [0u8; 8];
@@ -46,6 +49,7 @@ fn fmtnum_float_conf() {
     let s = f.as_str_into_fmt(&mut buf, c); assert_eq!(s, "01.200");
 }
 
+#[cfg(feature = "float")]
 #[test]
 fn fmtnum_float_group_basic() {
     let mut buf = [0u8; 32];

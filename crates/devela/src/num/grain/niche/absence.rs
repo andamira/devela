@@ -28,8 +28,11 @@ use crate::NonZero;
 #[cfg(feature = "bitten")]
 use crate::{BittenU16, BittenU32};
 use crate::{Cast, ConstInit, InvalidValue, NicheValueError, Overflow, unwrap};
+#[cfg(feature = "niche")]
 use crate::{NonValueI8, NonValueI16, NonValueI32, NonValueI64, NonValueI128, NonValueIsize};
-use crate::{NonValueU8, NonValueU16, NonValueU32, NonValueU64, NonValueU128, NonValueUsize};
+use crate::{NonValueU8, NonValueU16, NonValueU32, NonValueU64};
+#[cfg(feature = "niche")]
+use crate::{NonValueU128, NonValueUsize};
 
 #[doc = crate::_tags!(maybe niche)]
 /// A zero-cost wrapper that abstracts over niche and non-niche types.
@@ -48,18 +51,19 @@ use crate::{NonValueU8, NonValueU16, NonValueU32, NonValueU64, NonValueU128, Non
 /// # Implementations
 ///
 /// Implemented by default for:
-/// - [Primitive integers](#impl-MaybeNiche<u8>):
-///   `u8`, `u16`, `u32`, `u64`, `u128`, `usize`,
-///   `i8`, `i16`, `i32`, `i64`, `i128`, `isize`.
-/// - [`NonValue*<V>`](#impl-MaybeNiche<NonValueU8<V>>) for all supported primitives.
-/// - [`BittenU8`], [`BittenU16`] and [`BittenU32`] for their supported bite counts.
+/// - [Primitive integers](#impl-MaybeNiche<u8>): `u8`, `u16`, `u32`, `u64`, `usize`,
+///   `i8`, `i16`, `i32`, `i64`.
+/// - [`NonValue*<V>`](#impl-MaybeNiche<NonValueU8<V>>) for `u8`, `u16`, `u32`, `u64`.
+/// - [`BittenU8`] for its supported bite counts.
 ///
 /// With the `niche` feature:
+/// - The rest of the primitive integers: `u128`, `i128`, `isize`.
+/// - The rest of the `NonValue*<V>` types.
 /// - [`NonNiche<T>`](#impl-MaybeNiche<NonNiche<u8>>) for all supported primitives.
 /// - [`NonZero<T>`](#impl-MaybeNiche<NonZero<u8>>) for all supported primitives.
 ///
 /// With the `bitten` feature:
-/// - [`BittenU16`](#impl-BittenU16).
+/// - `BittenU16` and `BittenU32` for their supported bite counts.
 ///
 /// # Methods and constants
 ///
@@ -125,7 +129,11 @@ impl<T: Copy + ConstInit> ConstInit for MaybeNiche<T> {
 macro_rules! impl_maybe {
     () => {
         // Existing primitive and standard niche families.
-        impl_maybe!(u8, u16, u32, u64, u128, usize, i8, i16, i32, i64, i128, isize);
+        impl_maybe!(u8, u16, u32, u64);
+        #[cfg(not(feature = "niche"))]
+        impl_maybe![prim: usize, i8, i16, i32, i64]; // signed for `bound_int!`
+        #[cfg(feature = "niche")]
+        impl_maybe!(u128, usize, i8, i16, i32, i64, i128, isize);
 
         // In sync with ./mem/bitten/_.rs.
         impl_maybe![bitten BittenU8, u8;
@@ -150,7 +158,7 @@ macro_rules! impl_maybe {
         //   $(,<const V: $V>) $(,*$get)? $(,^$new)? $(,@$non0)?
         // ------------------------------------------------------
 
-        $( impl_maybe![% false, $T, $T]; )+
+        impl_maybe![prim: $($T),+];
 
         $crate::paste!{ $(
             impl_maybe![% true, $T, [<NonValue $T:camel>] <V>, <const V: $T>, *get, ^new];
@@ -160,6 +168,7 @@ macro_rules! impl_maybe {
         #[cfg(feature = "niche")]
         impl_maybe![niche: $($T),+];
     };
+    (prim: $($T:ty),+) => { $( impl_maybe![% false, $T, $T]; )+ };
     (bitten $T:ident, $P:ty; $($B:literal),+ $(,)?) => {
         $( impl_maybe![% ($B % 8 != 0), $P, $T<$B>, *get, ^new]; )+
     };

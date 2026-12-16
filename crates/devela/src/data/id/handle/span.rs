@@ -23,11 +23,11 @@
 /// # Examples
 /// A simple handle for an arena.
 /// ```
-/// use devela::{NonMaxUsize, handle_span};
+/// use devela::{NonMaxU32, handle_span};
 ///
 /// handle_span! {
 ///     [
-///       offset: usize+NonMaxUsize;
+///       offset: u32+NonMaxU32;
 ///     ]
 ///     /// A custom handle.
 ///     pub MyHandle;

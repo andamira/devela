@@ -4,26 +4,44 @@
 
 use crate::items;
 
+// The base has the most reused widths. In sync with:
+// - ../absence.rs
+// - ../impls.rs
+// - ../macros.rs
+// - ../../prim/repr.rs
 impl_non_value![U 1|8, u8];
 impl_non_value![U 2|16, u16];
 impl_non_value![U 4|32, u32];
 impl_non_value![U 8|64, u64];
-impl_non_value![U 16|128, u128];
 
-impl_non_value![I 1|8, i8];
-impl_non_value![I 2|16, i16];
-impl_non_value![I 4|32, i32];
-impl_non_value![I 8|64, i64];
-impl_non_value![I 16|128, i128];
+impl_non_value![#[cfg(feature = "niche")] U 16|128, u128];
+
+impl_non_value![#[cfg(feature = "niche")] I 1|8, i8];
+impl_non_value![#[cfg(feature = "niche")] I 2|16, i16];
+impl_non_value![#[cfg(feature = "niche")] I 4|32, i32];
+impl_non_value![#[cfg(feature = "niche")] I 8|64, i64];
+impl_non_value![#[cfg(feature = "niche")] I 16|128, i128];
 
 #[cfg(target_pointer_width = "16")]
-items! { impl_non_value![U 2|16, usize]; impl_non_value![I 2|16, isize]; }
+items! {
+    impl_non_value![#[cfg(feature = "niche")] U 2|16, usize];
+    impl_non_value![#[cfg(feature = "niche")] I 2|16, isize];
+}
 #[cfg(target_pointer_width = "32")]
-items! { impl_non_value![U 4|32, usize]; impl_non_value![I 4|32, isize]; }
+items! {
+    impl_non_value![#[cfg(feature = "niche")] U 4|32, usize];
+    impl_non_value![#[cfg(feature = "niche")] I 4|32, isize];
+}
 #[cfg(target_pointer_width = "64")]
-items! { impl_non_value![U 8|64, usize]; impl_non_value![I 8|64, isize]; }
+items! {
+    impl_non_value![#[cfg(feature = "niche")] U 8|64, usize];
+    impl_non_value![#[cfg(feature = "niche")] I 8|64, isize];
+}
 #[cfg(target_pointer_width = "128")]
-items! { impl_non_value![U 16|128, usize]; impl_non_value![I 16|128, isize]; }
+items! {
+    impl_non_value![#[cfg(feature = "niche")] U 16|128, usize];
+    impl_non_value![#[cfg(feature = "niche")] I 16|128, isize];
+}
 
 /// Implements a `NonValue[I|U]B<V>`.
 ///
@@ -33,18 +51,21 @@ items! { impl_non_value![U 16|128, usize]; impl_non_value![I 16|128, isize]; }
 ///
 /// # Examples
 /// ```
-/// use devela::{NonValueI8, NonValueU8, NonMaxU16, NonMinI8};
+/// use devela::{NonMaxU16, NonValueU8};
 ///
-/// assert![NonValueI8::<3>::new(2).is_some()];
-/// assert![NonValueI8::<3>::new(3).is_none()];
+/// assert![NonValueU8::<3>::new(2).is_some()];
+/// assert![NonValueU8::<3>::new(3).is_none()];
+///
+/// assert![NonMaxU16::new(u16::MIN).is_some()];
+/// assert![NonMaxU16::new(u16::MAX).is_none()];
+///
+/// # #[cfg(feature = "niche")] {
+/// use devela::NonMinI8;
 ///
 /// assert![NonMinI8::new(i8::MIN).is_none()];
 /// assert![NonMinI8::new(i8::MAX).is_some()];
 /// assert![NonMinI8::new(0).is_some()];
-///
-/// assert![NonMaxU16::new(u16::MIN).is_some()];
-/// assert![NonMaxU16::new(u16::MAX).is_none()];
-/// assert![NonMaxU16::new(0).is_some()];
+/// # }
 /// ```
 ///
 /// See for example: [`NonValueI8`], [`NonMaxU8`] and [`NonMinI8`].
@@ -53,15 +74,17 @@ items! { impl_non_value![U 16|128, usize]; impl_non_value![I 16|128, isize]; }
 macro_rules! impl_non_value {
     // Defines a new unsigned non-value type.
     // E.g.: impl_non_value![U 32, u32] would generate NonValueU32 and NonMaxU32
-    (I $bytes:literal | $bits:literal, $IP:ty) => {
-        impl_non_value![@MIN, "A signed", i, $bytes|$bits, $IP];
+    ($(#[$gate:meta])? I $bytes:literal | $bits:literal, $IP:ty) => {
+        impl_non_value![@$(#[$gate])? MIN, "A signed", i, $bytes|$bits, $IP];
     };
-    (U $bytes:literal | $bits:literal, $IP:ty) => {
-        impl_non_value![@MAX, "An unsigned", u, $bytes|$bits, $IP];
+    ($(#[$gate:meta])? U $bytes:literal | $bits:literal, $IP:ty) => {
+        impl_non_value![@$(#[$gate])? MAX, "An unsigned", u, $bytes|$bits, $IP];
     };
-    (@$XTR:ident, $doc:literal, $s:ident, $B:literal|$b:literal, $IP:ty) => {
+    (@$(#[$gate:meta])? $XTR:ident, $doc:literal,
+        $s:ident, $B:literal|$b:literal, $IP:ty) => {
+        $(#[$gate])?
         $crate::paste!{
-            impl_non_value![@
+            impl_non_value![%$(#[$gate])?
                 [<NonValue $IP:camel>],   // $name
                 [<NonZero $IP:camel>],    // $n0
                 [<Non $XTR:camel $IP:camel>], // $nm
@@ -74,6 +97,7 @@ macro_rules! impl_non_value {
         }
     };
     (
+    // $gate: the optional condition for the type to exist.
     // $name: the full name of the new type. E.g. NonValueI8.
     // $n0: the full name of the inner NonZero. E.g. NonZeroI8.
     // $nm: the full name of the new type. E.g. NonMinI8, NonMaxU8.
@@ -84,11 +108,13 @@ macro_rules! impl_non_value {
     // $s:    the sign identifier: i or u.
     // $B:    the byts of the type, from 1 to 16
     // $b:    the bits of the type, from 8 to 128
-    @$name:ident, $n0:ident, $nm:ident, $XTR:ident, $doc:literal,
+    %$(#[$gate:meta])? $name:ident, $n0:ident, $nm:ident, $XTR:ident, $doc:literal,
         $IP:ty, $s:ident, $B:literal | $b:literal) => { $crate::paste! {
 
         // NOTE: the inner module is necessary to get the full docs for the alias.
+        $(#[$gate])?
         pub use [<__impls_ $name >]::*;
+        $(#[$gate])?
         #[allow(non_snake_case)]
         mod [<__impls_ $name >] {
             /* definition */
@@ -205,10 +231,14 @@ macro_rules! impl_non_value {
                 ///
                 /// # Examples
                 /// ```
-                /// use devela::{NonValueI8, NonValueU8};
+                /// use devela::NonValueU8;
                 ///
-                /// let x = assert_eq![NonValueU8::<255>::new_lossy(255).get(), 254];
-                /// let y = assert_eq![NonValueI8::<-128>::new_lossy(-128).get(), -127];
+                /// assert_eq![NonValueU8::<255>::new_lossy(255).get(), 254];
+                /// # #[cfg(feature = "niche")] {
+                /// use devela::NonValueI8;
+                ///
+                /// assert_eq![NonValueI8::<-128>::new_lossy(-128).get(), -127];
+                /// # }
                 /// ```
                 #[must_use]
                 pub const fn new_lossy(value: $IP) -> Self {
