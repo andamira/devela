@@ -1,4 +1,4 @@
-use super::define::_min;
+use super::_min;
 use crate::Slice;
 
 /// # `*split*` API methods for subslicing.

@@ -15,6 +15,6 @@ mods_out::mods_out! {
         pub use devela_macros::{cif, compile, compile_attr, mods_in, paste};
     }
     _crate_internals {
-        pub(crate) use super::_reexport::_reexport;
+        pub(crate) use super::_reexport::{_reexport, _reexport_items};
     }
 }

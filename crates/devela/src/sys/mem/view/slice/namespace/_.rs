@@ -7,22 +7,19 @@ crate::mods_in! {
     mod _test;
 
     // impls
-    mod core;
-    mod range;
     mod take;
     mod split;
     mod chunk;
     mod bytes;
-    mod eq;
-
-    mod define; // Slice
-    mod r#macro; // slice!
 }
-crate::mods_out! { // _mods
-    _mods {
-        pub use super::{
-            define::Slice,
-            r#macro::slice,
-        };
+crate::mods_out! { // _reexports
+    _reexports {
+        #[doc(inline)]
+        pub use crate::boot::base::sys::{Slice, slice};
     }
+}
+
+/// Returns the smaller of two lengths.
+pub(super) const fn _min(a: usize, b: usize) -> usize {
+    if a < b { a } else { b }
 }

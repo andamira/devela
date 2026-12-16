@@ -30,7 +30,7 @@ pub struct ArrayFrom<T>(pub T);
 #[rustfmt::skip]
 #[allow(clippy::len_without_is_empty)]
 mod impls {
-    use crate::ArrayFrom;
+    use crate::{ArrayFrom, Slice};
 
     /// Copies `src` into an array of the same length.
     const fn to_array<const N: usize>(src: &[u8]) -> [u8; N] {
@@ -38,11 +38,6 @@ mod impls {
             Some(array) => *array,
             None => panic!("source slice length must match destination array length"),
         }
-    }
-    /// Copies `src` into `dst`, starting at `offset`.
-    const fn copy_at(dst: &mut [u8], src: &[u8], offset: usize) {
-        assert!(src.len() + offset <= dst.len(), "source slice does not fit in destination array");
-        dst.split_at_mut(offset).1.split_at_mut(src.len()).0.copy_from_slice(src);
     }
 
     // byte
@@ -86,7 +81,7 @@ mod impls {
             let (mut buf, mut pos, parts, mut i) = ([0; N], 0, self.0, 0);
             while i < parts.len() {
                 let part = parts[i];
-                copy_at(&mut buf, part, pos);
+                assert!(Slice::copy_into(&mut buf, pos, part) == part.len());
                 pos += part.len();
                 i += 1;
             }
@@ -119,7 +114,7 @@ mod impls {
             let (mut buf, mut pos, mut i) = ([0; N], 0, 0);
             while i < self.0.len() {
                 let bytes = self.0[i].as_bytes();
-                copy_at(&mut buf, bytes, pos);
+                assert!(Slice::copy_into(&mut buf, pos, bytes) == bytes.len());
                 pos += bytes.len();
                 i += 1;
             }

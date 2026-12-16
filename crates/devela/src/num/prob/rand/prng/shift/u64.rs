@@ -97,7 +97,7 @@ impl<const BASIS: usize, const A: usize, const B: usize, const C: usize>
     pub const fn fill_bytes(&mut self, buffer: &mut [u8]) {
         let mut i = 0;
         while i < buffer.len() {
-            i += crate::__rand_put_bytes(buffer, i, &self.next_u64().to_le_bytes());
+            i += crate::Slice::copy_into(buffer, i, &self.next_u64().to_le_bytes());
         }
     }
 }

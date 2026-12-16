@@ -3,7 +3,7 @@
 //
 
 use super::validate_storage_len;
-use crate::{Array, ArrayLayout, MismatchedCapacity};
+use crate::{Array, ArrayLayout, MismatchedCapacity, Slice};
 
 /// # Methods over a fixed native array.
 #[rustfmt::skip]
@@ -75,7 +75,7 @@ impl<T, const LEN: usize, const RANK: usize> Array<[T; LEN], RANK> {
     /// Returns `None` if the coordinate is outside the logical shape.
     pub const fn get(&self, coord: [usize; RANK]) -> Option<&T> {
         match self.layout.storage_index(coord) {
-            Some(index) => super::_get(&self.data, index),
+            Some(index) => Slice::get(&self.data, index),
             None => None,
         }
     }
@@ -84,7 +84,7 @@ impl<T, const LEN: usize, const RANK: usize> Array<[T; LEN], RANK> {
     /// Returns `None` if the coordinate is outside the logical shape.
     pub const fn get_mut(&mut self, coord: [usize; RANK]) -> Option<&mut T> {
         match self.layout.storage_index(coord) {
-            Some(index) => super::_get_mut(&mut self.data, index),
+            Some(index) => Slice::get_mut(&mut self.data, index),
             None => None,
         }
     }

@@ -3,7 +3,7 @@
 //
 
 use super::validate_storage_len;
-use crate::{Array, ArrayLayout, Box, MismatchedCapacity, Vec};
+use crate::{Array, ArrayLayout, Box, MismatchedCapacity, Slice, Vec};
 
 /// # Methods over a vector.
 impl<T, const RANK: usize> Array<Vec<T>, RANK> {
@@ -56,7 +56,7 @@ impl<T, const RANK: usize> Array<Vec<T>, RANK> {
     /// Returns `None` if the coordinate is outside the logical shape.
     pub fn get(&self, coord: [usize; RANK]) -> Option<&T> {
         match self.layout.storage_index(coord) {
-            Some(index) => super::_get(self.data.as_slice(), index),
+            Some(index) => Slice::get(self.data.as_slice(), index),
             None => None,
         }
     }
@@ -65,7 +65,7 @@ impl<T, const RANK: usize> Array<Vec<T>, RANK> {
     /// Returns `None` if the coordinate is outside the logical shape.
     pub fn get_mut(&mut self, coord: [usize; RANK]) -> Option<&mut T> {
         match self.layout.storage_index(coord) {
-            Some(index) => super::_get_mut(self.data.as_mut_slice(), index),
+            Some(index) => Slice::get_mut(self.data.as_mut_slice(), index),
             None => None,
         }
     }

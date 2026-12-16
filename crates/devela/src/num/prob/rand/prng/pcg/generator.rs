@@ -245,7 +245,7 @@ macro_rules! rand_pcg· {
             pub const fn fill_bytes(&mut self, buffer: &mut [u8]) {
                 let mut i = 0;
                 while i < buffer.len() {
-                    i += $crate::__rand_put_bytes(buffer, i, &self.[<next_ $output>]().to_le_bytes());
+                    i += $crate::Slice::copy_into(buffer, i, &self.[<next_ $output>]().to_le_bytes());
                 }
             }
 

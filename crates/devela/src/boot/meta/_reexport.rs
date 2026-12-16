@@ -41,11 +41,10 @@ macro_rules! _reexport· {
       $( $item:ident ),*
       $(@ $item_to_rename:ident as $item_renamed:ident),*
       $(,)?
-    ) => { $crate::paste! {
+    ) => { $crate::_reexport_items! {
         #[doc(inline)]
         $( $(#[doc = $tag])+ )? // tags
-        #[doc = "<span class='stab portability' title='re-exported from rust&#39;s "
-        "`core`'>`core`</span>"]
+        #[doc = "<span class='stab portability' title='re-exported from rust&#39;s `core`'>`core`</span>"]
         #[doc = $doc_line] // first doc line
         #[doc = $crate::_reexport!(@doc_meta_rust
             core $(:: $( $core_path )::+)?
@@ -78,11 +77,10 @@ macro_rules! _reexport· {
       $( $item:ident ),*
       $(@ $item_to_rename:ident as $item_renamed:ident),*
       $(,)?
-    ) => { $crate::paste! {
+    ) => { $crate::_reexport_items! {
         #[doc(inline)]
         $( $(#[doc = $tag])+ )? // tags
-        #[doc = "<span class='stab portability' title='re-exported from rust&#39;s "
-        "`alloc`'>`alloc`</span>"]
+        #[doc = "<span class='stab portability' title='re-exported from rust&#39;s `alloc`'>`alloc`</span>"]
         #[doc = $doc_line] // first doc line
         #[doc = $crate::_reexport!(@doc_meta_rust
             alloc $(:: $( $alloc_path )::+)?
@@ -114,11 +112,10 @@ macro_rules! _reexport· {
       $( $item:ident ),*
       $(@ $item_to_rename:ident as $item_renamed:ident),*
       $(,)?
-    ) => { $crate::paste! {
+    ) => { $crate::_reexport_items! {
         #[doc(inline)]
         $( $(#[doc = $tag])+ )? // tags
-        #[doc = "<span class='stab portability' title='re-exported from rust&#39;s "
-        "`std`'>`std`</span>"]
+        #[doc = "<span class='stab portability' title='re-exported from rust&#39;s `std`'>`std`</span>"]
         #[doc = $doc_line] // first doc line
         #[doc = $crate::_reexport!(@doc_meta_rust
             std $(:: $( $std_path )::+)?
@@ -150,7 +147,7 @@ macro_rules! _reexport· {
       $( $item:ident ),*
       $(@ $item_to_rename:ident as $item_renamed:ident),*
       $(,)?
-    ) => { $crate::paste! {
+    ) => { $crate::_reexport_items! {
         #[doc(inline)]
         // NOTE: In sync with _doc/_tags.rs::_TAG_MAYBE_STD
         $( $(#[doc = $tag])+ )? // tags
@@ -410,3 +407,22 @@ macro_rules! _reexport· {
 }
 #[doc(inline)]
 pub use _reexport· as _reexport;
+
+/// Expands the items of a Rust re-export.
+///
+/// Documentation builds need `paste!` to delay resolving the tag macros until they exist.
+/// The rest of the builds skip it, since it would run hundreds of times for nothing.
+#[doc(hidden)]
+#[macro_export]
+#[cfg(doc)]
+macro_rules! _reexport_items· {
+    ($($tt:tt)*) => { $crate::paste! { $($tt)* } };
+}
+#[doc(hidden)]
+#[macro_export]
+#[cfg(not(doc))]
+macro_rules! _reexport_items· {
+    ($($tt:tt)*) => { $($tt)* };
+}
+#[doc(hidden)]
+pub use _reexport_items· as _reexport_items;

@@ -8,7 +8,7 @@
     location("code/result", macro unwrap),
 }]
 /// It supports unwrapping [`Option`], [`Result`] and `Option<Result<T, E>>`.
-#[cfg_attr(root_code, doc = "The latter is also available as [`OptRes`][crate::OptRes].")]
+/// The latter is also available as [`OptRes`][crate::OptRes].
 ///
 /// ### Naming and syntax
 ///

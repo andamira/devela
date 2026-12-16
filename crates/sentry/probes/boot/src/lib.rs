@@ -192,3 +192,25 @@ fn lowered_traits() {
     assert_eq!(0_usize.ptr_size_ratio(), [1, 1]);
     assert_eq!("".ptr_size_ratio(), [1, 2]);
 }
+
+// Every form of `slice!` works without any domain root,
+// because it moves together with the methods it calls.
+const _: () = {
+    use devela::{OptRes, Slice, Str, slice};
+
+    let bytes = b"abcdef";
+    assert!(Slice::<u8>::eq(slice![bytes, 1, ..3], b"bc"));
+    assert!(Slice::<u8>::eq(slice![bytes, 1, ..=3], b"bcd"));
+    assert!(slice![checked bytes, ..9].is_none());
+    let mut buf = [0_u8; 4];
+    assert!(Slice::copy_into(slice![mut &mut buf, 1, ..], 0, b"xyz!") == 3);
+    assert!(Slice::<u8>::eq(&buf, b"\0xyz"));
+
+    let text = "añb";
+    assert!(slice![str text, 1, ..].len() == 3);
+    assert!(slice![str_checked text, ..2].is_none());
+    assert!(Str::range_to(text, 3).len() == 3);
+
+    let res: OptRes<u8, ()> = Some(Ok(3));
+    assert!(matches!(res, Some(Ok(3))));
+};

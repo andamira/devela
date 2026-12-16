@@ -358,7 +358,7 @@ pub mod all {
     #[doc(inline)]
     #[cfg(not(root_code))]
     pub use super::boot::base::code::{
-        ConstInit, Mismatch, ReprMode, impl_trait, is, lets, punroll, sf, unwrap, whilst,
+        ConstInit, Mismatch, OptRes, ReprMode, impl_trait, is, lets, punroll, sf, unwrap, whilst,
     };
     #[doc(inline)]
     #[cfg(not(root_data))]
@@ -374,11 +374,11 @@ pub mod all {
 
     #[doc(inline)]
     #[cfg(not(root_sys))]
-    pub use super::boot::base::sys::{BitSized, ByteSized, cswap};
+    pub use super::boot::base::sys::{BitSized, ByteSized, Slice, cswap, slice};
 
     #[doc(inline)]
     #[cfg(not(root_text))]
-    pub use super::boot::base::text::{DebugExt, DebugWith};
+    pub use super::boot::base::text::{DebugExt, DebugWith, Str};
 
     // ---------------------------------------------------------
 

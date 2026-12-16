@@ -149,9 +149,9 @@ __select_modules_geom = ["__select_modules", "geom", "data", "error"]
 __select_modules_media = ["__select_modules", "media", "code", "error", "num"]
 __select_modules_num = ["__select_modules", "num", "code", "error"]
 __select_modules_sys = ["__select_modules", "sys", "code"]
-__select_modules_text = ["__select_modules", "text", "code", "error", "num", "sys"]
+__select_modules_text = ["__select_modules", "text", "code", "error", "num"]
 __select_modules_ui = [
-	"__select_modules", "ui", "code", "data", "error", "geom", "num", "sys", "text",
+	"__select_modules", "ui", "code", "data", "error", "geom", "num", "text",
 ]
 
 
@@ -222,7 +222,7 @@ data_all = [
 	"value_all",
 ]
 	access_all = ["byte", "strided"]
-		byte = ["data", "sys"]
+		byte = ["data"]
 		strided = ["data", "num"] # StridedIter, StridedIterMut
 
 	codec_all = [
@@ -242,7 +242,7 @@ data_all = [
 
 		pack_all = ["riff"]
 			# lzw = ["data"]
-			riff = ["data", "sys"]
+			riff = ["data"]
 			# zlib = ["data"]
 
 		radix_all = ["base32", "base64"]
@@ -281,7 +281,7 @@ geom_all = [
 	"measure",
 ]
 	# affine_all = []
-		turn = ["geom", "sys"] # Point orientation and segment relations
+		turn = ["geom"] # Point orientation and segment relations
 
 	# dir_all = []
 		angle = ["geom", "num"] # Specialized angle operations

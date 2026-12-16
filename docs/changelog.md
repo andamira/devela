@@ -100,6 +100,8 @@ This release…
   into `boot::base`.
 - break the dependency cycle between the `data`, `num`, `sys` and `text` roots.
 - lighten the base of `data`, so that `data` and `geom` only need `error`.
+- lower `slice!` and the `Slice` and `Str` methods it calls into `boot::base`, along with `OptRes`.
+- skip `paste!` in the re-exports of Rust items, except for documentation.
 
 ### examples
 - add `draw_shader`: GLSL-style fragment shaders painted on the CPU and saved as a PPM image.

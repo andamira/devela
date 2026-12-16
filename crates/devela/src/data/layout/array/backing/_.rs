@@ -30,12 +30,3 @@ pub(super) const fn validate_storage_len<const RANK: usize>(
         Ok(())
     }
 }
-
-/// Returns the element at `index`, or `None` if it's out of bounds.
-const fn _get<T>(data: &[T], index: usize) -> Option<&T> {
-    if index < data.len() { Some(&data[index]) } else { None }
-}
-/// Returns the exclusive element at `index`, or `None` if it's out of bounds.
-const fn _get_mut<T>(data: &mut [T], index: usize) -> Option<&mut T> {
-    if index < data.len() { Some(&mut data[index]) } else { None }
-}
