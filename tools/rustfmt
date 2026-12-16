@@ -2,6 +2,15 @@
 #
 # Runs rustfmt checks
 #
+# `cargo fmt` only reaches the files it finds by following plain `mod` items. It can't see
+# the ones declared inside macros (`mods_in!`, `items!`), so here they are listed with git.
+#
+# The files to process can be:
+# - changed: modified or added since the last commit, either staged or not.
+# - staged: only those staged for the next commit.
+# - all: every file tracked by git.
+# New files not yet known to git are skipped, unless `untracked` is also given.
+#
 # # Usage examples
 #
 # To check the changed Rust files excluding files from $EXCLUDE_FILES:
@@ -12,6 +21,9 @@
 #
 # To format the changed Rust files without excluding any:
 # $ ./tools/rustfmt format changed
+#
+# To format all the Rust files, respecting the exclusions:
+# $ ./tools/rustfmt format all exclude
 
 
 #* CONFIGURATION *#
@@ -21,11 +33,12 @@ RUSTFMT_TOOLCHAIN="1.100.0" # In sync with /Cargo.toml, /.github/workflows/check
 RUSTFMT=(rustfmt +"$RUSTFMT_TOOLCHAIN" --edition 2024)
 
 # directories to include in the search for "all" Rust files, relative to $CRATE_ROOT
-INCLUDE_DIRS=("crates" "games" "progs")
+INCLUDE_DIRS=("build" "crates" "games" "progs" "tools")
 
 # initialize default argument values
 ARG_MODE="check" # Default rustfmt mode (check|format)
-ARG_FILES="changed" # Default file selection (all|changed)
+ARG_FILES="changed" # Default file selection (all|changed|staged)
+ARG_UNTRACKED=false # Do not include untracked files by default
 ARG_USE_EXCLUSION="no-exclude" # Do not use the exclusion list by default
 ARG_STOP_ON_ERROR=false # Do not stop on first error by default
 
@@ -44,13 +57,14 @@ while [[ "$#" -gt 0 ]]; do
             ARG_MODE="$1"
             echo "Will \"$ARG_MODE\" files."
             ;;
-        all)
+        all|staged)
             ARG_FILES="$1"
-            echo "Will find \"$ARG_FILES\" files."
             ;;
         changed|modified)
             ARG_FILES="changed"
-            echo "Will find \"$ARG_FILES\" files."
+            ;;
+        untracked)
+            ARG_UNTRACKED=true
             ;;
         exclude)
             ARG_USE_EXCLUSION="exclude"
@@ -64,7 +78,7 @@ while [[ "$#" -gt 0 ]]; do
             ;;
         *)
             echo "Unknown argument: $1"
-            echo "Usage: $0 [check|format] [all|changed] [exclude|no-exclude] [stop]"
+            echo "Usage: $0 [check|format] [all|changed|staged] [untracked] [exclude|no-exclude] [stop]"
             exit 1
             ;;
     esac
@@ -72,28 +86,23 @@ while [[ "$#" -gt 0 ]]; do
 done
 
 # find the Rust files
+list_files() {
+    case "$ARG_FILES" in
+        all) git -C "$CRATE_ROOT" ls-files -z -- "${INCLUDE_DIRS[@]}" ;;
+        # compares with HEAD, since comparing with the index would miss what's staged
+        changed) git -C "$CRATE_ROOT" diff --name-only --diff-filter=ACMR -z HEAD \
+            -- "${INCLUDE_DIRS[@]}" ;;
+        staged) git -C "$CRATE_ROOT" diff --cached --name-only --diff-filter=ACMR -z \
+            -- "${INCLUDE_DIRS[@]}" ;;
+    esac
+}
+list_untracked() {
+    git -C "$CRATE_ROOT" ls-files -z --others --exclude-standard -- "${INCLUDE_DIRS[@]}"
+}
 FILE_LIST=()
-if [[ "$ARG_FILES" == "all" ]]; then
-    while IFS= read -r -d '' file; do
-        [[ $file == *.rs ]] || continue
-        FILE_LIST+=("$CRATE_ROOT/$file")
-    done < <(
-        git -C "$CRATE_ROOT" ls-files -z -- "${INCLUDE_DIRS[@]}"
-    )
-elif [[ "$ARG_FILES" == "changed" ]]; then
-    mapfile -t TMP_FILE_LIST < <(git -C "$CRATE_ROOT" diff --name-only --diff-filter=ACMR)
-    for file in "${TMP_FILE_LIST[@]}"; do
-        for dir in "${INCLUDE_DIRS[@]}"; do
-            if [[ $file == "$dir"/* ]]; then
-                FILE_LIST+=("$CRATE_ROOT/$file")
-                break
-            fi
-        done
-    done
-else
-    echo "Invalid file selection specified. Use 'all' or 'changed'."
-    exit 1
-fi
+while IFS= read -r -d '' file; do
+    FILE_LIST+=("$CRATE_ROOT/$file")
+done < <(list_files; [[ "$ARG_UNTRACKED" == true ]] && list_untracked)
 
 # parse the file with the list of excluded files
 EXCLUDE_FILES_FULL_PATH="$CRATE_ROOT/$EXCLUDE_FILES"
@@ -113,8 +122,6 @@ fi
 
 #* RUN *#
 
-echo -e "Running rustfmt. . .\n"
-
 RUSTFMT_FILES=()
 for file in "${FILE_LIST[@]}"; do
     [[ $file == *.rs ]] || continue
@@ -127,10 +134,17 @@ for file in "${FILE_LIST[@]}"; do
     RUSTFMT_FILES+=("$file")
 done
 
+SELECTION="$ARG_FILES"
+[[ "$ARG_UNTRACKED" == true ]] && SELECTION+=" + untracked"
+if [[ "$ARG_FILES" == "changed" && "$ARG_UNTRACKED" == false ]]; then
+    skipped=$(list_untracked | tr '\0' '\n' | grep -c '\.rs$')
+    ((skipped == 0)) || echo "Skipping $skipped untracked Rust files. Add \"untracked\" to include them."
+fi
 if ((${#RUSTFMT_FILES[@]} == 0)); then
-    echo "No applicable Rust files found."
+    echo "No applicable Rust files found ($SELECTION)."
     exit 0
 fi
+echo -e "Running rustfmt on ${#RUSTFMT_FILES[@]} Rust files ($SELECTION). . .\n"
 
 "${RUSTFMT[@]}" --version &>/dev/null || { echo "rustfmt not available"; exit 1; }
 

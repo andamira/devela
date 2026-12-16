@@ -20,7 +20,7 @@ CRATE_ROOT=$(readlink -f "$SCRIPT_DIR/../..") # absolute path to the root
 #* RUSTFMT *#
 
 RUSTFMT_CHECK_SCRIPT="$CRATE_ROOT/tools/rustfmt"
-"$RUSTFMT_CHECK_SCRIPT" check changed exclude || exit $?
+"$RUSTFMT_CHECK_SCRIPT" check staged exclude || exit $?
 
 
 #* CLIPPY *#

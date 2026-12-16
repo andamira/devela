@@ -43,6 +43,8 @@ This release…
   saved-report comparison, automatic profile-data repair, and optional verbose diagnostics.
 - add `gen_unicode.rs` to generate devela's Unicode tables from the UCD files of any version:
   the grapheme property trie and its conformance cases, and the terminal widths of scalars.
+- fix `tools/rustfmt` ignoring staged files: `changed` now compares with the last commit.
+  Add `staged`, used by the pre-commit hook, and `untracked`, and cover `build` and `tools`.
 
 
 ---

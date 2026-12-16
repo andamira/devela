@@ -183,7 +183,12 @@ fn run() -> Result<()> {
     report_graphemes(&props, &trie, old.as_ref(), tests.len());
 
     // widths
-    let ucd = Ucd { gc: &gc, eaw: &read(EAW_TXT)?, hst: &read(HST_TXT)?, prop: &read(PROP_TXT)? };
+    let ucd = Ucd {
+        gc: &gc,
+        eaw: &read(EAW_TXT)?,
+        hst: &read(HST_TXT)?,
+        prop: &read(PROP_TXT)?,
+    };
     let rules = width_rules(&ucd, &core, &emoji, &props)?;
     let map = WidthMap::build(&rules);
     map.verify(&rules)?;
