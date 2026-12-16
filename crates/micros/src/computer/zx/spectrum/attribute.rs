@@ -30,6 +30,24 @@ impl SpectrumAttribute {
         Self((paper as u8) << 3 | ink as u8)
     }
 
+    /// Creates the attribute closest to an ink and a paper in RGB.
+    ///
+    /// Both share the brightness, so it is the one that suits them better together.
+    /// If they end up alike, the ink becomes black or white to stay visible.
+    #[must_use]
+    pub const fn nearest_rgb8(ink: [u8; 3], paper: [u8; 3]) -> Self {
+        let (ink0, paper0) =
+            (SpectrumColor::nearest_rgb8(ink, false), SpectrumColor::nearest_rgb8(paper, false));
+        let (ink1, paper1) =
+            (SpectrumColor::nearest_rgb8(ink, true), SpectrumColor::nearest_rgb8(paper, true));
+        let bright = ink1.1 + paper1.1 < ink0.1 + paper0.1;
+        let (mut ink, paper) = is! { bright, (ink1.0, paper1.0), (ink0.0, paper0.0) };
+        if ink as u8 == paper as u8 {
+            ink = is! { paper as u8 >= 4, SpectrumColor::Black, SpectrumColor::White };
+        }
+        Self::new(ink, paper).with_bright(bright)
+    }
+
     /// Creates an attribute from its raw byte representation.
     #[must_use]
     pub const fn from_u8(value: u8) -> Self {
@@ -94,5 +112,26 @@ impl SpectrumAttribute {
     #[must_use]
     pub const fn is_flash(self) -> bool {
         self.0 & Self::FLASH_MASK != 0
+    }
+}
+
+#[cfg(test)]
+mod _test {
+    use super::*;
+
+    #[test]
+    fn nearest_rgb8() {
+        use SpectrumColor::*;
+        const A: SpectrumAttribute = SpectrumAttribute::nearest_rgb8([0xFF; 3], [0, 0, 0xD7]);
+        assert_eq!((A.ink(), A.paper()), (White, Blue));
+        // Exact pairs come back, except for the invisible ones.
+        for value in 0..0x80 {
+            let a = SpectrumAttribute::from_u8(value);
+            let (ink, paper) = (a.ink(), a.paper());
+            let rgb = |color: SpectrumColor| color.to_rgb8(a.is_bright());
+            let found = SpectrumAttribute::nearest_rgb8(rgb(ink), rgb(paper));
+            assert_eq!(found.paper(), paper);
+            assert_eq!(found.ink() == ink, ink != paper);
+        }
     }
 }

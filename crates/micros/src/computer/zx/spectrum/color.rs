@@ -2,6 +2,8 @@
 //! Defines [`SpectrumColor`].
 //
 
+use crate::{is, whilst};
+
 #[allow(missing_docs)]
 #[doc = crate::_tags!(hw color)]
 /// The 3-bit base colors used by the Sinclair ZX Spectrum.
@@ -40,5 +42,45 @@ impl SpectrumColor {
             6 => Self::Yellow,
             _ => Self::White,
         }
+    }
+    /// Returns the usual RGB value of the color, as seen on a screen.
+    #[must_use]
+    pub const fn to_rgb8(self, bright: bool) -> [u8; 3] {
+        let (bits, level) = (self as u8, if bright { 0xFF } else { 0xD7 });
+        [(bits >> 1 & 1) * level, (bits >> 2) * level, (bits & 1) * level]
+    }
+    /// Returns the color closest to an RGB value, and its squared distance.
+    #[must_use]
+    pub const fn nearest_rgb8(rgb: [u8; 3], bright: bool) -> (Self, u32) {
+        let (mut nearest, mut distance) = (Self::Black, u32::MAX);
+        whilst! { value in 0u8..8; {
+            let color = Self::from_u8(value);
+            let (other, mut sum) = (color.to_rgb8(bright), 0);
+            whilst! { i in 0..3; {
+                let d = rgb[i].abs_diff(other[i]) as u32;
+                sum += d * d;
+            }}
+            is! { sum < distance, (nearest, distance) = (color, sum) }
+        }}
+        (nearest, distance)
+    }
+}
+
+#[cfg(test)]
+mod _test {
+    use super::SpectrumColor;
+
+    #[test]
+    fn rgb8() {
+        assert_eq!(SpectrumColor::Yellow.to_rgb8(true), [0xFF, 0xFF, 0]);
+        assert_eq!(SpectrumColor::Blue.to_rgb8(false), [0, 0, 0xD7]);
+        for bright in [false, true] {
+            for color in (0..8).map(SpectrumColor::from_u8) {
+                let rgb = color.to_rgb8(bright);
+                assert_eq!(SpectrumColor::nearest_rgb8(rgb, bright), (color, 0));
+            }
+        }
+        const DARK: SpectrumColor = SpectrumColor::nearest_rgb8([0x1C, 0x24, 0x31], false).0;
+        assert_eq!(DARK, SpectrumColor::Black);
     }
 }

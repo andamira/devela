@@ -34,6 +34,11 @@ use crate::{is, unwrap, whilst};
 ///   operate on the complete 6144-byte bitmap.
 /// - [`write_cell_attribute`](#method.write_cell_attribute) and
 ///   [`fill_attributes`](#method.fill_attributes) modify the 32×24 attribute area.
+/// - [`write_screen`](#method.write_screen) covers both areas.
+///
+/// ROM:
+/// - [`rom_font`](#method.rom_font) returns the character set.
+/// - [`rom_frames`](#method.rom_frames) reads the frame counter.
 ///
 /// ULA and input:
 /// - [`set_border`](#method.set_border) changes the border colour.
@@ -114,6 +119,42 @@ impl ComputerSpectrum48 {
     pub const UNCONTENDED_RAM_ADDR: u16 = 0x8000;
     /// Size of uncontended RAM.
     pub const UNCONTENDED_RAM_LEN: u16 = 0x8000;
+}
+
+/// # ROM
+impl ComputerSpectrum48 {
+    /// Beginning of the character set, 8 bytes for each one from space to `©`.
+    pub const ROM_FONT_ADDR: u16 = 0x3D00;
+    /// The system variable where the ROM counts frames, least significant byte first.
+    pub const ROM_FRAMES_ADDR: u16 = 0x5C78;
+
+    /// Returns the character set, from space to `©`.
+    ///
+    /// They follow ASCII except for `↑`, `£` and `©`, in place of `^`, `` ` `` and `DEL`.
+    ///
+    /// # Safety
+    /// The program must be executing with the ZX Spectrum ROM in place.
+    #[must_use]
+    #[inline(always)]
+    #[cfg(feature = "unsafe_mmio")]
+    pub unsafe fn rom_font() -> &'static [[u8; 8]; 96] {
+        unsafe { &*Ptr::without_provenance(Self::ROM_FONT_ADDR as usize) }
+    }
+
+    /// Reads the 16 lower bits of the frames counted by the ROM since the start.
+    ///
+    /// It only advances while the interrupt routine of the ROM is in use. The moment
+    /// when somebody presses a key makes it a simple source of random seeds.
+    ///
+    /// # Safety
+    /// The program must be executing on a ZX Spectrum,
+    /// with the system variables of the ROM in place.
+    #[must_use]
+    #[inline(always)]
+    #[cfg(feature = "unsafe_mmio")]
+    pub unsafe fn rom_frames() -> u16 {
+        unsafe { Ptr::read_volatile(Ptr::without_provenance(Self::ROM_FRAMES_ADDR as usize)) }
+    }
 }
 
 /// # Screen
@@ -288,6 +329,18 @@ impl ComputerSpectrum48 {
     #[cfg(feature = "unsafe_mmio")]
     pub unsafe fn clear_bitmap() {
         unsafe { Self::fill_bitmap(0) };
+    }
+
+    /// Writes one raw byte of the display: first the bitmap, then the attributes.
+    ///
+    /// # Safety
+    /// `offset` must be smaller than [`Self::SCREEN_LEN`], and the
+    /// program must be executing with the ZX Spectrum display memory map.
+    #[inline(always)]
+    #[cfg(feature = "unsafe_mmio")]
+    pub unsafe fn write_screen(offset: u16, value: u8) {
+        // Both areas are contiguous.
+        unsafe { Self::write_bitmap(offset, value) };
     }
 
     /// Reads one raw display attribute.

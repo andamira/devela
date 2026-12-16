@@ -2,6 +2,8 @@
 //! Defines [`SpectrumKey`], [`SpectrumKeys`].
 //
 
+use crate::{is, whilst};
+
 #[rustfmt::skip]
 #[allow(missing_docs)]
 #[doc = crate::_tags!(hw interaction)]
@@ -132,5 +134,56 @@ impl SpectrumKeys {
     pub const fn just_released(&self, previous: &Self, key: SpectrumKey) -> bool {
         let (row, mask) = (key.half_row() as usize, key.mask());
         previous.0[row] & !self.0[row] & mask != 0
+    }
+
+    /// Returns the first key with a character that became pressed since `previous`.
+    ///
+    /// Letters are uppercase, `Enter` is `\r`, and both shifts are left out.
+    #[must_use]
+    pub const fn just_pressed_ascii(&self, previous: &Self) -> Option<u8> {
+        const ASCII: [&[u8; 5]; 8] =
+            [b"\0ZXCV", b"ASDFG", b"QWERT", b"12345", b"09876", b"POIUY", b"\rLKJH", b" \0MNB"];
+        whilst! { row in 0..8; {
+            let new = self.0[row] & !previous.0[row];
+            whilst! { bit in 0..5; {
+                let key = ASCII[row][bit];
+                is! { new & 1 << bit != 0 && key != 0, return Some(key) }
+            }}
+        }}
+        None
+    }
+}
+
+#[cfg(test)]
+mod _test {
+    use super::{SpectrumKey as Key, *};
+
+    #[test]
+    fn just_pressed_ascii() {
+        use Key::*;
+        let press = |keys: &[Key]| {
+            let mut rows = [0; 8];
+            keys.iter().for_each(|key| rows[key.half_row() as usize] |= key.mask());
+            SpectrumKeys::new(rows)
+        };
+        for (key, ascii) in [
+            (Z, b'Z'),
+            (G, b'G'),
+            (Q, b'Q'),
+            (Num1, b'1'),
+            (Num5, b'5'),
+            (Num0, b'0'),
+            (Num6, b'6'),
+            (P, b'P'),
+            (Enter, b'\r'),
+            (H, b'H'),
+            (Space, b' '),
+            (B, b'B'),
+        ] {
+            assert_eq!(press(&[key]).just_pressed_ascii(&SpectrumKeys::NONE), Some(ascii));
+            assert_eq!(press(&[key]).just_pressed_ascii(&press(&[key])), None);
+        }
+        assert_eq!(press(&[CapsShift, SymbolShift]).just_pressed_ascii(&SpectrumKeys::NONE), None);
+        assert_eq!(press(&[A, CapsShift, M]).just_pressed_ascii(&press(&[A])), Some(b'M'));
     }
 }

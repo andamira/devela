@@ -20,6 +20,9 @@ TARGET="z80-unknown-none-elf"
 TARGET_DIR="$DIR/target"
 TOOLCHAIN="${TOOLCHAIN:-rust-z80}"
 
+# More options for `cargo build`, like the features of a program elsewhere
+CARGO_ARGS="${CARGO_ARGS:-}"
+
 # Invocation
 ACTIONS="build|inspect|dump|run"
 ACTION="${1:-}"
@@ -102,11 +105,13 @@ build() {
 
     cd "$DIR"
 
+    # shellcheck disable=SC2086
     CARGO_TARGET_Z80_UNKNOWN_NONE_ELF_LINKER="$LD_LLD" \
         cargo "+$TOOLCHAIN" build \
             --release \
             --bin "$NAME" \
-            --target-dir "$TARGET_DIR"
+            --target-dir "$TARGET_DIR" \
+            $CARGO_ARGS
 
     require_file "$ELF"
 
