@@ -1,0 +1,42 @@
+permissions:
+  contents: read
+
+# runs on push to the main branch, and PRs
+#
+# It's separate from test.yml because github cancels the job if it can't find a free
+# macos arm64 runner in around 15 minutes, and that would fail the whole workflow.
+# When that happens it's retried by macos-retry.yml.
+# - https://github.com/orgs/community/discussions/211885
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# only the latest push waits for a runner
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+name: "macos"
+jobs:
+  macos:
+    name: "macos-latest / stable"
+    runs-on: macos-latest
+    steps:
+      - name: "checkout"
+        uses: actions/checkout@v6
+        with:
+            submodules: true
+
+      - name: "Install stable"
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: "cargo generate-lockfile"
+        if: hashFiles('Cargo.lock') == ''
+        run: cargo generate-lockfile
+
+      - name: "cargo test --locked -F all,std,unsafe,__dbg"
+        run: cargo test --locked -F all,std,unsafe,__dbg -v
+
+      - name: "cargo test --locked -F all,safe,__dbg"
+        run: cargo test --locked -F all,safe,__dbg -v

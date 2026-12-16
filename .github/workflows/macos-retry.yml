@@ -1,0 +1,25 @@
+permissions:
+  actions: write # to rerun the workflow
+
+# reruns the macos workflow up to 2 times, only when it never got a runner
+on:
+  workflow_run:
+    workflows: ["macos"]
+    types: [completed]
+
+name: "macos retry"
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    steps:
+      - name: "rerun if no runner was acquired"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
+        run: |
+          # a job without a runner is cancelled before its first step, real failures have steps
+          lost=$(gh api "$RUN/jobs" --jq \
+            '[.jobs[] | select(.conclusion == "cancelled" and (.steps // [] | length) == 0)] | length')
+          echo "jobs without a runner: $lost"
+          if [ "$lost" -gt 0 ]; then gh api -X POST "$RUN/rerun"; fi

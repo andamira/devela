@@ -45,6 +45,7 @@ This release…
   the grapheme property trie and its conformance cases, and the terminal widths of scalars.
 - fix `tools/rustfmt` ignoring staged files: `changed` now compares with the last commit.
   Add `staged`, used by the pre-commit hook, and `untracked`, and cover `build` and `tools`.
+- test macOS in its own workflow, retried when there are no free runners, and check it from Linux.
 
 
 ---

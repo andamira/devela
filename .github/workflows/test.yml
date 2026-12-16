@@ -92,7 +92,7 @@ jobs:
       fail-fast: false
       matrix:
         # NOTE: windows-latest will switch to vs2026 between 20260608 and 20260615
-        os: [macos-latest, windows-latest] # latest, 2022, 2025vs2026
+        os: [windows-latest] # latest, 2022, 2025vs2026 (macos is in macos.yml)
     steps:
       - name: "checkout"
         uses: actions/checkout@v6
@@ -111,3 +111,25 @@ jobs:
 
       - name: "cargo test --locked -F all,safe,__dbg"
         run: cargo test --locked -F all,safe,__dbg -v
+
+  # 4.
+  # checks the macos code from linux, without depending on having a free macos runner
+  macos-check:
+    name: "ubuntu / aarch64-apple-darwin / check"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "checkout"
+        uses: actions/checkout@v6
+        with:
+            submodules: true
+
+      - name: "Install stable"
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: "cargo check --lib --tests -F all,std,unsafe,__dbg"
+        run: cargo check --lib --tests --target aarch64-apple-darwin -F all,std,unsafe,__dbg
+
+      - name: "cargo check --lib --tests -F all,safe,__dbg"
+        run: cargo check --lib --tests --target aarch64-apple-darwin -F all,safe,__dbg
