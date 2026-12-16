@@ -17,6 +17,8 @@
 ///   - (It uses `unsafe`, except for `wasm32` and the fallback.
 /// - `web`: Logs panic info to the Web console. It requires the `js` feature.
 ///   - Accepts the size of the log buffer size in bytes. Defaults to `1024` bytes.
+/// - `linux_exit`: Ends a program without std, saying nothing.
+///   - Accepts the exit code. Defaults to `101`, like std.
 /// - `custom`: Uses a user-provided function (returning -> !) as the panic handler.
 ///
 /// # Examples
@@ -136,6 +138,15 @@ macro_rules! set_panic_handler· {
             }
             // #[cfg(not(target_arch = "wasm32"))] // MAYBE
             // compile_error!("`web` strategy is only supported on `wasm32` targets.");
+        }
+    };
+    (linux_exit) => {
+        $crate::set_panic_handler!(linux_exit: 101);
+    };
+    (linux_exit: $code:expr) => {
+        #[panic_handler]
+        fn panic(_info: &::core::panic::PanicInfo) -> ! {
+            $crate::Linux::exit($code)
         }
     };
     (custom, $func:path) => {

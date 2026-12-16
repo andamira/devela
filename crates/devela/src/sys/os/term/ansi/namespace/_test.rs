@@ -30,6 +30,16 @@ fn cursor_move_n() {
     assert_eq!(result, "\x1b[20000;30000H");
 }
 
+#[test]
+fn cursor_lines() {
+    let mut buffer = [0u8; 8];
+    assert_eq![Ansi::CURSOR_NEXT_LINE_B, *b"\x1b[E"];
+    assert_eq![Ansi::CURSOR_PREV_LINE_B, *b"\x1b[F"];
+    assert_eq![Ansi::CURSOR_PREV_LINE1_B(2), *b"\x1b[2F"];
+    assert_eq![Ansi::CURSOR_PREV_LINE4_B(1234), *b"\x1b[1234F"];
+    assert_eq![Ansi::CURSOR_PREV_LINE_N_B(&mut buffer, 12), b"\x1b[12F"];
+}
+
 /* OSC */
 #[test]
 fn ansi_link_write_to() {

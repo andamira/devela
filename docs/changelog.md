@@ -115,12 +115,18 @@ This release…
 ### code::any
 - remove `AnyExt::type_hash` while preserving the hasher-parametric `type_hash_with`.
 
+### code::build
+- add `Build::emit_link_arg_bin`.
+
 ### code::init
 - keep the extended `ConstInit` implementations behind the `init` feature.
 - Change `Option`'s `ConstInit` impl to `None`.
 
 ### code::ops
 - remove vendored `ScopeGuard`.
+
+### code::panic
+- add strategy `linux_exit` to `set_panic_handler!`.
 
 ### code::result
 - remove unused `Mismatch<Interval<…>, H>` convenience constructors.
@@ -299,6 +305,7 @@ This release…
 - new type `TermStatusLine`: a live status line under ordinary output lines,
   redrawn in place on terminals and written once as a final line elsewhere.
 - Add `TermBackend::{listen_resize, wait_event}`.
+- fix `Ansi::CURSOR_PREV_LINE*` moving to the next line.
 
 ### text::draw
 - new module `text::draw`.

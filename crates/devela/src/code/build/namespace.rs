@@ -55,6 +55,11 @@ impl Build {
     pub fn emit_link_search(path: impl Display) {
         println!("cargo:rustc-link-search={path}");
     }
+    /// Passes an argument to the linker, only for the binary called `bin`.
+    // https://doc.rust-lang.org/cargo/reference/build-scripts.html#rustc-link-arg-bin
+    pub fn emit_link_arg_bin(bin: &str, arg: impl Display) {
+        println!("cargo:rustc-link-arg-bin={bin}={arg}");
+    }
 }
 
 /// # Print

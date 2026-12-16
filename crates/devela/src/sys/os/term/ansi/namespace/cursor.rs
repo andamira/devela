@@ -302,35 +302,35 @@ impl Ansi {
 
     __ansi_consts! {
         /// Code to move the cursor to the beginning of the previous line. (CPL)
-        pub const CURSOR_PREV_LINE: [u8; 3] = "\x1b[E", *b"\x1b[E";
+        pub const CURSOR_PREV_LINE: [u8; 3] = "\x1b[F", *b"\x1b[F";
     }
     __ansi_consts! {
         /// Code to move the cursor to the beginning of the previous 1-digit `n` lines.
         /// # Panics
         /// Panics in debug if `n` > 9.
         pub const fn CURSOR_PREV_LINE1(n: u8) -> [u8; 4] {
-            [b'\x1b', b'[', Digits(n).digits10_1(), b'E']
+            [b'\x1b', b'[', Digits(n).digits10_1(), b'F']
         }
         /// Code to move the cursor to the beginning of the previous 2-digit `n` lines.
         /// # Panics
         /// Panics in debug if `n` > 99.
         pub const fn CURSOR_PREV_LINE2(n: u8) -> [u8; 5] {
             let n: [u8; 2] = Digits(n).digits10_2();
-            [b'\x1b', b'[', n[0], n[1], b'E']
+            [b'\x1b', b'[', n[0], n[1], b'F']
         }
         /// Code to move the cursor to the beginning of the previous 3-digit `n` lines.
         /// # Panics
         /// Panics in debug if `n` > 999.
         pub const fn CURSOR_PREV_LINE3(n: u16) -> [u8; 6] {
             let n: [u8; 3] = Digits(n).digits10_3();
-            [b'\x1b', b'[', n[0], n[1], n[2], b'E']
+            [b'\x1b', b'[', n[0], n[1], n[2], b'F']
         }
         /// Code to move the cursor to the beginning of the previous 4-digit `n` lines.
         /// # Panics
-        /// Panics in debug if `n` > 999.
+        /// Panics in debug if `n` > 9999.
         pub const fn CURSOR_PREV_LINE4(n: u16) -> [u8; 7] {
             let n: [u8; 4] = Digits(n).digits10_4();
-            [b'\x1b', b'[', n[0], n[1], n[2], n[3], b'E']
+            [b'\x1b', b'[', n[0], n[1], n[2], n[3], b'F']
         }
     }
     __ansi_consts! {
@@ -343,6 +343,6 @@ impl Ansi {
     /// # Panics
     /// Panics if `buffer.len() < 8`.
     pub const fn CURSOR_PREV_LINE_N(buffer: &mut [u8], n: u16) -> &[u8] {
-        Self::write_ansi_code_n(buffer, n, b'E')
+        Self::write_ansi_code_n(buffer, n, b'F')
     }}
 }
