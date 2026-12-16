@@ -30,6 +30,10 @@ The corresponding manual commands are at the top of the helper script.
 This is an independent Rust compiler fork; its version does **not**
 automatically advance when upstream stable Rust does. Inspect `rustc -vV`
 and build an example before treating it as compatible with devela's MSRV.
+Errors like ``use of unstable library feature `allocator_api` `` mean that it
+was built from a development version older than that release. Run the helper
+again to update it.
+
 A custom toolchain can be selected as follows:
 
 ```sh

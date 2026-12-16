@@ -72,6 +72,17 @@ require_file() {
 setup_toolchain() {
     require rustc
 
+    # A development version counts as its release for Cargo, but it can lack
+    # what became stable after it was built.
+    NEEDED="$(sed -n 's/^rust-version = "\(.*\)".*/\1/p' "$TOOLS_DIR/../../../../Cargo.toml")"
+    VERSION="$(rustc "+$TOOLCHAIN" --version)"
+    case "$VERSION" in
+        "rustc $NEEDED-"*)
+            echo "warning: $TOOLCHAIN is an early $VERSION and may be too old for devela" >&2
+            echo "update it with: $TOOLS_DIR/build-z80-rust.sh BUILD_DIR" >&2
+            ;;
+    esac
+
     SYSROOT="$(rustc "+$TOOLCHAIN" --print sysroot)"
     HOST="$(rustc "+$TOOLCHAIN" -vV | sed -n 's/^host: //p')"
 
