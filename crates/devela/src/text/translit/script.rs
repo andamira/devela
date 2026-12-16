@@ -89,11 +89,19 @@ mod _test {
     #[test]
     fn forms_are_distinct_and_not_mapped_again() {
         for f in [Translit::superscript, Translit::subscript] {
-            // The two minus signs share a form.
-            let all = || ('\0'..='\u{FFFF}').filter(|&c| c != '−').filter_map(f);
-            for (i, a) in all().enumerate() {
-                assert_eq![f(a), None];
-                assert![all().skip(i + 1).all(|b| a != b), "{a}"];
+            // Both minus signs share a form. Count it once.
+            assert_eq![f('−'), f('-')];
+            #[cfg(not(miri))]
+            let inputs = ('\0'..='\u{FFFF}').filter(|&c| c != '−');
+            // All current inputs except the minus alias are ASCII or Greek.
+            #[cfg(miri)]
+            let inputs = ('\0'..='\x7f').chain('α'..='ω');
+
+            let mut seen = ['\0'; 128];
+            for (i, form) in inputs.filter_map(f).enumerate() {
+                assert_eq![f(form), None];
+                assert![!seen[..i].contains(&form), "{form}"];
+                seen[i] = form;
             }
         }
     }

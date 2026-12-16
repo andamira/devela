@@ -140,7 +140,11 @@ fn pcm_buf_planar_visit_each_mut() {
 
 #[test]
 fn pcm_i16_roundtrip() {
-    for s in i16::MIN..=i16::MAX {
+    #[cfg(not(miri))]
+    let samples = i16::MIN..=i16::MAX;
+    #[cfg(miri)]
+    let samples = [i16::MIN, i16::MIN + 1, -16384, -1, 0, 1, 16384, i16::MAX - 1, i16::MAX];
+    for s in samples {
         assert_eq![PcmSample::f32_to_i16(PcmSample::i16_to_f32(s)), s];
     }
     assert_eq![PcmSample::f32_to_i16(f32::NAN), 0];

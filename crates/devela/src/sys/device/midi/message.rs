@@ -149,15 +149,21 @@ mod _test {
     #[test]
     fn midi_round_trip() {
         let mut buf = [0; 3];
+        let mut check = |bytes: &[u8]| {
+            if let Some(m) = M::decode(bytes) {
+                assert_eq![m.encode(&mut buf), Some(bytes)];
+            }
+        };
         for s in 0..=255 {
+            // Keep both channel extremes and every system status under Miri.
+            if cfg!(miri) && (0x80..0xf0).contains(&s) && !matches!(s & 15, 0 | 15) {
+                continue;
+            }
+            check(&[s]);
             for a in [0, 1, 64, 127] {
+                check(&[s, a]);
                 for b in [0, 1, 64, 127] {
-                    let bytes = [s, a, b];
-                    for n in 1..=3 {
-                        if let Some(m) = M::decode(&bytes[..n]) {
-                            assert_eq![m.encode(&mut buf), Some(&bytes[..n])];
-                        }
-                    }
+                    check(&[s, a, b]);
                 }
             }
         }

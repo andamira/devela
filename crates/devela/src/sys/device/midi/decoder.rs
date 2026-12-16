@@ -217,7 +217,9 @@ mod _test {
         };
         assert_eq![core::mem::size_of::<MidiDecoder>(), 2];
         let mut d = OPEN;
-        for i in 0..65537 {
+        // Cross the u16 boundary natively, the 7-bit payload wrap under Miri.
+        let len = if cfg!(miri) { 129 } else { 65_537 };
+        for i in 0..len {
             let b = (i & 127) as u8;
             assert_eq![d.push_stream(b), (Some(S::Data(b)), None)];
         }
