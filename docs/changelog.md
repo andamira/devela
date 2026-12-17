@@ -477,8 +477,9 @@ This release…
 ### computer
 - add `ComputerAtari800XL`.
 - add methods: `SpectrumColor::{to_rgb8, nearest_rgb8}`, `SpectrumAttribute::nearest_rgb8`
-  and `SpectrumKeys::just_pressed_ascii`.
-- add `ComputerSpectrum48` methods: `rom_font`, `rom_frames` and `write_screen`.
+  and `SpectrumKeys::{just_pressed_ascii, with}`.
+- add `ComputerSpectrum48` methods: `any_key_pressed`, `rom_font`, `rom_frames`, `screen_mut`
+  and `write_screen`.
 - the `spectrum48.sh` example tool accepts `CARGO_ARGS`, and warns about early compilers.
 
 ### processor

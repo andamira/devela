@@ -34,7 +34,8 @@ use crate::{is, unwrap, whilst};
 ///   operate on the complete 6144-byte bitmap.
 /// - [`write_cell_attribute`](#method.write_cell_attribute) and
 ///   [`fill_attributes`](#method.fill_attributes) modify the 32×24 attribute area.
-/// - [`write_screen`](#method.write_screen) covers both areas.
+/// - [`write_screen`](#method.write_screen) covers both areas,
+///   and [`screen_mut`](#method.screen_mut) borrows them.
 ///
 /// ROM:
 /// - [`rom_font`](#method.rom_font) returns the character set.
@@ -43,7 +44,8 @@ use crate::{is, unwrap, whilst};
 /// ULA and input:
 /// - [`set_border`](#method.set_border) changes the border colour.
 /// - [`write_ula`](#method.write_ula) writes the complete border/MIC/EAR state.
-/// - [`key_pressed`](#method.key_pressed) reads one key.
+/// - [`key_pressed`](#method.key_pressed) reads one key,
+///   and [`any_key_pressed`](#method.any_key_pressed) all of them at once.
 /// - [`read_keys`](#method.read_keys) reads the complete keyboard matrix.
 ///
 /// Raw display-memory access requires `unsafe_mmio`. Z80 I/O operations
@@ -343,6 +345,21 @@ impl ComputerSpectrum48 {
         unsafe { Self::write_bitmap(offset, value) };
     }
 
+    /// Returns the memory of the display: first the bitmap, then the attributes.
+    ///
+    /// Ordinary writes let the compiler fill and copy blocks.
+    ///
+    /// # Safety
+    /// The program must be executing with the ZX Spectrum display memory map,
+    /// and nothing else can access the display while the reference lives.
+    #[must_use]
+    #[inline(always)]
+    #[cfg(feature = "unsafe_mmio")]
+    pub unsafe fn screen_mut() -> &'static mut [u8; Self::SCREEN_LEN as usize] {
+        // Both areas are contiguous.
+        unsafe { &mut *Ptr::without_provenance_mut(Self::SCREEN_BITMAP_ADDR as usize) }
+    }
+
     /// Reads one raw display attribute.
     ///
     /// # Safety
@@ -442,6 +459,18 @@ impl ComputerSpectrum48 {
     pub unsafe fn key_pressed(key: SpectrumKey) -> bool {
         let value = unsafe { ProcessorZ80::io_read(key.port()) };
         value & key.mask() == 0
+    }
+
+    /// Returns whether any key is currently pressed, reading all of them at once.
+    ///
+    /// # Safety
+    /// The program must be executing on a compatible ZX Spectrum machine.
+    #[must_use]
+    #[inline(always)]
+    pub unsafe fn any_key_pressed() -> bool {
+        // A clear bit in the high half of the address selects its half-row.
+        let value = unsafe { ProcessorZ80::io_read(u16::from(Self::ULA_PORT)) };
+        value & 0x1F != 0x1F
     }
 
     /// Reads the complete keyboard matrix.

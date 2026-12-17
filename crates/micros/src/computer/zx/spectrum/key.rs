@@ -115,6 +115,13 @@ impl SpectrumKeys {
         Self(rows)
     }
 
+    /// Returns the same keys with `key` pressed too.
+    #[must_use]
+    pub const fn with(mut self, key: SpectrumKey) -> Self {
+        self.0[key.half_row() as usize] |= key.mask();
+        self
+    }
+
     /// Returns whether `key` is pressed.
     #[must_use]
     #[inline(always)]
@@ -144,10 +151,14 @@ impl SpectrumKeys {
         const ASCII: [&[u8; 5]; 8] =
             [b"\0ZXCV", b"ASDFG", b"QWERT", b"12345", b"09876", b"POIUY", b"\rLKJH", b" \0MNB"];
         whilst! { row in 0..8; {
-            let new = self.0[row] & !previous.0[row];
-            whilst! { bit in 0..5; {
-                let key = ASCII[row][bit];
-                is! { new & 1 << bit != 0 && key != 0, return Some(key) }
+            let mut new = self.0[row] & !previous.0[row];
+            // Most rows have nothing new.
+            is! { new != 0, {
+                whilst! { bit in 0..5; {
+                    let key = ASCII[row][bit];
+                    is! { new & 1 != 0 && key != 0, return Some(key) }
+                    new >>= 1;
+                }}
             }}
         }}
         None
