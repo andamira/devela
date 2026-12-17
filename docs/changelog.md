@@ -232,6 +232,7 @@ This release…
 
 ### num::grain
 - feature gate `Cast` implementations.
+- simplify the casting methods of `Cast`, and allow inlining them from other crates.
 - feature gate `PrimCast`, `PrimJoin` and `PrimSplit` traits.
 - add `ReprInt::VALUE_BITS` to expose numeric value-bit capacity across integer representations.
 - impl `ReprInt` for `NonValue*` and `NonZero*`.
