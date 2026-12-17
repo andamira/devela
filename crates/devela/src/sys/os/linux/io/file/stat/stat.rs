@@ -47,7 +47,7 @@ pub enum LinuxFileType {
 
 #[cfg(not(miri))]
 #[doc = crate::_tags!(linux fs abi)]
-/// File status structure matching libc's stat ([man 2 stat])
+/// File status returned by Linux stat system calls ([man 2 stat]).
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io", struct LinuxStat),
     #[cfg(target_pointer_width = "32")]
@@ -63,8 +63,13 @@ pub struct LinuxStat {
     pub st_dev: c_ulong,
     /// Inode number.
     pub st_ino: c_ulong,
+    // Linux x86-64 uses a word-sized link count before the 32-bit mode.
+    #[cfg(target_arch = "x86_64")]
+    /// Hard link count.
+    pub st_nlink: c_ulong,
     /// File type and mode.
     pub st_mode: c_uint,
+    #[cfg(not(target_arch = "x86_64"))]
     /// Hard link count.
     pub st_nlink: c_ulong,
 
@@ -72,6 +77,8 @@ pub struct LinuxStat {
     pub st_uid: c_uint,
     /// Group ID of owner.
     pub st_gid: c_uint,
+    #[cfg(target_arch = "x86_64")]
+    _pad0: c_uint,
 
     /// Device ID (if special file).
     pub st_rdev: c_ulong,
@@ -162,3 +169,15 @@ impl LinuxStat {
     #[must_use]
     pub const fn blocks(&self) -> c_long { self.st_blocks }
 }
+
+// The total size alone doesn't distinguish a swapped link count and mode.
+#[cfg(all(not(miri), target_arch = "x86_64", target_pointer_width = "64"))]
+const _: () = {
+    use core::mem::offset_of;
+    assert!(offset_of!(LinuxStat, st_nlink) == 16);
+    assert!(offset_of!(LinuxStat, st_mode) == 24);
+    assert!(offset_of!(LinuxStat, st_uid) == 28);
+    assert!(offset_of!(LinuxStat, st_gid) == 32);
+    assert!(offset_of!(LinuxStat, st_rdev) == 40);
+    assert!(offset_of!(LinuxStat, st_size) == 48);
+};

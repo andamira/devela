@@ -303,6 +303,7 @@ This release…
 - re-export `IsTerminal` as `IoIsTerminal`.
 
 #### sys::os::linux
+- fix the link count, mode and owner offsets of `LinuxStat` on x86-64.
 - implement every `Linux::sys_*` method once over the raw `syscall0..6`, replacing the
   assembly repeated for each architecture.
   - fix wrong results of `read`, `write`, `ioctl`, `getpid`, `getrandom`, `nanosleep` and
