@@ -4,6 +4,8 @@
 
 crate::mods_in! {
     mod mode; // CompressionMode
+    mod pair; // BytePair
+    mod runs; // ByteRuns
 
     // mod rle; // WIP Run-length encoding and similar techniques
 
@@ -14,6 +16,7 @@ crate::mods_out! { // _mods
     _mods {
         pub use super::{
             mode::CompressionMode,
+            pair::BytePair, runs::ByteRuns,
             // rle::*,
         };
         // #[cfg(feature = "alloc")]
