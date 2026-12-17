@@ -62,6 +62,7 @@ See also
 - 1.102: `c`[alignment_type](https://github.com/rust-lang/rust/pull/153261)
 - 1.102: `c`[case_ignorable, cased, titlecase](https://github.com/rust-lang/rust/pull/165434)
 - 1.102: ` `[const generic transmute min support](https://github.com/rust-lang/rust/pull/166064)
+- 1.102: `s`[feature_detection_boolean_syntax](https://github.com/rust-lang/rust/pull/165619)
 - 1.102: `c`[float_bits_const](https://github.com/rust-lang/rust/pull/166421)
 - 1.102: `c`[int_from_ascii](https://github.com/rust-lang/rust/pull/163696)
 - 1.102: `c`[nonzero_ops](https://github.com/rust-lang/rust/pull/164485)

@@ -85,7 +85,7 @@
     feature(alignment_type, case_ignorable, float_bits_const, int_from_ascii, titlecase,)
 )]
 // #![cfg_attr(all(nightly_stable_1_102, feature = "alloc"), feature())]
-// #![cfg_attr(all(nightly_stable_1_102, feature = "std"), feature())]
+#![cfg_attr(all(nightly_stable_1_102, feature = "std"), feature(feature_detection_boolean_syntax,))]
 //
 // `nightly_stable_1_103`: core, alloc, std:
 // #![cfg_attr(nightly_stable_1_103, feature())]
