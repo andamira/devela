@@ -152,7 +152,7 @@ macro_rules! CONST· {
      );* $(;)?) => {
         $(
             $(#[$CONST_ATTRS])*
-            #[allow(unused_macro)]
+            #[allow(unused_macros)]
             macro_rules! $CONST_NAME { () => { $expr } }
             #[allow(unused_imports)]
             $item_vis use $CONST_NAME;
@@ -166,7 +166,7 @@ macro_rules! CONST· {
      );* $(;)?) => {
         $(
             $(#[$CONST_ATTRS])*
-            #[allow(unused_macro)]
+            #[allow(unused_macros)]
             macro_rules! $CONST_NAME { () => { $expr } }
             #[allow(unused_imports)]
             $shared_vis use $CONST_NAME;
@@ -182,7 +182,7 @@ macro_rules! CONST· {
      );* $(;)?) => { $crate::paste! {
         $(
             $(#[$CONST_ATTRS])*
-            #[allow(unused_macro)]
+            #[allow(unused_macros)]
             #[macro_export]
             #[doc(hidden)]
             macro_rules! [<$CONST_NAME _·>] { () => { $expr } }
@@ -202,7 +202,7 @@ macro_rules! CONST· {
      );* $(;)?) => { $crate::paste! {
         $(
             $(#[$CONST_ATTRS])*
-            #[allow(unused_macro)]
+            #[allow(unused_macros)]
             #[macro_export]
             #[cfg_attr(cargo_primary_package, doc(hidden))]
             macro_rules! [<$CONST_NAME _·>] { () => { $expr } }
