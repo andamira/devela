@@ -171,7 +171,8 @@ impl LinuxStat {
 }
 
 // The total size alone doesn't distinguish a swapped link count and mode.
-#[cfg(all(not(miri), target_arch = "x86_64", target_pointer_width = "64"))]
+// Windows x64 has 32-bit C longs. These offsets describe the Linux LP64 ABI.
+#[cfg(all(not(miri), target_os = "linux", target_arch = "x86_64", target_pointer_width = "64"))]
 const _: () = {
     use core::mem::offset_of;
     assert!(offset_of!(LinuxStat, st_nlink) == 16);
