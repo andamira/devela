@@ -9,7 +9,19 @@
 
 #![allow(missing_docs, reason = "hidden internals for the workspace")]
 
+// Abbreviations named by exported macros.
+// In sync with the `_hidden` re-exports in ./_.rs.
 crate::CONST! { hidden macro_export,
+    // used by: `rand_pcg!`
+
+    /// - <https://en.wikipedia.org/wiki/Pseudorandom_number_generator>
+    _ABBR_PRNG = "<abbr title='Pseudorandom number generator'>PRNG</abbr>";
+        /// - <https://en.wikipedia.org/wiki/Permuted_congruential_generator>
+        _ABBR_PCG  = "<abbr title='Permuted congruential generator'>PCG</abbr>";
+}
+
+// Everything else is only used in this crate, and doesn't need `paste!`.
+crate::CONST! { pub(crate),
     /* abbreviations */
 
     /// - <https://en.wikipedia.org/wiki/Domain-specific_language>
@@ -22,12 +34,8 @@ crate::CONST! { hidden macro_export,
     _ABBR_LIFO = "<abbr title='Last-In, First-Out'>LIFO</abbr>."; // stack
     /// - <https://en.wikipedia.org/wiki/Lookup_table>
     _ABBR_LUT  = "<abbr title='Look-up Table'>LUT</abbr>";
-    /// - <https://en.wikipedia.org/wiki/Pseudorandom_number_generator>
-    _ABBR_PRNG = "<abbr title='Pseudorandom number generator'>PRNG</abbr>";
-        /// - <https://en.wikipedia.org/wiki/Linear_congruential_generator>
-        _ABBR_LCG  = "<abbr title='Linear congruential generator'>LCG</abbr>";
-        /// - <https://en.wikipedia.org/wiki/Permuted_congruential_generator>
-        _ABBR_PCG  = "<abbr title='Permuted congruential generator'>PCG</abbr>";
+    /// - <https://en.wikipedia.org/wiki/Linear_congruential_generator>
+    _ABBR_LCG  = "<abbr title='Linear congruential generator'>LCG</abbr>";
 
     /* thematic modules tree */
 
@@ -83,9 +91,9 @@ crate::CONST! { hidden macro_export,
     _DOC_DATA_LAYOUT_DST    = "Dynamically sized values retained without requiring heap allocation.";
     _DOC_DATA_LAYOUT_LINKED = "Sequential structures whose order is represented by explicit links.";
     _DOC_DATA_LAYOUT_QUEUE  = concat!["Homogeneous data structures that process elements in ",
-        $crate::_ABBR_FIFO!(), " order."];
+        crate::_ABBR_FIFO!(), " order."];
     _DOC_DATA_LAYOUT_STACK  = concat!["Homogeneous data structures that process elements in ",
-        $crate::_ABBR_LIFO!(), " order."];
+        crate::_ABBR_LIFO!(), " order."];
     _DOC_DATA_LAYOUT_TABLE  = "Two-dimensional layouts interpreted as rows, columns, and cells.";
     _DOC_DATA_STORE         = "Retention, lookup, reclamation, and reuse of stored values.";
     _DOC_DATA_STORE_ARENA   = "Monotonic stores with stable positions and collective reclamation.";
@@ -171,7 +179,7 @@ crate::CONST! { hidden macro_export,
     _DOC_LANG_PROG_SCRIPT_FORM_SHELL = "Shell command words and quoting.";
     _DOC_LANG_PROG_SCRIPT_MACHINE    = "Resumable scripting execution machinery.";
     _DOC_LANG_PROG_TEMPLATE = "Text substitution and escaping machinery.";
-    _DOC_LANG_PROG_FFI      = concat![$crate::_ABBR_FFI!(), " bindings and interoperability."];
+    _DOC_LANG_PROG_FFI      = concat![crate::_ABBR_FFI!(), " bindings and interoperability."];
     _DOC_LANG_PROG_FFI_C    =
         "<a href='https://en.wikipedia.org/wiki/C_(programming_language)'>C</a> interfacing.";
     _DOC_LANG_REPR             = "Representation languages.";
@@ -231,7 +239,7 @@ crate::CONST! { hidden macro_export,
     _DOC_NUM_PROB_DIST   = "Probability distributions, sampling, mass, and cumulative structure.";
     _DOC_NUM_PROB_MARKOV = "Finite-state Markov chains and stochastic transition structure.";
     _DOC_NUM_PROB_RAND   = "Random number generation.";
-    _DOC_NUM_PROB_RAND_PRNG  = concat!["Concrete ", $crate::_ABBR_PRNG!(), "s"];
+    _DOC_NUM_PROB_RAND_PRNG  = concat!["Concrete ", crate::_ABBR_PRNG!(), "s"];
     _DOC_NUM_PROB_RAND_NOISE = "Structured deterministic randomness.";
     _DOC_NUM_PROB_STATS  = "Descriptive statistics and summary measures.";
     _DOC_NUM_QUANT       = "Quantification, measurement, and numerical relationships.";
