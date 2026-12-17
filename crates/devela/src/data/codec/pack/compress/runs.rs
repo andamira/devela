@@ -2,6 +2,8 @@
 //! Run-length encoding of bytes.
 //
 
+use crate::is;
+
 #[doc = crate::_tags!(codec)]
 /// Consecutive runs as (nonzero length, byte), split at 255.
 #[doc = crate::_doc_meta!{
@@ -20,20 +22,33 @@ impl<'a> ByteRuns<'a> {
     pub const fn new(bytes: &'a [u8]) -> Self {
         Self(bytes)
     }
-}
 
-impl Iterator for ByteRuns<'_> {
-    type Item = (u8, u8);
-
-    fn next(&mut self) -> Option<Self::Item> {
-        let &byte = self.0.first()?;
+    /// Advances to the next run, including during constant evaluation.
+    pub const fn next(&mut self) -> Option<(u8, u8)> {
+        is! { self.0.is_empty(), return None }
+        let byte = self.0[0];
         let mut len = 1_u8;
-        while len < u8::MAX && self.0.get(len as usize) == Some(&byte) {
+        while len < u8::MAX && (len as usize) < self.0.len() && self.0[len as usize] == byte {
             len += 1;
         }
-        self.0 = &self.0[len as usize..];
+        self.0 = self.0.split_at(len as usize).1;
         Some((len, byte))
     }
+}
+impl Iterator for ByteRuns<'_> {
+    type Item = (u8, u8);
+    fn next(&mut self) -> Option<Self::Item> {
+        Self::next(self)
+    }
+}
+
+#[test]
+fn runs_at_compile_time() {
+    const RUNS: [Option<(u8, u8)>; 3] = {
+        let mut runs = ByteRuns::new(&[8; 256]);
+        [runs.next(), runs.next(), runs.next()]
+    };
+    assert_eq!(RUNS, [Some((255, 8)), Some((1, 8)), None]);
 }
 
 #[test]

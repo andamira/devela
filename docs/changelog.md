@@ -143,6 +143,11 @@ This release…
 - update `Radix`: gate Base32 and Base64 codecs.
 - gate the `crypto` module with the `crypto` feature.
 
+#### data::codec::pack
+- add `ByteRuns` to iterate over consecutive bytes, also in const contexts.
+- add `BytePair` to pack blocks with a shared dictionary, expand them at compile time
+  or stream their contents without allocation.
+
 #### data::codec::crypto
 - new namespace: `ShareVisual`, for Naor–Shamir visual secret sharing.
 

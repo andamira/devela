@@ -24,18 +24,52 @@ impl BytePair {
     /// small. On failure the output may contain a partially decoded prefix.
     ///
     /// Each deferred right symbol needs one byte of scratch space.
-    pub fn expand(
+    pub const fn expand(
         first: u8,
         pairs: &[[u8; 2]],
         block: &[u8],
         pending: &mut [u8],
         out: &mut [u8],
     ) -> Option<usize> {
-        let mut bytes = out.iter_mut();
-        Self::visit(first, pairs, block, pending, |byte| {
-            *bytes.next()? = byte;
-            Some(())
-        })
+        let (mut read, mut written, mut depth) = (0, 0, 0);
+        while read < block.len() || depth != 0 {
+            is! { written == out.len(), return None }
+            let Some(byte) = Self::literal(first, pairs, block, pending, &mut read, &mut depth)
+            else {
+                return None;
+            };
+            out[written] = byte;
+            written += 1;
+        }
+        Some(written)
+    }
+
+    /// Take a deferred right branch before reading the next code.
+    const fn literal(
+        first: u8,
+        pairs: &[[u8; 2]],
+        block: &[u8],
+        pending: &mut [u8],
+        read: &mut usize,
+        depth: &mut usize,
+    ) -> Option<u8> {
+        let mut symbol = if *depth == 0 {
+            *read += 1;
+            block[*read - 1]
+        } else {
+            *depth -= 1;
+            pending[*depth]
+        };
+        while symbol >= first {
+            let i = (symbol - first) as usize;
+            is! { i >= pairs.len() || *depth == pending.len(), return None }
+            let [left, right] = pairs[i];
+            is! { left >= symbol || right >= symbol, return None }
+            pending[*depth] = right;
+            *depth += 1;
+            symbol = left;
+        }
+        Some(symbol)
     }
 
     /// Stream a block without an output buffer. The sink can stop expansion
@@ -47,23 +81,11 @@ impl BytePair {
         pending: &mut [u8],
         mut emit: impl FnMut(u8) -> Option<()>,
     ) -> Option<usize> {
-        let mut written = 0_usize;
-        for &code in block {
-            let (mut symbol, mut depth) = (code, 0);
-            loop {
-                while symbol >= first {
-                    let &[left, right] = pairs.get((symbol - first) as usize)?;
-                    is! { left >= symbol || right >= symbol, return None }
-                    *pending.get_mut(depth)? = right;
-                    depth += 1;
-                    symbol = left;
-                }
-                written = written.checked_add(1)?;
-                emit(symbol)?;
-                is! { depth == 0, break }
-                depth -= 1;
-                symbol = pending[depth];
-            }
+        let (mut read, mut written, mut depth) = (0, 0_usize, 0);
+        while read < block.len() || depth != 0 {
+            let byte = Self::literal(first, pairs, block, pending, &mut read, &mut depth)?;
+            written = written.checked_add(1)?;
+            emit(byte)?;
         }
         Some(written)
     }
@@ -143,4 +165,15 @@ fn shared_dictionary() {
         assert_eq!(&out[..n], plain.as_slice());
     }
     assert!(BytePair::pack(128, &mut [[128].to_vec()]).is_none());
+}
+
+#[test]
+fn expand_at_compile_time() {
+    const TEXT: [u8; 4] = {
+        let mut out = [0; 4];
+        let len = BytePair::expand(128, &[*b"ab", [128, 128]], &[129], &mut [0; 2], &mut out);
+        assert!(matches!(len, Some(4)));
+        out
+    };
+    assert_eq!(&TEXT, b"abab");
 }
