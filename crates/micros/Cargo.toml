@@ -218,6 +218,7 @@ processor_all = [
 ]
     mos6502 = ["processor"]
     z80 = ["processor"]
+    z80_emu = ["z80"]
     # sm83 = ["processor"]
     # m68k = ["processor"]
 
