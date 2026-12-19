@@ -5,9 +5,13 @@
 crate::mods_in! {
     mod namespace;
     mod screen;
+    #[cfg(feature = "spectrum48_emu")]
+    mod_ emu;
 }
 crate::mods_out! { // _mods
     _mods {
+        #[cfg(feature = "spectrum48_emu")]
+        pub use super::emu::Spectrum48Bus;
         pub use super::{
             namespace::ComputerSpectrum48,
         };

@@ -136,6 +136,8 @@ computer_all = [
             "spectrum48",
         ]
             spectrum48 = ["spectrum"]
+            spectrum48_emu = ["spectrum48", "z80_emu"]
+            spectrum_cli = ["spectrum48_emu", "devela/pnm"]
 
 # devices
 
@@ -267,6 +269,11 @@ maintenance.status = "experimental"
 [lints]
 workspace = true
 
+
+[[bin]]
+name = "spectrum"
+path = "src/bin/spectrum/main.rs"
+required-features = ["spectrum_cli"]
 
 # examples inside /examples/*
 # ==============================================================================
