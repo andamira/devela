@@ -125,7 +125,6 @@ mod _test {
         assert_eq!(layout(256, 192), (1, 0, 0));
         assert_eq!(layout(10, 10), (1, 0, 0));
     }
-
     #[test]
     fn flash_deadlines() {
         let half = Duration::from_micros(319_488);

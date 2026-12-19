@@ -2,6 +2,7 @@
 //! Instruction-level Z80 interpreter. Only a subset is implemented.
 //
 
+mod alu;
 mod execute;
 
 /// Memory and I/O operations used by the current instruction subset.
@@ -21,7 +22,7 @@ pub struct Z80Unsupported {
     pub pc: u16,
     /// First byte.
     pub opcode: u8,
-    /// Second opcode byte for ED instructions.
+    /// Second byte for prefixed instructions.
     pub second: Option<u8>,
 }
 
@@ -40,6 +41,8 @@ pub struct Z80Cpu {
     pub l: u8,
     pub pc: u16,
     pub sp: u16,
+    /// HALT is active. PC already points to the instruction that will resume.
+    pub halted: bool,
 }
 
 #[cfg(test)]
@@ -93,8 +96,55 @@ mod _test {
         assert_eq!(cpu.step(&mut bus), Ok(12));
         assert_eq!(bus.1, Some((0x81FE, 3)));
         assert_eq!(cpu.pc, 1);
-        bus.0[1] = 0x76;
+        bus.0[1] = 0xFB;
         assert!(cpu.step(&mut bus).is_err());
         assert_eq!(cpu.pc, 1);
+    }
+
+    #[test]
+    fn stack_wrap_and_halt() {
+        let mut bus = Bus([0; 65536], None);
+        let mut cpu = Z80Cpu { pc: 0x8000, sp: 1, ..Default::default() };
+        bus.0[0x8000..0x8005].copy_from_slice(&[0xCD, 4, 0x80, 0x76, 0xC9]);
+        assert_eq!(cpu.step(&mut bus), Ok(17));
+        assert_eq!((cpu.sp, bus.0[65535], bus.0[0]), (65535, 3, 0x80));
+        assert_eq!(cpu.step(&mut bus), Ok(10));
+        assert_eq!((cpu.pc, cpu.sp), (0x8003, 1));
+        assert_eq!(cpu.step(&mut bus), Ok(4));
+        assert!(cpu.halted);
+        let halted = cpu;
+        assert_eq!(cpu.step(&mut bus), Ok(4));
+        assert_eq!(cpu, halted);
+    }
+
+    #[test]
+    fn alu_edges() {
+        let mut bus = Bus([0; 65536], None);
+        for (op, a, f, rhs, result, flags) in [
+            (0xC6, 0x7F, 1, 1, 0x80, 0x94), // ADD overflow
+            (0xCE, 0xFF, 1, 0, 0, 0x51), // ADC carry
+            (0xFE, 0x28, 0, 0x28, 0x28, 0x6A), // CP preserves A
+            (0x3D, 0x80, 1, 0, 0x7F, 0x3F), // DEC preserves carry
+            (0x3C, 0xFF, 1, 0, 0, 0x51),
+            (0xCB, 1, 0, 0x3F, 0, 0x45), // SRL
+        ] {
+            let mut cpu = Z80Cpu { a, f, ..Default::default() };
+            bus.0[..2].copy_from_slice(&[op, rhs]);
+            cpu.step(&mut bus).unwrap();
+            assert_eq!((cpu.a, cpu.f), (result, flags));
+        }
+    }
+
+    #[test]
+    fn pair_transfers() {
+        let mut bus = Bus([0; 65536], None);
+        let mut cpu = Z80Cpu { pc: 8, h: 0xFF, l: 0xFF, f: 0xC4, c: 1, ..Default::default() };
+        bus.0[8..17].copy_from_slice(&[9, 0xED, 0x43, 255, 255, 0xED, 0x5B, 255, 255]);
+        assert_eq!(cpu.step(&mut bus), Ok(11));
+        assert_eq!((cpu.h, cpu.l, cpu.f), (0, 0, 0xD5));
+        assert_eq!(cpu.step(&mut bus), Ok(20));
+        assert_eq!((bus.0[65535], bus.0[0]), (1, 0));
+        assert_eq!(cpu.step(&mut bus), Ok(20));
+        assert_eq!((cpu.d, cpu.e), (0, 1));
     }
 }

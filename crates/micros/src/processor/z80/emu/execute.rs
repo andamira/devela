@@ -10,7 +10,7 @@ impl Z80Cpu {
         self.pc = self.pc.wrapping_add(1);
         byte
     }
-    fn pair(&self, n: u8) -> u16 {
+    pub(super) fn pair(&self, n: u8) -> u16 {
         match n {
             0 => u16::from_be_bytes([self.b, self.c]),
             1 => u16::from_be_bytes([self.d, self.e]),
@@ -18,7 +18,7 @@ impl Z80Cpu {
             _ => self.sp,
         }
     }
-    fn set_pair(&mut self, n: u8, value: u16) {
+    pub(super) fn set_pair(&mut self, n: u8, value: u16) {
         let bytes = value.to_be_bytes();
         match n {
             0 => [self.b, self.c] = bytes,
@@ -43,12 +43,45 @@ impl Z80Cpu {
         }
     }
 
+    fn word(&mut self, bus: &mut impl Z80Bus) -> u16 {
+        u16::from_le_bytes([self.fetch(bus), self.fetch(bus)])
+    }
+    fn push(&mut self, bus: &mut impl Z80Bus, value: u16) {
+        for byte in value.to_be_bytes() {
+            self.sp = self.sp.wrapping_sub(1);
+            bus.write(self.sp, byte);
+        }
+    }
+    fn pop(&mut self, bus: &mut impl Z80Bus) -> u16 {
+        let value = Self::read_word(bus, self.sp);
+        self.sp = self.sp.wrapping_add(2);
+        value
+    }
+    fn read_word(bus: &mut impl Z80Bus, address: u16) -> u16 {
+        u16::from_le_bytes([bus.read(address), bus.read(address.wrapping_add(1))])
+    }
+    fn transfer(&mut self, bus: &mut impl Z80Bus, pair: u8, load: bool) {
+        let address = self.word(bus);
+        if load {
+            self.set_pair(pair, Self::read_word(bus, address));
+        } else {
+            let [lo, hi] = self.pair(pair).to_le_bytes();
+            bus.write(address, lo);
+            bus.write(address.wrapping_add(1), hi);
+        }
+    }
+
     /// Executes one instruction and returns nominal T-states without wait states.
     ///
+    /// While halted, consumes four T-states without advancing PC.
     /// On an unsupported opcode, registers (including PC) remain unchanged.
     /// Instruction fetches are still visible to the bus.
     #[rustfmt::skip]
     pub fn step(&mut self, bus: &mut impl Z80Bus) -> Result<u8, Z80Unsupported> {
+        if self.halted {
+            let _ = bus.read(self.pc);
+            return Ok(4);
+        }
         let pc = self.pc;
         let op = self.fetch(bus);
         let (dst, src) = (op >> 3 & 7, op & 7);
@@ -56,7 +89,7 @@ impl Z80Cpu {
         Ok(match op {
             0x00 => 4,
             0x01 | 0x11 | 0x21 | 0x31 => { // LD rr,nn
-                let value = u16::from_le_bytes([self.fetch(bus), self.fetch(bus)]);
+                let value = self.word(bus);
                 self.set_pair(rr, value);
                 10
             }
@@ -64,6 +97,31 @@ impl Z80Cpu {
             0x03 | 0x13 | 0x23 | 0x33 => {
                 self.set_pair(rr, self.pair(rr).wrapping_add(1));
                 6
+            }
+            0x09 | 0x19 | 0x29 | 0x39 => { self.add_hl(self.pair(rr)); 11 }
+            0x0A | 0x1A => { self.a = bus.read(self.pair(rr)); 7 }
+            0x0B | 0x1B | 0x2B | 0x3B => {
+                self.set_pair(rr, self.pair(rr).wrapping_sub(1));
+                6
+            }
+            _ if op & 0xC6 == 0x04 => { // INC/DEC r
+                let value = self.inc_dec(self.get(bus, dst), op & 1 != 0);
+                self.put(bus, dst, value);
+                if dst == 6 { 11 } else { 4 }
+            }
+            0x10 => { // DJNZ
+                let offset = self.fetch(bus) as i8;
+                self.b = self.b.wrapping_sub(1);
+                if self.b != 0 {
+                    self.pc = self.pc.wrapping_add_signed(offset as i16);
+                    13
+                } else { 8 }
+            }
+            0x22 | 0x2A => { self.transfer(bus, 2, op == 0x2A); 16 }
+            0x32 | 0x3A => {
+                let address = self.word(bus);
+                if op == 0x32 { bus.write(address, self.a); } else { self.a = bus.read(address); }
+                13
             }
             _ if op & 0xC7 == 0x06 => { // LD r,n
                 let value = self.fetch(bus);
@@ -83,53 +141,54 @@ impl Z80Cpu {
                 self.put(bus, dst, value);
                 if src == 6 || dst == 6 { 7 } else { 4 }
             }
-            0x90..=0xB7 | 0xD6 | 0xDE | 0xE6 | 0xEE | 0xF6 => {
+            0x80..=0xBF | 0xC6 | 0xCE | 0xD6 | 0xDE | 0xE6 | 0xEE | 0xF6 | 0xFE => {
                 let immediate = op >= 0xC0;
                 let value = if immediate { self.fetch(bus) } else { self.get(bus, src) };
                 self.alu(dst, value);
                 if immediate || src == 6 { 7 } else { 4 }
             }
-            0xC9 => { // RET
-                let lo = bus.read(self.sp);
-                let hi = bus.read(self.sp.wrapping_add(1));
-                self.sp = self.sp.wrapping_add(2);
-                self.pc = u16::from_le_bytes([lo, hi]);
+            0x76 => { self.halted = true; 4 }
+            0xC1 | 0xD1 | 0xE1 | 0xF1 => { // POP
+                let word = self.pop(bus);
+                if rr == 15 { [self.a, self.f] = word.to_be_bytes(); }
+                else { self.set_pair(rr & 3, word); }
                 10
             }
+            0xC5 | 0xD5 | 0xE5 | 0xF5 => { // PUSH
+                let word = if rr == 15 { u16::from_be_bytes([self.a, self.f]) }
+                    else { self.pair(rr & 3) };
+                self.push(bus, word);
+                11
+            }
+            0xC9 => { self.pc = self.pop(bus); 10 }
+            0xCD => { // CALL nn
+                let target = self.word(bus);
+                self.push(bus, self.pc);
+                self.pc = target;
+                17
+            }
+            0xF9 => { self.sp = self.pair(2); 6 }
             _ => {
-                let second = (op == 0xED).then(|| self.fetch(bus));
-                if second == Some(0x79) { // OUT (C),A
-                    bus.output(self.pair(0), self.a);
-                    return Ok(12);
+                let second = matches!(op, 0xCB | 0xDD | 0xED | 0xFD).then(|| self.fetch(bus));
+                match (op, second) {
+                    (0xCB, Some(code @ 0x38..=0x3F)) => { // SRL
+                        let r = code & 7;
+                        let value = self.srl(self.get(bus, r));
+                        self.put(bus, r, value);
+                        if r == 6 { 15 } else { 8 }
+                    }
+                    (0xDD | 0xFD, Some(0x76)) => { self.halted = true; 8 }
+                    (0xED, Some(0x79)) => { bus.output(self.pair(0), self.a); 12 }
+                    (0xED, Some(code)) if code & 0xC7 == 0x43 => { // LD (nn),rr / rr,(nn)
+                        self.transfer(bus, (code >> 4) & 3, code & 8 != 0);
+                        20
+                    }
+                    _ => {
+                        self.pc = pc;
+                        return Err(Z80Unsupported { pc, opcode: op, second });
+                    }
                 }
-                self.pc = pc;
-                return Err(Z80Unsupported { pc, opcode: op, second });
             }
         })
-    }
-
-    // SUB, SBC, AND, XOR, OR. Flag order is S Z 5 H 3 P/V N C.
-    fn alu(&mut self, operation: u8, rhs: u8) {
-        let lhs = self.a;
-        let mut flags = 0;
-        if operation <= 3 {
-            let carry = if operation == 3 { self.f & 1 } else { 0 };
-            let result = lhs.wrapping_sub(rhs).wrapping_sub(carry);
-            flags |= 2 | ((lhs ^ rhs ^ result) & 0x10);
-            flags |= ((lhs ^ rhs) & (lhs ^ result) & 0x80) >> 5;
-            flags |= (u16::from(lhs) < u16::from(rhs) + u16::from(carry)) as u8;
-            self.a = result;
-        } else {
-            self.a = match operation {
-                4 => {
-                    flags |= 0x10;
-                    lhs & rhs
-                }
-                5 => lhs ^ rhs,
-                _ => lhs | rhs,
-            };
-            flags |= ((self.a.count_ones() & 1 == 0) as u8) << 2;
-        }
-        self.f = flags | (self.a & 0xA8) | ((self.a == 0) as u8) << 6;
     }
 }
