@@ -274,6 +274,7 @@ This release…
   with exact speed ratios, pause, requested steps, a catch-up limit and an interpolation fraction.
 
 ##### sys::device::display::x11
+- add `XFrontend::set_title` for the current X11 window.
 - `XSurfaceUi` takes a text face and font instead of text_scale.
 - impl `Canvas` and `CanvasRaster` for `XSurfaceFrame`, with RGB8 colors.
 

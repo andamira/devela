@@ -85,6 +85,27 @@ pub struct XFrontend {
 impl XFrontend {
     const fn _new(backend: XBackend, presenter: XPresenter) -> Self { Self { backend, presenter } }
 
+    /// Sets the UTF-8 window title and an ASCII fallback for older window managers.
+    pub fn set_title(&mut self, title: &str) {
+        use super::super::{_raw, atoms::XAtoms};
+        use _raw::xcb_atom_enum_t::{XCB_ATOM_STRING, XCB_ATOM_WM_NAME};
+
+        let window = &self.backend.window;
+        let (conn, win) = (window.display, window.win);
+        let name = XAtoms::get_atom(conn, b"_NET_WM_NAME");
+        let utf8 = XAtoms::get_atom(conn, b"UTF8_STRING");
+        if name != 0 && utf8 != 0 {
+            _raw::change_property_str(conn, win, name, utf8, title);
+        }
+        let ascii;
+        let fallback = if title.is_ascii() { title } else {
+            ascii = title.chars().map(|c| if c.is_ascii() { c } else { '?' }).collect::<crate::String>();
+            &ascii
+        };
+        _raw::change_property_str(conn, win, XCB_ATOM_WM_NAME as u32, XCB_ATOM_STRING as u32, fallback);
+        self.backend.display.flush();
+    }
+
     /// Opens an X11 frontend.
     pub fn open(x: i16, y: i16, width: u16, height: u16) -> Result<Self, XError> {
         Self::open_with(XImageMode::Auto, x, y, width, height)
