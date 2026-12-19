@@ -4,6 +4,7 @@
 
 crate::mods_in! {
     mod namespace;
+    mod screen;
 }
 crate::mods_out! { // _mods
     _mods {
