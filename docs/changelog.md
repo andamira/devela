@@ -472,6 +472,10 @@ This release…
 
 ## Crate
 
+### binaries
+- add `spectrum` to run a subset of returning 48K programs at `0x8000` and view screen dumps.
+- export `.scr` and `.ppm` with `spectrum_cli`, or open a Linux X11 window with `spectrum_x11`.
+
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.
 - add a shared Atari runner and document rustup-linked MOS and Z80 toolchains.
@@ -490,6 +494,8 @@ This release…
 ## Modules
 
 ### computer
+- add `ComputerSpectrum48::screen_line_rgb8` to decode a scanline from display memory.
+- add `Spectrum48Bus` for borrowed ROM, RAM and ULA output.
 - add `ComputerAtari800XL`.
 - add methods: `SpectrumColor::{to_rgb8, nearest_rgb8}`, `SpectrumAttribute::nearest_rgb8`
   and `SpectrumKeys::{just_pressed_ascii, with}`.
@@ -498,6 +504,7 @@ This release…
 - the `spectrum48.sh` example tool accepts `CARGO_ARGS`, and warns about early compilers.
 
 ### processor
+- begin Z80 instruction emulation with `Z80Cpu`, `Z80Bus` and `Z80Unsupported`.
 - add `ProcessorMos6502`.
 
 ---

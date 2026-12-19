@@ -1,0 +1,137 @@
+//
+//! Present a completed display file. The viewer clock drives FLASH only.
+//
+
+use super::{S, Screen};
+use devela_micros::devela::{
+    EventWindow, Key, Position2, SystemInstant, TimeDeadline, XError, XFrontend, XImageMode,
+    XSurfaceFrame,
+};
+use devela_micros::{SpectrumAttribute, SpectrumColor};
+use std::time::{Duration, Instant};
+
+const W: usize = S::SCREEN_WIDTH as usize;
+const H: usize = S::SCREEN_HEIGHT as usize;
+// Leave 32 pixels at each side and 24 above and below at the initial scale.
+const FRAME: (usize, usize) = (W + 64, H + 48);
+const HALF: u64 = 16 * S::FRAME_TSTATES as u64 * 1_000_000_000 / S::CPU_HZ as u64;
+
+// Stay in phase across slow repaints, resizes and late wakeups.
+fn phase(elapsed: Duration) -> (bool, Duration) {
+    let ns = elapsed.as_nanos();
+    (ns / HALF as u128 & 1 != 0, Duration::from_nanos(HALF - (ns % HALF as u128) as u64))
+}
+
+// Keep the display centred at 1:1 even when it must be cropped.
+fn layout(w: usize, h: usize) -> (usize, usize, usize) {
+    let scale = (w / FRAME.0).min(h / FRAME.1).max(1);
+    let x = w.saturating_sub(W * scale) / 2;
+    let y = h.saturating_sub(H * scale) / 2;
+    (scale, x, y)
+}
+
+fn paint(
+    surface: &mut XSurfaceFrame<'_>,
+    screen: &Screen,
+    border: [u8; 3],
+    flash: bool,
+) -> Result<(), XError> {
+    let (w, h) = (surface.width() as usize, surface.height() as usize);
+    let (scale, x0, y0) = layout(w, h);
+    let (crop_x, crop_y) = (W.saturating_sub(w) / 2, H.saturating_sub(h) / 2);
+    let stride = surface.bytes_per_line() as usize;
+    let mut line = [[0; 3]; W];
+    let mut y = 0;
+    while y < h {
+        let active = (y0..y0 + H * scale).contains(&y);
+        let end = if active {
+            let row = crop_y + (y - y0) / scale;
+            assert!(S::screen_line_rgb8(screen, row as u8, flash, &mut line));
+            (y + scale).min(h)
+        } else if y < y0 {
+            y0
+        } else {
+            h
+        };
+        for x in 0..w {
+            let color = if active && (x0..x0 + W * scale).contains(&x) {
+                line[crop_x + (x - x0) / scale]
+            } else {
+                border
+            };
+            if !surface.write_rgb8(Position2::new([x as u32, y as u32]), color) {
+                return Err(XError::Other("cannot write RGB8 to the X11 surface"));
+            }
+        }
+        let bytes = surface.bytes_mut();
+        for dest in y + 1..end {
+            bytes.copy_within(y * stride..(y + 1) * stride, dest * stride);
+        }
+        y = end;
+    }
+    Ok(())
+}
+
+pub(super) fn view(screen: &Screen, border: SpectrumColor, name: &str) -> Result<(), XError> {
+    let (mut w, mut h) = (FRAME.0 as u16 * 3, FRAME.1 as u16 * 3);
+    let mut front = XFrontend::open_with(XImageMode::Cpu, 40, 40, w, h)?;
+    front.set_title(&format!("ZX Spectrum 48K - {name}"));
+    let depth = front.display().depth();
+    let flashes = screen[S::SCREEN_BITMAP_LEN as usize..]
+        .iter()
+        .any(|&a| SpectrumAttribute::from_u8(a).is_flash());
+    let start = Instant::now();
+    let mut dirty = true;
+    let mut shown = false;
+    loop {
+        let (flash, remaining) = phase(start.elapsed());
+        let deadline = if flashes {
+            TimeDeadline::after::<SystemInstant>(remaining).unwrap()
+        } else {
+            TimeDeadline::Never
+        };
+        if dirty || (flashes && flash != shown) {
+            front.with_surface_frame(w, h, depth, true, |surface| {
+                paint(surface, screen, border.to_rgb8(false), flash)
+            })?;
+            shown = flash;
+            dirty = false;
+        }
+        let Some(event) = front.wait_event_until(deadline)? else { continue };
+        if event.some_key().is_some_and(|k| k.physical == Key::Escape) {
+            return Ok(());
+        }
+        match event.some_window() {
+            Some(EventWindow::CloseRequested) => return Ok(()),
+            Some(EventWindow::RedrawRequested) => dirty = true,
+            Some(EventWindow::Resized(Some(size))) => {
+                w = size.w() as u16;
+                h = size.h() as u16;
+                dirty = w > 0 && h > 0;
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod _test {
+    use super::*;
+
+    #[test]
+    fn integer_layout() {
+        assert_eq!(layout(960, 720), (3, 96, 72));
+        assert_eq!(layout(801, 480), (2, 144, 48));
+        assert_eq!(layout(256, 192), (1, 0, 0));
+        assert_eq!(layout(10, 10), (1, 0, 0));
+    }
+
+    #[test]
+    fn flash_deadlines() {
+        let half = Duration::from_micros(319_488);
+        let tick = Duration::from_nanos(1);
+        assert_eq!(phase(half - tick), (false, tick));
+        assert_eq!(phase(half), (true, half));
+        assert_eq!(phase(half * 10 + tick), (false, half - tick));
+    }
+}

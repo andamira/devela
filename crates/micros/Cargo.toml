@@ -138,6 +138,7 @@ computer_all = [
             spectrum48 = ["spectrum"]
             spectrum48_emu = ["spectrum48", "z80_emu"]
             spectrum_cli = ["spectrum48_emu", "devela/pnm"]
+            spectrum_x11 = ["spectrum_cli", "devela/x11", "devela/std", "devela/time"]
 
 # devices
 

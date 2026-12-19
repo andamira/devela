@@ -1,10 +1,14 @@
 //
 //! Run a returning 48K .bin at 0x8000 or decode a .scr display file.
+//! With spectrum_x11 on Linux, omit the output to view the display (Esc closes).
 //! Usage: spectrum INPUT.bin|INPUT.scr OUTPUT.ppm|OUTPUT.scr
 //
 
 use devela_micros::{ComputerSpectrum48 as S, Spectrum48Bus, SpectrumUlaOut, Z80Cpu, devela::Pnm};
 use std::{env, fs, path::PathBuf};
+
+#[cfg(all(feature = "spectrum_x11", target_os = "linux"))]
+mod x11;
 
 type Screen = [u8; S::SCREEN_LEN as usize];
 
@@ -59,22 +63,38 @@ fn ppm(screen: &Screen) -> Result<Vec<u8>, String> {
 
 fn main() -> Result<(), String> {
     let paths: Vec<_> = env::args_os().skip(1).map(PathBuf::from).collect();
-    let [input, output] = paths.as_slice() else {
-        return Err("usage: spectrum INPUT.bin|INPUT.scr OUTPUT.ppm|OUTPUT.scr".into());
+    let (input, output) = match paths.as_slice() {
+        [input, output] if input == output => return Err("choose a separate output file".into()),
+        [input, output] => (input, Some(output)),
+        [input] => (input, None),
+        _ => return Err("usage: spectrum INPUT.bin|INPUT.scr [OUTPUT.ppm|OUTPUT.scr]".into()),
     };
-    if input == output {
-        return Err("choose a separate output file".into());
-    }
     let bytes = fs::read(input).map_err(|e| format!("{}: {e}", input.display()))?;
     let mut ram = [0; S::RAM_LEN as usize];
-    let screen: &Screen = match input.extension().and_then(|s| s.to_str()) {
-        Some("scr") => bytes.as_slice().try_into().map_err(|_| "expected 6912 screen bytes")?,
+    let (screen, ula): (&Screen, SpectrumUlaOut) = match input.extension().and_then(|s| s.to_str())
+    {
+        Some("scr") => (
+            bytes.as_slice().try_into().map_err(|_| "expected 6912 screen bytes")?,
+            SpectrumUlaOut::default(), // .scr omits the border
+        ),
         Some("bin") => {
             let (count, cycles, ula) = run(&bytes, &mut ram)?;
             eprintln!("{count} instructions, {cycles} T-states, border {:?}", ula.border());
-            ram.first_chunk().unwrap()
+            (ram.first_chunk().unwrap(), ula)
         }
         _ => return Err("expected .bin or .scr input".into()),
+    };
+    let Some(output) = output else {
+        #[cfg(all(feature = "spectrum_x11", target_os = "linux"))]
+        {
+            let name = input.file_name().unwrap_or_default().to_string_lossy();
+            return x11::view(screen, ula.border(), &name).map_err(|e| e.to_string());
+        }
+        #[cfg(not(all(feature = "spectrum_x11", target_os = "linux")))]
+        {
+            let _ = ula;
+            return Err("supply an output path or enable spectrum_x11 on Linux".into());
+        }
     };
     match output.extension().and_then(|s| s.to_str()) {
         Some("scr") => fs::write(output, screen),
