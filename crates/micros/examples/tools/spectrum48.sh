@@ -37,7 +37,8 @@ TAP="$TARGET_DIR/$TARGET/release/$NAME.tap"
 INSPECT_SYMBOLS="${INSPECT_SYMBOLS:-12}"
 
 # Image
-ORIGIN_HEX="0x8000"
+# Applications may opt into 2 KiB of contended RAM by linking the supplied script.
+ORIGIN_HEX="${SPECTRUM_ORIGIN:-0x8000}"
 
 # Host tools
 PYTHON="${PYTHON:-python3}"
@@ -116,6 +117,20 @@ build() {
 
     cd "$DIR"
 
+    case "$ORIGIN_HEX" in
+        0x8000) export SPECTRUM_LINKER=spectrum48.x ;;
+        0x7800)
+            template="$TOOLS_DIR/../../src/computer/zx/spectrum/s48/spectrum48.x"
+            require_file "$template"
+            mkdir -p "$TARGET_DIR/$TARGET"
+            SPECTRUM_LINKER="$TARGET_DIR/$TARGET/spectrum48-7800.x"
+            sed 's/ORIGIN = 0x8000, LENGTH = 0x8000/ORIGIN = 0x7800, LENGTH = 0x8800/' \
+                "$template" > "$SPECTRUM_LINKER"
+            export SPECTRUM_LINKER
+            ;;
+        *) echo "error: unsupported Spectrum origin: $ORIGIN_HEX" >&2; exit 1 ;;
+    esac
+
     # shellcheck disable=SC2086
     CARGO_TARGET_Z80_UNKNOWN_NONE_ELF_LINKER="$LD_LLD" \
         cargo "+$TOOLCHAIN" build \
@@ -127,7 +142,7 @@ build() {
     require_file "$ELF"
 
     ENTRY="$(
-        readelf -h "$ELF" |
+        LC_ALL=C readelf -h "$ELF" |
             awk '/Entry point address:/ { print $4; exit }'
     )"
 
