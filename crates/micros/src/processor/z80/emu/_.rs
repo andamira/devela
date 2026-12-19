@@ -47,6 +47,7 @@ mod _test {
     use super::*;
 
     struct Bus([u8; 65536], Option<(u16, u8)>);
+    #[rustfmt::skip]
     impl Z80Bus for Bus {
         fn read(&mut self, a: u16) -> u8 { self.0[a as usize] }
         fn write(&mut self, a: u16, v: u8) { self.0[a as usize] = v; }
@@ -74,12 +75,19 @@ mod _test {
     #[test]
     fn wrapping_fetch_and_trap() {
         let mut bus = Bus([0; 65536], None);
-        let mut cpu = Z80Cpu { pc: 0xFFFF, a: 3, b: 0x81, c: 0xFE, ..Default::default() };
+        let mut cpu = Z80Cpu {
+            pc: 0xFFFF,
+            a: 3,
+            b: 0x81,
+            c: 0xFE,
+            ..Default::default()
+        };
         bus.0[65535] = 0xED;
         let before = cpu;
-        assert_eq!(cpu.step(&mut bus), Err(Z80Unsupported {
-            pc: 65535, opcode: 0xED, second: Some(0),
-        }));
+        assert_eq!(
+            cpu.step(&mut bus),
+            Err(Z80Unsupported { pc: 65535, opcode: 0xED, second: Some(0) })
+        );
         assert_eq!(cpu, before);
         bus.0[0] = 0x79;
         assert_eq!(cpu.step(&mut bus), Ok(12));

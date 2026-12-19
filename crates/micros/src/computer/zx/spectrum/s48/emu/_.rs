@@ -22,8 +22,11 @@ impl Spectrum48Bus<'_> {
 }
 impl Z80Bus for Spectrum48Bus<'_> {
     fn read(&mut self, address: u16) -> u8 {
-        if address < S::RAM_ADDR { self.rom[address as usize] }
-        else { self.ram[(address - S::RAM_ADDR) as usize] }
+        if address < S::RAM_ADDR {
+            self.rom[address as usize]
+        } else {
+            self.ram[(address - S::RAM_ADDR) as usize]
+        }
     }
     fn write(&mut self, address: u16, value: u8) {
         if address >= S::RAM_ADDR {
@@ -33,7 +36,8 @@ impl Z80Bus for Spectrum48Bus<'_> {
     fn output(&mut self, port: u16, value: u8) {
         if port & 1 == 0 {
             self.ula = SpectrumUlaOut::new(SpectrumColor::from_u8(value))
-                .with_mic(value & 8 != 0).with_ear(value & 16 != 0);
+                .with_mic(value & 8 != 0)
+                .with_ear(value & 16 != 0);
         }
     }
 }
@@ -45,7 +49,9 @@ mod _test {
     #[test]
     fn memory_and_ports() {
         let mut bus = Spectrum48Bus {
-            rom: &[0xFF; 16384], ram: &mut [0; 49152], ula: SpectrumUlaOut::default(),
+            rom: &[0xFF; 16384],
+            ram: &mut [0; 49152],
+            ula: SpectrumUlaOut::default(),
         };
         bus.write(0x3FFF, 1);
         bus.write(0x4000, 2);

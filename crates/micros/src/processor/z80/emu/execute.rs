@@ -27,12 +27,14 @@ impl Z80Cpu {
             _ => self.sp = value,
         }
     }
+    #[rustfmt::skip]
     fn get(&self, bus: &mut impl Z80Bus, n: u8) -> u8 {
         match n {
             0 => self.b, 1 => self.c, 2 => self.d, 3 => self.e,
             4 => self.h, 5 => self.l, 6 => bus.read(self.pair(2)), _ => self.a,
         }
     }
+    #[rustfmt::skip]
     fn put(&mut self, bus: &mut impl Z80Bus, n: u8, value: u8) {
         match n {
             0 => self.b = value, 1 => self.c = value, 2 => self.d = value, 3 => self.e = value,
@@ -45,6 +47,7 @@ impl Z80Cpu {
     ///
     /// On an unsupported opcode, registers (including PC) remain unchanged.
     /// Instruction fetches are still visible to the bus.
+    #[rustfmt::skip]
     pub fn step(&mut self, bus: &mut impl Z80Bus) -> Result<u8, Z80Unsupported> {
         let pc = self.pc;
         let op = self.fetch(bus);
@@ -118,7 +121,10 @@ impl Z80Cpu {
             self.a = result;
         } else {
             self.a = match operation {
-                4 => { flags |= 0x10; lhs & rhs }
+                4 => {
+                    flags |= 0x10;
+                    lhs & rhs
+                }
                 5 => lhs ^ rhs,
                 _ => lhs | rhs,
             };

@@ -11,7 +11,9 @@ impl S {
     /// and leaves `out` untouched if the scanline is outside the display.
     #[must_use]
     pub const fn screen_line_rgb8(
-        screen: &[u8; Self::SCREEN_LEN as usize], y: u8, flash: bool,
+        screen: &[u8; Self::SCREEN_LEN as usize],
+        y: u8,
+        flash: bool,
         out: &mut [[u8; 3]; Self::SCREEN_WIDTH as usize],
     ) -> bool {
         let Some(bitmap) = Self::bitmap_offset(0, y) else { return false };
