@@ -12,11 +12,13 @@ crate::mods_in! {
     mod bump; // AllocBump
 
     #[cfg(all(
-        target_os = "linux",
         feature = "alloc",
         feature = "unsafe_layout",
-        feature = "unsafe_ffi",
         not(feature = "safe_sys"),
+        any(
+            all(target_os = "linux", feature = "unsafe_ffi"),
+            all(target_os = "none", linux_syscall_target, feature = "linux", not(miri)),
+        ),
     ))]
     mod linux; // LinuxMmapAlloc
 
@@ -32,13 +34,14 @@ crate::mods_out! { // _mods, _reexports
         pub use super::namespace::*;
         #[cfg(all(feature = "alloc", feature = "unsafe_layout"))]
         pub use super::{bump::*, wasm::*};
-        #[cfg(all(feature = "alloc", feature = "unsafe_layout"))]
         #[cfg(all(
-            target_os = "linux",
             feature = "alloc",
             feature = "unsafe_layout",
-            feature = "unsafe_ffi",
             not(feature = "safe_sys"),
+            any(
+                all(target_os = "linux", feature = "unsafe_ffi"),
+                all(target_os = "none", linux_syscall_target, feature = "linux", not(miri)),
+            ),
         ))]
         pub use super::linux::*;
     }

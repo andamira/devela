@@ -292,6 +292,7 @@ This release…
 - fix inverted validation in `AppInfo::new` and add regression tests.
 
 ### sys::mem
+- enable `AllocLinuxMmap` on freestanding Linux syscall targets without libc.
 - add `Mem` methods: `conjure_zst`, `transmute`.
 - add `MemExt` method: `transmute`.
 - remove standalone fn `transmute` re-export.
@@ -309,6 +310,7 @@ This release…
 - re-export `IsTerminal` as `IoIsTerminal`.
 
 #### sys::os::linux
+- add `Linux` methods `initial_env`, `make_dir`, `visit_dir`, `rename_path` and `unlink_file`.
 - correct the Linux open flags for `LinuxOpenOptions::nofollow` and `directory`.
   - use the ARM and AArch64 values for these flags, direct I/O and large files.
 - fix the link count, mode and owner offsets of `LinuxStat` on x86-64.
