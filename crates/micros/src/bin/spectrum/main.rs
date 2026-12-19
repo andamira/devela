@@ -25,11 +25,7 @@ struct Run {
     cpu: Z80Cpu,
 }
 
-fn run(
-    image: &[u8],
-    rom: &Rom,
-    ram: &mut [u8; S::RAM_LEN as usize],
-) -> Result<Run, String> {
+fn run(image: &[u8], rom: &Rom, ram: &mut [u8; S::RAM_LEN as usize]) -> Result<Run, String> {
     const ENTRY: u16 = S::UNCONTENDED_RAM_ADDR;
     if image.is_empty() || image.len() > S::UNCONTENDED_RAM_LEN as usize {
         return Err("expected 1..=32768 bytes of raw code".into());
@@ -37,11 +33,7 @@ fn run(
     ram.fill(0);
     let offset = (ENTRY - S::RAM_ADDR) as usize;
     ram[offset..offset + image.len()].copy_from_slice(image);
-    let mut bus = Spectrum48Bus {
-        rom,
-        ram,
-        ula: SpectrumUlaOut::default(),
-    };
+    let mut bus = Spectrum48Bus { rom, ram, ula: SpectrumUlaOut::default() };
     let mut cpu = Z80Cpu { pc: ENTRY, sp: ENTRY - 2, ..Default::default() };
     let mut cycles = 0;
     for count in 1..=1_000_000 {
@@ -84,15 +76,21 @@ fn main() -> Result<(), String> {
         [input, output] if input == output => return Err("choose a separate output file".into()),
         [input, output] => (input, Some(output)),
         [input] => (input, None),
-        _ => return Err("usage: spectrum [--rom 48.rom] INPUT.bin|INPUT.scr [OUTPUT.ppm|OUTPUT.scr]".into()),
+        _ => {
+            return Err(
+                "usage: spectrum [--rom 48.rom] INPUT.bin|INPUT.scr [OUTPUT.ppm|OUTPUT.scr]".into(),
+            );
+        }
     };
     if let Some(path) = rom_path {
         if input.extension().is_none_or(|ext| ext != "bin") {
             return Err("--rom requires a .bin input".into());
         }
-        if output == Some(path) || output.is_some_and(|out| {
-            out.exists() && fs::canonicalize(out).ok() == fs::canonicalize(path).ok()
-        }) {
+        if output == Some(path)
+            || output.is_some_and(|out| {
+                out.exists() && fs::canonicalize(out).ok() == fs::canonicalize(path).ok()
+            })
+        {
             return Err("choose an output separate from the ROM".into());
         }
     }
@@ -112,8 +110,11 @@ fn main() -> Result<(), String> {
             };
             let Run { instructions, cycles, ula, cpu } = run(&bytes, rom, &mut ram)?;
             let stop = if cpu.halted { "HALT" } else { "returned" };
-            eprintln!("{instructions} instructions, {cycles} T-states, border {:?}, {stop} PC={:04X}",
-                ula.border(), cpu.pc);
+            eprintln!(
+                "{instructions} instructions, {cycles} T-states, border {:?}, {stop} PC={:04X}",
+                ula.border(),
+                cpu.pc
+            );
             if cpu.halted && rom_path.is_none() {
                 eprintln!("ROM reads returned zero. Use --rom 48.rom for ROM glyphs.");
             }

@@ -13,15 +13,20 @@ impl Z80Cpu {
         let lhs = self.pair(2);
         let (sum, carry) = lhs.overflowing_add(rhs);
         self.set_pair(2, sum);
-        self.f = (self.f & 0xC4) | (self.h & 0x28) | carry as u8
+        self.f = (self.f & 0xC4)
+            | (self.h & 0x28)
+            | carry as u8
             | (((lhs ^ rhs ^ sum) >> 8) as u8 & 0x10);
     }
 
     pub(super) fn inc_dec(&mut self, value: u8, dec: bool) -> u8 {
         let result = if dec { value.wrapping_sub(1) } else { value.wrapping_add(1) };
         let overflow = value == if dec { 0x80 } else { 0x7F };
-        self.f = sz53(result) | (self.f & 1) | ((value ^ result) & 0x10)
-            | (overflow as u8) << 2 | (dec as u8) << 1;
+        self.f = sz53(result)
+            | (self.f & 1)
+            | ((value ^ result) & 0x10)
+            | (overflow as u8) << 2
+            | (dec as u8) << 1;
         result
     }
 
@@ -35,16 +40,23 @@ impl Z80Cpu {
         let lhs = self.a;
         let carry = if matches!(operation, 1 | 3) { self.f & 1 } else { 0 };
         match operation {
-            0 | 1 => { // ADD, ADC
+            // ADD, ADC
+            0 | 1 => {
                 let sum = u16::from(lhs) + u16::from(rhs) + u16::from(carry);
                 self.a = sum as u8;
-                self.f = sz53(self.a) | ((lhs ^ rhs ^ self.a) & 0x10) | (sum >> 8) as u8
+                self.f = sz53(self.a)
+                    | ((lhs ^ rhs ^ self.a) & 0x10)
+                    | (sum >> 8) as u8
                     | ((!(lhs ^ rhs) & (lhs ^ self.a) & 0x80) >> 5);
             }
-            2 | 3 | 7 => { // SUB, SBC, CP
+            // SUB, SBC, CP
+            2 | 3 | 7 => {
                 let result = lhs.wrapping_sub(rhs).wrapping_sub(carry);
                 let borrow = u16::from(lhs) < u16::from(rhs) + u16::from(carry);
-                self.f = sz53(result) | 2 | ((lhs ^ rhs ^ result) & 0x10) | borrow as u8
+                self.f = sz53(result)
+                    | 2
+                    | ((lhs ^ rhs ^ result) & 0x10)
+                    | borrow as u8
                     | (((lhs ^ rhs) & (lhs ^ result) & 0x80) >> 5);
                 if operation == 7 {
                     // CP takes flag bits 5 and 3 from the operand.
@@ -53,13 +65,15 @@ impl Z80Cpu {
                     self.a = result;
                 }
             }
-            _ => { // AND, XOR, OR
+            // AND, XOR, OR
+            _ => {
                 self.a = match operation {
                     4 => lhs & rhs,
                     5 => lhs ^ rhs,
                     _ => lhs | rhs,
                 };
-                self.f = sz53(self.a) | ((self.a.count_ones() & 1 == 0) as u8) << 2
+                self.f = sz53(self.a)
+                    | ((self.a.count_ones() & 1 == 0) as u8) << 2
                     | ((operation == 4) as u8) << 4;
             }
         }

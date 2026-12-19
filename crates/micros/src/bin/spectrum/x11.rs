@@ -97,19 +97,27 @@ pub(super) fn view(screen: &Screen, border: SpectrumColor, name: &str) -> Result
             shown = flash;
             dirty = false;
         }
-        let Some(event) = front.wait_event_until(deadline)? else { continue };
-        if event.some_key().is_some_and(|k| k.physical == Key::Escape) {
-            return Ok(());
-        }
-        match event.some_window() {
-            Some(EventWindow::CloseRequested) => return Ok(()),
-            Some(EventWindow::RedrawRequested) => dirty = true,
-            Some(EventWindow::Resized(Some(size))) => {
-                w = size.w() as u16;
-                h = size.h() as u16;
-                dirty = w > 0 && h > 0;
+        // A single drag can queue many configure and expose events. Keep the
+        // latest size, with a fixed deadline so a continuous drag still paints.
+        let mut until = deadline;
+        while let Some(event) = front.wait_event_until(until)? {
+            if event.some_key().is_some_and(|k| k.physical == Key::Escape) {
+                return Ok(());
             }
-            _ => {}
+            match event.some_window() {
+                Some(EventWindow::CloseRequested) => return Ok(()),
+                Some(EventWindow::RedrawRequested) => {}
+                Some(EventWindow::Resized(Some(size))) => {
+                    w = size.w() as u16;
+                    h = size.h() as u16;
+                }
+                _ => continue,
+            }
+            if !dirty {
+                let batch = TimeDeadline::after::<SystemInstant>(Duration::from_millis(2)).unwrap();
+                until = deadline.earliest(batch);
+                dirty = true;
+            }
         }
     }
 }

@@ -121,10 +121,10 @@ mod _test {
     fn alu_edges() {
         let mut bus = Bus([0; 65536], None);
         for (op, a, f, rhs, result, flags) in [
-            (0xC6, 0x7F, 1, 1, 0x80, 0x94), // ADD overflow
-            (0xCE, 0xFF, 1, 0, 0, 0x51), // ADC carry
+            (0xC6, 0x7F, 1, 1, 0x80, 0x94),    // ADD overflow
+            (0xCE, 0xFF, 1, 0, 0, 0x51),       // ADC carry
             (0xFE, 0x28, 0, 0x28, 0x28, 0x6A), // CP preserves A
-            (0x3D, 0x80, 1, 0, 0x7F, 0x3F), // DEC preserves carry
+            (0x3D, 0x80, 1, 0, 0x7F, 0x3F),    // DEC preserves carry
             (0x3C, 0xFF, 1, 0, 0, 0x51),
             (0xCB, 1, 0, 0x3F, 0, 0x45), // SRL
         ] {
@@ -138,7 +138,14 @@ mod _test {
     #[test]
     fn pair_transfers() {
         let mut bus = Bus([0; 65536], None);
-        let mut cpu = Z80Cpu { pc: 8, h: 0xFF, l: 0xFF, f: 0xC4, c: 1, ..Default::default() };
+        let mut cpu = Z80Cpu {
+            pc: 8,
+            h: 0xFF,
+            l: 0xFF,
+            f: 0xC4,
+            c: 1,
+            ..Default::default()
+        };
         bus.0[8..17].copy_from_slice(&[9, 0xED, 0x43, 255, 255, 0xED, 0x5B, 255, 255]);
         assert_eq!(cpu.step(&mut bus), Ok(11));
         assert_eq!((cpu.h, cpu.l, cpu.f), (0, 0, 0xD5));
