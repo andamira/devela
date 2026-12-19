@@ -1,12 +1,11 @@
 //
-//! Run a returning 48K .bin at 0x8000 or decode a .scr display file.
+//! Decode a .scr display file or run a .bin at 0x8000 until return or HALT.
 //! With spectrum_x11 on Linux, omit the output to view the display (Esc closes).
-//! Usage: spectrum INPUT.bin|INPUT.scr OUTPUT.ppm|OUTPUT.scr
+//! Usage: spectrum [--rom 48.rom] INPUT.bin|INPUT.scr [OUTPUT.ppm|OUTPUT.scr]
 //
 
-use devela::Pnm;
-use devela_micros::{ComputerSpectrum48 as S, Spectrum48Bus, SpectrumUlaOut, Z80Cpu};
-use std::{env, fs, path::PathBuf}; // devela compiled without std
+use devela_micros::{ComputerSpectrum48 as S, Spectrum48Bus, SpectrumUlaOut, Z80Cpu, devela::Pnm};
+use std::{env, fs, path::PathBuf};
 
 #[cfg(all(feature = "spectrum_x11", target_os = "linux"))]
 mod x11;
@@ -14,11 +13,23 @@ mod x11;
 type Screen = [u8; S::SCREEN_LEN as usize];
 
 // Simulate a caller just below the image, with a zero return address.
-// A blank ROM is storage only. Never execute it.
+// The optional ROM supplies data (e.g. glyphs). We still enter directly in RAM.
+type Rom = [u8; S::ROM_LEN as usize];
+const BLANK: &Rom = &[0; S::ROM_LEN as usize];
+
+#[derive(Debug)]
+struct Run {
+    instructions: u64,
+    cycles: u64,
+    ula: SpectrumUlaOut,
+    cpu: Z80Cpu,
+}
+
 fn run(
     image: &[u8],
+    rom: &Rom,
     ram: &mut [u8; S::RAM_LEN as usize],
-) -> Result<(u64, u64, SpectrumUlaOut), String> {
+) -> Result<Run, String> {
     const ENTRY: u16 = S::UNCONTENDED_RAM_ADDR;
     if image.is_empty() || image.len() > S::UNCONTENDED_RAM_LEN as usize {
         return Err("expected 1..=32768 bytes of raw code".into());
@@ -27,7 +38,7 @@ fn run(
     let offset = (ENTRY - S::RAM_ADDR) as usize;
     ram[offset..offset + image.len()].copy_from_slice(image);
     let mut bus = Spectrum48Bus {
-        rom: &[0; S::ROM_LEN as usize],
+        rom,
         ram,
         ula: SpectrumUlaOut::default(),
     };
@@ -35,15 +46,15 @@ fn run(
     let mut cycles = 0;
     for count in 1..=1_000_000 {
         if cpu.pc < S::RAM_ADDR {
-            return Err(format!("ROM required at PC={:04X}", cpu.pc));
+            return Err(format!("ROM execution unsupported at PC={:04X}", cpu.pc));
         }
         let cost = cpu.step(&mut bus).map_err(|e| {
             let suffix = e.second.map_or(String::new(), |v| format!(" {v:02X}"));
             format!("unsupported opcode {:02X}{suffix} at PC={:04X}", e.opcode, e.pc)
         })?;
         cycles += u64::from(cost);
-        if cpu.pc == 0 && cpu.sp == ENTRY {
-            return Ok((count, cycles, bus.ula));
+        if cpu.halted || (cpu.pc == 0 && cpu.sp == ENTRY) {
+            return Ok(Run { instructions: count, cycles, ula: bus.ula, cpu });
         }
     }
     Err(format!("instruction limit reached at PC={:04X}", cpu.pc))
@@ -64,12 +75,27 @@ fn ppm(screen: &Screen) -> Result<Vec<u8>, String> {
 
 fn main() -> Result<(), String> {
     let paths: Vec<_> = env::args_os().skip(1).map(PathBuf::from).collect();
-    let (input, output) = match paths.as_slice() {
+    let (rom_path, paths) = match paths.as_slice() {
+        [flag, file, rest @ ..] if flag == "--rom" => (Some(file), rest),
+        [flag] if flag == "--rom" => return Err("expected --rom FILE INPUT [OUTPUT]".into()),
+        paths => (None, paths),
+    };
+    let (input, output) = match paths {
         [input, output] if input == output => return Err("choose a separate output file".into()),
         [input, output] => (input, Some(output)),
         [input] => (input, None),
-        _ => return Err("usage: spectrum INPUT.bin|INPUT.scr [OUTPUT.ppm|OUTPUT.scr]".into()),
+        _ => return Err("usage: spectrum [--rom 48.rom] INPUT.bin|INPUT.scr [OUTPUT.ppm|OUTPUT.scr]".into()),
     };
+    if let Some(path) = rom_path {
+        if input.extension().is_none_or(|ext| ext != "bin") {
+            return Err("--rom requires a .bin input".into());
+        }
+        if output == Some(path) || output.is_some_and(|out| {
+            out.exists() && fs::canonicalize(out).ok() == fs::canonicalize(path).ok()
+        }) {
+            return Err("choose an output separate from the ROM".into());
+        }
+    }
     let bytes = fs::read(input).map_err(|e| format!("{}: {e}", input.display()))?;
     let mut ram = [0; S::RAM_LEN as usize];
     let (screen, ula): (&Screen, SpectrumUlaOut) = match input.extension().and_then(|s| s.to_str())
@@ -79,8 +105,18 @@ fn main() -> Result<(), String> {
             SpectrumUlaOut::default(), // .scr omits the border
         ),
         Some("bin") => {
-            let (count, cycles, ula) = run(&bytes, &mut ram)?;
-            eprintln!("{count} instructions, {cycles} T-states, border {:?}", ula.border());
+            let data = rom_path.map(fs::read).transpose().map_err(|e| format!("ROM: {e}"))?;
+            let rom = match data.as_deref() {
+                Some(bytes) => bytes.try_into().map_err(|_| "expected a 16384-byte ROM")?,
+                None => BLANK,
+            };
+            let Run { instructions, cycles, ula, cpu } = run(&bytes, rom, &mut ram)?;
+            let stop = if cpu.halted { "HALT" } else { "returned" };
+            eprintln!("{instructions} instructions, {cycles} T-states, border {:?}, {stop} PC={:04X}",
+                ula.border(), cpu.pc);
+            if cpu.halted && rom_path.is_none() {
+                eprintln!("ROM reads returned zero. Use --rom 48.rom for ROM glyphs.");
+            }
             (ram.first_chunk().unwrap(), ula)
         }
         _ => return Err("expected .bin or .scr input".into()),
@@ -124,7 +160,8 @@ mod _test {
     #[test]
     fn screen_program() {
         let mut ram = [0; 49152];
-        let (instructions, cycles, ula) = run(SCREEN_BIN, &mut ram).unwrap();
+        let Run { instructions, cycles, ula, cpu } = run(SCREEN_BIN, BLANK, &mut ram).unwrap();
+        assert!(!cpu.halted);
         assert_eq!((instructions, cycles), (65_294, 397_931));
         assert_eq!(ula.border(), SpectrumColor::Blue);
         assert!(ram[..6144].iter().all(|&b| b == 0xAA));
@@ -139,15 +176,28 @@ mod _test {
             assert_eq!(pixel, [2, 4, 1].map(|mask| if color & mask != 0 { 255 } else { 0 }));
         }
     }
+
+    #[test]
+    fn halt_with_rom_data() {
+        let mut ram = [0; 49152];
+        let mut rom = *BLANK;
+        rom[0x3D00] = 0xA5;
+        let code = [0x3A, 0, 0x3D, 0x32, 0, 0x40, 0xDD, 0x76, 0xFB];
+        let result = run(&code, &rom, &mut ram).unwrap();
+        assert_eq!((result.instructions, result.cycles, ram[0]), (3, 34, 0xA5));
+        assert!(result.cpu.halted);
+        assert_eq!(result.cpu.pc, 0x8008);
+    }
+
     #[test]
     fn direct_loader_errors() {
         let mut ram = [0; 49152];
-        assert!(run(&[], &mut ram).is_err());
-        assert!(run(&[0; 32769], &mut ram).is_err());
+        assert!(run(&[], BLANK, &mut ram).is_err());
+        assert!(run(&[0; 32769], BLANK, &mut ram).is_err());
         assert_eq!(
-            run(&[0, 0xED, 1], &mut ram).unwrap_err(),
+            run(&[0, 0xED, 1], BLANK, &mut ram).unwrap_err(),
             "unsupported opcode ED 01 at PC=8001"
         );
-        assert!(run(&[0x18, 0xFE], &mut ram).unwrap_err().contains("limit"));
+        assert!(run(&[0x18, 0xFE], BLANK, &mut ram).unwrap_err().contains("limit"));
     }
 }

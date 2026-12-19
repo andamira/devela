@@ -473,7 +473,8 @@ This release…
 ## Crate
 
 ### binaries
-- add `spectrum` to run a subset of returning 48K programs at `0x8000` and view screen dumps.
+- add `spectrum` to view screen dumps and run a subset of 48K programs at `0x8000` until
+  return or the first `HALT`. Accept an optional 16 KiB ROM for data reads with `--rom`.
 - export `.scr` and `.ppm` with `spectrum_cli`, or open a Linux X11 window with `spectrum_x11`.
 
 ### examples
