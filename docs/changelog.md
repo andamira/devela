@@ -309,6 +309,8 @@ This release…
 - re-export `IsTerminal` as `IoIsTerminal`.
 
 #### sys::os::linux
+- correct the Linux open flags for `LinuxOpenOptions::nofollow` and `directory`.
+  - use the ARM and AArch64 values for these flags, direct I/O and large files.
 - fix the link count, mode and owner offsets of `LinuxStat` on x86-64.
   - check the field offsets only on the Linux x86-64 LP64 target.
 - implement every `Linux::sys_*` method once over the raw `syscall0..6`, replacing the

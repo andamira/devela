@@ -115,14 +115,32 @@ impl LINUX_O_FLAGS {
     pub const SYNC: c_int = 0o4_010_000;
     /// Synchronized I/O data integrity (wait for data writes only).
     pub const DSYNC: c_int = 0o10_000;
+    // ARM and AArch64 override these four asm-generic bits in asm/fcntl.h.
+    /// Require the opened file to be a directory.
+    #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
+    pub const DIRECTORY: c_int = 0o40_000;
+    /// Do not follow a symbolic link in the final component.
+    #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
+    pub const NOFOLLOW: c_int = 0o100_000;
     /// Direct I/O (no buffering).
+    #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
+    pub const DIRECT: c_int = 0o200_000;
+    /// Large file support.
+    #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
+    pub const LARGEFILE: c_int = 0o400_000;
+
+    /// Direct I/O (no buffering).
+    #[cfg(not(any(target_arch = "arm", target_arch = "aarch64")))]
     pub const DIRECT: c_int = 0o40_000;
     /// Large file support.
+    #[cfg(not(any(target_arch = "arm", target_arch = "aarch64")))]
     pub const LARGEFILE: c_int = 0o100_000;
-    /// Don't follow symbolic links.
-    pub const NOFOLLOW: c_int = 0o200_000;
-    /// Create a directory if one doesn't exist.
-    pub const DIRECTORY: c_int = 0o400_000;
+    /// Require the opened file to be a directory.
+    #[cfg(not(any(target_arch = "arm", target_arch = "aarch64")))]
+    pub const DIRECTORY: c_int = 0o200_000;
+    /// Do not follow a symbolic link in the final component.
+    #[cfg(not(any(target_arch = "arm", target_arch = "aarch64")))]
+    pub const NOFOLLOW: c_int = 0o400_000;
     /// Don't update file access time on reads.
     pub const NOATIME: c_int = 0o1_000_000;
     /// Close on exec.
