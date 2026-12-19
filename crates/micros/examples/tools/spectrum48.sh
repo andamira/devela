@@ -37,7 +37,7 @@ TAP="$TARGET_DIR/$TARGET/release/$NAME.tap"
 INSPECT_SYMBOLS="${INSPECT_SYMBOLS:-12}"
 
 # Image
-# Applications may opt into 2 KiB of contended RAM by linking the supplied script.
+# Applications opt into lower RAM by linking the supplied script.
 ORIGIN_HEX="${SPECTRUM_ORIGIN:-0x8000}"
 
 # Host tools
@@ -119,6 +119,11 @@ build() {
 
     case "$ORIGIN_HEX" in
         0x8000) export SPECTRUM_LINKER=spectrum48.x ;;
+        0x7400)
+            SPECTRUM_LINKER="$TOOLS_DIR/../../src/computer/zx/spectrum/s48/spectrum48-cold.x"
+            require_file "$SPECTRUM_LINKER"
+            export SPECTRUM_LINKER
+            ;;
         0x7800)
             template="$TOOLS_DIR/../../src/computer/zx/spectrum/s48/spectrum48.x"
             require_file "$template"
