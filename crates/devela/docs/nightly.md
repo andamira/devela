@@ -115,6 +115,7 @@ See also
 - 1.??: `a`[new_zeroed_alloc](https://github.com/rust-lang/rust/issues/129396)
 - 1.??: `c`[offset_of_enum](https://github.com/rust-lang/rust/issues/143954)
 - 1.??: `c`[offset_of_slice](https://github.com/rust-lang/rust/pull/139673)
+- 1.??: `c`[once_cell_get_mut](https://github.com/rust-lang/rust/pull/167851)
 - 1.??: `s`[once_wait](https://github.com/rust-lang/rust/pull/136360)
 - 1.??: `s`[path_is_empty](https://github.com/rust-lang/rust/pull/157065)
 - 1.??: `c`[proc_macro_diagnostics](https://github.com/rust-lang/rust/issues/54140) in `devela_macros`

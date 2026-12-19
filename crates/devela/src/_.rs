@@ -126,6 +126,7 @@
         macro_metavar_expr_concat,
         more_qualified_paths,
         nonzero_ops,
+        once_cell_get_mut,
         offset_of_enum,
         offset_of_slice,
         random, // random_source,
