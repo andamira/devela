@@ -67,7 +67,7 @@ crate::boot::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals
             util::const_assert,
         };
         #[doc(inline)]
-        #[cfg(feature = "code")]
+        #[cfg(feature = "source")]
         pub use super::source::CodeLocation;
     }
     _crate_internals {

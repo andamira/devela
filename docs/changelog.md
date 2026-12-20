@@ -57,7 +57,7 @@ This release…
 ### features & flags
 - refactor module features for selective capabilities and recursive `_all` aggregations.
 - add features: `aller`, `allest`,
-- add code-related features: `build`, `init`.
+- add code-related features: `build`, `call`, `init`, `source`.
 - add data-related features: `access_all`, `codec_all`, `integrity_all`, `layout_all`, `pack_all`,
   `radix_all`, `symbol_all`, `value_all`, `adler`, `base32`, `base64`, `braille`, `buffer`, `byte`,
   `crc`, `crypto`, `ean`, `riff`, `sort`, `strided`, `table`, `unitile`, `uuid`, `value`, `yijing`.
@@ -74,8 +74,8 @@ This release…
 - remove features: `net`, `service`, `windows`.
 - rename features: `visual` to `visual_all`.
 - generate `root_*` cfg aliases for selective root-module compilation.
-- add `__select_modules` for opt-in root-module selection during development,
-  and temporary `__select_modules_*` features for the roots that still need others.
+- add `__select_modules` for opt-in root-module selection during development.
+- make the root features enable the other roots they need.
 - hide internal root-selection conditions from public rustdoc availability annotations.
 - rename feature `rand` to `prng`.
 
@@ -131,6 +131,7 @@ This release…
 - Change `Option`'s `ConstInit` impl to `None`.
 
 ### code::ops
+- gate `CallSemantics` and its call-site dimensions with the `call` feature.
 - remove vendored `ScopeGuard`.
 
 ### code::panic
@@ -139,6 +140,10 @@ This release…
 ### code::result
 - remove unused `Mismatch<Interval<…>, H>` convenience constructors.
 - remove `Infallible`, replace with `!`.
+
+### code::source
+- gate `CodeLocation`, `CodeSpan`, `include_from!`, `mod_from!`, `mod_path!`,
+  and the text encoding of `Version` and `VersionFull`, with the `source` feature.
 
 ### data::access
 - add `search` with caller-buffered breadth-first search (`Search`, `SearchNode`).

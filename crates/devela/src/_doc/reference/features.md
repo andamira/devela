@@ -130,9 +130,8 @@ roots are compiled, alongside the always-present `boot` and `yard`.
 
 For example, `-F __select_modules,run` selects `boot`, `yard`, and `run`.
 
-Roots that can't compile alone yet have a temporary `__select_modules_*` feature,
-that also selects the other roots they need. For example, `-F __select_modules_num`
-selects `code`, `error` and `num`.
+Each root feature enables the other roots it needs. For example,
+`-F __select_modules,num` selects `code`, `error` and `num`.
 
 The build script generates `root_*` cfg aliases (e.g. `root_num`, `root_sys`)
 to simplify these conditions. Both the aliases and root-selection features

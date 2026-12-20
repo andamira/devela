@@ -6,12 +6,12 @@
 //
 
 crate::mods_in! {
-    #[cfg(feature = "code")]
+    #[cfg(feature = "call")]
     mod semantics; // Call[Semantics|BindTime|Context|Dispatch|Openness|Storage]
 }
 crate::mods_out! { // _mods, _reexports
     _mods {
-        #[cfg(feature = "code")]
+        #[cfg(feature = "call")]
         pub use super::{
             semantics::*,
         };

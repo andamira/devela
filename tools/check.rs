@@ -694,10 +694,9 @@ impl FeatureGraph {
         Ok(roots)
     }
 
-    /// Returns the features that select `root`, with the other roots it still needs.
+    /// Returns the features that select `root`, which also selects the roots it needs.
     fn root_selection(&self, root: &str) -> String {
-        let tracked = format!("__select_modules_{root}");
-        is![self.edges.contains_key(&tracked), tracked, format!("__select_modules,{root}")]
+        format!("__select_modules,{root}")
     }
 
     /// Concrete public module capabilities reachable from `allest`.

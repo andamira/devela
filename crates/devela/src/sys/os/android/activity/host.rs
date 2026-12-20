@@ -27,7 +27,12 @@ impl Android {
             // SAFETY: Android provides this readable span for the duration of onCreate.
             unsafe { slice::from_raw_parts(saved.cast::<u8>(), len) }
         };
-        let host = Host { queue: None, window: null_mut(), resumed: false, app: A::create(bytes) };
+        let host = Host {
+            queue: None,
+            window: null_mut(),
+            resumed: false,
+            app: A::create(bytes),
+        };
         // SAFETY: Android owns both writable structures. The box lives until destroy.
         unsafe {
             (*a).instance = Box::into_raw(Box::new(host)).cast();

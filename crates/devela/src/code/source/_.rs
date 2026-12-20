@@ -15,11 +15,11 @@
 //
 
 crate::mods_in! {
-    #[cfg(feature = "code")]
+    #[cfg(feature = "source")]
     mod include; // include_from!, mod_from!, mod_path!
-    #[cfg(feature = "code")]
+    #[cfg(feature = "source")]
     mod location; // CodeLocation
-    #[cfg(feature = "code")]
+    #[cfg(feature = "source")]
     mod span; // CodeSpan
     mod version; // Version, VersionFull
 }
@@ -28,7 +28,7 @@ crate::mods_out! { // _mods, _reexports
         pub use super::{
             version::{Version, VersionFull},
         };
-        #[cfg(feature = "code")]
+        #[cfg(feature = "source")]
         pub use super::{
             include::{include_from, mod_from, mod_path},
             location::CodeLocation,

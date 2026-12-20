@@ -105,7 +105,7 @@ targets = [ ## +std:
 ]
 
 
-[features] # 213/300 (87 remaining), 178 visible, 35 hidden
+[features] # 210/300 (90 remaining), 182 visible, 28 hidden
 # ==============================================================================
 # https://doc.rust-lang.org/cargo/reference/features.html
 
@@ -143,16 +143,6 @@ __disable_native_libs = [] # disables native libraries from being detected
 __exclude_test = [] # excludes specific examples from being tested
 __force_miri_dst = [] # inhibits disabling miri on several modules
 __select_modules = [] # include only explicitly selected roots
-# Temporary: the roots that can't compile alone yet, with every other root they need.
-__select_modules_data = ["__select_modules", "data", "error"]
-__select_modules_geom = ["__select_modules", "geom", "data", "error"]
-__select_modules_media = ["__select_modules", "media", "code", "error", "num"]
-__select_modules_num = ["__select_modules", "num", "code", "error"]
-__select_modules_sys = ["__select_modules", "sys", "code"]
-__select_modules_text = ["__select_modules", "text", "code", "error", "num"]
-__select_modules_ui = [
-	"__select_modules", "ui", "code", "data", "error", "geom", "num", "text",
-]
 
 
 #* Environment features *#
@@ -208,12 +198,16 @@ allest = [ # Enables the aggregate feature groups of all root modules
 code = [] # ----------------------------
 code_all = [
 	"build",
+	"call",
 	"init",
+	"source",
 ]
 	build = ["code"]
+	call = ["code"]   # CallSemantics and its call-site dimensions
 	init = ["code"]
+	source = ["code"] # CodeLocation, CodeSpan, include_from!, and Version text encoding
 
-data = [] # ----------------------------
+data = ["error"] # ---------------------
 data_all = [
 	"access_all",
 	"codec_all",
@@ -273,7 +267,7 @@ error_all = [
 	"error",
 ]
 
-geom = [] # ----------------------------
+geom = ["data", "error"] # -------------
 geom_all = [
 	"turn",
 	"angle",
@@ -315,7 +309,7 @@ lang_all = [
 
 		# template = []
 
-media = [] # ---------------------------
+media = ["code", "error", "num"] # -----
 media_all = [
 	"audio_all",
 	"font_all",
@@ -348,7 +342,7 @@ media_all = [
 			# png = []
 			# qoi = []
 
-num = [] # -----------------------------
+num = ["code", "error"] # --------------
 num_all = [
 	"alg",
 	"float", "int",
@@ -393,7 +387,7 @@ run_all = [
 	cap = ["run"]     # RunCap*, RunService*
 	control = ["run"] # AppControl, AppControlSet
 
-sys = [] # -----------------------------
+sys = ["code"] # -----------------------
 sys_all = [
 	"device_all",
 	"hw",
@@ -429,7 +423,7 @@ sys_all = [
 	# service_all = ["http"]
 		http = ["sys", "parse"]
 
-text = [] # ----------------------------
+text = ["code", "error", "num"] # ------
 text_all = [
 	"grapheme",
 	"parse",
@@ -441,7 +435,7 @@ text_all = [
 	text_layout = ["text"]
 	translit = ["text"]
 
-ui = [] # ------------------------------
+ui = ["code", "data", "error", "geom", "num", "text"] # ---
 ui_all = [
 	"event",
 	"widget",

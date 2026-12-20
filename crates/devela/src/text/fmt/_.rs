@@ -9,7 +9,7 @@ crate::mods_in! {
     /* integrations */
 
     mod _test_size_of_report; // __test_size_of_report!
-    #[cfg(feature = "code")]
+    #[cfg(feature = "source")]
     mod version; // Version/VersionFull buffered encoding
 
     /* definitions */

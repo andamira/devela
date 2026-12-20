@@ -1,7 +1,7 @@
 #!/usr/bin/env -S cargo +nightly -Zscript
 ---cargo
 [dependencies]
-devela = { path = "../..", features = [] }
+devela = { path = "../..", features = ["source"] }
 ---
 // devela::examples::code::cargo_script
 //
