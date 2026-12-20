@@ -279,6 +279,7 @@ This release…
   with exact speed ratios, pause, requested steps, a catch-up limit and an interpolation fraction.
 
 ##### sys::device::display::android
+- add `AndroidSurfaceUi` to render UI draw lists with the software renderer shared with X11.
 - add `AndroidWindow`, `AndroidSurfaceFrame` and `AndroidWindowError` for software rendering
   into borrowed native window buffers.
 - impl `Canvas` and `CanvasRaster` for `AndroidSurfaceFrame`, with RGB8 colors.
@@ -322,6 +323,8 @@ This release…
 - re-export `IsTerminal` as `IoIsTerminal`.
 
 #### sys::os::android
+- add `AndroidActivity` and `Android::create_activity` for NativeActivity lifecycle callbacks,
+  software drawing, touch input and state restoration.
 - add `AndroidInputQueue` and `AndroidTouch` for looper registration, touch input
   and gesture cancellation, with individual contacts reported as `EventPointer`.
 

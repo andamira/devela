@@ -7,7 +7,8 @@
 //
 
 crate::mods_in! {
-    // mod_ activity;
+    #[cfg(all(feature = "alloc", feature = "event", not(feature = "safe_sys")))]
+    mod_ activity;
     // mod_ asset;
     mod define;
     // mod_ ffi;
@@ -19,8 +20,9 @@ crate::mods_out! { // _mods
     _mods {
         #[cfg(all(feature = "event", not(feature = "safe_sys")))]
         pub use super::input::_all::*;
+        #[cfg(all(feature = "alloc", feature = "event", not(feature = "safe_sys")))]
+        pub use super::activity::_all::*;
         pub use super::{
-            // activity::_all::*,
             // asset::_all::*,
             define::Android,
             // ffi::_all::*,

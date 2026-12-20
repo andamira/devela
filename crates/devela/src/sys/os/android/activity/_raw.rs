@@ -1,4 +1,4 @@
-//! Prefixes of the NDK structures used by this example.
+//! Prefixes of the NDK activity and callback structures.
 
 use core::ffi::{c_int, c_void};
 
