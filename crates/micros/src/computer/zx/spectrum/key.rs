@@ -122,6 +122,25 @@ impl SpectrumKeys {
         self
     }
 
+    /// Returns the same keys with `key` released.
+    #[must_use]
+    pub const fn without(mut self, key: SpectrumKey) -> Self {
+        self.0[key.half_row() as usize] &= !key.mask();
+        self
+    }
+
+    /// Active-low D0..D4 for all keyboard half-rows selected by A8..A15.
+    #[must_use]
+    pub const fn read_rows(&self, port: u16) -> u8 {
+        let mut bits = 0x1F;
+        let mut row = 0;
+        while row < 8 {
+            if port & (0x100 << row) == 0 { bits &= !self.0[row]; }
+            row += 1;
+        }
+        bits
+    }
+
     /// Returns whether `key` is pressed.
     #[must_use]
     #[inline(always)]

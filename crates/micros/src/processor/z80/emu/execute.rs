@@ -71,6 +71,11 @@ impl Z80Cpu {
         }
     }
 
+    fn condition(&self, n: u8) -> bool {
+        let mask = [0x40, 1, 4, 0x80][(n / 2) as usize];
+        (self.f & mask != 0) == (n & 1 != 0)
+    }
+
     /// Executes one instruction and returns nominal T-states without wait states.
     ///
     /// While halted, consumes four T-states without advancing PC.
@@ -147,6 +152,37 @@ impl Z80Cpu {
                 self.alu(dst, value);
                 if immediate || src == 6 { 7 } else { 4 }
             }
+            0x2F => { // CPL
+                self.a = !self.a;
+                self.f = (self.f & 0xC5) | 0x12 | (self.a & 0x28);
+                4
+            }
+            0x37 => { self.f = (self.f & 0xC4) | 1 | (self.a & 0x28); 4 } // SCF
+            0xEB => { // EX DE,HL
+                let de = self.pair(1);
+                self.set_pair(1, self.pair(2));
+                self.set_pair(2, de);
+                4
+            }
+            0xC3 => { self.pc = self.word(bus); 10 }
+            _ if op & 0xC7 == 0xC2 => { // JP cc,nn
+                let address = self.word(bus);
+                if self.condition(dst) { self.pc = address; }
+                10
+            }
+            _ if op & 0xC7 == 0xC0 => { // RET cc
+                if self.condition(dst) { self.pc = self.pop(bus); 11 } else { 5 }
+            }
+            0xDB => {
+                let port = u16::from_be_bytes([self.a, self.fetch(bus)]);
+                self.a = bus.input(port);
+                11
+            }
+            0xD3 => {
+                let port = u16::from_be_bytes([self.a, self.fetch(bus)]);
+                bus.output(port, self.a);
+                11
+            }
             0xF3 | 0xFB => { // DI, EI
                 self.iff1 = op == 0xFB;
                 self.iff2 = self.iff1;
@@ -176,11 +212,43 @@ impl Z80Cpu {
             _ => {
                 let second = matches!(op, 0xCB | 0xDD | 0xED | 0xFD).then(|| self.fetch(bus));
                 match (op, second) {
-                    (0xCB, Some(code @ 0x38..=0x3F)) => { // SRL
+                    (0xCB, Some(code)) => {
                         let r = code & 7;
-                        let value = self.srl(self.get(bus, r));
-                        self.put(bus, r, value);
-                        if r == 6 { 15 } else { 8 }
+                        let value = self.get(bus, r);
+                        // BIT (HL) approximates undocumented flags until WZ is modelled.
+                        if let Some(result) = self.bit_op(code, value, value) {
+                            self.put(bus, r, result);
+                            if r == 6 { 15 } else { 8 }
+                        } else if r == 6 { 12 } else { 8 }
+                    }
+                    (0xDD | 0xFD, Some(code)) if code == 0xCB || (code != 0x76
+                        && (code & 0xC7 == 0x46 || code & 0xF8 == 0x70)) => {
+                        let base = if op == 0xDD { self.ix } else { self.iy };
+                        let addr = base.wrapping_add_signed(self.fetch(bus) as i8 as i16);
+                        if code == 0xCB {
+                            let sub = self.fetch(bus);
+                            let value = bus.read(addr);
+                            if let Some(result) = self.bit_op(sub, value, (addr >> 8) as u8) {
+                                bus.write(addr, result);
+                                if sub & 7 != 6 { self.put(bus, sub & 7, result); }
+                                23
+                            } else { 20 }
+                        } else if code & 7 == 6 { // LD r,(IX/IY+d)
+                            let value = bus.read(addr);
+                            self.put(bus, (code >> 3) & 7, value);
+                            19
+                        } else { // LD (IX/IY+d),r
+                            let value = self.get(bus, code & 7);
+                            bus.write(addr, value);
+                            19
+                        }
+                    }
+                    (0xED, Some(code)) if code & 0xC7 == 0x40 => { // IN r,(C)
+                        let value = bus.input(self.pair(0));
+                        let r = (code >> 3) & 7;
+                        if r != 6 { self.put(bus, r, value); }
+                        self.input_flags(value);
+                        12
                     }
                     (0xDD | 0xFD, Some(0x76)) => { self.halted = true; 8 }
                     (0xED, Some(0x46 | 0x56 | 0x5E)) => {

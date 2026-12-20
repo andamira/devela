@@ -11,7 +11,7 @@ crate::mods_in! {
 crate::mods_out! { // _mods
     _mods {
         #[cfg(feature = "spectrum48_emu")]
-        pub use super::emu::Spectrum48Bus;
+        pub use super::emu::{Spectrum48Bus, Spectrum48Machine};
         pub use super::{
             namespace::ComputerSpectrum48,
         };

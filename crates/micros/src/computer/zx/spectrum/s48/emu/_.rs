@@ -2,14 +2,19 @@
 //! Spectrum 48K memory and output ports.
 //
 
-use crate::{ComputerSpectrum48 as S, SpectrumColor, SpectrumUlaOut, Z80Bus};
+mod machine;
+pub use machine::Spectrum48Machine;
 
-/// A flat 48K machine bus. No contention, keyboard or interrupt timing yet.
+use crate::{ComputerSpectrum48 as S, SpectrumColor, SpectrumKeys, SpectrumUlaOut, Z80Bus};
+
+/// A flat 48K machine bus. No contention or tape input yet.
 pub struct Spectrum48Bus<'a> {
     /// Read-only lower 16 KiB.
     pub rom: &'a [u8; S::ROM_LEN as usize],
     /// Writable upper 48 KiB, starting with the display file.
     pub ram: &'a mut [u8; S::RAM_LEN as usize],
+    /// Physical keyboard matrix sampled by both the guest and ROM.
+    pub keys: SpectrumKeys,
     /// Last value written to an even port.
     pub ula: SpectrumUlaOut,
 }
@@ -33,6 +38,9 @@ impl Z80Bus for Spectrum48Bus<'_> {
             self.ram[(address - S::RAM_ADDR) as usize] = value;
         }
     }
+    fn input(&mut self, port: u16) -> u8 {
+        if port & 1 == 0 { 0xE0 | self.keys.read_rows(port) } else { 0xFF }
+    }
     fn output(&mut self, port: u16, value: u8) {
         if port & 1 == 0 {
             self.ula = SpectrumUlaOut::new(SpectrumColor::from_u8(value))
@@ -52,7 +60,15 @@ mod _test {
             rom: &[0xFF; 16384],
             ram: &mut [0; 49152],
             ula: SpectrumUlaOut::default(),
+            keys: SpectrumKeys::NONE,
         };
+        use crate::SpectrumKey::{A, W};
+        bus.keys = SpectrumKeys::NONE.with(A).with(W);
+        assert_eq!(bus.input(0xF9FE), 0xFC);
+        assert_eq!(bus.input(0xFDFE), 0xFE);
+        assert_eq!(bus.input(0xF9FF), 0xFF);
+        bus.keys = bus.keys.without(A);
+        assert_eq!(bus.input(0x00FE), 0xFD);
         bus.write(0x3FFF, 1);
         bus.write(0x4000, 2);
         bus.write(0xFFFF, 3);

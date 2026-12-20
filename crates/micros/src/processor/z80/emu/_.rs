@@ -205,3 +205,19 @@ mod _test {
         assert_eq!(cpu.pc, 0xABCD);
     }
 }
+
+#[cfg(test)]
+mod _bit_test {
+    use super::*;
+
+    #[test]
+    fn indexed_and_register_flags() {
+        let mut cpu = Z80Cpu { f: 1, ..Default::default() };
+        assert_eq!(cpu.bit_op(0x19, 3, 0), Some(0x81)); // RR C
+        assert_eq!(cpu.f, 0x85);
+        assert_eq!(cpu.bit_op(0x46, 0, 0x28), None);
+        assert_eq!(cpu.f, 0x7D);
+        assert_eq!(cpu.bit_op(0xBE, 0x81, 0), Some(1));
+        assert_eq!(cpu.f, 0x7D);
+    }
+}

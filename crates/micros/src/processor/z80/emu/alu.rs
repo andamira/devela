@@ -30,10 +30,40 @@ impl Z80Cpu {
         result
     }
 
-    pub(super) fn srl(&mut self, value: u8) -> u8 {
-        let result = value >> 1;
-        self.f = sz53(result) | ((result.count_ones() & 1 == 0) as u8) << 2 | (value & 1);
-        result
+    pub(super) fn input_flags(&mut self, value: u8) {
+        self.f = sz53(value) | ((value.count_ones() & 1 == 0) as u8) << 2 | (self.f & 1);
+    }
+
+    // CB groups. BIT has no writeback. For indexed BIT, bits 5 and 3
+    // are taken from the high byte of the effective address.
+    pub(super) fn bit_op(&mut self, code: u8, value: u8, xy: u8) -> Option<u8> {
+        let n = (code >> 3) & 7;
+        let mask = 1 << n;
+        match code >> 6 {
+            0 => {
+                let (result, carry) = match n {
+                    0 => (value.rotate_left(1), value >> 7),
+                    1 => (value.rotate_right(1), value & 1),
+                    2 => (value << 1 | (self.f & 1), value >> 7),
+                    3 => (value >> 1 | self.f << 7, value & 1),
+                    4 => (value << 1, value >> 7),
+                    5 => (value >> 1 | (value & 0x80), value & 1),
+                    6 => (value << 1 | 1, value >> 7),
+                    _ => (value >> 1, value & 1),
+                };
+                self.f = carry;
+                self.input_flags(result);
+                Some(result)
+            }
+            1 => {
+                let bits = value & mask;
+                self.f = (self.f & 1) | 0x10 | (xy & 0x28) | (bits & 0x80)
+                    | if bits == 0 { 0x44 } else { 0 };
+                None
+            }
+            2 => Some(value & !mask),
+            _ => Some(value | mask),
+        }
     }
 
     pub(super) fn alu(&mut self, operation: u8, rhs: u8) {

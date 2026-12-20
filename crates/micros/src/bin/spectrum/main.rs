@@ -4,7 +4,7 @@
 //! Usage: spectrum [--rom 48.rom] INPUT.bin|INPUT.scr [OUTPUT.ppm|OUTPUT.scr]
 //
 
-use devela_micros::{ComputerSpectrum48 as S, Spectrum48Bus, SpectrumUlaOut, Z80Cpu, devela::Pnm};
+use devela_micros::{ComputerSpectrum48 as S, Spectrum48Bus, SpectrumKeys, SpectrumUlaOut, Z80Cpu, devela::Pnm};
 use std::{env, fs, path::PathBuf};
 
 #[cfg(all(feature = "spectrum_x11", target_os = "linux"))]
@@ -33,7 +33,7 @@ fn run(image: &[u8], rom: &Rom, ram: &mut [u8; S::RAM_LEN as usize]) -> Result<R
     ram.fill(0);
     let offset = (ENTRY - S::RAM_ADDR) as usize;
     ram[offset..offset + image.len()].copy_from_slice(image);
-    let mut bus = Spectrum48Bus { rom, ram, ula: SpectrumUlaOut::default() };
+    let mut bus = Spectrum48Bus { rom, ram, keys: SpectrumKeys::NONE, ula: SpectrumUlaOut::default() };
     let mut cpu = Z80Cpu { pc: ENTRY, sp: ENTRY - 2, ..Default::default() };
     let mut cycles = 0;
     for count in 1..=1_000_000 {
