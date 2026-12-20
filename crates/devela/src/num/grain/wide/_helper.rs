@@ -1,5 +1,6 @@
 //
 //! Defines [__lane_dispatch!], [`_simd_use!`], [`_dep_wide_compile!`], [`_dep_wide_use!`].
+//! Defines [__lane_dispatch_no_simd!].
 //
 
 /* __lane_dispatch! */
@@ -15,6 +16,8 @@ macro_rules! __lane_dispatch· {
     (plain: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
     // never wide
     (no_wide: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _simd>]($($a)*) }};
+    // never simd
+    (no_simd: $s:ident, $fn:ident($($a:tt)*)) => { $crate::__lane_dispatch_no_simd!($s, $fn($($a)*)) };
     // preferred order
     ($s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _simd>]($($a)*) }};
 }
@@ -29,6 +32,8 @@ macro_rules! __lane_dispatch· {
     (plain: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
     // never wide
     (no_wide: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
+    // never simd
+    (no_simd: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _wide>]($($a)*) }};
     // preferred order
     ($s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _wide>]($($a)*) }};
 }
@@ -43,12 +48,31 @@ macro_rules! __lane_dispatch· {
     (plain: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
     // never wide
     (no_wide: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
+    // never simd
+    (no_simd: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
     // preferred order
     ($s:ident, $fn:ident ($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
 }
 
 #[doc(hidden)]
 pub use __lane_dispatch· as __lane_dispatch;
+
+// For operations `core::simd` lacks, like `sin` or `exp`:
+// calls the *_wide version if available, or else the *_plain version.
+#[doc(hidden)]
+#[macro_export]
+#[cfg(feature = "dep_wide")]
+macro_rules! __lane_dispatch_no_simd· {
+    ($s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _wide>]($($a)*) }};
+}
+#[doc(hidden)]
+#[macro_export]
+#[cfg(not(feature = "dep_wide"))]
+macro_rules! __lane_dispatch_no_simd· {
+    ($s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
+}
+#[doc(hidden)]
+pub use __lane_dispatch_no_simd· as __lane_dispatch_no_simd;
 
 /* _simd_use */
 
@@ -99,9 +123,10 @@ macro_rules! _dep_wide_compile· {
 /// predicate so it is only built for supported `(type, lanes)` combinations.
 /// Unsupported combinations expand to nothing.
 ///
-/// Three selector modes determine the admissible sets:
+/// The selector modes determine the admissible sets:
 /// - `for ALL_OR_ELSE`:   arithmetic operations valid for integers and floats.
 /// - `for FLOAT`:         operations requiring floating-point types only.
+/// - `for FLOAT_OR_ELSE`: floating-point operations, with a fallback for other lane counts.
 /// - `for INT_OR_ELSE`:   bitwise operations restricted to integer types.
 /// - `for SHIFT_OR_ELSE`: shift operations restricted to a subset of integer types.
 ///
@@ -177,6 +202,33 @@ macro_rules! _dep_wide_compile· {
                 same($t, i8), same($t, u8),   // iu8
                 same($t, i16), same($t, u16)  // iu16
             ))
+        )))]
+        #[cfg_attr(nightly_doc, doc(cfg(feature = "dep_wide")))]
+        $vis fn $name( $($args)* ) $( -> $ret )? $fallback_body
+    };
+    ( // abs, floor, sin, cos, exp, tanh
+        for FLOAT_OR_ELSE $t:ty, $L:literal;
+        $(#[$attr:meta])*
+        $vis:vis fn $name:ident ( $($args:tt)* ) $( -> $ret:ty )?  $body:block
+        else $fallback_body:block
+    ) => {
+        $(#[$attr])*
+        #[$crate::compile(any(
+            all(same($L, 2), same($t, f64)),
+            all(same($L, 4), any(same($t, f32), same($t, f64))),
+            all(same($L, 8), any(same($t, f32), same($t, f64))),
+            all(same($L, 16), same($t, f32)),
+        ))]
+        #[cfg_attr(nightly_doc, doc(cfg(feature = "dep_wide")))]
+        $vis fn $name( $($args)* ) $( -> $ret )? $body
+
+        // OR_ELSE:
+        $(#[$attr])*
+        #[$crate::compile(not(any( // negation of the above
+            all(same($L, 2), same($t, f64)),
+            all(same($L, 4), any(same($t, f32), same($t, f64))),
+            all(same($L, 8), any(same($t, f32), same($t, f64))),
+            all(same($L, 16), same($t, f32)),
         )))]
         #[cfg_attr(nightly_doc, doc(cfg(feature = "dep_wide")))]
         $vis fn $name( $($args)* ) $( -> $ret )? $fallback_body

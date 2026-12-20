@@ -114,7 +114,8 @@ This release…
   a touch-controlled Sudoku board and selection restoration across activity recreation.
 - add toolchain and device diagnostics to `sys/os/android/raw`.
 - add `draw_shader`: GLSL-style fragment shaders painted on the CPU and saved as a PPM image.
-- add `draw_shader_x11`: a plasma animated in an X11 window, painted by every thread.
+- add `draw_shader_x11`: a plasma animated in an X11 window, painted by every thread,
+  per pixel or 8 pixels at a time.
 - add `midi_compose`: generates a MIDI composition in compile time.
 - add `term_clusters`.
 
@@ -178,6 +179,7 @@ This release…
 - remove `PartialOrd` from `g_vec4`.
 - fix `g_uvec*` docs and clarify the dimensions of non-square matrices.
 - add `g_vec2::frag_coord`, and `to_unorm8` to `g_vec3` and `g_vec4`, to run shaders on rasters.
+- implement `GlslFloat` for lanes, through the `glsl(..)` section of `lane!`.
 
 #### lang::prog::script
 - replace the generic `ScriptValue<R>` enum with `Value64` as the canonical scripting word.
@@ -259,6 +261,14 @@ This release…
 - gate `NonNiche` and `NonZero` impls from `MaybeNiche`.
 - gate the `NonValue*` types over `u128`, `usize` and the signed integers with the `niche` feature,
   along with the less common `MaybeNiche` impls.
+
+#### num::grain::wide
+- add `lane!` float methods `abs`, `floor`, `sin`, `cos`, `exp` and `tanh`,
+  with branch-free plain versions that vectorize, and `wide` versions.
+- implement the `+`, `-` and `*` operators for lanes, with lanes and scalars on either side,
+  and `/` and unary `-` for float lanes.
+- add a `glsl(..)` section to `lane!`, implementing `GlslFloat` for the lanes.
+- fix `mul_assign_wide` adding instead of multiplying.
 
 ### num::quant
 - feature gate `Ratio*` and `Scale` implementations.

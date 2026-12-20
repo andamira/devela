@@ -16,6 +16,17 @@
 // And the method without a suffix chooses from the available XXX
 // in the following order of preference, from highest to lowest: simd → wide → plain.
 ///
+/// Each section lists the primitives to implement:
+/// - `signed(..)`, `unsigned(..)`: integer methods.
+/// - `float(..)`: floating-point methods, elementwise math (`abs`, `floor`, `sin`, `cos`,
+///   `exp`, `tanh`), and the `/` and unary `-` operators.
+///
+/// Every section implements `+`, `-`, `*` (and their assigning forms),
+/// with lanes and with scalars on either side.
+/// - `glsl(..)`: implements [`GlslFloat`][crate::GlslFloat], so the lanes can be the scalar
+///   of the GLSL vectors, and one shader runs over a whole lane of pixels at once.
+///   It needs `float(..)` for the same primitives, and the `glsl` feature in `devela`.
+///
 /// # Examples
 /// ```
 /// # #![cfg_attr(nightly_simd, feature(portable_simd))]
@@ -34,6 +45,11 @@
 ///
 /// // 3. Implementation-only (attach new primitive impls to a previews definition)
 /// lane![impl Lane8 lanes(8); signed(i64);];
+///
+/// // operators and elementwise math
+/// let mut a = Lane4([0.0_f32, 1.0, 2.0, 3.0]) * 0.5 + 1.0;
+/// a.floor_assign();
+/// assert_eq![a.0, [1.0, 1.0, 2.0, 2.0]];
 /// ```
 ///
 /// See also [`Lane4_i32Example`][crate::Lane4_i32Example]
@@ -95,6 +111,10 @@ macro_rules! lane· {
         $crate::lane!(%$name : $L float($($tys),*));
         $crate::lane!(%impls $name : $L ; $($rest)*);
     };
+    (%impls $name:ident : $L:literal ; glsl($($tys:ty),*); $($rest:tt)*) => {
+        $( $crate::lane!(%impl_glsl $name : $L for $tys); )*
+        $crate::lane!(%impls $name : $L ; $($rest)*);
+    };
     //% type category dispatch
     (%$name:ident : $L:literal signed($($t:ty),+)) => {
         $(
@@ -112,6 +132,7 @@ macro_rules! lane· {
         $(
             $crate::lane!(%impl_common $name : $L for $t);
             $crate::lane!(%impl_float $name : $L for $t);
+            $crate::lane!(%impl_float_ops $name : $L for $t);
         )+
     };
     //% impl blocks for single types
@@ -228,7 +249,7 @@ macro_rules! lane· {
                 pub fn mul_assign_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
                     let a = Wide::from(self.0); let b = Wide::from(rhs.0);
-                    self.0 = (a + b).into(); // FIXME
+                    self.0 = (a * b).into();
                 } else {
                     $crate::punroll! { $L |i| self.0[i] *= rhs.0[i] }
                 }
@@ -438,6 +459,9 @@ macro_rules! lane· {
             fn mul_assign(&mut self, rhs: $t) { self.mul_scalar_assign(rhs) } }
         impl $crate::RemAssign<$t> for $name<$t> {
             fn rem_assign(&mut self, rhs: $t) { self.rem_scalar_assign(rhs) } }
+        $crate::lane!(%op $name : $t, Add add add_assign add_scalar_assign);
+        $crate::lane!(%op $name : $t, Sub sub sub_assign sub_scalar_assign);
+        $crate::lane!(%op $name : $t, Mul mul mul_assign mul_scalar_assign);
     }}; // %impl_common
     (%impl_int $name:ident : $L:literal for $t:ty) => { $crate::paste! {
         #[allow(dead_code)]
@@ -706,6 +730,15 @@ macro_rules! lane· {
                 $crate::punroll! { $L |i| self.0[i] = -self.0[i] }
             }
 
+            /* elementwise math */
+
+            $crate::lane!(%float_unary $L for $t, abs, "absolute value");
+            $crate::lane!(%float_unary $L for $t, floor, "floor, the largest integer not above it");
+            $crate::lane!(%float_unary $L for $t, sin, "sine, in radians");
+            $crate::lane!(%float_unary $L for $t, cos, "cosine, in radians");
+            $crate::lane!(%float_unary $L for $t, exp, "exponential, `e^x`");
+            $crate::lane!(%float_unary $L for $t, tanh, "hyperbolic tangent");
+
             /* comparison, reduction */
 
             // NOTE: separate implementations for floating-point and integers.
@@ -728,6 +761,123 @@ macro_rules! lane· {
             }
         }
     }}; // %impl_float
+    (%float_unary $L:literal for $t:ty, $fn:ident, $what:literal) => { $crate::paste! {
+        #[doc = "Replaces each lane with its " $what "."]
+        ///
+        /// Uses the `_wide` version when available, or else the `_plain` version.
+        #[inline]
+        pub fn [<$fn _assign>](&mut self) {
+            $crate::__lane_dispatch!(no_simd: self, [<$fn _assign>]());
+        }
+        #[doc = "Replaces each lane with its " $what "."]
+        ///
+        /// Branch-free, so the lanes vectorize.
+        #[inline]
+        pub const fn [<$fn _assign_plain>](&mut self) {
+            // a loop, not punroll!, since the loop vectorizer handles these long bodies
+            let mut i = 0;
+            while i < $L { self.0[i] = $crate::__LaneMath::<$t>::$fn(self.0[i]); i += 1; }
+        }
+        $crate::_dep_wide_compile! { for FLOAT_OR_ELSE $t, $L;
+            #[doc = "Replaces each lane with its " $what ", using `wide`."]
+            #[inline]
+            pub fn [<$fn _assign_wide>](&mut self) {
+                $crate::_dep_wide_use!($t, $L);
+                self.0 = Wide::from(self.0).$fn().into();
+            } else {
+                self.[<$fn _assign_plain>]();
+            }
+        }
+    }};
+    (%impl_float_ops $name:ident : $L:literal for $t:ty) => {
+        impl $crate::DivAssign<Self> for $name<$t> {
+            fn div_assign(&mut self, rhs: Self) { self.div_assign(rhs) } }
+        impl $crate::DivAssign<$t> for $name<$t> {
+            fn div_assign(&mut self, rhs: $t) { self.div_scalar_assign(rhs) } }
+        $crate::lane!(%op $name : $t, Div div div_assign div_scalar_assign);
+        impl $crate::Neg for $name<$t> {
+            type Output = Self;
+            fn neg(mut self) -> Self { self.neg_assign(); self }
+        }
+    };
+    // binary operator with lanes and scalars, on either side
+    (%op $name:ident : $t:ty, $Op:ident $op:ident $op_as:ident $op_scalar:ident) => {
+        impl $crate::$Op for $name<$t> {
+            type Output = Self;
+            fn $op(mut self, rhs: Self) -> Self { self.$op_as(rhs); self }
+        }
+        impl $crate::$Op<$t> for $name<$t> {
+            type Output = Self;
+            fn $op(mut self, rhs: $t) -> Self { self.$op_scalar(rhs); self }
+        }
+        impl $crate::$Op<$name<$t>> for $t {
+            type Output = $name<$t>;
+            fn $op(self, rhs: $name<$t>) -> $name<$t> {
+                let mut lanes = $name::<$t>::splat(self);
+                lanes.$op_as(rhs);
+                lanes
+            }
+        }
+    };
+    (%impl_glsl $name:ident : $L:literal for $t:ty) => { $crate::paste! {
+        /// GLSL scalar semantics, lane by lane.
+        ///
+        /// `abs`, `floor`, `sin`, `cos`, `exp` and `tanh` run on the whole lane at once,
+        /// and so do the functions derived from them (`ceil`, `fract`, `mod`…).
+        /// The rest apply the scalar [`GlslFloat`][crate::GlslFloat] function to each lane.
+        #[rustfmt::skip]
+        impl $crate::GlslFloat for $name<$t> {
+            const ZERO: Self = Self([0.0; $L]);
+            const ONE: Self = Self([1.0; $L]);
+            #[inline] fn from_f32(value: f32) -> Self {
+                Self::splat(<$t as $crate::GlslFloat>::from_f32(value))
+            }
+
+            #[inline] fn abs(mut self) -> Self { self.abs_assign(); self }
+            #[inline] fn sign(self) -> Self { $crate::lane!(%glsl_each $L, $t, sign(self)) }
+            #[inline] fn floor(mut self) -> Self { self.floor_assign(); self }
+            #[inline] fn ceil(self) -> Self { -<Self as $crate::GlslFloat>::floor(-self) }
+            #[inline] fn trunc(self) -> Self { $crate::lane!(%glsl_each $L, $t, trunc(self)) }
+            #[inline] fn fract(self) -> Self { self - <Self as $crate::GlslFloat>::floor(self) }
+            #[inline] fn modulo(self, y: Self) -> Self {
+                self - y * <Self as $crate::GlslFloat>::floor(self / y)
+            }
+            #[inline] fn min(mut self, y: Self) -> Self { $name::<$t>::min(&mut self, y); self }
+            #[inline] fn max(mut self, y: Self) -> Self { $name::<$t>::max(&mut self, y); self }
+            #[inline] fn step(self, edge: Self) -> Self {
+                $crate::lane!(%glsl_each $L, $t, step(self, edge))
+            }
+
+            #[inline] fn sqrt(self) -> Self { $crate::lane!(%glsl_each $L, $t, sqrt(self)) }
+            #[inline] fn pow(self, y: Self) -> Self { $crate::lane!(%glsl_each $L, $t, pow(self, y)) }
+            #[inline] fn exp(mut self) -> Self { self.exp_assign(); self }
+            #[inline] fn exp2(self) -> Self { $crate::lane!(%glsl_each $L, $t, exp2(self)) }
+            #[inline] fn log(self) -> Self { $crate::lane!(%glsl_each $L, $t, log(self)) }
+            #[inline] fn log2(self) -> Self { $crate::lane!(%glsl_each $L, $t, log2(self)) }
+            #[inline] fn sin(mut self) -> Self { self.sin_assign(); self }
+            #[inline] fn cos(mut self) -> Self { self.cos_assign(); self }
+            #[inline] fn tan(self) -> Self { $crate::lane!(%glsl_each $L, $t, tan(self)) }
+            #[inline] fn asin(self) -> Self { $crate::lane!(%glsl_each $L, $t, asin(self)) }
+            #[inline] fn acos(self) -> Self { $crate::lane!(%glsl_each $L, $t, acos(self)) }
+            #[inline] fn atan(self) -> Self { $crate::lane!(%glsl_each $L, $t, atan(self)) }
+            #[inline] fn atan2(self, x: Self) -> Self {
+                $crate::lane!(%glsl_each $L, $t, atan2(self, x))
+            }
+            #[inline] fn sinh(self) -> Self { $crate::lane!(%glsl_each $L, $t, sinh(self)) }
+            #[inline] fn cosh(self) -> Self { $crate::lane!(%glsl_each $L, $t, cosh(self)) }
+            #[inline] fn tanh(mut self) -> Self { self.tanh_assign(); self }
+            #[inline] fn radians(self) -> Self { $crate::lane!(%glsl_each $L, $t, radians(self)) }
+            #[inline] fn degrees(self) -> Self { $crate::lane!(%glsl_each $L, $t, degrees(self)) }
+        }
+    }};
+    // applies a scalar GlslFloat function to each lane
+    // (paste! re-tokenizes `$L`, so that punroll! can match it)
+    (%glsl_each $L:literal, $t:ty, $fn:ident($a:ident)) => { $crate::paste! {
+        Self($crate::punroll! { $L[] |i| <$t as $crate::GlslFloat>::$fn($a.0[i]) })
+    }};
+    (%glsl_each $L:literal, $t:ty, $fn:ident($a:ident, $b:ident)) => { $crate::paste! {
+        Self($crate::punroll! { $L[] |i| <$t as $crate::GlslFloat>::$fn($a.0[i], $b.0[i]) })
+    }};
 }
 #[doc(inline)]
 pub use lane· as lane;

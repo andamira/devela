@@ -14,6 +14,7 @@ crate::mods_in! {
 
     mod _docs;
     mod _helper; //
+    mod _math; // __LaneMath
 
     mod lane; // lane!
 }
@@ -31,7 +32,11 @@ crate::mods_out! { // _reexports, _hidden
         #[doc(hidden)]
         pub use super::{
             _docs::*,
-            _helper::{__lane_dispatch, _dep_wide_compile, _dep_wide_use, _simd_use},
+            _helper::{
+                __lane_dispatch, __lane_dispatch_no_simd,
+                _dep_wide_compile, _dep_wide_use, _simd_use,
+            },
+            _math::__LaneMath,
         };
     }
 }

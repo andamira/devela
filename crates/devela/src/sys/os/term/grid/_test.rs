@@ -148,6 +148,8 @@ mod text {
 mod clusters {
     use super::*;
     use crate::{GraphemeU8, TermelMeta, TermelSpan, TermelText, TextelWidthMode};
+    #[cfg(feature = "alloc")]
+    use crate::{String, ToString, Vec};
 
     type Cell = Termel<GraphemeU8<7>, TermStyle, TermColors, TermelMeta>;
     const TERM: TextelWidthMode = TextelWidthMode::Terminal;
@@ -161,6 +163,7 @@ mod clusters {
         )
     }
     /// The text and span of every cell of a row.
+    #[cfg(feature = "alloc")]
     fn cells(grid: &TermGrid<Cell, [Cell; 8]>) -> Vec<(String, u8)> {
         let mut buf = [0; 4];
         let row = grid.row(0).unwrap();
@@ -168,6 +171,7 @@ mod clusters {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn clusters_take_their_widths() {
         let mut grid = TermGrid::new([blank(); 8], ext!(8, 1)).unwrap();
         let written = grid.write_clusters_xy(0, 0, "a漢❤\u{FE0F}e\u{301}b", TermPen::PLAIN, TERM);
@@ -179,6 +183,7 @@ mod clusters {
         assert_eq!(grid.get_xy(2, 0).unwrap().meta().origin_offset(), Some(1));
     }
     #[test]
+    #[cfg(feature = "alloc")]
     fn overwriting_half_a_cluster_blanks_the_other_half() {
         let mut grid = TermGrid::new([blank(); 8], ext!(8, 1)).unwrap();
         grid.write_clusters_xy(0, 0, "漢字", TermPen::PLAIN, TERM);
@@ -187,6 +192,7 @@ mod clusters {
         assert_eq!(row[..4], [(" ".into(), 1), ("a".into(), 1), ("b".into(), 1), (" ".into(), 1)]);
     }
     #[test]
+    #[cfg(feature = "alloc")]
     fn edges_and_replacements() {
         let mut grid = TermGrid::new([blank(); 8], ext!(8, 1)).unwrap();
         assert_eq!(grid.write_clusters_xy(6, 0, "a漢", TermPen::PLAIN, TERM), 1); // 漢 doesn't fit

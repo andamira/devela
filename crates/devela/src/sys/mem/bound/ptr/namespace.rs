@@ -5,7 +5,7 @@
 
 #![cfg_attr(all(doc, not(feature = "unsafe_slice")), allow(rustdoc::broken_intra_doc_links))]
 
-use crate::{Hasher, NonZero, PtrNonNull, is};
+use crate::{Hasher, NonZero, PtrNonNull};
 use ::core::ptr::{
     addr_eq, dangling, dangling_mut, eq, from_mut, from_ref, hash, null, null_mut,
     slice_from_raw_parts, slice_from_raw_parts_mut, with_exposed_provenance,
@@ -110,6 +110,7 @@ impl Ptr {
     #[cfg(not(miri))] // The addresses in Miri are not real addresses
     #[must_use]
     pub fn in_stack<T>(address: *const T, stack_size: usize) -> bool {
+        use crate::is;
         let local_var = 0;
         let local_addr = &local_var as *const _ as usize;
         let obj_addr = address as *const _ as usize;
