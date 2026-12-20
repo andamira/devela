@@ -269,6 +269,8 @@ This release…
   and `/` and unary `-` for float lanes.
 - add a `glsl(..)` section to `lane!`, implementing `GlslFloat` for the lanes.
 - fix `mul_assign_wide` adding instead of multiplying.
+- emit the `doc(cfg)` attributes of `lane!` only inside devela, so other crates
+  can use it with `nightly_doc`.
 
 ### num::quant
 - feature gate `Ratio*` and `Scale` implementations.

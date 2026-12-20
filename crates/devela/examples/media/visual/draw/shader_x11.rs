@@ -7,6 +7,9 @@
 //! The same generic shader runs either per pixel, with `f32`,
 //! or 8 pixels at a time, with a lane of 8 `f32` as its scalar.
 //!
+//! Build it in release mode: because in debug,
+//! the `wide` lanes are much slower than single pixels.
+//!
 //! ```sh
 //! cargo run --release --example draw_shader_x11 -F std,x11,draw,image,glsl
 //! # with SIMD lanes from the `wide` crate:
@@ -14,9 +17,18 @@
 //!   cargo run --release --example draw_shader_x11 -F std,x11,draw,image,glsl,dep_wide
 //! ```
 //!
+//! using devela's workspace command wrapper:
+//! ```sh
+//! ./x rre draw_shader_x11 -F std,x11,draw,image,glsl
+//! ./x --native rre draw_shader_x11 -F std,x11,draw,image,glsl,dep_wide
+//! ./x +nightly --native --cfg nightly_simd rre draw_shader_x11 -F std,x11,draw,image,glsl
+//! ```
+//!
 //! Press `L` to switch between lanes and single pixels,
 //! `Q` or close the window to quit.
 //
+
+#![cfg_attr(nightly_simd, feature(portable_simd))] // for lane! _simd methods
 
 use devela::{
     CanvasRasterExt, EventWindow, Key, KeyState, RasterFormat, RasterSlice, XError, XFrontend,

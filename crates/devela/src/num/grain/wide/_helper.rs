@@ -171,7 +171,7 @@ macro_rules! _dep_wide_compile· {
                 same($t, i16), same($t, u16)  // iu16
             ))
         ))]
-        #[cfg_attr(nightly_doc, doc(cfg(feature = "dep_wide")))]
+        #[$crate::macro_apply($crate::__doc_show_devela(feature = "dep_wide"))]
         $vis fn $name( $($args)* ) $( -> $ret )? $body
 
         // OR_ELSE:
@@ -203,7 +203,7 @@ macro_rules! _dep_wide_compile· {
                 same($t, i16), same($t, u16)  // iu16
             ))
         )))]
-        #[cfg_attr(nightly_doc, doc(cfg(feature = "dep_wide")))]
+        #[$crate::macro_apply($crate::__doc_show_devela(feature = "dep_wide"))]
         $vis fn $name( $($args)* ) $( -> $ret )? $fallback_body
     };
     ( // abs, floor, sin, cos, exp, tanh
@@ -219,7 +219,7 @@ macro_rules! _dep_wide_compile· {
             all(same($L, 8), any(same($t, f32), same($t, f64))),
             all(same($L, 16), same($t, f32)),
         ))]
-        #[cfg_attr(nightly_doc, doc(cfg(feature = "dep_wide")))]
+        #[$crate::macro_apply($crate::__doc_show_devela(feature = "dep_wide"))]
         $vis fn $name( $($args)* ) $( -> $ret )? $body
 
         // OR_ELSE:
@@ -230,7 +230,7 @@ macro_rules! _dep_wide_compile· {
             all(same($L, 8), any(same($t, f32), same($t, f64))),
             all(same($L, 16), same($t, f32)),
         )))]
-        #[cfg_attr(nightly_doc, doc(cfg(feature = "dep_wide")))]
+        #[$crate::macro_apply($crate::__doc_show_devela(feature = "dep_wide"))]
         $vis fn $name( $($args)* ) $( -> $ret )? $fallback_body
     };
     ( // div,
@@ -245,7 +245,7 @@ macro_rules! _dep_wide_compile· {
             all(same($L, 8), any(same($t, f32), same($t, f64))),
             all(same($L, 16), same($t, f32)),
         ))]
-        #[cfg_attr(nightly_doc, doc(cfg(feature = "dep_wide")))]
+        #[$crate::macro_apply($crate::__doc_show_devela(feature = "dep_wide"))]
         $vis fn $name( $($args)* ) $( -> $ret )? $body
     };
     ( // bitand, bitor, bitxor, not
@@ -278,7 +278,7 @@ macro_rules! _dep_wide_compile· {
                 same($t, i16), same($t, u16)  // iu16
             ))
         ))]
-        #[cfg_attr(nightly_doc, doc(cfg(feature = "dep_wide")))]
+        #[$crate::macro_apply($crate::__doc_show_devela(feature = "dep_wide"))]
         $vis fn $name( $($args)* ) $( -> $ret )? $body
 
         // OR_ELSE:
@@ -306,7 +306,7 @@ macro_rules! _dep_wide_compile· {
                 same($t, i16), same($t, u16)  // iu16
             ))
         )))]
-        #[cfg_attr(nightly_doc, doc(cfg(feature = "dep_wide")))]
+        #[$crate::macro_apply($crate::__doc_show_devela(feature = "dep_wide"))]
         $vis fn $name( $($args)* ) $( -> $ret )? $fallback_body
     };
     ( // shl, shr
@@ -338,7 +338,7 @@ macro_rules! _dep_wide_compile· {
                 same($t, i16), same($t, u16)  // iu16
             ))
         ))]
-        #[cfg_attr(nightly_doc, doc(cfg(feature = "dep_wide")))]
+        #[$crate::macro_apply($crate::__doc_show_devela(feature = "dep_wide"))]
         $vis fn $name( $($args)* ) $( -> $ret )? $body
 
         // OR_ELSE:
@@ -364,7 +364,7 @@ macro_rules! _dep_wide_compile· {
                 same($t, i16), same($t, u16)  // iu16
             ))
         )))]
-        #[cfg_attr(nightly_doc, doc(cfg(feature = "dep_wide")))]
+        #[$crate::macro_apply($crate::__doc_show_devela(feature = "dep_wide"))]
         $vis fn $name( $($args)* ) $( -> $ret )? $fallback_body
     }
 }

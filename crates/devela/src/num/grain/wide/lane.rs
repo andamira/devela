@@ -27,6 +27,9 @@
 ///   of the GLSL vectors, and one shader runs over a whole lane of pixels at once.
 ///   It needs `float(..)` for the same primitives, and the `glsl` feature in `devela`.
 ///
+/// The methods are generated in the calling crate, so with `--cfg nightly_simd`
+/// that crate must enable `#![cfg_attr(nightly_simd, feature(portable_simd))]`.
+///
 /// # Examples
 /// ```
 /// # #![cfg_attr(nightly_simd, feature(portable_simd))]
@@ -178,7 +181,7 @@ macro_rules! lane· {
             }
             #[doc = $crate::_ADD_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
-            #[cfg_attr(nightly_doc, doc(cfg(nightly_simd)))]
+            #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
             pub fn add_assign_simd(&mut self, rhs: Self) {
                 $crate::_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
@@ -208,7 +211,7 @@ macro_rules! lane· {
             }
             #[doc = $crate::_SUB_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
-            #[cfg_attr(nightly_doc, doc(cfg(nightly_simd)))]
+            #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
             pub fn sub_assign_simd(&mut self, rhs: Self) {
                 $crate::_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
@@ -238,7 +241,7 @@ macro_rules! lane· {
             }
             #[doc = $crate::_MUL_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
-            #[cfg_attr(nightly_doc, doc(cfg(nightly_simd)))]
+            #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
             pub fn mul_assign_simd(&mut self, rhs: Self) {
                 $crate::_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
@@ -277,7 +280,7 @@ macro_rules! lane· {
             // NOTE: div_assign_wide only supports floats
             #[doc = $crate::_DIV_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
-            #[cfg_attr(nightly_doc, doc(cfg(nightly_simd)))]
+            #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
             pub fn div_assign_simd(&mut self, rhs: Self) {
                 $crate::_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
@@ -543,7 +546,7 @@ macro_rules! lane· {
             }
             #[doc = $crate::_BITAND_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
-            #[cfg_attr(nightly_doc, doc(cfg(nightly_simd)))]
+            #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
             pub fn bitand_assign_simd(&mut self, rhs: Self) {
                 $crate::_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
@@ -571,7 +574,7 @@ macro_rules! lane· {
             }
             #[doc = $crate::_BITOR_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
-            #[cfg_attr(nightly_doc, doc(cfg(nightly_simd)))]
+            #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
             pub fn bitor_assign_simd(&mut self, rhs: Self) {
                 $crate::_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
@@ -599,7 +602,7 @@ macro_rules! lane· {
             }
             #[doc = $crate::_BITXOR_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
-            #[cfg_attr(nightly_doc, doc(cfg(nightly_simd)))]
+            #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
             pub fn bitxor_assign_simd(&mut self, rhs: Self) {
                 $crate::_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
@@ -629,7 +632,7 @@ macro_rules! lane· {
             }
             #[doc = $crate::_SHL_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
-            #[cfg_attr(nightly_doc, doc(cfg(nightly_simd)))]
+            #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
             pub fn shl_assign_simd(&mut self, n: $t) {
                 $crate::_simd_use!($t, $L);
                 let a = Simd::from_array(self.0);
@@ -660,7 +663,7 @@ macro_rules! lane· {
             }
             #[doc = $crate::_SHR_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
-            #[cfg_attr(nightly_doc, doc(cfg(nightly_simd)))]
+            #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
             pub fn shr_assign_simd(&mut self, n: $t) {
                 $crate::_simd_use!($t, $L);
                 let a = Simd::from_array(self.0);
@@ -682,7 +685,7 @@ macro_rules! lane· {
             // NOTE: separate implementations for floating-point and integers.
             #[doc = $crate::_MIN_SIMD!()]
             #[cfg(nightly_simd)]
-            #[cfg_attr(nightly_doc, doc(cfg(nightly_simd)))]
+            #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
             pub fn min_simd(&mut self, rhs: Self) {
                 $crate::_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
@@ -692,7 +695,7 @@ macro_rules! lane· {
             // NOTE: separate implementations for floating-point and integers.
             #[doc = $crate::_MAX_SIMD!()]
             #[cfg(nightly_simd)]
-            #[cfg_attr(nightly_doc, doc(cfg(nightly_simd)))]
+            #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
             pub fn max_simd(&mut self, rhs: Self) {
                 $crate::_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
@@ -744,7 +747,7 @@ macro_rules! lane· {
             // NOTE: separate implementations for floating-point and integers.
             #[doc = $crate::_MIN_SIMD!()]
             #[cfg(nightly_simd)]
-            #[cfg_attr(nightly_doc, doc(cfg(nightly_simd)))]
+            #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
             pub fn min_simd(&mut self, rhs: Self) {
                 $crate::_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
@@ -753,7 +756,7 @@ macro_rules! lane· {
             // NOTE: separate implementations for floating-point and integers.
             #[doc = $crate::_MAX_SIMD!()]
             #[cfg(nightly_simd)]
-            #[cfg_attr(nightly_doc, doc(cfg(nightly_simd)))]
+            #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
             pub fn max_simd(&mut self, rhs: Self) {
                 $crate::_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);

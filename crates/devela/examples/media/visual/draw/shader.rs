@@ -6,6 +6,9 @@
 //!
 //! ```sh
 //! cargo run --release --example draw_shader -F std,draw,glsl,pnm
+//!
+//! # alternatively:
+//! ./x rre draw_shader -F std,draw,glsl,pnm
 //! ```
 //
 
