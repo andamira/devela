@@ -13,7 +13,9 @@ pub trait Z80Bus {
     /// Writes a byte.
     fn write(&mut self, address: u16, value: u8);
     /// Reads an I/O port. An undriven bus defaults to all bits high.
-    fn input(&mut self, _port: u16) -> u8 { 0xFF }
+    fn input(&mut self, _port: u16) -> u8 {
+        0xFF
+    }
     /// Writes to the full 16-bit I/O address.
     fn output(&mut self, port: u16, value: u8);
 }

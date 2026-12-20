@@ -69,7 +69,12 @@ fn machine<'a>(
         im: 1,
         ..Default::default()
     };
-    let bus = Spectrum48Bus { rom, ram, keys: SpectrumKeys::NONE, ula: SpectrumUlaOut::default() };
+    let bus = Spectrum48Bus {
+        rom,
+        ram,
+        keys: SpectrumKeys::NONE,
+        ula: SpectrumUlaOut::default(),
+    };
     Ok(Spectrum48Machine::new(cpu, bus))
 }
 
@@ -88,8 +93,12 @@ fn advance(machine: &mut Spectrum48Machine<'_>) -> Result<bool, String> {
 
 fn run(image: &[u8], rom: &Rom, ram: &mut [u8; S::RAM_LEN as usize]) -> Result<Run, String> {
     load(image, ram)?;
-    let mut bus =
-        Spectrum48Bus { rom, ram, keys: SpectrumKeys::NONE, ula: SpectrumUlaOut::default() };
+    let mut bus = Spectrum48Bus {
+        rom,
+        ram,
+        keys: SpectrumKeys::NONE,
+        ula: SpectrumUlaOut::default(),
+    };
     let mut cpu = Z80Cpu { pc: ENTRY, sp: ENTRY - 2, ..Default::default() };
     let mut cycles = 0;
     for count in 1..=1_000_000 {

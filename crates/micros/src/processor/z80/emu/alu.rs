@@ -57,7 +57,10 @@ impl Z80Cpu {
             }
             1 => {
                 let bits = value & mask;
-                self.f = (self.f & 1) | 0x10 | (xy & 0x28) | (bits & 0x80)
+                self.f = (self.f & 1)
+                    | 0x10
+                    | (xy & 0x28)
+                    | (bits & 0x80)
                     | if bits == 0 { 0x44 } else { 0 };
                 None
             }

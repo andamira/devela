@@ -22,7 +22,9 @@ impl<'a> Spectrum48Machine<'a> {
     }
 
     /// Current T-state offset in the video frame.
-    pub const fn phase(&self) -> u32 { self.phase }
+    pub const fn phase(&self) -> u32 {
+        self.phase
+    }
 
     /// Executes one interrupt acknowledge or instruction, returning whether
     /// the video frame ended. Excess T-states carry into the next frame.
@@ -31,7 +33,9 @@ impl<'a> Spectrum48Machine<'a> {
         let cost = if irq == 0 { self.cpu.step(&mut self.bus)? } else { irq };
         self.phase += cost as u32;
         let end = self.phase >= S::FRAME_TSTATES;
-        if end { self.phase -= S::FRAME_TSTATES; }
+        if end {
+            self.phase -= S::FRAME_TSTATES;
+        }
         Ok(end)
     }
 
@@ -54,11 +58,21 @@ mod _test {
         let mut ram = [0; 49152];
         ram[..4].copy_from_slice(&[0x76, 0xC3, 0, 0x40]); // HALT, JP 4000
         let bus = Spectrum48Bus {
-            rom: &rom, ram: &mut ram, keys: SpectrumKeys::NONE, ula: SpectrumUlaOut::default(),
+            rom: &rom,
+            ram: &mut ram,
+            keys: SpectrumKeys::NONE,
+            ula: SpectrumUlaOut::default(),
         };
-        let cpu = Z80Cpu { pc: 0x4000, sp: 0x8000, im: 1, ..Default::default() };
+        let cpu = Z80Cpu {
+            pc: 0x4000,
+            sp: 0x8000,
+            im: 1,
+            ..Default::default()
+        };
         let mut machine = Spectrum48Machine::new(cpu, bus);
-        for _ in 0..8 { machine.step().unwrap(); }
+        for _ in 0..8 {
+            machine.step().unwrap();
+        }
         machine.cpu.iff1 = true;
         machine.step().unwrap();
         assert!(machine.cpu.halted); // pulse already ended

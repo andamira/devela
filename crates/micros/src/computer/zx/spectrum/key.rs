@@ -135,7 +135,9 @@ impl SpectrumKeys {
         let mut bits = 0x1F;
         let mut row = 0;
         while row < 8 {
-            if port & (0x100 << row) == 0 { bits &= !self.0[row]; }
+            if port & (0x100 << row) == 0 {
+                bits &= !self.0[row];
+            }
             row += 1;
         }
         bits
