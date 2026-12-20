@@ -8,11 +8,12 @@ crate::mods_in! {
 
     mod generator; // rand_pcg!
 }
+rand_pcg![pub Pcg32: (u32)];
+
 crate::mods_out! { // _mods
     _mods {
-        rand_pcg![pub Pcg32: (u32)];
-
         pub use super::{
+            Pcg32,
             generator::rand_pcg,
         };
     }

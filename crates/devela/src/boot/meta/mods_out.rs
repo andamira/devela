@@ -38,6 +38,17 @@
 /// An `_all` module is always generated. It aggregates exports from `_mods`, `_pub_mods`,
 /// and `_reexports`, when present.
 ///
+/// # Two layouts
+///
+/// The modules above are generated as such only for documentation, where each kind of export
+/// needs its own treatment. Otherwise the items of `_mods` and `_pub_mods` are written
+/// directly inside `_all`, which is re-exported in their place.
+///
+/// Both layouts export the same items through the same paths. The second one leaves fewer
+/// modules to walk through, so names are resolved faster in larger crates.
+///
+/// Since each layout nests the blocks differently, they should only contain re-exports:
+/// an item defined inside one would have a different internal path in each layout.
 ///
 /// # Usage Patterns
 /// ```ignore
@@ -107,22 +118,29 @@ macro_rules! mods_out· {
         // They are publicly re-exported from the root of the crate.
         $( _hidden { $($block_hidden:tt)* } )?
     ) => {
+        /* layout for documentation */
+
         $(
+            #[cfg(doc)]
             #[allow(unused_imports)]
             pub use _mods::*;
+            #[cfg(doc)]
             mod _mods { #![allow(unused_imports)]
                 $($block_mods)*
             }
         )?
         $(
+            #[cfg(doc)]
             #[allow(unused_imports)]
             #[doc(hidden, no_inline)]
             pub use _pub_mods::*;
+            #[cfg(doc)]
             mod _pub_mods { #![allow(unused_imports)]
                 $($block_pub_mods)*
             }
         )?
         $(
+            #[cfg(doc)]
             #[allow(unused_imports)]
             #[doc(inline)]
             pub use _reexports::*;
@@ -137,6 +155,7 @@ macro_rules! mods_out· {
                 $($block_crate_internals)*
             }
         )?
+        #[cfg(doc)]
         pub(crate) mod _all { #![allow(unused_imports)]
             $($($($has_mods)?
                 #[doc(inline)]
@@ -151,6 +170,24 @@ macro_rules! mods_out· {
                 pub use super::_reexports::*;
             )?)?
         }
+
+        /* layout for compilation: `_mods` and `_pub_mods` written inside `_all` */
+
+        #[cfg(not(doc))]
+        #[allow(unused_imports)]
+        pub use self::_all::*; // `self` avoids ambiguity with an `_all` imported by a glob
+        #[cfg(not(doc))]
+        pub(crate) mod _all { #![allow(unused_imports)]
+            $( $($block_mods)* )?
+            $( $($block_pub_mods)* )?
+            // kept apart, since they may promote items from `_mods` or `_pub_mods`
+            $($($($has_reexports)?
+                pub use super::_reexports::*;
+            )?)?
+        }
+
+        /* common to both layouts */
+
         $(
             #[allow(unused_imports)]
             pub use _hidden::*;

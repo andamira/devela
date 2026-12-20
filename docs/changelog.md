@@ -105,6 +105,8 @@ This release…
 - lower `slice!` and the `Slice` and `Str` methods it calls into `boot::base`, along with `OptRes`.
 - skip `paste!` in the re-exports of Rust items, except for documentation.
 - skip `paste!` in the documentation constants of the modules, and stop exporting them.
+- make `mods_out!` write the items of `_mods` and `_pub_mods` directly inside `_all`,
+  except for documentation, so that names are resolved faster.
 
 ### examples
 - add `draw_shader`: GLSL-style fragment shaders painted on the CPU and saved as a PPM image.
