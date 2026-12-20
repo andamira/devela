@@ -45,6 +45,7 @@ impl XEvent {
 
     /// Returns the window ID associated with this event, if any.
     pub fn window_id(&self) -> Option<u32> {
+        if let Some((id, _)) = self.focus_change() { return Some(id); }
         if let Some(ev) = self.as_raw_key() { return Some(ev.event); }
         if let Some(ev) = self.as_raw_button() { return Some(ev.event); }
         if let Some(ev) = self.as_raw_motion() { return Some(ev.event); }
@@ -56,6 +57,17 @@ impl XEvent {
         if let Some(ev) = self.as_raw_map() { return Some(ev.window); }
         if let Some(ev) = self.as_raw_unmap() { return Some(ev.window); }
         None
+    }
+
+    /// Window and direction of a FocusIn or FocusOut notification.
+    pub(super) fn focus_change(&self) -> Option<(u32, bool)> {
+        let kind = self.response_type();
+        let gained = kind == xcb_event_code::XCB_FOCUS_IN as u8;
+        if !gained && kind != xcb_event_code::XCB_FOCUS_OUT as u8 { return None; }
+        // SAFETY: both XCB focus packets have a u32 event window at offset 4,
+        // immediately following response_type, detail and sequence.
+        let id = unsafe { self.raw.cast::<u8>().add(4).cast::<u32>().read_unaligned() };
+        Some((id, gained))
     }
 
     /// Whether this is a key event.

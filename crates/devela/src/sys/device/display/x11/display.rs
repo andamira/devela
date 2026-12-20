@@ -373,6 +373,11 @@ impl XDisplay {
     #[rustfmt::skip]
     fn handle_raw_event(&mut self, xev: XEvent) -> Event {
         use {EventKind as Kind, EventWindow as Win};
+        if let Some((window, gained)) = xev.focus_change() {
+            if !gained { self.repeat_filter = KeyRepeatFilter::new(); }
+            let event = if gained { Win::FocusGained } else { Win::FocusLost };
+            return Event::from_window(window, Kind::Window(event), None);
+        }
         if let Some(ev) = xev.as_raw_key() {
             let keycode = unsafe { ev.detail };
             let time_ms = unsafe { ev.time };
