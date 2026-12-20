@@ -1,5 +1,5 @@
 //
-//! Present a completed display file. The viewer clock drives FLASH only.
+//! Display a snapshot or run a paced 48K machine.
 //
 
 use super::{S, Screen};
@@ -117,6 +117,88 @@ pub(super) fn view(screen: &Screen, border: SpectrumColor, name: &str) -> Result
                 let batch = TimeDeadline::after::<SystemInstant>(Duration::from_millis(2)).unwrap();
                 until = deadline.earliest(batch);
                 dirty = true;
+            }
+        }
+    }
+}
+
+// Pace from absolute host deadlines. A slow host may skip presentations,
+// but each guest frame runs in full. Keep servicing input when behind.
+pub(super) fn live(guest: &mut super::Spectrum48Machine<'_>, name: &str) -> Result<(), String> {
+    use super::input::Keyboard;
+
+    const PERIOD: Duration = Duration::from_nanos(HALF / 16);
+    let (mut w, mut h) = (FRAME.0 as u16 * 3, FRAME.1 as u16 * 3);
+    let mut front =
+        XFrontend::open_with(XImageMode::Cpu, 40, 40, w, h).map_err(|e| e.to_string())?;
+    front.set_title(&format!("ZX Spectrum 48K - {name}"));
+    let depth = front.display().depth();
+    let mut keyboard = Keyboard::default();
+    let mut last = [0; S::SCREEN_LEN as usize];
+    let mut border = SpectrumColor::Black;
+    let mut dirty = true;
+    let mut next = Instant::now();
+    let mut frame = 0u64;
+    let mut running = true;
+    loop {
+        let now = Instant::now();
+        for _ in 0..4 {
+            if !running || now < next {
+                break;
+            }
+            guest.bus.keys = keyboard.snapshot();
+            running = super::advance(guest)?;
+            frame += 1;
+            next += PERIOD;
+            if frame % 16 == 0
+                && guest.bus.screen()[S::SCREEN_BITMAP_LEN as usize..]
+                    .iter()
+                    .any(|&a| SpectrumAttribute::from_u8(a).is_flash())
+            {
+                dirty = true;
+            }
+        }
+        // Limit catch-up after a suspended process or a long window-manager stall.
+        if next <= now {
+            next = now + PERIOD;
+        }
+        let screen = guest.bus.screen();
+        if dirty || border != guest.bus.ula.border() || screen != &last {
+            border = guest.bus.ula.border();
+            front
+                .with_surface_frame(w, h, depth, true, |surface| {
+                    paint(surface, screen, border.to_rgb8(false), frame & 16 != 0)
+                })
+                .map_err(|e| e.to_string())?;
+            last.copy_from_slice(screen);
+            dirty = false;
+        }
+        let deadline = if running {
+            let wait = next.saturating_duration_since(Instant::now()).max(Duration::from_millis(1));
+            TimeDeadline::after::<SystemInstant>(wait).unwrap()
+        } else {
+            TimeDeadline::Never
+        };
+        while let Some(event) = front.wait_event_until(deadline).map_err(|e| e.to_string())? {
+            if let Some(key) = event.some_key() {
+                if key.physical == Key::Escape {
+                    return Ok(());
+                }
+                keyboard.update(key.physical, key.state);
+            }
+            match event.some_window() {
+                Some(EventWindow::CloseRequested) => return Ok(()),
+                Some(EventWindow::FocusLost) => keyboard = Keyboard::default(),
+                Some(EventWindow::RedrawRequested) => dirty = true,
+                Some(EventWindow::Resized(Some(size))) => {
+                    w = size.w() as u16;
+                    h = size.h() as u16;
+                    dirty = true;
+                }
+                _ => {}
+            }
+            if dirty && !running {
+                break;
             }
         }
     }

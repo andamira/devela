@@ -274,6 +274,7 @@ This release…
   with exact speed ratios, pause, requested steps, a catch-up limit and an interpolation fraction.
 
 ##### sys::device::display::x11
+- forward focus changes as `EventWindow::FocusGained` and `EventWindow::FocusLost`.
 - add `XFrontend::set_title` for the current X11 window.
 - `XSurfaceUi` takes a text face and font instead of text_scale.
 - impl `Canvas` and `CanvasRaster` for `XSurfaceFrame`, with RGB8 colors.
@@ -476,6 +477,7 @@ This release…
 - add `spectrum` to view screen dumps and run a subset of 48K programs at `0x8000` until
   return or the first `HALT`. Accept an optional 16 KiB ROM for data reads with `--rom`.
 - export `.scr` and `.ppm` with `spectrum_cli`, or open a Linux X11 window with `spectrum_x11`.
+- run the 48K ROM interrupt handler with `--frames N` or `--live` and X11 keyboard input.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.
@@ -497,6 +499,7 @@ This release…
 ### computer
 - add `ComputerSpectrum48::screen_line_rgb8` to decode a scanline from display memory.
 - add `Spectrum48Bus` for borrowed ROM, RAM and ULA output.
+- add `Spectrum48Machine` for frame timing and keyboard matrix reads.
 - add `ComputerAtari800XL`.
 - add methods: `SpectrumColor::{to_rgb8, nearest_rgb8}`, `SpectrumAttribute::nearest_rgb8`
   and `SpectrumKeys::{just_pressed_ascii, with}`.
@@ -506,6 +509,7 @@ This release…
 
 ### processor
 - begin Z80 instruction emulation with `Z80Cpu`, `Z80Bus` and `Z80Unsupported`.
+- support maskable interrupts, port reads, CB operations and selected indexed instructions.
 - add `ProcessorMos6502`.
 
 ---
