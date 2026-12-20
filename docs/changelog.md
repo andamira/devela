@@ -76,6 +76,7 @@ This release…
 - generate `root_*` cfg aliases for selective root-module compilation.
 - add `__select_modules` for opt-in root-module selection during development.
 - make the root features enable the other roots they need.
+- make the module capabilities enable the roots they need.
 - hide internal root-selection conditions from public rustdoc availability annotations.
 - rename feature `rand` to `prng`.
 

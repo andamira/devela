@@ -48,7 +48,7 @@ crate::mods_out! { // _mods, _pub_mods, _crate_internals
         #[doc(inline)]
         pub use super::time::RunWait;
         #[doc(inline)]
-        #[cfg(all(feature = "cap", feature = "code"))]
+        #[cfg(feature = "cap")]
         pub use super::{
             regime::RunService,
         };

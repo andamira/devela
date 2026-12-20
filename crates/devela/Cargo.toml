@@ -301,7 +301,7 @@ lang_all = [
 		ffi = ["lang"]
 		ffi_all = ["ffi", "glsl", "js"]
 			glsl = ["ffi", "float"]
-			js = ["ffi"]
+			js = ["ffi", "code", "sys", "text"]
 
 		script_all = ["script", "shell"]   # All scripting capabilities
 			script = ["lang", "value"]     # ScriptMachine and related types
@@ -325,20 +325,20 @@ media_all = [
 		wav = ["pcm", "riff"]
 
 	# doc = []
-	font = ["media"]
+	font = ["media", "text"]
 	font_all = ["font", "bdf", "bitfont", "dvbf"]
-		bdf = ["font", "parse"]
-		bitfont = ["font"]
+		bdf = ["font", "geom", "parse"]
+		bitfont = ["font", "geom"]
 		dvbf = ["bitfont"]
 		# otf = ["font"]
 
 	visual_all = ["color", "draw", "image_all"]
-		color = ["media", "float"]
-		draw = ["media"]
-		image = ["media"]
+		color = ["media", "data", "float", "text"]
+		draw = ["media", "geom"]
+		image = ["media", "data", "geom"]
 		image_all = ["image", "pnm"]
 			# jpg = []
-			pnm = ["image", "byte", "parse"]
+			pnm = ["image", "byte", "parse", "sys"]
 			# png = []
 			# qoi = []
 
@@ -352,7 +352,7 @@ num_all = [
 	"ratio", "scale",
 	"signal",
 ]
-	alg = ["float"]       # Linear algebra
+	alg = ["data", "float"] # Linear algebra
 	# dom
 		float = ["num"]   # Float wrapper and FloatExt trait
 		int = ["float"]   # Integer extensions TEMP
@@ -375,7 +375,7 @@ phys_all = [
 	"unit",
 	"wave",
 ]
-	time = ["phys", "float"]
+	time = ["phys", "float", "text"]
 	unit = ["phys", "float"]
 	wave = ["phys"] # wavelets
 
@@ -384,8 +384,8 @@ run_all = [
 	"cap",
 	"control",
 ]
-	cap = ["run"]     # RunCap*, RunService*
-	control = ["run"] # AppControl, AppControlSet
+	cap = ["run", "code", "geom", "media", "num"] # RunCap*, RunService*
+	control = ["run", "code", "data"] # AppControl, AppControlSet
 
 sys = ["code"] # -----------------------
 sys_all = [
@@ -400,28 +400,28 @@ sys_all = [
 	device = ["sys"]
 	device_all = ["alsa", "midi", "x11"]
 		# audio
-			alsa = ["device", "pcm", "unsafe_ffi"]
+			alsa = ["device", "lang", "pcm", "unsafe_ffi"]
 		# display
 			# cocoa = []
 			# gdi = []
-			x11 = ["device", "alloc", "event", "run", "unsafe_ffi"]
+			x11 = ["device", "alloc", "data", "event", "geom", "lang", "num", "phys", "run", "unsafe_ffi"]
 		midi = ["device"]
 	# fs
 	hw = ["sys"]
-	io = ["sys"]
+	io = ["sys", "text"]
 	mem_all = ["replica", "slice_eq"]
 		replica = ["sys"]  # Replicated memory views and hedged reads
 		slice_eq = ["sys"] # Extended const slice equality
 	# net = ["sys"]
 	os_all = ["android", "web", "linux", "term"]
-		android = ["sys", "unsafe_ffi"]
+		android = ["sys", "lang", "unsafe_ffi"]
 		# browser
-			web = ["sys", "run", "js", "unsafe_ffi", "float", "parse"] # TEMP:parse
-		linux = ["sys", "_linux_abi", "unsafe_syscall"]
-		term = ["sys", "parse"] # TEMP:parse
+			web = ["sys", "data", "geom", "run", "js", "unsafe_ffi", "float", "parse"] # TEMP:parse
+		linux = ["sys", "data", "error", "lang", "num", "text", "_linux_abi", "unsafe_syscall"]
+		term = ["sys", "data", "geom", "media", "parse"] # TEMP:parse
 		# windows = ["sys"]
 	# service_all = ["http"]
-		http = ["sys", "parse"]
+		http = ["sys", "data", "parse"]
 
 text = ["code", "error", "num"] # ------
 text_all = [
@@ -430,7 +430,7 @@ text_all = [
 	"text_layout",
 	"translit",
 ]
-	grapheme = ["text"]
+	grapheme = ["text", "data", "sys"]
 	parse = ["text"]
 	text_layout = ["text"]
 	translit = ["text"]
@@ -458,7 +458,7 @@ work_all = [
 	sync = ["work"]
 
 	# task_all = []
-		coro = ["work", "future"]
+		coro = ["work", "code", "future"]
 
 
 #* Safety features *#
