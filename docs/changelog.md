@@ -335,6 +335,10 @@ This release…
 
 #### sys::os::linux
 - add `Linux` methods `initial_env`, `make_dir`, `visit_dir`, `rename_path` and `unlink_file`.
+- add `Linux` methods `is_terminal_fd` and `terminal_size_fd`, and `LinuxTermios` methods
+  `read_state_fd`, `is_terminal_fd` and `read_window_size_fd`, for any file descriptor.
+- fix `Linux::is_terminal` counting a closed standard input as a terminal:
+  like `isatty`, a descriptor is a terminal when its termios state can be read.
 - correct the Linux open flags for `LinuxOpenOptions::nofollow` and `directory`.
   - use the ARM and AArch64 values for these flags, direct I/O and large files.
 - fix the link count, mode and owner offsets of `LinuxStat` on x86-64.

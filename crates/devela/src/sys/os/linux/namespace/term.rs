@@ -1,4 +1,4 @@
-use crate::{DropGuard, LinuxTermios, TermSize};
+use crate::{DropGuard, FdRaw, LinuxTermios, TermSize};
 use crate::{Linux, LinuxResult as Result};
 
 pub(crate) type LinuxTermModeGuard = DropGuard<LinuxTermios, fn(LinuxTermios)>;
@@ -6,14 +6,23 @@ pub(crate) type LinuxTermModeGuard = DropGuard<LinuxTermios, fn(LinuxTermios)>;
 /// # Terminal-related methods.
 #[cfg(feature = "term")]
 impl Linux {
-    /// Returns `true` if we are in a terminal context.
+    /// Returns `true` if standard input is a terminal.
     #[must_use]
     pub fn is_terminal() -> bool {
         LinuxTermios::is_terminal()
     }
-    /// Returns the terminal dimensions.
+    /// Returns `true` if the file descriptor `fd` is a terminal.
+    #[must_use]
+    pub fn is_terminal_fd(fd: FdRaw) -> bool {
+        LinuxTermios::is_terminal_fd(fd)
+    }
+    /// Returns the dimensions of the terminal on standard input.
     pub fn terminal_size() -> Result<TermSize> {
         LinuxTermios::read_window_size()
+    }
+    /// Returns the dimensions of the terminal behind the file descriptor `fd`.
+    pub fn terminal_size_fd(fd: FdRaw) -> Result<TermSize> {
+        LinuxTermios::read_window_size_fd(fd)
     }
 
     /// Enters a scoped event-oriented terminal input mode.

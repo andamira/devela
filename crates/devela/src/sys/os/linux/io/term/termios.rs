@@ -8,11 +8,12 @@
 // - struct LinuxTermios
 // - impls
 // - struct LinuxTermiosCharSize
+// - tests
 
 use crate::c_uint;
 #[crate::macro_apply(crate::_linux_syscall)]
 use crate::{
-    LINUX_ERRNO, LINUX_FILENO, LINUX_IOCTL, Linux, LinuxError, LinuxResult as Result, TermSize, is,
+    FdRaw, LINUX_FILENO, LINUX_IOCTL, Linux, LinuxError, LinuxResult as Result, TermSize, is,
 };
 use crate::{
     LinuxTermiosCc as Cc, LinuxTermiosControlFlags as C, LinuxTermiosInputFlags as I,
@@ -80,12 +81,14 @@ impl LinuxTermios {
 /// # Linux terminal state syscalls
 #[crate::macro_apply(crate::_linux_syscall)]
 impl LinuxTermios {
-    /// Reads the current terminal termios state.
+    /// Reads the current termios state of the terminal on standard input.
     pub fn read_state() -> Result<LinuxTermios> {
+        Self::read_state_fd(LINUX_FILENO::STDIN)
+    }
+    /// Reads the current termios state of the terminal behind the file descriptor `fd`.
+    pub fn read_state_fd(fd: FdRaw) -> Result<LinuxTermios> {
         let mut state = LinuxTermios::new();
-        let res = unsafe {
-            Linux::sys_ioctl(LINUX_FILENO::STDIN, LINUX_IOCTL::TCGETS, state.as_mut_bytes_ptr())
-        };
+        let res = unsafe { Linux::sys_ioctl(fd, LINUX_IOCTL::TCGETS, state.as_mut_bytes_ptr()) };
         is![res >= 0, Ok(state), Err(LinuxError::Sys(res))]
     }
     /// Writes this termios state as the current terminal state.
@@ -105,21 +108,25 @@ impl LinuxTermios {
     /// Returns `true` if standard input is attached to a terminal.
     #[must_use]
     pub fn is_terminal() -> bool {
-        match Self::read_state() {
-            Ok(_) => true,
-            Err(LinuxError::Sys(err)) => err != -LINUX_ERRNO::ENOTTY && err != -LINUX_ERRNO::EINVAL,
-            Err(_) => false, // Other errors are not related to terminal checks
-        }
+        Self::is_terminal_fd(LINUX_FILENO::STDIN)
     }
-    /// Reads the terminal window size, in cells and pixels.
+    /// Returns `true` if the file descriptor `fd` refers to a terminal.
+    ///
+    /// Like `isatty`, it does when its termios state can be read.
+    #[must_use]
+    pub fn is_terminal_fd(fd: FdRaw) -> bool {
+        Self::read_state_fd(fd).is_ok()
+    }
+    /// Reads the window size of the terminal on standard input, in cells and pixels.
     pub fn read_window_size() -> Result<TermSize> {
+        Self::read_window_size_fd(LINUX_FILENO::STDIN)
+    }
+    /// Reads the window size of the terminal behind the file descriptor `fd`,
+    /// in cells and pixels.
+    pub fn read_window_size_fd(fd: FdRaw) -> Result<TermSize> {
         let mut winsize = TermSize::default();
         let res = unsafe {
-            Linux::sys_ioctl(
-                LINUX_FILENO::STDIN,
-                LINUX_IOCTL::TIOCGWINSZ,
-                &mut winsize as *mut TermSize as *mut u8,
-            )
+            Linux::sys_ioctl(fd, LINUX_IOCTL::TIOCGWINSZ, &mut winsize as *mut TermSize as *mut u8)
         };
         is![res >= 0, Ok(winsize), Err(LinuxError::Sys(res))]
     }
@@ -400,6 +407,23 @@ impl LinuxTermiosCharSize {
             Self::Bits6 => C::CS6,
             Self::Bits7 => C::CS7,
             Self::Bits8 => C::CS8,
+        }
+    }
+}
+
+#[cfg(test)]
+#[crate::macro_apply(crate::_linux_syscall)]
+mod tests {
+    use crate::{Linux, LinuxTermios};
+
+    #[test]
+    fn pipes_and_closed_descriptors_are_not_terminals() {
+        let pipe = Linux::pipe_fd().unwrap();
+        for fd in [pipe.read.as_raw(), pipe.write.as_raw(), -1] {
+            assert!(!LinuxTermios::is_terminal_fd(fd));
+            assert!(!Linux::is_terminal_fd(fd));
+            assert!(LinuxTermios::read_state_fd(fd).is_err());
+            assert!(Linux::terminal_size_fd(fd).is_err());
         }
     }
 }

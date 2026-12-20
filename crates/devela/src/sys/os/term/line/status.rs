@@ -67,8 +67,8 @@ impl TermStatusLine<Stderr> {
     ///
     /// - Live if standard error is a terminal and `TERM` isn't `dumb`.
     /// - Unicode if the first set of `LC_ALL`, `LC_CTYPE` and `LANG` names UTF-8.
-    /// - The width of the terminal, where it can be asked (on Linux with the `linux`
-    ///   feature, through standard input), or 80 columns.
+    /// - The width of the terminal on standard error, where it can be asked
+    ///   (on Linux with the `linux` feature), or 80 columns.
     pub fn stderr() -> Self {
         let err = Io::stderr();
         let live = err.is_terminal() && Env::var_os("TERM").is_none_or(|term| term != "dumb");
@@ -265,7 +265,8 @@ fn locale_is_utf8() -> bool {
 
 #[crate::macro_apply(crate::_linux_syscall)]
 fn terminal_cols() -> Option<u16> {
-    crate::Linux::terminal_size().ok().map(|size| size.cols).filter(|&cols| cols > 0)
+    let size = crate::Linux::terminal_size_fd(crate::LINUX_FILENO::STDERR).ok();
+    size.map(|size| size.cols).filter(|&cols| cols > 0)
 }
 #[crate::macro_apply(crate::_not_linux_syscall)]
 fn terminal_cols() -> Option<u16> {
