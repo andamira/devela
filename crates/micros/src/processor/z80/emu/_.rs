@@ -4,6 +4,7 @@
 
 mod alu;
 mod execute;
+mod interrupt;
 
 /// Memory and I/O operations used by the current instruction subset.
 pub trait Z80Bus {
@@ -11,6 +12,8 @@ pub trait Z80Bus {
     fn read(&mut self, address: u16) -> u8;
     /// Writes a byte.
     fn write(&mut self, address: u16, value: u8);
+    /// Reads an I/O port. An undriven bus defaults to all bits high.
+    fn input(&mut self, _port: u16) -> u8 { 0xFF }
     /// Writes to the full 16-bit I/O address.
     fn output(&mut self, port: u16, value: u8);
 }
@@ -27,7 +30,7 @@ pub struct Z80Unsupported {
 }
 
 /// Main registers for the implemented Z80 subset. Default zeroes all registers.
-/// Interrupts, alternate registers, refresh and indexed operations are pending.
+/// Alternate registers, refresh and most indexed operations are pending.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[allow(missing_docs)]
 pub struct Z80Cpu {
@@ -41,6 +44,15 @@ pub struct Z80Cpu {
     pub l: u8,
     pub pc: u16,
     pub sp: u16,
+    pub ix: u16,
+    pub iy: u16,
+    pub i: u8,
+    /// Interrupt mode (0, 1 or 2).
+    pub im: u8,
+    pub iff1: bool,
+    pub iff2: bool,
+    /// EI prevents INT acceptance until one more instruction completes.
+    pub ei_delay: bool,
     /// HALT is active. PC already points to the instruction that will resume.
     pub halted: bool,
 }
@@ -96,7 +108,7 @@ mod _test {
         assert_eq!(cpu.step(&mut bus), Ok(12));
         assert_eq!(bus.1, Some((0x81FE, 3)));
         assert_eq!(cpu.pc, 1);
-        bus.0[1] = 0xFB;
+        bus.0[1] = 0x08;
         assert!(cpu.step(&mut bus).is_err());
         assert_eq!(cpu.pc, 1);
     }
@@ -153,5 +165,43 @@ mod _test {
         assert_eq!((bus.0[65535], bus.0[0]), (1, 0));
         assert_eq!(cpu.step(&mut bus), Ok(20));
         assert_eq!((cpu.d, cpu.e), (0, 1));
+    }
+
+    #[test]
+    fn ei_halt_interrupt_return() {
+        let mut bus = Bus([0; 65536], None);
+        bus.0[..5].copy_from_slice(&[0xED, 0x56, 0xFB, 0x76, 0xF3]);
+        bus.0[0x38..0x3B].copy_from_slice(&[0xFB, 0xED, 0x4D]);
+        let mut cpu = Z80Cpu::default();
+        assert_eq!(cpu.step(&mut bus), Ok(8));
+        assert_eq!(cpu.step(&mut bus), Ok(4));
+        assert_eq!(cpu.interrupt(&mut bus, 0), 0);
+        assert_eq!(cpu.step(&mut bus), Ok(4));
+        assert!(cpu.halted);
+        assert_eq!(cpu.interrupt(&mut bus, 0), 13);
+        assert_eq!((cpu.pc, cpu.sp), (0x38, 0xFFFE));
+        assert!(!cpu.halted && !cpu.iff1 && !cpu.iff2);
+        cpu.step(&mut bus).unwrap();
+        assert_eq!(cpu.interrupt(&mut bus, 0), 0);
+        assert_eq!(cpu.step(&mut bus), Ok(14));
+        assert_eq!((cpu.pc, cpu.sp), (4, 0));
+        assert!(cpu.iff1);
+        cpu.step(&mut bus).unwrap();
+        assert_eq!(cpu.interrupt(&mut bus, 0), 0);
+    }
+
+    #[test]
+    fn interrupt_vectors() {
+        let mut bus = Bus([0; 65536], None);
+        let mut cpu = Z80Cpu { iff1: true, sp: 0x8000, ..Default::default() };
+        assert_eq!(cpu.interrupt(&mut bus, 0xCF), 13);
+        assert_eq!(cpu.pc, 8);
+        cpu.iff1 = true;
+        cpu.im = 2;
+        cpu.i = 255;
+        bus.0[65535] = 0xCD;
+        bus.0[0] = 0xAB;
+        assert_eq!(cpu.interrupt(&mut bus, 255), 19);
+        assert_eq!(cpu.pc, 0xABCD);
     }
 }

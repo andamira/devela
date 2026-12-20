@@ -46,7 +46,7 @@ impl Z80Cpu {
     fn word(&mut self, bus: &mut impl Z80Bus) -> u16 {
         u16::from_le_bytes([self.fetch(bus), self.fetch(bus)])
     }
-    fn push(&mut self, bus: &mut impl Z80Bus, value: u16) {
+    pub(super) fn push(&mut self, bus: &mut impl Z80Bus, value: u16) {
         for byte in value.to_be_bytes() {
             self.sp = self.sp.wrapping_sub(1);
             bus.write(self.sp, byte);
@@ -57,7 +57,7 @@ impl Z80Cpu {
         self.sp = self.sp.wrapping_add(2);
         value
     }
-    fn read_word(bus: &mut impl Z80Bus, address: u16) -> u16 {
+    pub(super) fn read_word(bus: &mut impl Z80Bus, address: u16) -> u16 {
         u16::from_le_bytes([bus.read(address), bus.read(address.wrapping_add(1))])
     }
     fn transfer(&mut self, bus: &mut impl Z80Bus, pair: u8, load: bool) {
@@ -86,7 +86,7 @@ impl Z80Cpu {
         let op = self.fetch(bus);
         let (dst, src) = (op >> 3 & 7, op & 7);
         let rr = op >> 4;
-        Ok(match op {
+        let cost = match op {
             0x00 => 4,
             0x01 | 0x11 | 0x21 | 0x31 => { // LD rr,nn
                 let value = self.word(bus);
@@ -147,6 +147,11 @@ impl Z80Cpu {
                 self.alu(dst, value);
                 if immediate || src == 6 { 7 } else { 4 }
             }
+            0xF3 | 0xFB => { // DI, EI
+                self.iff1 = op == 0xFB;
+                self.iff2 = self.iff1;
+                4
+            }
             0x76 => { self.halted = true; 4 }
             0xC1 | 0xD1 | 0xE1 | 0xF1 => { // POP
                 let word = self.pop(bus);
@@ -178,6 +183,16 @@ impl Z80Cpu {
                         if r == 6 { 15 } else { 8 }
                     }
                     (0xDD | 0xFD, Some(0x76)) => { self.halted = true; 8 }
+                    (0xED, Some(0x46 | 0x56 | 0x5E)) => {
+                        self.im = match second { Some(0x46) => 0, Some(0x56) => 1, _ => 2 };
+                        8
+                    }
+                    (0xED, Some(0x47)) => { self.i = self.a; 9 }
+                    (0xED, Some(0x45 | 0x4D)) => { // RETN, RETI
+                        self.pc = self.pop(bus);
+                        self.iff1 = self.iff2;
+                        14
+                    }
                     (0xED, Some(0x79)) => { bus.output(self.pair(0), self.a); 12 }
                     (0xED, Some(code)) if code & 0xC7 == 0x43 => { // LD (nn),rr / rr,(nn)
                         self.transfer(bus, (code >> 4) & 3, code & 8 != 0);
@@ -189,6 +204,8 @@ impl Z80Cpu {
                     }
                 }
             }
-        })
+        };
+        self.ei_delay = op == 0xFB;
+        Ok(cost)
     }
 }
