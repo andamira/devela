@@ -2,22 +2,15 @@
 
 set -eu
 
-TARGET="${TARGET:-arm64-v8a}"
-API="${API:-21}"
-ACTION="${1:-run}"
+cd "$(dirname "$0")"
+. ../tools/android.sh
 
-case "$ACTION" in
-    check)
-        cargo ndk -t "$TARGET" -P "$API" check
-        ;;
-    build)
-        cargo ndk -t "$TARGET" -P "$API" build
-        ;;
-    run)
-        cargo ndk -t "$TARGET" -P "$API" run
-        ;;
-    *)
-        echo "usage: $0 [check|build|run]" >&2
-        exit 2
-        ;;
+action=${1:-run}
+case "$action" in
+    doctor) android_doctor ;;
+    device) android_device ;;
+    log) adb logcat -d -t 200 -s devela ;;
+    check) triple=$(android_target); cargo check --target "$triple" ;;
+    build|run) cargo ndk -t "$TARGET" -P "$API" "$action" ;;
+    *) echo "usage: $0 [doctor|device|check|build|run|log]" >&2; exit 2 ;;
 esac

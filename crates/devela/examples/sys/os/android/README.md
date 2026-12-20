@@ -156,7 +156,9 @@ binary through `adb` and executes it in the Android shell.
 The helper script provides the same first operations:
 
 ```sh
-./run.sh check
+./run.sh doctor
+./run.sh device
+./run.sh check   # Rust target only
 ./run.sh build
 ./run.sh run
 ```
@@ -167,12 +169,11 @@ The helper script provides the same first operations:
 
 The raw example also writes directly to Android's native `liblog` facility.
 
-Clear the current log, run the example, and inspect its `devela` tag:
+Run the example and inspect recent messages with its `devela` tag:
 
 ```sh
-adb logcat -c
 ./run.sh run
-adb logcat -d -s devela
+./run.sh log
 ```
 
 This exercises devela's first direct Android NDK binding
