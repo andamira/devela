@@ -1,12 +1,16 @@
 //! A NativeActivity with a software surface and no application thread.
 
+mod board;
 mod grid;
 mod ndk;
 
 use grid::{Grid, Selection};
 
-use core::{ffi::{CStr, c_int, c_void}, mem::MaybeUninit, ptr::null_mut};
-use devela::{AndroidLog, DiagLevel};
+use core::{
+    ffi::{CStr, c_int, c_void},
+    ptr::null_mut,
+};
+use devela::{AndroidLog, AndroidWindow, DiagLevel};
 use ndk::*;
 
 fn log(message: &CStr) {
@@ -27,7 +31,9 @@ unsafe extern "C" fn ANativeActivity_onCreate(a: *mut Activity, bytes: *mut c_vo
     log(c"activity create");
     let saved = if len == 1 && !bytes.is_null() { unsafe { *bytes.cast::<u8>() } } else { 40 };
     let state = State {
-        window: null_mut(), queue: null_mut(), grid: Grid::default(),
+        window: null_mut(),
+        queue: null_mut(),
+        grid: Grid::default(),
         selection: Selection::new(saved),
     };
     unsafe { (*a).instance = Box::into_raw(Box::new(state)).cast() };
@@ -46,19 +52,27 @@ unsafe extern "C" fn ANativeActivity_onCreate(a: *mut Activity, bytes: *mut c_vo
     cb.input_destroyed = Some(detach);
 }
 
-extern "C" fn start(_: *mut Activity) { log(c"activity start"); }
-extern "C" fn resume(_: *mut Activity) { log(c"activity resume"); }
+extern "C" fn start(_: *mut Activity) {
+    log(c"activity start");
+}
+extern "C" fn resume(_: *mut Activity) {
+    log(c"activity resume");
+}
 unsafe extern "C" fn pause(a: *mut Activity) {
     log(c"activity pause");
     unsafe { (*(*a).instance.cast::<State>()).selection.cancel() };
 }
-extern "C" fn stop(_: *mut Activity) { log(c"activity stop"); }
+extern "C" fn stop(_: *mut Activity) {
+    log(c"activity stop");
+}
 unsafe extern "C" fn save(a: *mut Activity, size: *mut usize) -> *mut c_void {
     // Android frees the returned storage with free().
     unsafe {
         let p = malloc(1);
         *size = usize::from(!p.is_null());
-        if !p.is_null() { p.cast::<u8>().write((*(*a).instance.cast::<State>()).selection.saved); }
+        if !p.is_null() {
+            p.cast::<u8>().write((*(*a).instance.cast::<State>()).selection.saved);
+        }
         p
     }
 }
@@ -68,7 +82,9 @@ unsafe extern "C" fn destroy(a: *mut Activity) {
     unsafe {
         let state = Box::from_raw((*a).instance.cast::<State>());
         (*a).instance = null_mut();
-        if !state.queue.is_null() { AInputQueue_detachLooper(state.queue); }
+        if !state.queue.is_null() {
+            AInputQueue_detachLooper(state.queue);
+        }
     }
 }
 unsafe extern "C" fn destroyed(a: *mut Activity, _: *mut c_void) {
@@ -81,11 +97,13 @@ unsafe extern "C" fn destroyed(a: *mut Activity, _: *mut c_void) {
 unsafe extern "C" fn created(a: *mut Activity, w: *mut c_void) {
     log(c"window create");
     unsafe { (*(*a).instance.cast::<State>()).window = w };
-    // Zero dimensions follow the actual window size.
-    if unsafe { ANativeWindow_setBuffersGeometry(w, 0, 0, RGBA_8888) } != 0 {
+    // SAFETY: this callback begins the live window interval.
+    let Some(mut window) = (unsafe { AndroidWindow::from_raw(w) }) else { return };
+    if window.request_rgba8888().is_err() {
         log(c"window format request failed");
     }
-    unsafe { draw(a, w) };
+    let state = unsafe { &mut *(*a).instance.cast::<State>() };
+    paint(state, &mut window);
 }
 
 unsafe extern "C" fn draw(a: *mut Activity, w: *mut c_void) {
@@ -94,54 +112,23 @@ unsafe extern "C" fn draw(a: *mut Activity, w: *mut c_void) {
 }
 
 unsafe fn render(state: &mut State, w: *mut c_void) {
-    let mut buffer = MaybeUninit::<Buffer>::zeroed();
-    if unsafe { ANativeWindow_lock(w, buffer.as_mut_ptr(), null_mut()) } != 0 {
-        log(c"window lock failed");
-        return;
-    }
-    // A successful lock grants exclusive pixel access until unlockAndPost.
-    let b = unsafe { buffer.assume_init() };
-    if !matches!(b.format, RGBA_8888 | RGBX_8888) || b.bits.is_null()
-        || b.width <= 0 || b.height <= 0 || b.stride < b.width
-    {
-        log(c"unsupported window buffer");
-    } else {
-        let pixels = b.bits.cast::<[u8; 4]>();
-        let (width, height) = (b.width as usize, b.height as usize);
-        let grid = Grid::new(width, height);
-        if grid != state.grid { state.selection.cancel(); }
-        state.grid = grid;
-        paint(grid, state.selection.visible(), width, height, |x, y, color| {
-            // The NDK provides height rows of stride pixels. Never read uninitialized bytes.
-            unsafe { pixels.add(y * b.stride as usize + x).write(color) };
-        });
-    }
-    if unsafe { ANativeWindow_unlockAndPost(w) } != 0 {
-        log(c"window post failed");
+    // SAFETY: the looper serializes draws and destruction clears the stored pointer.
+    if let Some(mut window) = unsafe { AndroidWindow::from_raw(w) } {
+        paint(state, &mut window);
     }
 }
 
-fn paint(grid: Grid, selected: u8, w: usize, h: usize, mut put: impl FnMut(usize, usize, [u8; 4])) {
-    let Grid { left, top, cell } = grid;
-    let side = 9 * cell;
-    let (col, row) = (usize::from(selected % 9), usize::from(selected / 9));
-    let gap = cell / 24;
-    for y in 0..h {
-        for x in 0..w {
-            let (u, v) = (x.wrapping_sub(left), y.wrapping_sub(top));
-            let color = if u >= side || v >= side || u % cell < gap || v % cell < gap {
-                [9, 15, 29, 255]
-            } else {
-                let (i, j) = (u / cell, v / cell);
-                match (i == col, j == row) {
-                    (true, true) => [255, 215, 132, 255],
-                    (true, _) | (_, true) => [95, 211, 255, 255],
-                    _ if (i / 3 + j / 3) % 2 == 0 => [79, 74, 124, 255],
-                    _ => [37, 49, 68, 255],
-                }
-            };
-            put(x, y, color);
+fn paint(state: &mut State, window: &mut AndroidWindow<'_>) {
+    let result = window.with_surface_frame(board::PAGE, |frame| {
+        let grid = Grid::new(frame.width() as usize, frame.height() as usize);
+        if grid != state.grid {
+            state.selection.cancel();
         }
+        state.grid = grid;
+        let Ok(()) = board::draw(frame, grid, state.selection.visible());
+    });
+    if result.is_err() {
+        log(c"window frame failed");
     }
 }
 
@@ -164,12 +151,16 @@ unsafe extern "C" fn detach(a: *mut Activity, q: *mut c_void) {
 unsafe extern "C" fn drain(_: c_int, _: c_int, data: *mut c_void) -> c_int {
     let state = unsafe { &mut *data.cast::<State>() };
     let q = state.queue;
-    if q.is_null() { return 0; }
+    if q.is_null() {
+        return 0;
+    }
     let before = state.selection.visible();
     let mut event = null_mut();
     unsafe {
         while AInputQueue_getEvent(q, &mut event) >= 0 {
-            if AInputQueue_preDispatchEvent(q, event) != 0 { continue; }
+            if AInputQueue_preDispatchEvent(q, event) != 0 {
+                continue;
+            }
             let handled = !state.window.is_null()
                 && AInputEvent_getType(event) == MOTION
                 && AInputEvent_getSource(event) & TOUCHSCREEN == TOUCHSCREEN

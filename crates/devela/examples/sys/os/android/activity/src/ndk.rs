@@ -35,30 +35,15 @@ pub struct Callbacks {
     pub input_destroyed: Option<Resource>,
 }
 
-// android/native_window.h. Stride counts pixels, including any row padding.
-#[repr(C)]
-pub struct Buffer {
-    pub width: i32,
-    pub height: i32,
-    pub stride: i32,
-    pub format: i32,
-    pub bits: *mut c_void,
-    _reserved: [u32; 6],
-}
-
-pub const RGBA_8888: i32 = 1;
-pub const RGBX_8888: i32 = 2;
-
 #[link(name = "android")]
 unsafe extern "C" {
-    pub fn ANativeWindow_setBuffersGeometry(w: *mut c_void, x: i32, y: i32, fmt: i32) -> i32;
-    pub fn ANativeWindow_lock(w: *mut c_void, buf: *mut Buffer, dirty: *mut c_void) -> i32;
-    pub fn ANativeWindow_unlockAndPost(w: *mut c_void) -> i32;
-
     pub fn ALooper_forThread() -> *mut c_void;
     pub fn AInputQueue_attachLooper(
-        q: *mut c_void, looper: *mut c_void, ident: c_int,
-        callback: unsafe extern "C" fn(c_int, c_int, *mut c_void) -> c_int, data: *mut c_void,
+        q: *mut c_void,
+        looper: *mut c_void,
+        ident: c_int,
+        callback: unsafe extern "C" fn(c_int, c_int, *mut c_void) -> c_int,
+        data: *mut c_void,
     );
     pub fn AInputQueue_detachLooper(q: *mut c_void);
     pub fn AInputQueue_getEvent(q: *mut c_void, event: *mut *mut c_void) -> i32;

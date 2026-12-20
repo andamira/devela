@@ -11,7 +11,7 @@ crate-type = ["cdylib"]
 
 [dependencies.devela]
 path = "../../../../.."
-features = ["std", "android"]
+features = ["std", "android", "draw", "dvbf"]
 
 [profile.release]
 panic = "abort"

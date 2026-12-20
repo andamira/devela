@@ -35,10 +35,16 @@ pub struct Selection {
 
 impl Selection {
     pub fn new(saved: u8) -> Self {
-        Self { saved: if saved < 81 { saved } else { 40 }, tracking: false, preview: None }
+        Self {
+            saved: if saved < 81 { saved } else { 40 },
+            tracking: false,
+            preview: None,
+        }
     }
 
-    pub fn visible(&self) -> u8 { self.preview.unwrap_or(self.saved) }
+    pub fn visible(&self) -> u8 {
+        self.preview.unwrap_or(self.saved)
+    }
 
     pub fn cancel(&mut self) {
         self.tracking = false;
@@ -51,7 +57,9 @@ impl Selection {
     }
 
     pub fn drag(&mut self, grid: Grid, x: f32, y: f32) {
-        if self.tracking { self.preview = grid.pick(x, y); }
+        if self.tracking {
+            self.preview = grid.pick(x, y);
+        }
     }
 
     pub fn up(&mut self, grid: Grid, x: f32, y: f32) {
@@ -70,8 +78,10 @@ fn corners_and_margins() {
         assert_eq!(g.pick(x + 971.5, y + 971.5), Some(80));
         assert_eq!(g.pick(x, y + 972.), None);
         for i in 0..81 {
-            assert_eq!(g.pick(x + (i % 9 * 108 + 54) as f32,
-                y + (i / 9 * 108 + 54) as f32), Some(i as u8));
+            assert_eq!(
+                g.pick(x + (i % 9 * 108 + 54) as f32, y + (i / 9 * 108 + 54) as f32),
+                Some(i as u8)
+            );
         }
     }
 }
