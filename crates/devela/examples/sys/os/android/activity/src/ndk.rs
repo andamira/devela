@@ -35,36 +35,6 @@ pub struct Callbacks {
     pub input_destroyed: Option<Resource>,
 }
 
-#[link(name = "android")]
-unsafe extern "C" {
-    pub fn ALooper_forThread() -> *mut c_void;
-    pub fn AInputQueue_attachLooper(
-        q: *mut c_void,
-        looper: *mut c_void,
-        ident: c_int,
-        callback: unsafe extern "C" fn(c_int, c_int, *mut c_void) -> c_int,
-        data: *mut c_void,
-    );
-    pub fn AInputQueue_detachLooper(q: *mut c_void);
-    pub fn AInputQueue_getEvent(q: *mut c_void, event: *mut *mut c_void) -> i32;
-    pub fn AInputQueue_preDispatchEvent(q: *mut c_void, event: *mut c_void) -> i32;
-    pub fn AInputQueue_finishEvent(q: *mut c_void, event: *mut c_void, handled: c_int);
-}
-
-pub const MOTION: i32 = 2;
-pub const TOUCHSCREEN: i32 = 0x1002;
-pub const DOWN: i32 = 0;
-pub const UP: i32 = 1;
-pub const MOVE: i32 = 2;
-pub const CANCEL: i32 = 3;
-pub const POINTER_DOWN: i32 = 5;
-pub const POINTER_UP: i32 = 6;
-
 unsafe extern "C" {
     pub fn malloc(size: usize) -> *mut c_void;
-    pub fn AInputEvent_getType(event: *const c_void) -> i32;
-    pub fn AInputEvent_getSource(event: *const c_void) -> i32;
-    pub fn AMotionEvent_getAction(event: *const c_void) -> i32;
-    pub fn AMotionEvent_getX(event: *const c_void, index: usize) -> f32;
-    pub fn AMotionEvent_getY(event: *const c_void, index: usize) -> f32;
 }

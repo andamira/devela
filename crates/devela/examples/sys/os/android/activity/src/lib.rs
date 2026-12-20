@@ -10,7 +10,9 @@ use core::{
     ffi::{CStr, c_int, c_void},
     ptr::null_mut,
 };
-use devela::{AndroidLog, AndroidWindow, DiagLevel};
+use devela::{
+    AndroidInputQueue, AndroidLog, AndroidTouch, AndroidWindow, DiagLevel, EventButtonState,
+};
 use ndk::*;
 
 fn log(message: &CStr) {
@@ -19,7 +21,7 @@ fn log(message: &CStr) {
 
 struct State {
     window: *mut c_void,
-    queue: *mut c_void,
+    queue: Option<AndroidInputQueue>,
     grid: Grid,
     selection: Selection,
 }
@@ -32,7 +34,7 @@ unsafe extern "C" fn ANativeActivity_onCreate(a: *mut Activity, bytes: *mut c_vo
     let saved = if len == 1 && !bytes.is_null() { unsafe { *bytes.cast::<u8>() } } else { 40 };
     let state = State {
         window: null_mut(),
-        queue: null_mut(),
+        queue: None,
         grid: Grid::default(),
         selection: Selection::new(saved),
     };
@@ -82,9 +84,7 @@ unsafe extern "C" fn destroy(a: *mut Activity) {
     unsafe {
         let state = Box::from_raw((*a).instance.cast::<State>());
         (*a).instance = null_mut();
-        if !state.queue.is_null() {
-            AInputQueue_detachLooper(state.queue);
-        }
+        drop(state);
     }
 }
 unsafe extern "C" fn destroyed(a: *mut Activity, _: *mut c_void) {
@@ -134,63 +134,51 @@ fn paint(state: &mut State, window: &mut AndroidWindow<'_>) {
 
 // The looper and lifecycle callbacks share the activity's main thread.
 unsafe extern "C" fn attach(a: *mut Activity, q: *mut c_void) {
-    unsafe {
-        let data = (*a).instance;
-        (*data.cast::<State>()).queue = q;
-        AInputQueue_attachLooper(q, ALooper_forThread(), -1, drain, data);
+    // SAFETY: Android keeps q live until detach. The boxed state has a stable address.
+    let data = unsafe { (*a).instance };
+    let state = unsafe { &mut *data.cast::<State>() };
+    state.queue = None;
+    state.queue = unsafe { AndroidInputQueue::attach(q, drain, data) };
+    if state.queue.is_none() {
+        log(c"input queue attachment failed");
     }
 }
 
-unsafe extern "C" fn detach(a: *mut Activity, q: *mut c_void) {
-    unsafe { AInputQueue_detachLooper(q) };
+unsafe extern "C" fn detach(a: *mut Activity, _: *mut c_void) {
     let state = unsafe { &mut *(*a).instance.cast::<State>() };
-    state.queue = null_mut();
+    state.queue = None;
     state.selection.cancel();
 }
 
 unsafe extern "C" fn drain(_: c_int, _: c_int, data: *mut c_void) -> c_int {
+    // SAFETY: the registration is removed before the activity state is freed.
     let state = unsafe { &mut *data.cast::<State>() };
-    let q = state.queue;
-    if q.is_null() {
-        return 0;
-    }
+    let Some(queue) = state.queue.as_mut() else { return 0 };
     let before = state.selection.visible();
-    let mut event = null_mut();
-    unsafe {
-        while AInputQueue_getEvent(q, &mut event) >= 0 {
-            if AInputQueue_preDispatchEvent(q, event) != 0 {
-                continue;
-            }
-            let handled = !state.window.is_null()
-                && AInputEvent_getType(event) == MOTION
-                && AInputEvent_getSource(event) & TOUCHSCREEN == TOUCHSCREEN
-                && touch(&mut state.selection, state.grid, event);
-            AInputQueue_finishEvent(q, event, handled.into());
+    let w = state.window;
+    queue.drain_touch(|sample| {
+        if w.is_null() {
+            return false;
         }
-        // Coalesce movement and skip frames while the finger stays on one square.
-        if before != state.selection.visible() && !state.window.is_null() {
-            let w = state.window;
-            render(state, w);
-        }
+        touch(&mut state.selection, state.grid, sample);
+        true
+    });
+    if before != state.selection.visible() && !w.is_null() {
+        unsafe { render(state, w) };
     }
     1
 }
 
-unsafe fn touch(selection: &mut Selection, grid: Grid, event: *const c_void) -> bool {
-    let action = unsafe { AMotionEvent_getAction(event) } & 0xff;
-    match action {
-        // Ignore the rest of a multi-finger sequence until the next DOWN.
-        CANCEL | POINTER_DOWN | POINTER_UP => selection.cancel(),
-        DOWN | MOVE | UP => {
-            let x = unsafe { AMotionEvent_getX(event, 0) };
-            let y = unsafe { AMotionEvent_getY(event, 0) };
-            match action {
-                DOWN => selection.down(grid, x, y),
-                MOVE => selection.drag(grid, x, y),
-                _ => selection.up(grid, x, y),
-            }
-        }
-        _ => return false,
+fn touch(selection: &mut Selection, grid: Grid, sample: AndroidTouch) {
+    // The board accepts exactly one finger, even if the second one lifts first.
+    let AndroidTouch::Pointer { event, count: 1 } = sample else {
+        selection.cancel();
+        return;
+    };
+    let (x, y) = (event.x as f32, event.y as f32);
+    match event.state {
+        EventButtonState::Pressed => selection.down(grid, x, y),
+        EventButtonState::Moved => selection.drag(grid, x, y),
+        EventButtonState::Released => selection.up(grid, x, y),
     }
-    true
 }
