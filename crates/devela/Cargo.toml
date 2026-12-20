@@ -788,6 +788,10 @@ name = "term_linux"
 path = "examples/sys/os/term/linux.rs"
 required-features = ["linux", "term", "event", "cap", "control"]
 doc-scrape-examples = false
+[[example]]
+name = "term_clusters"
+path = "examples/sys/os/term/clusters.rs"
+required-features = ["term", "grapheme", "std"]
 
 # work
 [[example]]

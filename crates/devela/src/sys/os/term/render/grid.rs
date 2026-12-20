@@ -11,7 +11,7 @@
 
 use crate::NotEnoughSpace;
 use crate::{Ansi, AnsiColor, TermColors};
-use crate::{TermGrid, TermGridError, TermRenderer, TermStyle, Termel};
+use crate::{TermGrid, TermGridError, TermRenderer, TermStyle, Termel, TermelSpan, TermelText};
 use crate::{charu, is, unwrap, whilst};
 
 type GridResult<T> = Result<T, TermGridError>;
@@ -19,7 +19,7 @@ type GridResult<T> = Result<T, TermGridError>;
 /// # Grid rendering
 #[rustfmt::skip]
 impl<B: AsRef<[u8]> + AsMut<[u8]>> TermRenderer<B> {
-    /// Renders a width-one character grid at the terminal origin.
+    /// Renders a grid at the terminal origin.
     ///
     /// Equivalent to [`Self::try_render_grid_at`] at `(0, 0)`.
     ///
@@ -31,18 +31,23 @@ impl<B: AsRef<[u8]> + AsMut<[u8]>> TermRenderer<B> {
     /// Bytes encoded before an error remain in the active frame,
     /// which may end with non-default appearance state.
     #[rustfmt::skip]
-    pub fn try_render_grid<S>(&mut self, grid: &TermGrid<Termel<char>, S>)
-        -> GridResult<&mut Self> where S: AsRef<[Termel<char>]> {
+    pub fn try_render_grid<T, M, S>(&mut self, grid: &TermGrid<Termel<T, TermStyle, TermColors, M>, S>)
+        -> GridResult<&mut Self>
+    where T: TermelText, M: TermelSpan, S: AsRef<[Termel<T, TermStyle, TermColors, M>]> {
         self.try_render_grid_at(grid, 0, 0)
     }
 
-    /// Renders a width-one character grid at a zero-based terminal position.
+    /// Renders a grid at a zero-based terminal position.
     ///
     /// Each row is positioned explicitly, avoiding implicit wrapping at the right
     /// terminal margin. Adjacent cells reuse unchanged styles and colors. Terminal
     /// style is reset before and after the grid.
     ///
-    /// Every character is currently treated as occupying one terminal column.
+    /// Each cell takes the columns its metadata [spans][TermelSpan]: one for
+    /// `char` grids without metadata. Continuation cells print nothing. After a
+    /// cell wider than one column the cursor is placed again, so a terminal that
+    /// draws it at another width doesn't shift the rest of the row. A cell wider
+    /// than what is left of its row prints as a blank.
     ///
     /// # Errors
     /// Returns an error if the byte-frame storage is insufficient,
@@ -51,8 +56,10 @@ impl<B: AsRef<[u8]> + AsMut<[u8]>> TermRenderer<B> {
     ///
     /// Bytes encoded before an error remain in the active frame,
     /// which may end with non-default appearance state.
-    pub fn try_render_grid_at<S>(&mut self, grid: &TermGrid<Termel<char>, S>, col: u16, row: u16)
-        -> GridResult<&mut Self> where S: AsRef<[Termel<char>]> {
+    pub fn try_render_grid_at<T, M, S>(&mut self,
+        grid: &TermGrid<Termel<T, TermStyle, TermColors, M>, S>, col: u16, row: u16)
+        -> GridResult<&mut Self>
+    where T: TermelText, M: TermelSpan, S: AsRef<[Termel<T, TermStyle, TermColors, M>]> {
         is! { grid.is_empty(), return Ok(self) }
         let last_col = grid.width().saturating_sub(1);
         let last_row = grid.height().saturating_sub(1);
@@ -61,23 +68,34 @@ impl<B: AsRef<[u8]> + AsMut<[u8]>> TermRenderer<B> {
             return Err(TermGridError::RenderPositionOverflow); // guarantee in-range-rows exists
         }
         let mut state = TermRenderState::default();
+        let mut buf = [0u8; 4];
         self.try_format_reset()?;
         whilst! { y in 0..grid.height(); {
             self.try_cursor_move_to0(col, row + y as u16)?;
             let row_cells = unwrap![some_guaranteed_or_ub grid.row(y)]; // all in-range-rows exist
+            let mut placed = true; // whether the cursor is known to be at column x
             whilst! { x in 0..row_cells.len(); {
                 let cell = row_cells[x];
-                let (style, colors) = (*cell.style(), *cell.colors());
-                if style != state.style {
-                    self.try_style_transition(state.style, style)?;
-                    state.style = style;
+                let span = cell.meta().span() as usize;
+                if span == 0 { // a continuation: its origin printed it
+                    placed = false;
+                } else {
+                    if !placed { self.try_cursor_move_to0(col + x as u16, row + y as u16)?; }
+                    let (style, colors) = (*cell.style(), *cell.colors());
+                    if style != state.style {
+                        self.try_style_transition(state.style, style)?;
+                        state.style = style;
+                    }
+                    if colors != state.colors {
+                        let (fg, bg) = Self::resolve_ansi_colors(colors)?;
+                        self.try_colors(fg, bg)?;
+                        state.colors = colors;
+                    }
+                    let fits = x + span <= row_cells.len();
+                    let value = if fits { *cell.value() } else { T::BLANK };
+                    self.try_push_str(value.as_text(&mut buf))?;
+                    placed = span == 1 || !fits;
                 }
-                if colors != state.colors {
-                    let (fg, bg) = Self::resolve_ansi_colors(colors)?;
-                    self.try_colors(fg, bg)?;
-                    state.colors = colors;
-                }
-                self.try_push_char(*cell.textel().value())?;
             }}
         }}
         self.try_format_reset()?;
@@ -270,5 +288,34 @@ mod _test {
         let mut r = TermRenderer::from_buf([0u8; 128], 8, 1);
         let err = r.try_render_grid(&grid).unwrap_err();
         assert_eq!(err, TermGridError::UnresolvedColor { foreground: true, color: colors.fg() });
+    }
+    #[test]
+    #[cfg(feature = "grapheme")]
+    fn wide_cells_skip_continuations_and_place_again() {
+        use crate::{GraphemeU8, TermPen, TermelMeta, TermelText, TextelWidthMode};
+        let blank = Termel::from_value_meta(
+            GraphemeU8::<8>::BLANK,
+            TermStyle::new(),
+            TermColors::DEFAULT,
+            TermelMeta::origin(1).unwrap(),
+        );
+        let mut grid = TermGrid::new([blank; 5], ext!(5usize, 1usize)).unwrap();
+        grid.write_clusters_xy(0, 0, "a漢b🇪🇸", TermPen::PLAIN, TextelWidthMode::Terminal);
+        let mut r = TermRenderer::from_buf([0u8; 128], 8, 1);
+        r.try_render_grid(&grid).unwrap();
+        // 🇪🇸 needs columns 4 and 5 of a 5-column grid, so it's not written.
+        assert_eq!(r.buffered(), "\x1b[0m\x1b[1;1Ha漢\x1b[1;4Hb \x1b[0m".as_bytes());
+        // A wide origin at the edge prints as a blank.
+        let mut cells = [blank; 3];
+        cells[2] = Termel::from_value_meta(
+            GraphemeU8::from_cluster("漢").unwrap(),
+            TermStyle::new(),
+            TermColors::DEFAULT,
+            TermelMeta::origin(2).unwrap(),
+        );
+        let grid = TermGrid::new(cells, ext!(3usize, 1usize)).unwrap();
+        let mut r = TermRenderer::from_buf([0u8; 64], 8, 1);
+        r.try_render_grid(&grid).unwrap();
+        assert_eq!(r.buffered(), b"\x1b[0m\x1b[1;1H   \x1b[0m");
     }
 }

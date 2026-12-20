@@ -43,6 +43,8 @@ use crate::{Extent2, PhantomData};
 /// - [Text drawing](#text-drawing)
 ///   - [write_str_at](#method.write_str_at)
 ///   - [write_str_xy](#method.write_str_xy)
+///   - [write_clusters_at](#method.write_clusters_at)
+///   - [write_clusters_xy](#method.write_clusters_xy)
 ///
 /// - [Copy-oriented operations](#copy-oriented-operations)
 ///   - [fill](#method.fill).

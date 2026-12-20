@@ -143,3 +143,65 @@ mod text {
         assert_eq!(*grid.get_xy(2, 0).unwrap().textel().value(), ' ');
     }
 }
+
+#[cfg(feature = "grapheme")]
+mod clusters {
+    use super::*;
+    use crate::{GraphemeU8, TermelMeta, TermelSpan, TermelText, TextelWidthMode};
+
+    type Cell = Termel<GraphemeU8<7>, TermStyle, TermColors, TermelMeta>;
+    const TERM: TextelWidthMode = TextelWidthMode::Terminal;
+
+    fn blank() -> Cell {
+        Termel::from_value_meta(
+            GraphemeU8::BLANK,
+            TermStyle::new(),
+            TermColors::DEFAULT,
+            TermelMeta::origin(1).unwrap(),
+        )
+    }
+    /// The text and span of every cell of a row.
+    fn cells(grid: &TermGrid<Cell, [Cell; 8]>) -> Vec<(String, u8)> {
+        let mut buf = [0; 4];
+        let row = grid.row(0).unwrap();
+        row.iter().map(|c| (c.value().as_text(&mut buf).to_string(), c.meta().span())).collect()
+    }
+
+    #[test]
+    fn clusters_take_their_widths() {
+        let mut grid = TermGrid::new([blank(); 8], ext!(8, 1)).unwrap();
+        let written = grid.write_clusters_xy(0, 0, "a漢❤\u{FE0F}e\u{301}b", TermPen::PLAIN, TERM);
+        assert_eq!(written, 7);
+        let spans: Vec<u8> = cells(&grid).iter().map(|c| c.1).collect();
+        assert_eq!(spans, [1, 2, 0, 2, 0, 1, 1, 1]);
+        assert_eq!(cells(&grid)[3].0, "❤\u{FE0F}");
+        assert_eq!(cells(&grid)[5].0, "e\u{301}");
+        assert_eq!(grid.get_xy(2, 0).unwrap().meta().origin_offset(), Some(1));
+    }
+    #[test]
+    fn overwriting_half_a_cluster_blanks_the_other_half() {
+        let mut grid = TermGrid::new([blank(); 8], ext!(8, 1)).unwrap();
+        grid.write_clusters_xy(0, 0, "漢字", TermPen::PLAIN, TERM);
+        grid.write_clusters_xy(1, 0, "ab", TermPen::PLAIN, TERM); // the right of 漢, the left of 字
+        let row = cells(&grid);
+        assert_eq!(row[..4], [(" ".into(), 1), ("a".into(), 1), ("b".into(), 1), (" ".into(), 1)]);
+    }
+    #[test]
+    fn edges_and_replacements() {
+        let mut grid = TermGrid::new([blank(); 8], ext!(8, 1)).unwrap();
+        assert_eq!(grid.write_clusters_xy(6, 0, "a漢", TermPen::PLAIN, TERM), 1); // 漢 doesn't fit
+        // Too long for 7 bytes: a replacement character, at the cluster's width.
+        assert_eq!(grid.write_clusters_xy(0, 0, "👩\u{200D}👩\u{200D}👧", TermPen::PLAIN, TERM), 2);
+        assert_eq!(cells(&grid)[0], ("\u{FFFD}".into(), 2));
+        // Zero-width clusters take no cell; line breaks stop.
+        assert_eq!(grid.write_clusters_xy(2, 0, "\u{301}x\ny", TermPen::PLAIN, TERM), 1);
+        assert_eq!(cells(&grid)[2].0, "x");
+    }
+    #[test]
+    fn char_cells_hold_single_scalars() {
+        assert_eq!(char::from_cluster("a"), Some('a'));
+        assert_eq!(char::from_cluster("e\u{301}"), None);
+        assert_eq!(GraphemeU8::<7>::from_cluster("🇪🇸🇫🇷"), None); // 8 bytes, more than 7
+        assert_eq!(GraphemeU8::<8>::from_cluster("🇪🇸").unwrap().as_str(), "🇪🇸");
+    }
+}

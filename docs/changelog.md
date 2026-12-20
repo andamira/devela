@@ -116,6 +116,7 @@ This release…
 - add `draw_shader`: GLSL-style fragment shaders painted on the CPU and saved as a PPM image.
 - add `draw_shader_x11`: a plasma animated in an X11 window, painted by every thread.
 - add `midi_compose`: generates a MIDI composition in compile time.
+- add `term_clusters`.
 
 ## Modules
 
@@ -357,6 +358,11 @@ This release…
   redrawn in place on terminals and written once as a final line elsewhere.
 - Add `TermBackend::{listen_resize, wait_event}`.
 - fix `Ansi::CURSOR_PREV_LINE*` moving to the next line.
+- new traits `TermelText` (a cell's text: `char` or `GraphemeU8`) and `TermelSpan` (the columns a cell starts).
+- add `TermGrid` methods `write_clusters_at` and `write_clusters_xy`, writing grapheme clusters
+  at their widths, with continuation cells, into grids of `Termel<T, S, C, TermelMeta>`.
+- render grids of any `TermelText` and `TermelSpan` with `TermRenderer::try_render_grid*`,
+  skipping continuation cells and placing the cursor again after wide cells.
 
 ### text::draw
 - new module `text::draw`.

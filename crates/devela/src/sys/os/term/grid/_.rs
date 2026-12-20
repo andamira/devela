@@ -15,6 +15,7 @@ crate::mods_in! {
     mod meta; // TermelMeta, TermOccupancy
     mod style; // TermStyle[Ext]
     mod termel; // Termel
+    mod value; // TermelSpan, TermelText
 
     mod_ impls; // impls for TermGrid
 }
@@ -27,6 +28,7 @@ crate::mods_out! { // _mods
             meta::*,
             style::*,
             termel::*,
+            value::*,
         };
     }
 }
