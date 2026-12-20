@@ -13,6 +13,10 @@
 //
 
 crate::mods_in! {
+    #[cfg(all(feature = "android", not(feature = "safe_sys")))]
+    #[crate::macro_apply(crate::_android)]
+    pub mod_ android;
+
     // #[cfg(feature = "cocoa")]
     // pub mod_ cocoa;
     // #[cfg(feature = "gdi")]
@@ -23,6 +27,10 @@ crate::mods_in! {
 }
 crate::mods_out! { // _pub_mods, _reexports, _crate_internals
     _pub_mods {
+        #[cfg(all(feature = "android", not(feature = "safe_sys")))]
+        #[crate::macro_apply(crate::_android)]
+        pub use super::android::_all::*;
+
         // #[cfg(feature = "cocoa")]
         // pub use super::cocoa::*;
         // #[cfg(feature = "gdi")]
@@ -32,6 +40,9 @@ crate::mods_out! { // _pub_mods, _reexports, _crate_internals
         pub use super::x11::_all::*;
     }
     _reexports {
+        #[cfg(all(feature = "android", not(feature = "safe_sys")))]
+        #[crate::macro_apply(crate::_android)]
+        pub use super::android::{AndroidSurfaceFrame, AndroidWindow, AndroidWindowError};
         #[doc(inline)]
         #[cfg(all(unix, feature = "x11", not(feature = "safe_sys")))]
         pub use super::x11::{XDisplay, XFrontend, XWindow};
