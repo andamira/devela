@@ -9,17 +9,21 @@ crate::mods_in! {
     // mod_ asset;
     mod define;
     // mod_ ffi;
-    // mod_ input;
+    #[cfg(all(feature = "event", not(feature = "safe_sys")))]
+    #[crate::macro_apply(crate::_android)]
+    mod_ input;
     mod_ log; // AndroidLog*
 }
 crate::mods_out! { // _mods
     _mods {
+        #[cfg(all(feature = "event", not(feature = "safe_sys")))]
+        #[crate::macro_apply(crate::_android)]
+        pub use super::input::_all::*;
         pub use super::{
             // activity::_all::*,
             // asset::_all::*,
             define::Android,
             // ffi::_all::*,
-            // input::_all::*,
             log::_all::*,
         };
     }
