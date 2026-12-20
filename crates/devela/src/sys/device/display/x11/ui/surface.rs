@@ -98,7 +98,12 @@ impl<'a> Xrgb8888Surface<'a> {
 
         let bytes = frame.bytes_mut();
         is![bytes.len() < required, return Err(XError::Other("X11 surface storage is too short"))];
-        Ok(Self { width, height, stride, bytes: &mut bytes[..required] })
+        Ok(Self {
+            width,
+            height,
+            stride,
+            bytes: &mut bytes[..required],
+        })
     }
 }
 

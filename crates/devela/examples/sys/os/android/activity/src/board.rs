@@ -1,7 +1,10 @@
-//! A fixed Sudoku solution on any RGB canvas.
+//! A fixed Sudoku solution in logical UI coordinates.
 
-use crate::grid::Grid;
-use devela::{Canvas, FontBitmap, Fonts, RegionS2};
+use devela::{Lunit, UiDraw, UiRect};
+
+pub type Draw = UiDraw<[u8; 3], &'static str>;
+pub const CELL: i32 = 24;
+const DIGITS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 pub const PAGE: [u8; 3] = [9, 15, 29];
 
@@ -9,20 +12,17 @@ fn digit(i: usize, j: usize) -> u8 {
     ((i + 3 * j + j / 3) % 9) as u8 + 1
 }
 
-pub fn draw<C: Canvas<Unit = u32, Color = [u8; 3]>>(
-    canvas: &mut C,
-    grid: Grid,
-    selected: u8,
-) -> Result<(), C::Error> {
-    let Grid { left, top, cell } = grid;
+fn rect(x: i32, y: i32, w: i32, h: i32) -> UiRect {
+    UiRect::from_xy_wh(Lunit::px(x), Lunit::px(y), Lunit::px(w), Lunit::px(h))
+}
+
+pub fn draw(draws: &mut Vec<Draw>, selected: u8) {
+    draws.clear();
     let (col, row) = (usize::from(selected % 9), usize::from(selected / 9));
-    let gap = cell / 24;
-    let size = (cell - gap) as u32;
-    let scale = size / 22;
     for j in 0..9 {
         for i in 0..9 {
-            let x = (left + i * cell + gap) as u32;
-            let y = (top + j * cell + gap) as u32;
+            let x = i as i32 * CELL;
+            let y = j as i32 * CELL;
             let n = digit(i, j);
             let same = n == digit(col, row);
             let (paper, ink) = match (i == col, j == row) {
@@ -32,25 +32,14 @@ pub fn draw<C: Canvas<Unit = u32, Color = [u8; 3]>>(
                 _ if (i / 3 + j / 3) % 2 == 0 => ([79, 74, 124], [235, 231, 255]),
                 _ => ([37, 49, 68], [216, 226, 242]),
             };
-            canvas.canvas_fill_region(RegionS2::from_xy_wh(x, y, size, size), paper)?;
-            if scale == 0 {
-                continue;
+            let tile = rect(x + 1, y + 1, CELL - 1, CELL - 1);
+            draws.push(UiDraw::rect_fill(tile, paper));
+            if (i, j) == (col, row) {
+                draws.push(UiDraw::rect_stroke(tile, Lunit::px(1), [255, 245, 215]));
             }
-            let x = x + (size - 8 * scale) / 2;
-            let y = y + (size - 16 * scale) / 2;
-            let mut result = Ok(());
-            Fonts::TERMIVELA_8_16_BOLD.glyph_pixels(char::from(b'0' + n), &mut |dx, dy| {
-                if result.is_ok() && dx >= 0 && dy >= 0 {
-                    let px = x + dx as u32 * scale;
-                    let py = y + dy as u32 * scale;
-                    result =
-                        canvas.canvas_fill_region(RegionS2::from_xy_wh(px, py, scale, scale), ink);
-                }
-            });
-            result?;
+            draws.push(UiDraw::text(rect(x + 8, y + 4, 8, 16), DIGITS[n as usize - 1], ink));
         }
     }
-    Ok(())
 }
 
 #[test]

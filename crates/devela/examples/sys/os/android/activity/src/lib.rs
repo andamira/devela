@@ -11,7 +11,8 @@ use core::{
     ptr::null_mut,
 };
 use devela::{
-    AndroidInputQueue, AndroidLog, AndroidTouch, AndroidWindow, DiagLevel, EventButtonState,
+    AndroidInputQueue, AndroidLog, AndroidSurfaceUi, AndroidTouch, AndroidWindow, DiagLevel,
+    EventButtonState, Fonts, UiDensity, UiDrawListView, UiTextCell,
 };
 use ndk::*;
 
@@ -23,6 +24,7 @@ struct State {
     window: *mut c_void,
     queue: Option<AndroidInputQueue>,
     grid: Grid,
+    draws: Vec<board::Draw>,
     selection: Selection,
 }
 
@@ -36,6 +38,7 @@ unsafe extern "C" fn ANativeActivity_onCreate(a: *mut Activity, bytes: *mut c_vo
         window: null_mut(),
         queue: None,
         grid: Grid::default(),
+        draws: Vec::with_capacity(2 * 81 + 1),
         selection: Selection::new(saved),
     };
     unsafe { (*a).instance = Box::into_raw(Box::new(state)).cast() };
@@ -125,7 +128,15 @@ fn paint(state: &mut State, window: &mut AndroidWindow<'_>) {
             state.selection.cancel();
         }
         state.grid = grid;
-        let Ok(()) = board::draw(frame, grid, state.selection.visible());
+        board::draw(&mut state.draws, state.selection.visible());
+        let density = UiDensity::from_ratio(grid.cell as u32, board::CELL as u32).unwrap();
+        AndroidSurfaceUi::new(density).at(grid.left as u32, grid.top as u32).render_with(
+            &UiDrawListView::from_slice(&state.draws),
+            frame,
+            &UiTextCell::DEFAULT,
+            &Fonts::TERMIVELA_8_16_BOLD,
+            |&[r, g, b]| [r, g, b, 255],
+        );
     });
     if result.is_err() {
         log(c"window frame failed");
