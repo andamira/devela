@@ -56,6 +56,7 @@ _define_symbol_tags! {
     _TAG_ALG, "Algebraic structure", "𝔄";
     // Allocation mechanisms
     _TAG_ALLOCATION, "Memory allocation", "🧺"; // (basket)
+    _TAG_ANDROID, "Android platform", "📱";
     _TAG_APPLE, "Apple platform", "🍏";
     // Invariants, contracts, and conditions that must hold.
     // Not for predicates, filters, or conditional behavior.

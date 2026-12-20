@@ -9,7 +9,7 @@ use {
     crate::{DiagLevel, DiagOut, InvalidText, MismatchedCapacity, c_char, c_int, is},
 };
 
-#[doc = crate::_tags!(platform log)]
+#[doc = crate::_tags!(android log)]
 /// Android native logger with a fixed log tag.
 #[doc = crate::_doc_meta!{
     location("sys/os/android", struct AndroidLog),

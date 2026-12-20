@@ -2,7 +2,7 @@
 //!
 //
 
-#[doc = crate::_tags!(platform namespace)]
+#[doc = crate::_tags!(android namespace)]
 /// Android host-environment namespace.
 #[doc = crate::_doc_meta!{
     location("sys/os/android", struct Android),

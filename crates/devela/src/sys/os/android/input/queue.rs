@@ -1,20 +1,32 @@
+//
 //! A queue attached to the calling thread's looper.
+//
 
+#[crate::macro_apply(crate::_android)]
 use super::{
     _raw::*,
     touch::{AndroidTouch, dispatch},
 };
-use core::{
-    ffi::{c_int, c_void},
-    ptr::{NonNull, null_mut},
-};
+#[crate::macro_apply(crate::_android)]
+use core::{ffi::c_int, ptr::null_mut};
+use core::{ffi::c_void, ptr::NonNull};
 
+#[doc = crate::_tags!(android event guard)]
 /// An exclusive input queue registration. Dropping it detaches the queue.
+#[doc = crate::_doc_meta!{
+    location("sys/os/android", struct AndroidInputQueue),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(AndroidInputQueue = 4|32; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(AndroidInputQueue = 8|64; niche Option),
+}]
 #[derive(Debug)]
 pub struct AndroidInputQueue {
+    #[allow(dead_code, reason = "only read by Android input calls")]
     queue: NonNull<c_void>,
 }
 
+#[crate::macro_apply(crate::_android)]
 impl AndroidInputQueue {
     /// Attaches to the current thread. Returns None for a null queue or absent looper.
     ///
@@ -56,6 +68,7 @@ impl AndroidInputQueue {
     }
 }
 
+#[crate::macro_apply(crate::_android)]
 impl Drop for AndroidInputQueue {
     fn drop(&mut self) {
         // SAFETY: the registration cannot move to another thread.
@@ -63,11 +76,13 @@ impl Drop for AndroidInputQueue {
     }
 }
 
+#[crate::macro_apply(crate::_android)]
 struct Pending {
     q: *mut c_void,
     event: *mut c_void,
     handled: bool,
 }
+#[crate::macro_apply(crate::_android)]
 impl Drop for Pending {
     fn drop(&mut self) {
         // SAFETY: the guard exclusively holds one non-predispatched event.

@@ -10,7 +10,7 @@ use crate::{Boundary1d, RasterLayout, ext, unwrap};
 use crate::{Canvas, Extent2, RegionS2, XError};
 use crate::{Position2, XImageFormat, XImageMode, XImageStore, XSurface, XVisualFormat, is};
 
-#[doc = crate::_tags!(unix runtime)]
+#[doc = crate::_tags!(unix display runtime)]
 /// Borrowed mutable view of the retained X11 presentation surface.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", struct XSurfaceFrame),

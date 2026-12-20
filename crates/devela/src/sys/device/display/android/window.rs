@@ -1,9 +1,15 @@
 //! Borrowed native window and software frame.
 
+#[crate::macro_apply(crate::_android)]
 use super::_raw::*;
 use core::{ffi::c_void, marker::PhantomData, mem::MaybeUninit, ptr::NonNull, slice};
 
+#[doc = crate::_tags!(android display error)]
 /// A failure while configuring or presenting an Android window.
+#[doc = crate::_doc_meta!{
+    location("sys/device/display/android", enum AndroidWindowError),
+    test_size_of(AndroidWindowError = 8|64; niche Option),
+}]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AndroidWindowError {
     /// The native buffer geometry request failed.
@@ -18,13 +24,23 @@ pub enum AndroidWindowError {
     Post(i32),
 }
 
+#[doc = crate::_tags!(android display)]
 /// Exclusive, non-owning access to a live ANativeWindow.
+#[doc = crate::_doc_meta!{
+    location("sys/device/display/android", struct AndroidWindow),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(AndroidWindow<'_> = 4|32; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(AndroidWindow<'_> = 8|64; niche Option),
+}]
 #[derive(Debug)]
 pub struct AndroidWindow<'a> {
+    #[allow(dead_code, reason = "only read by Android window calls")]
     ptr: NonNull<c_void>,
     borrow: PhantomData<&'a mut c_void>,
 }
 
+#[crate::macro_apply(crate::_android)]
 impl<'a> AndroidWindow<'a> {
     /// Borrows a native window without acquiring a reference.
     ///
@@ -70,7 +86,9 @@ impl<'a> AndroidWindow<'a> {
     }
 }
 
+#[crate::macro_apply(crate::_android)]
 struct Locked(*mut c_void);
+#[crate::macro_apply(crate::_android)]
 impl Locked {
     fn post(self) -> Result<(), AndroidWindowError> {
         let w = self.0;
@@ -82,6 +100,7 @@ impl Locked {
         }
     }
 }
+#[crate::macro_apply(crate::_android)]
 impl Drop for Locked {
     fn drop(&mut self) {
         // SAFETY: only reached if post was skipped.
@@ -89,7 +108,15 @@ impl Drop for Locked {
     }
 }
 
+#[doc = crate::_tags!(android display runtime)]
 /// A locked Android software frame with top-down rows of RGBA or RGBX bytes.
+#[doc = crate::_doc_meta!{
+    location("sys/device/display/android", struct AndroidSurfaceFrame),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(AndroidSurfaceFrame<'_> = 20|160; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(AndroidSurfaceFrame<'_> = 40|320; niche Option),
+}]
 pub struct AndroidSurfaceFrame<'a> {
     pixels: &'a mut [MaybeUninit<[u8; 4]>],
     width: usize,
@@ -98,6 +125,7 @@ pub struct AndroidSurfaceFrame<'a> {
 }
 
 impl<'a> AndroidSurfaceFrame<'a> {
+    #[crate::macro_apply(crate::_android)]
     // SAFETY: b must describe the uniquely locked buffer owned by this guard.
     unsafe fn new(
         _: &'a Locked,
@@ -138,6 +166,7 @@ impl<'a> AndroidSurfaceFrame<'a> {
         self.stride as u32
     }
 
+    #[allow(dead_code, reason = "used by Android and draw")]
     fn clear(&mut self, [r, g, b]: [u8; 3]) {
         for row in self.pixels.chunks_mut(self.stride) {
             row[..self.width].fill(MaybeUninit::new([r, g, b, 255]));

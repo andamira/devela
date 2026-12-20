@@ -1,13 +1,24 @@
 //! Touchscreen motion projected into window coordinates.
 
-use super::_raw::*;
-use crate::{
-    EventButton, EventButtonState, EventButtons, EventPointer, EventPointerKind, KeyMods,
-    f32bits_niche,
+use crate::EventPointer;
+#[crate::macro_apply(crate::_android)]
+use {
+    super::_raw::*,
+    crate::{
+        EventButton, EventButtonState, EventButtons, EventPointerKind, KeyMods, c_void,
+        f32bits_niche,
+    },
 };
-use core::ffi::c_void;
 
+#[doc = crate::_tags!(android event interaction)]
 /// A touchscreen sample or cancellation of the current gesture.
+#[doc = crate::_doc_meta!{
+    location("sys/os/android", enum AndroidTouch),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(AndroidTouch = 40|320; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(AndroidTouch = 48|384; niche Option),
+}]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AndroidTouch {
     /// A contact in window pixels. IDs persist across pointer index changes.
@@ -22,6 +33,7 @@ pub enum AndroidTouch {
 }
 
 // SAFETY: event must remain live and owned by the queue for this call.
+#[crate::macro_apply(crate::_android)]
 pub(super) unsafe fn dispatch(
     event: *const c_void,
     handle: &mut impl FnMut(AndroidTouch) -> bool,
@@ -90,6 +102,7 @@ pub(super) unsafe fn dispatch(
 }
 
 // A contact just outside the leading edge must not become pixel zero.
+#[crate::macro_apply(crate::_android)]
 fn pixel(v: f32) -> i32 {
     let n = v as i32;
     if (n as f32) > v { n.saturating_sub(1) } else { n }
