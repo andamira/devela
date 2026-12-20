@@ -109,6 +109,9 @@ This release…
   except for documentation, so that names are resolved faster.
 
 ### examples
+- add `sys/os/android/activity`: build, sign and run a Rust NativeActivity APK with
+  a touch-controlled Sudoku board and selection restoration across activity recreation.
+- add toolchain and device diagnostics to `sys/os/android/raw`.
 - add `draw_shader`: GLSL-style fragment shaders painted on the CPU and saved as a PPM image.
 - add `draw_shader_x11`: a plasma animated in an X11 window, painted by every thread.
 - add `midi_compose`: generates a MIDI composition in compile time.
@@ -275,6 +278,11 @@ This release…
 - new type `RunClock`: fixed simulation steps apart from presentation,
   with exact speed ratios, pause, requested steps, a catch-up limit and an interpolation fraction.
 
+##### sys::device::display::android
+- add `AndroidWindow`, `AndroidSurfaceFrame` and `AndroidWindowError` for software rendering
+  into borrowed native window buffers.
+- impl `Canvas` and `CanvasRaster` for `AndroidSurfaceFrame`, with RGB8 colors.
+
 ##### sys::device::display::x11
 - forward focus changes as `EventWindow::FocusGained` and `EventWindow::FocusLost`.
 - add `XFrontend::set_title` for the current X11 window.
@@ -312,6 +320,10 @@ This release…
 
 ### sys::io
 - re-export `IsTerminal` as `IoIsTerminal`.
+
+#### sys::os::android
+- add `AndroidInputQueue` and `AndroidTouch` for looper registration, touch input
+  and gesture cancellation, with individual contacts reported as `EventPointer`.
 
 #### sys::os::linux
 - add `Linux` methods `initial_env`, `make_dir`, `visit_dir`, `rename_path` and `unlink_file`.
@@ -402,6 +414,7 @@ This release…
 - add `UiDraw` methods `text_run` and `set_rect`.
 
 ### yard
+- add the `android` documentation tag.
 - reduce compilation overhead by skipping documentation-only
   `_tags!` and `_doc_meta!` expansions outside rustdoc.
 
