@@ -4,6 +4,7 @@
 
 mod alu;
 mod execute;
+mod indexed;
 mod interrupt;
 
 /// Memory and I/O operations used by the current instruction subset.
@@ -32,7 +33,7 @@ pub struct Z80Unsupported {
 }
 
 /// Main registers for the implemented Z80 subset. Default zeroes all registers.
-/// Alternate registers, refresh and most indexed operations are pending.
+/// Undocumented flag behaviour and some prefixed operations remain incomplete.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[allow(missing_docs)]
 pub struct Z80Cpu {
@@ -49,6 +50,9 @@ pub struct Z80Cpu {
     pub ix: u16,
     pub iy: u16,
     pub i: u8,
+    pub r: u8,
+    /// Alternate AF, BC, DE, HL register pairs.
+    pub alternate: [u16; 4],
     /// Interrupt mode (0, 1 or 2).
     pub im: u8,
     pub iff1: bool,
@@ -110,7 +114,8 @@ mod _test {
         assert_eq!(cpu.step(&mut bus), Ok(12));
         assert_eq!(bus.1, Some((0x81FE, 3)));
         assert_eq!(cpu.pc, 1);
-        bus.0[1] = 0x08;
+        bus.0[1] = 0xED;
+        bus.0[2] = 0;
         assert!(cpu.step(&mut bus).is_err());
         assert_eq!(cpu.pc, 1);
     }
@@ -128,7 +133,8 @@ mod _test {
         assert!(cpu.halted);
         let halted = cpu;
         assert_eq!(cpu.step(&mut bus), Ok(4));
-        assert_eq!(cpu, halted);
+        assert_eq!(cpu.r, halted.r.wrapping_add(1) & 0x7F);
+        assert_eq!(Z80Cpu { r: halted.r, ..cpu }, halted);
     }
 
     #[test]
@@ -221,5 +227,58 @@ mod _bit_test {
         assert_eq!(cpu.f, 0x7D);
         assert_eq!(cpu.bit_op(0xBE, 0x81, 0), Some(1));
         assert_eq!(cpu.f, 0x7D);
+    }
+}
+
+#[cfg(test)]
+mod _basic_test {
+    use super::*;
+    struct Bus([u8; 65536]);
+    impl Z80Bus for Bus {
+        fn read(&mut self, a: u16) -> u8 {
+            self.0[a as usize]
+        }
+        fn write(&mut self, a: u16, v: u8) {
+            self.0[a as usize] = v;
+        }
+        fn output(&mut self, _: u16, _: u8) {}
+    }
+
+    #[test]
+    fn decimal_adjust_and_word_arithmetic() {
+        let mut bus = Bus([0; 65536]);
+        bus.0[..6].copy_from_slice(&[0xC6, 0x55, 0x27, 0xED, 0x52, 0]);
+        let mut cpu = Z80Cpu { a: 0x45, h: 0x80, d: 0, e: 1, ..Default::default() };
+        cpu.step(&mut bus).unwrap();
+        assert_eq!(cpu.step(&mut bus), Ok(4));
+        assert_eq!((cpu.a, cpu.f), (0, 0x55)); // 45+55 in packed decimal
+        assert_eq!(cpu.step(&mut bus), Ok(15));
+        assert_eq!((cpu.h, cpu.l, cpu.f), (0x7F, 0xFE, 0x3E));
+    }
+
+    #[test]
+    fn index_and_block_repeat() {
+        let mut bus = Bus([0; 65536]);
+        bus.0[..14].copy_from_slice(&[
+            0xFD, 0x21, 0, 0, 0xFD, 0x36, 0xFF, 0xA5, 0xFD, 0xCB, 0xFF, 0x46, 0xED, 0xB0,
+        ]);
+        let mut cpu = Z80Cpu {
+            b: 0,
+            c: 2,
+            h: 0xFF,
+            l: 0xFF,
+            d: 0x80,
+            ..Default::default()
+        };
+        assert_eq!(cpu.step(&mut bus), Ok(14));
+        assert_eq!(cpu.step(&mut bus), Ok(19));
+        assert_eq!(bus.0[65535], 0xA5);
+        assert_eq!(cpu.step(&mut bus), Ok(20));
+        assert_eq!(cpu.f & 0x7C, 0x38); // indexed BIT uses effective address high byte
+        assert_eq!(cpu.step(&mut bus), Ok(21));
+        assert_eq!((cpu.pc, cpu.c, bus.0[0x8000]), (12, 1, 0xA5));
+        assert_eq!(cpu.step(&mut bus), Ok(16));
+        assert_eq!((cpu.pc, cpu.c, bus.0[0x8001]), (14, 0, 0xFD));
+        assert_eq!(cpu.r, 10); // each prefixed instruction fetches two opcodes
     }
 }

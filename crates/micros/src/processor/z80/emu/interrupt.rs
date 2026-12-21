@@ -18,6 +18,7 @@ impl Z80Cpu {
             2 => u16::from_be_bytes([self.i, data]),
             _ => return 0,
         };
+        self.refresh(1);
         self.halted = false;
         self.iff1 = false;
         self.iff2 = false;

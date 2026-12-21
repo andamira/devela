@@ -19,6 +19,38 @@ impl Z80Cpu {
             | (((lhs ^ rhs ^ sum) >> 8) as u8 & 0x10);
     }
 
+    pub(super) fn adc_sbc_hl(&mut self, rhs: u16, sub: bool) {
+        let lhs = self.pair(2);
+        let carry = u32::from(self.f & 1);
+        let full = if sub {
+            u32::from(lhs).wrapping_sub(u32::from(rhs) + carry)
+        } else {
+            u32::from(lhs) + u32::from(rhs) + carry
+        };
+        let result = full as u16;
+        let overflow = (lhs ^ result) & if sub { lhs ^ rhs } else { !(lhs ^ rhs) };
+        self.set_pair(2, result);
+        self.f = (self.h & 0xA8)
+            | ((result == 0) as u8) << 6
+            | (((lhs ^ rhs ^ result) >> 8) as u8 & 0x10)
+            | ((overflow >> 13) as u8 & 4)
+            | ((sub as u8) << 1)
+            | ((full >> 16) as u8 & 1);
+    }
+
+    pub(super) fn daa(&mut self) {
+        let old = self.a;
+        let sub = self.f & 2 != 0;
+        let carry = self.f & 1 != 0 || old > 0x99;
+        let correction =
+            (if self.f & 0x10 != 0 || old & 15 > 9 { 6 } else { 0 }) | if carry { 0x60 } else { 0 };
+        self.a = if sub { old.wrapping_sub(correction) } else { old.wrapping_add(correction) };
+        self.f = (self.f & 2) | carry as u8 | ((old ^ self.a) & 0x10);
+        let flags = self.f & 0x12;
+        self.input_flags(self.a);
+        self.f |= flags;
+    }
+
     pub(super) fn inc_dec(&mut self, value: u8, dec: bool) -> u8 {
         let result = if dec { value.wrapping_sub(1) } else { value.wrapping_add(1) };
         let overflow = value == if dec { 0x80 } else { 0x7F };

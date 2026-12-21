@@ -5,7 +5,10 @@
 use super::{Z80Bus, Z80Cpu, Z80Unsupported};
 
 impl Z80Cpu {
-    fn fetch(&mut self, bus: &mut impl Z80Bus) -> u8 {
+    pub(super) fn refresh(&mut self, n: u8) {
+        self.r = (self.r & 0x80) | (self.r.wrapping_add(n) & 0x7F);
+    }
+    pub(super) fn fetch(&mut self, bus: &mut impl Z80Bus) -> u8 {
         let byte = bus.read(self.pc);
         self.pc = self.pc.wrapping_add(1);
         byte
@@ -28,14 +31,14 @@ impl Z80Cpu {
         }
     }
     #[rustfmt::skip]
-    fn get(&self, bus: &mut impl Z80Bus, n: u8) -> u8 {
+    pub(super) fn get(&self, bus: &mut impl Z80Bus, n: u8) -> u8 {
         match n {
             0 => self.b, 1 => self.c, 2 => self.d, 3 => self.e,
             4 => self.h, 5 => self.l, 6 => bus.read(self.pair(2)), _ => self.a,
         }
     }
     #[rustfmt::skip]
-    fn put(&mut self, bus: &mut impl Z80Bus, n: u8, value: u8) {
+    pub(super) fn put(&mut self, bus: &mut impl Z80Bus, n: u8, value: u8) {
         match n {
             0 => self.b = value, 1 => self.c = value, 2 => self.d = value, 3 => self.e = value,
             4 => self.h = value, 5 => self.l = value, 6 => bus.write(self.pair(2), value),
@@ -43,7 +46,7 @@ impl Z80Cpu {
         }
     }
 
-    fn word(&mut self, bus: &mut impl Z80Bus) -> u16 {
+    pub(super) fn word(&mut self, bus: &mut impl Z80Bus) -> u16 {
         u16::from_le_bytes([self.fetch(bus), self.fetch(bus)])
     }
     pub(super) fn push(&mut self, bus: &mut impl Z80Bus, value: u16) {
@@ -52,7 +55,7 @@ impl Z80Cpu {
             bus.write(self.sp, byte);
         }
     }
-    fn pop(&mut self, bus: &mut impl Z80Bus) -> u16 {
+    pub(super) fn pop(&mut self, bus: &mut impl Z80Bus) -> u16 {
         let value = Self::read_word(bus, self.sp);
         self.sp = self.sp.wrapping_add(2);
         value
@@ -71,6 +74,14 @@ impl Z80Cpu {
         }
     }
 
+    pub(super) fn exchange_word(bus: &mut impl Z80Bus, address: u16, value: u16) -> u16 {
+        let old = Self::read_word(bus, address);
+        let [lo, hi] = value.to_le_bytes();
+        bus.write(address.wrapping_add(1), hi);
+        bus.write(address, lo);
+        old
+    }
+
     fn condition(&self, n: u8) -> bool {
         let mask = [0x40, 1, 4, 0x80][(n / 2) as usize];
         (self.f & mask != 0) == (n & 1 != 0)
@@ -84,11 +95,14 @@ impl Z80Cpu {
     #[rustfmt::skip]
     pub fn step(&mut self, bus: &mut impl Z80Bus) -> Result<u8, Z80Unsupported> {
         if self.halted {
+            self.refresh(1);
             let _ = bus.read(self.pc);
             return Ok(4);
         }
         let pc = self.pc;
+        let old_r = self.r;
         let op = self.fetch(bus);
+        self.refresh(1);
         let (dst, src) = (op >> 3 & 7, op & 7);
         let rr = op >> 4;
         let cost = match op {
@@ -152,6 +166,52 @@ impl Z80Cpu {
                 self.alu(dst, value);
                 if immediate || src == 6 { 7 } else { 4 }
             }
+            0x08 => { // EX AF,AF'
+                let af = u16::from_be_bytes([self.a, self.f]);
+                [self.a, self.f] = self.alternate[0].to_be_bytes();
+                self.alternate[0] = af;
+                4
+            }
+            0xD9 => { // EXX
+                for n in 0..3 {
+                    let pair = self.pair(n);
+                    self.set_pair(n, self.alternate[n as usize + 1]);
+                    self.alternate[n as usize + 1] = pair;
+                }
+                4
+            }
+            0x07 | 0x0F | 0x17 | 0x1F => {
+                let preserved = self.f & 0xC4;
+                self.a = self.bit_op((op >> 3) << 3, self.a, self.a).unwrap();
+                self.f = preserved | (self.f & 1) | (self.a & 0x28);
+                4
+            }
+            0x3F => { // CCF
+                let carry = self.f & 1;
+                self.f = (self.f & 0xC4) | (self.a & 0x28) | (carry << 4) | (carry ^ 1);
+                4
+            }
+            0xE3 => { // EX (SP),HL
+                let pair = self.pair(2);
+                let word = Self::exchange_word(bus, self.sp, pair);
+                self.set_pair(2, word);
+                19
+            }
+            0xE9 => { self.pc = self.pair(2); 4 }
+            _ if op & 0xC7 == 0xC4 => { // CALL cc,nn
+                let target = self.word(bus);
+                if self.condition(dst) {
+                    self.push(bus, self.pc);
+                    self.pc = target;
+                    17
+                } else { 10 }
+            }
+            _ if op & 0xC7 == 0xC7 => { // RST
+                self.push(bus, self.pc);
+                self.pc = u16::from(op & 0x38);
+                11
+            }
+            0x27 => { self.daa(); 4 }
             0x2F => { // CPL
                 self.a = !self.a;
                 self.f = (self.f & 0xC5) | 0x12 | (self.a & 0x28);
@@ -211,6 +271,7 @@ impl Z80Cpu {
             0xF9 => { self.sp = self.pair(2); 6 }
             _ => {
                 let second = matches!(op, 0xCB | 0xDD | 0xED | 0xFD).then(|| self.fetch(bus));
+                if second.is_some() { self.refresh(1); }
                 match (op, second) {
                     (0xCB, Some(code)) => {
                         let r = code & 7;
@@ -221,27 +282,50 @@ impl Z80Cpu {
                             if r == 6 { 15 } else { 8 }
                         } else if r == 6 { 12 } else { 8 }
                     }
-                    (0xDD | 0xFD, Some(code)) if code == 0xCB || (code != 0x76
-                        && (code & 0xC7 == 0x46 || code & 0xF8 == 0x70)) => {
-                        let base = if op == 0xDD { self.ix } else { self.iy };
-                        let addr = base.wrapping_add_signed(self.fetch(bus) as i8 as i16);
-                        if code == 0xCB {
-                            let sub = self.fetch(bus);
-                            let value = bus.read(addr);
-                            if let Some(result) = self.bit_op(sub, value, (addr >> 8) as u8) {
-                                bus.write(addr, result);
-                                if sub & 7 != 6 { self.put(bus, sub & 7, result); }
-                                23
-                            } else { 20 }
-                        } else if code & 7 == 6 { // LD r,(IX/IY+d)
-                            let value = bus.read(addr);
-                            self.put(bus, (code >> 3) & 7, value);
-                            19
-                        } else { // LD (IX/IY+d),r
-                            let value = self.get(bus, code & 7);
-                            bus.write(addr, value);
-                            19
+                    (0xDD | 0xFD, Some(code)) => {
+                        match self.indexed(bus, op, code) {
+                            Some(cost) => cost,
+                            None => {
+                                self.pc = pc;
+                                self.r = old_r;
+                                return Err(Z80Unsupported { pc, opcode: op, second });
+                            }
                         }
+                    }
+                    (0xED, Some(0xA0 | 0xA8 | 0xB0 | 0xB8)) => {
+                        let code = second.unwrap();
+                        let value = bus.read(self.pair(2));
+                        bus.write(self.pair(1), value);
+                        let delta = if code & 8 == 0 { 1 } else { -1 };
+                        self.set_pair(2, self.pair(2).wrapping_add_signed(delta));
+                        self.set_pair(1, self.pair(1).wrapping_add_signed(delta));
+                        let remaining = self.pair(0).wrapping_sub(1);
+                        self.set_pair(0, remaining);
+                        let sum = self.a.wrapping_add(value);
+                        self.f = (self.f & 0xC1) | ((remaining != 0) as u8) << 2
+                            | (sum & 8) | ((sum & 2) << 4);
+                        if code & 0x10 != 0 && remaining != 0 {
+                            self.pc = pc;
+                            21
+                        } else { 16 }
+                    }
+                    (0xED, Some(code)) if code & 0xC7 == 0x42 => {
+                        self.adc_sbc_hl(self.pair((code >> 4) & 3), code & 8 == 0);
+                        15
+                    }
+                    (0xED, Some(0x67 | 0x6F)) => { // RRD/RLD
+                        let addr = self.pair(2);
+                        let value = bus.read(addr);
+                        let low = self.a & 15;
+                        if second == Some(0x6F) {
+                            self.a = (self.a & 0xF0) | (value >> 4);
+                            bus.write(addr, (value << 4) | low);
+                        } else {
+                            self.a = (self.a & 0xF0) | (value & 15);
+                            bus.write(addr, (low << 4) | (value >> 4));
+                        }
+                        self.input_flags(self.a);
+                        18
                     }
                     (0xED, Some(code)) if code & 0xC7 == 0x40 => { // IN r,(C)
                         let value = bus.input(self.pair(0));
@@ -250,10 +334,16 @@ impl Z80Cpu {
                         self.input_flags(value);
                         12
                     }
-                    (0xDD | 0xFD, Some(0x76)) => { self.halted = true; 8 }
                     (0xED, Some(0x46 | 0x56 | 0x5E)) => {
                         self.im = match second { Some(0x46) => 0, Some(0x56) => 1, _ => 2 };
                         8
+                    }
+                    (0xED, Some(0x4F)) => { self.r = self.a; 9 }
+                    (0xED, Some(0x57 | 0x5F)) => {
+                        self.a = if second == Some(0x57) { self.i } else { self.r };
+                        self.f = (self.a & 0xA8) | ((self.a == 0) as u8) << 6
+                            | ((self.iff2 as u8) << 2) | (self.f & 1);
+                        9
                     }
                     (0xED, Some(0x47)) => { self.i = self.a; 9 }
                     (0xED, Some(0x45 | 0x4D)) => { // RETN, RETI
@@ -268,6 +358,7 @@ impl Z80Cpu {
                     }
                     _ => {
                         self.pc = pc;
+                        self.r = old_r;
                         return Err(Z80Unsupported { pc, opcode: op, second });
                     }
                 }
