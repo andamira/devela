@@ -254,15 +254,15 @@ impl From<LinuxSigset> for LinuxSignalSet {
 /// A raw Linux kernel signal mask.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/process", struct LinuxSigset),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(LinuxSigset = 4|32; niche !Option),
-    #[cfg(target_pointer_width = "64")]
     test_size_of(LinuxSigset = 8|64; niche !Option),
 }]
 /// This is the mask representation passed to raw Linux signal syscalls.
 ///
 /// Signal numbers start at `1`, while mask bits start at `0`,
 /// so signal `n` is stored in bit `n - 1`.
+///
+/// It has the size of the kernel's mask, 64 bits on every supported architecture,
+/// in one word on 64-bit targets and two on 32-bit targets.
 ///
 /// For the semantic devela set, use [`LinuxSignalSet`].
 //
@@ -281,8 +281,10 @@ impl LinuxSigset {
     pub const WORD_BITS: usize = usize::BITS as usize;
     /// Highest supported standard Linux signal number.
     pub const MAX_SIGNAL: usize = LinuxSignal::MAX_NUMBER as usize;
-    /// Number of raw mask words needed for the supported signal range.
-    pub const WORDS: usize = Self::MAX_SIGNAL.div_ceil(Self::WORD_BITS);
+    /// Number of bits in the kernel's signal mask (`_NSIG`).
+    pub const KERNEL_BITS: usize = 64;
+    /// Number of raw mask words in the kernel's signal mask.
+    pub const WORDS: usize = Self::KERNEL_BITS / Self::WORD_BITS;
 
     /// Returns an empty signal mask.
     pub const fn empty() -> Self { Self { sig: [0; Self::WORDS] } }
@@ -293,7 +295,10 @@ impl LinuxSigset {
 
     /// Returns a raw mask from a semantic signal set.
     pub const fn from_signal_set(signals: LinuxSignalSet) -> Self {
-        Self { sig: [signals.bits() as usize; Self::WORDS] }
+        // The standard signals all fit in the first word.
+        let mut set = Self::empty();
+        set.sig[0] = signals.bits() as usize;
+        set
     }
     /// Returns this raw mask as a semantic signal set.
     #[must_use]

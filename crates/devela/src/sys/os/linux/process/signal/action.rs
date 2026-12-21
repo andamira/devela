@@ -16,13 +16,20 @@ use crate::{LinuxSigactionFlags, LinuxSigactionHandler, LinuxSiginfo, LinuxSigse
 /// Examine and change a signal action.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/process", struct LinuxSigaction),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", not(any_target_arch_riscv)))]
+    test_size_of(LinuxSigaction = 20|160; niche !Option),
+    #[cfg(all(target_pointer_width = "32", any_target_arch_riscv))]
     test_size_of(LinuxSigaction = 16|128; niche !Option),
-    #[cfg(target_pointer_width = "64")]
+    #[cfg(all(target_pointer_width = "64", not(any_target_arch_riscv)))]
     test_size_of(LinuxSigaction = 32|256; niche !Option),
+    #[cfg(all(target_pointer_width = "64", any_target_arch_riscv))]
+    test_size_of(LinuxSigaction = 24|192; niche !Option),
 }]
 ///
-/// Represents the [`sigaction`] structure from libc.
+/// Represents the kernel's [`sigaction`] structure, as passed to `rt_sigaction`.
+///
+/// riscv has no `sa_restorer` field: the kernel returns from handlers through the vDSO,
+/// so the restorer given to the constructors is ignored there.
 ///
 /// [`sigaction`]: https://man7.org/linux/man-pages/man2/sigaction.2.html
 #[repr(C)]
@@ -37,6 +44,7 @@ pub struct LinuxSigaction {
     /// A function that restores the program's state after the signal handler runs.
     ///
     /// This is required for proper signal handling on some architectures.
+    #[cfg(not(any_target_arch_riscv))]
     sa_restorer: Option<extern "C" fn()>,
 
     /// A mask of signals that should be blocked.
@@ -53,6 +61,7 @@ impl Debug for LinuxSigaction {
             write!(f, "sa_sigaction: {:p}, ", unsafe { self.sa_handler.sa_sigaction })?;
         }
         write!(f, "sa_flags: {:#x}, ", self.sa_flags)?;
+        #[cfg(not(any_target_arch_riscv))]
         match self.sa_restorer {
             Some(ptr) => write!(f, "sa_restorer: {ptr:p}, ")?,
             None => write!(f, "sa_restorer: None, ")?,
@@ -69,9 +78,12 @@ impl LinuxSigaction {
         mask: LinuxSigset,
         restorer: Option<extern "C" fn()>,
     ) -> Self {
+        #[cfg(any_target_arch_riscv)]
+        let _ = restorer;
         Self {
             sa_handler: LinuxSigactionHandler { sa_handler: handler },
             sa_flags: flags.as_c_size_t(),
+            #[cfg(not(any_target_arch_riscv))]
             sa_restorer: restorer,
             sa_mask: mask,
         }
@@ -84,9 +96,12 @@ impl LinuxSigaction {
         mask: LinuxSigset,
         restorer: Option<extern "C" fn()>,
     ) -> Self {
+        #[cfg(any_target_arch_riscv)]
+        let _ = restorer;
         Self {
             sa_handler: LinuxSigactionHandler { sa_sigaction: handler },
             sa_flags: flags.as_c_size_t(),
+            #[cfg(not(any_target_arch_riscv))]
             sa_restorer: restorer,
             sa_mask: mask,
         }

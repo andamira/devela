@@ -364,6 +364,10 @@ This release…
     and `rt_sigaction` on x86.
   - fix 64-bit offsets in `sys_lseek` on 32-bit targets, through `_llseek`.
 - fix `linux_entry!` not assembling on aarch64, and its mode in Thumb builds.
+- fix `LinuxSigset` on 32-bit targets, giving it the kernel's 64-bit size,
+  which made `Linux::sig_handler*` fail there.
+- remove `sa_restorer` from `LinuxSigaction` on riscv, whose kernel has no such field
+  and read the restorer as the signal mask.
 
 #### sys::os::term
 - new type `TermStatusLine`: a live status line under ordinary output lines,

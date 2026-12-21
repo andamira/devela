@@ -68,7 +68,7 @@ impl Linux {
     /// - `flags`: Additional signal action flags.
     ///
     /// # Notes
-    /// - `SA_RESTORER` and `SA_SIGINFO` are always included internally.
+    /// - `SA_SIGINFO` is always included internally, and `SA_RESTORER` except on riscv.
     /// - `SIGKILL` and `SIGSTOP` are ignored because they cannot be caught.
     /// - Signal handlers run asynchronously; keep them small and prefer atomics.
     ///
@@ -135,7 +135,7 @@ impl Linux {
     /// - `flags`: Additional signal action flags.
     ///
     /// # Notes
-    /// - `SA_RESTORER` and `SA_SIGINFO` are always included internally.
+    /// - `SA_SIGINFO` is always included internally, and `SA_RESTORER` except on riscv.
     /// - `SIGKILL` and `SIGSTOP` are ignored because they cannot be caught.
     /// - Signal handlers run asynchronously; keep them small and prefer atomics.
     /// - The `LinuxSiginfo` borrow is valid only during the handler call.
@@ -196,7 +196,10 @@ impl Linux {
             }
         }
         // let signals = signals.catchable_only();
-        let flags = flags.into().with_sa_restorer().with_sa_siginfo();
+        let flags = flags.into().with_sa_siginfo();
+        // riscv has no restorer field: the kernel returns through the vDSO.
+        #[cfg(not(any_target_arch_riscv))]
+        let flags = flags.with_sa_restorer();
         let sigaction = LinuxSigaction::new_siginfo(
             c_handler_siginfo,
             flags,

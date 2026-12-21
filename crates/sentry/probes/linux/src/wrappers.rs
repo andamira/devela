@@ -41,19 +41,9 @@ const DUP2_SAME: bool =
 /// x86 uses `getdents`, with old `linux_dirent` records; the other targets
 /// use `getdents64`.
 const GETDENTS_FORMAT: bool = cfg!(target_arch = "x86");
-/// `LinuxSigset` has one machine word per 31 signals: 4 bytes on 32-bit
-/// targets, while the kernel's sigset is 8 bytes everywhere.
-const SIGSET_SIZE: bool = cfg!(target_pointer_width = "32");
-/// So on x86 and arm the kernel's `sigaction` is 4 bytes longer than
-/// `LinuxSigaction`, and writes past its end.
-const SIGACTION_SIZE: bool = cfg!(any(target_arch = "x86", target_arch = "arm"));
-/// On riscv32 both have the same size, but qemu-user 8.2 keeps an `sa_restorer`
-/// in its riscv struct, which makes it 4 bytes longer. (On riscv64 devela's
-/// struct has room for it. The kernel would write 24 bytes there, not 32.)
-const SIGACTION_QEMU: bool = cfg!(target_arch = "riscv32");
-/// `LinuxSigaction` always has `sa_restorer`; riscv's kernel struct doesn't,
-/// so the kernel reads the mask where devela puts the restorer.
-const SIGACTION_LAYOUT: bool = cfg!(any(target_arch = "riscv32", target_arch = "riscv64"));
+/// qemu-user 8.2 keeps an `sa_restorer` in its riscv `sigaction`, which the
+/// kernel doesn't have, so it writes one word past `LinuxSigaction`.
+const SIGACTION_QEMU: bool = cfg!(any(target_arch = "riscv32", target_arch = "riscv64"));
 
 /* kernel ABI values (the same on every supported architecture) */
 
@@ -300,8 +290,7 @@ struct Guarded {
 fn signals(s: &mut Report) {
     unsafe {
         let r = Linux::sys_rt_sigaction(SIGUSR2, null(), null_mut(), LinuxSigset::size());
-        let (k, i) = (SIGSET_SIZE, b"LinuxSigset is 4 bytes on 32-bit");
-        s.known(b"rt_sigaction with LinuxSigset::size()", r as i64, r == 0, k, i);
+        s.check(b"rt_sigaction with LinuxSigset::size()", r, r == 0);
 
         // Save the current action in the kernel's own layout, to restore it.
         let mut saved = [0usize; 8];
@@ -330,15 +319,14 @@ fn signals(s: &mut Report) {
         };
         let handler = ignore as extern "C" fn(i32) as usize;
         let pass = r == 0 && k[0] == handler && mask_bits == 1 << (SIGUSR1 - 1);
-        let (k, i) = (SIGACTION_LAYOUT, b"riscv has no sa_restorer");
-        s.known(b"kernel sees LinuxSigaction's handler and mask", mask_bits as i64, pass, k, i);
+        s.check(b"kernel sees LinuxSigaction's handler and mask", mask_bits as isize, pass);
 
         // Query into a guarded LinuxSigaction: the kernel must write within it.
         let mut out = Guarded { action: MaybeUninit::zeroed(), guard: [0x55; 16] };
         let r =
             Linux::sys_rt_sigaction(SIGUSR2, null(), out.action.as_mut_ptr(), KERNEL_SIGSET_SIZE);
         let pass = r == 0 && out.guard == [0x55; 16];
-        let (k, i) = (SIGACTION_SIZE || SIGACTION_QEMU, b"kernel sigaction is larger");
+        let (k, i) = (SIGACTION_QEMU, b"qemu sigaction has sa_restorer");
         s.known(b"rt_sigaction writes within LinuxSigaction", r as i64, pass, k, i);
 
         let r =
