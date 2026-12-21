@@ -24,14 +24,10 @@ use devela::{
 
 /* known issues: true on the targets where they apply */
 
-/// x86 and arm use the old `stat` syscalls, whose struct has 16-bit fields,
-/// so `st_size` reads another field.
-const STAT_SIZE: bool = cfg!(any(target_arch = "x86", target_arch = "arm"));
 /// riscv32 has no time32 syscalls (`clock_gettime`, `clock_getres`,
-/// `nanosleep`) and no `fstat`/`newfstatat`: only the `*_time64` and `statx`
-/// variants. devela's riscv constants are shared with riscv64.
-/// (qemu-user may still accept some of them.)
-const RV32_MISSING: bool = cfg!(target_arch = "riscv32");
+/// `nanosleep`): only the `*_time64` variants. devela's riscv constants are
+/// shared with riscv64. (qemu-user may still accept some of them.)
+const RV32_TIME: bool = cfg!(target_arch = "riscv32");
 /// qemu-user 8.2 keeps an `sa_restorer` in its riscv `sigaction`, which the
 /// kernel doesn't have, so it writes one word past `LinuxSigaction`.
 const SIGACTION_QEMU: bool = cfg!(any(target_arch = "riscv32", target_arch = "riscv64"));
@@ -60,6 +56,12 @@ const GRND_INVALID_FLAG: u32 = 0x100;
 const S_IFMT: u32 = 0o170_000;
 const S_IFIFO: u32 = 0o010_000;
 const S_IFREG: u32 = 0o100_000;
+
+/// `geteuid`, with 32-bit IDs (x86 and arm also have an older 16-bit one).
+#[cfg(any(target_arch = "x86", target_arch = "arm"))]
+const GETEUID: isize = SYS::GETEUID32;
+#[cfg(not(any(target_arch = "x86", target_arch = "arm")))]
+const GETEUID: isize = SYS::GETEUID;
 
 const SIGUSR1: c_int = 10;
 const SIGUSR2: c_int = 12;
@@ -145,8 +147,12 @@ fn descriptors(s: &mut Report) {
 
         let mut st = LinuxStat::default();
         let r = Linux::sys_fstat(rfd, &raw mut st);
-        let pass = r == 0 && st.st_mode & S_IFMT == S_IFIFO;
-        s.known(b"fstat(pipe) st_mode is FIFO", r as i64, pass, RV32_MISSING, b"no fstat on rv32");
+        s.check(b"fstat(pipe) st_mode is FIFO", r, r == 0 && st.st_mode & S_IFMT == S_IFIFO);
+        // Fields that a wrong layout misplaces: the link count, the owner and the size.
+        s.check(b"fstat(pipe) st_nlink", st.st_nlink as isize, st.st_nlink == 1);
+        let euid = Linux::syscall0(GETEUID);
+        s.check(b"fstat(pipe) st_uid", st.st_uid as isize, st.st_uid as isize == euid);
+        s.check(b"fstat(pipe) st_size", st.st_size as isize, st.st_size == 0);
 
         let r = Linux::sys_lseek(rfd, 0, SEEK_CUR);
         s.check(b"lseek(pipe)", r as isize, r == -ESPIPE);
@@ -196,29 +202,18 @@ fn files(s: &mut Report) {
         s.check(b"lseek(bad whence)", r as isize, r == -EINVAL);
 
         let mut st = LinuxStat::default();
-        let r = Linux::sys_fstat(fd, &raw mut st) as i64;
-        let (k, i) = (RV32_MISSING, b"no fstat on rv32");
-        s.known(
-            b"fstat(exe) st_mode is regular",
-            r,
-            r == 0 && st.st_mode & S_IFMT == S_IFREG,
-            k,
-            i,
-        );
-        #[allow(clippy::useless_conversion, reason = "c_long is i32 on 32-bit targets")]
-        let st_size = i64::from(st.st_size);
-        let (k, i) = (STAT_SIZE || RV32_MISSING, b"LinuxStat layout");
-        s.known(b"fstat(exe) st_size", st_size, r == 0 && st_size == size, k, i);
+        let r = Linux::sys_fstat(fd, &raw mut st);
+        s.check(b"fstat(exe) st_mode is regular", r, r == 0 && st.st_mode & S_IFMT == S_IFREG);
+        s.check(b"fstat(exe) st_size", st.st_size as isize, r == 0 && st.st_size == size);
+        s.check(b"fstat(exe) st_ino", st.ino() as isize, r == 0 && st.ino() != 0);
         let _ = Linux::sys_close(fd);
 
         // Under qemu-user this stats the emulator's binary: only the type is checked.
         let mut st = LinuxStat::default();
-        let r = Linux::sys_stat(EXE.as_ptr(), &raw mut st) as i64;
-        let (k, i) = (RV32_MISSING, b"no stat on rv32");
-        s.known(b"stat(exe) st_mode is regular", r, r == 0 && st.st_mode & S_IFMT == S_IFREG, k, i);
-        let r = Linux::sys_stat(MISSING.as_ptr(), &raw mut st) as i64;
-        let (k, i) = (RV32_MISSING, b"no stat on rv32");
-        s.known(b"stat(missing)", r, r == -ENOENT, k, i);
+        let r = Linux::sys_stat(EXE.as_ptr(), &raw mut st);
+        s.check(b"stat(exe) st_mode is regular", r, r == 0 && st.st_mode & S_IFMT == S_IFREG);
+        let r = Linux::sys_stat(MISSING.as_ptr(), &raw mut st);
+        s.check(b"stat(missing)", r, r as i64 == -ENOENT);
 
         // Directory entries in getdents64 format: d_ino u64, d_off i64,
         // d_reclen u16 at 16, d_type u8 at 18, name at 19; records 8-aligned.
@@ -252,7 +247,7 @@ fn process_time_random(s: &mut Report) {
         let r = Linux::sys_getrandom(buf.as_mut_ptr(), buf.len(), GRND_INVALID_FLAG);
         s.check(b"getrandom(bad flags)", r, r as i64 == -EINVAL);
 
-        let (k, i) = (RV32_MISSING, b"no time32 syscalls on rv32");
+        let (k, i) = (RV32_TIME, b"no time32 syscalls on rv32");
         let mut ts = LinuxTimespec::new(-1, -1);
         let r = Linux::sys_clock_gettime(LinuxClock::Monotonic, &raw mut ts);
         let pass = r == 0 && ts.tv_sec >= 0 && (0..1_000_000_000).contains(&ts.tv_nsec);

@@ -163,6 +163,9 @@ _DOC_SYS_STAT = r#"Performs a [stat] syscall.
 
 Gets file status for `path` into `statbuf`, following symbolic links.
 
+Uses `stat64` on x86 and ARM, `newfstatat` on AArch64 and RISC-V RV64,
+and `statx` on RISC-V RV32, converted to a `LinuxStat`.
+
 [stat]: https://www.man7.org/linux/man-pages/man2/stat.2.html
 
 # Safety
@@ -174,6 +177,9 @@ Gets file status for `path` into `statbuf`, following symbolic links.
 _DOC_SYS_FSTAT = r#"Performs an [fstat] syscall.
 
 Gets file status for open descriptor `fd` into `statbuf`.
+
+Uses `fstat64` on x86 and ARM, and `statx` on RISC-V RV32,
+converted to a `LinuxStat`.
 
 [fstat]: https://www.man7.org/linux/man-pages/man2/fstat.2.html
 

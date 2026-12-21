@@ -112,18 +112,27 @@ impl Linux {
     #[must_use]
     #[doc = _DOC_SYS_STAT!()]
     pub unsafe fn sys_stat(path: *const c_char, statbuf: *mut LinuxStat) -> isize {
-        #[cfg(not(any(target_arch = "aarch64", any_target_arch_riscv)))]
+        #[cfg(target_arch = "x86_64")]
         return unsafe { Self::syscall2(SYS::STAT, path as usize, statbuf as usize) };
-        #[cfg(any(target_arch = "aarch64", any_target_arch_riscv))]
+        #[cfg(any(target_arch = "x86", target_arch = "arm"))]
+        return unsafe { Self::syscall2(SYS::STAT64, path as usize, statbuf as usize) };
+        #[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
         return unsafe {
             let cwd = LINUX_AT::FDCWD as usize;
             Self::syscall4(SYS::NEWFSTATAT, cwd, path as usize, statbuf as usize, 0)
         };
+        #[cfg(target_arch = "riscv32")]
+        return unsafe { Self::statx_stat(LINUX_AT::FDCWD, path, 0, statbuf) };
     }
     #[must_use]
     #[doc = _DOC_SYS_FSTAT!()]
     pub unsafe fn sys_fstat(fd: c_int, statbuf: *mut LinuxStat) -> isize {
-        unsafe { Self::syscall2(SYS::FSTAT, fd as usize, statbuf as usize) }
+        #[cfg(not(any(target_arch = "x86", target_arch = "arm", target_arch = "riscv32")))]
+        return unsafe { Self::syscall2(SYS::FSTAT, fd as usize, statbuf as usize) };
+        #[cfg(any(target_arch = "x86", target_arch = "arm"))]
+        return unsafe { Self::syscall2(SYS::FSTAT64, fd as usize, statbuf as usize) };
+        #[cfg(target_arch = "riscv32")]
+        return unsafe { Self::statx_stat(fd, c"".as_ptr(), LINUX_AT::EMPTY_PATH, statbuf) };
     }
     #[must_use]
     #[doc = _DOC_SYS_GETDENTS!()]
@@ -209,5 +218,80 @@ impl Linux {
             Self::syscall4(SYS::RT_SIGACTION,
                 sig as usize, act as usize, oact as usize, sigsetsize)
         }
+    }
+}
+
+/// The kernel's `struct statx`, as far as `LinuxStat` needs it.
+#[cfg(target_arch = "riscv32")]
+#[repr(C)]
+struct Statx {
+    _mask: u32,
+    blksize: u32,
+    _attributes: u64,
+    nlink: u32,
+    uid: u32,
+    gid: u32,
+    mode: u16,
+    _spare0: u16,
+    ino: u64,
+    size: u64,
+    blocks: u64,
+    _attributes_mask: u64,
+    atime: StatxTime,
+    _btime: StatxTime,
+    ctime: StatxTime,
+    mtime: StatxTime,
+    rdev_major: u32,
+    rdev_minor: u32,
+    dev_major: u32,
+    dev_minor: u32,
+    _spare: [u64; 14],
+}
+#[cfg(target_arch = "riscv32")]
+#[repr(C)]
+struct StatxTime {
+    sec: i64,
+    nsec: u32,
+    _reserved: i32,
+}
+
+#[cfg(target_arch = "riscv32")]
+impl Linux {
+    /// Fills a `LinuxStat` through `statx`, the only stat syscall of riscv32.
+    #[rustfmt::skip]
+    unsafe fn statx_stat(dirfd: c_int, path: *const c_char, flags: c_int, statbuf: *mut LinuxStat)
+        -> isize {
+        const BASIC_STATS: usize = 0x7ff;
+        // Like the kernel's `new_encode_dev`, used for `struct stat`.
+        const fn dev(major: u32, minor: u32) -> u64 {
+            ((minor & 0xff) | (major << 8) | ((minor & !0xff) << 12)) as u64
+        }
+        let mut sx = ::core::mem::MaybeUninit::<Statx>::uninit();
+        let r = unsafe {
+            Self::syscall5(SYS::STATX, dirfd as usize, path as usize, flags as usize,
+                BASIC_STATS, sx.as_mut_ptr() as usize)
+        };
+        if r < 0 {
+            return r;
+        }
+        // SAFETY: the kernel filled it.
+        let sx = unsafe { sx.assume_init() };
+        let mut st = LinuxStat::default();
+        st.st_dev = dev(sx.dev_major, sx.dev_minor);
+        st.st_ino = sx.ino;
+        st.st_mode = sx.mode as u32;
+        st.st_nlink = sx.nlink;
+        st.st_uid = sx.uid;
+        st.st_gid = sx.gid;
+        st.st_rdev = dev(sx.rdev_major, sx.rdev_minor);
+        st.st_size = sx.size as i64;
+        st.st_blksize = sx.blksize as i32;
+        st.st_blocks = sx.blocks as i64;
+        (st.st_atime, st.st_atime_nsec) = (sx.atime.sec, sx.atime.nsec as i64);
+        (st.st_mtime, st.st_mtime_nsec) = (sx.mtime.sec, sx.mtime.nsec as i64);
+        (st.st_ctime, st.st_ctime_nsec) = (sx.ctime.sec, sx.ctime.nsec as i64);
+        // SAFETY: the caller guarantees `statbuf` is valid for writes.
+        unsafe { statbuf.write(st) };
+        0
     }
 }

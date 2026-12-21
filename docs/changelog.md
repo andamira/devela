@@ -375,6 +375,13 @@ This release…
   and read the restorer as the signal mask.
 - fix `Linux::sys_dup2` with the same descriptor twice on aarch64 and riscv.
 - use `getdents64` in `Linux::sys_getdents` on x86 too, giving the same records everywhere.
+- fix `LinuxStat` on every architecture but x86-64, giving it the kernel's layout for each.
+  - use `stat64` and `fstat64` on x86 and ARM, with 64-bit sizes and inode numbers.
+  - emulate `Linux::sys_stat` and `sys_fstat` through `statx` on RISC-V RV32.
+  - use fixed-width field types, and make `size` return `i64`, `block_size` `u32`
+    and `blocks` `u64`.
+  - add methods `dev`, `ino`, `nlink`, `uid`, `gid` and `rdev`.
+
 
 #### sys::os::term
 - new type `TermStatusLine`: a live status line under ordinary output lines,
