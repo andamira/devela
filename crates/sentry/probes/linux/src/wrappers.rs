@@ -24,9 +24,6 @@ use devela::{
 
 /* known issues: true on the targets where they apply */
 
-/// `LinuxStat` matches no kernel layout exactly. On x86_64 the kernel puts
-/// `st_nlink` before `st_mode`, so `st_mode` reads the link count.
-const STAT_MODE: bool = cfg!(target_arch = "x86_64");
 /// x86 and arm use the old `stat` syscalls, whose struct has 16-bit fields,
 /// so `st_size` reads another field.
 const STAT_SIZE: bool = cfg!(any(target_arch = "x86", target_arch = "arm"));
@@ -149,8 +146,7 @@ fn descriptors(s: &mut Report) {
         let mut st = LinuxStat::default();
         let r = Linux::sys_fstat(rfd, &raw mut st);
         let pass = r == 0 && st.st_mode & S_IFMT == S_IFIFO;
-        let known = STAT_MODE || RV32_MISSING;
-        s.known(b"fstat(pipe) st_mode is FIFO", r as i64, pass, known, b"LinuxStat layout");
+        s.known(b"fstat(pipe) st_mode is FIFO", r as i64, pass, RV32_MISSING, b"no fstat on rv32");
 
         let r = Linux::sys_lseek(rfd, 0, SEEK_CUR);
         s.check(b"lseek(pipe)", r as isize, r == -ESPIPE);
@@ -201,7 +197,7 @@ fn files(s: &mut Report) {
 
         let mut st = LinuxStat::default();
         let r = Linux::sys_fstat(fd, &raw mut st) as i64;
-        let (k, i) = (STAT_MODE || RV32_MISSING, b"LinuxStat layout");
+        let (k, i) = (RV32_MISSING, b"no fstat on rv32");
         s.known(
             b"fstat(exe) st_mode is regular",
             r,
@@ -218,7 +214,7 @@ fn files(s: &mut Report) {
         // Under qemu-user this stats the emulator's binary: only the type is checked.
         let mut st = LinuxStat::default();
         let r = Linux::sys_stat(EXE.as_ptr(), &raw mut st) as i64;
-        let (k, i) = (STAT_MODE || RV32_MISSING, b"LinuxStat layout");
+        let (k, i) = (RV32_MISSING, b"no stat on rv32");
         s.known(b"stat(exe) st_mode is regular", r, r == 0 && st.st_mode & S_IFMT == S_IFREG, k, i);
         let r = Linux::sys_stat(MISSING.as_ptr(), &raw mut st) as i64;
         let (k, i) = (RV32_MISSING, b"no stat on rv32");
