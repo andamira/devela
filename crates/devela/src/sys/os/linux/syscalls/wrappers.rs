@@ -15,7 +15,7 @@ use crate::{LinuxClock, LinuxTimespec};
 use crate::{c_char, c_int, c_mode_t, c_uchar, c_uint, c_ulong};
 
 #[cfg(any(target_arch = "aarch64", any_target_arch_riscv))]
-use crate::LINUX_AT;
+use crate::{LINUX_AT, LINUX_F_CMD};
 
 /// # Syscalls: File descriptors.
 impl Linux {
@@ -90,7 +90,13 @@ impl Linux {
     pub unsafe fn sys_dup2(oldfd: c_int, newfd: c_int) -> c_int {
         #[cfg(not(any(target_arch = "aarch64", any_target_arch_riscv)))]
         return unsafe { Self::syscall2(SYS::DUP2, oldfd as usize, newfd as usize) as c_int };
-        // FIXME: unlike `dup2`, `dup3` rejects the same descriptor twice.
+        // `dup3` rejects the same descriptor twice, while `dup2` only checks it's open.
+        #[cfg(any(target_arch = "aarch64", any_target_arch_riscv))]
+        if oldfd == newfd {
+            let getfd = LINUX_F_CMD::GETFD as usize;
+            let r = unsafe { Self::syscall2(SYS::FCNTL, oldfd as usize, getfd) };
+            return if r < 0 { r as c_int } else { newfd };
+        }
         #[cfg(any(target_arch = "aarch64", any_target_arch_riscv))]
         return unsafe { Self::syscall3(SYS::DUP3, oldfd as usize, newfd as usize, 0) as c_int };
     }
@@ -122,12 +128,7 @@ impl Linux {
     #[must_use]
     #[doc = _DOC_SYS_GETDENTS!()]
     pub unsafe fn sys_getdents(fd: c_int, dirp: *mut c_uchar, count: usize) -> isize {
-        // FIXME: the older syscall has another record format.
-        #[cfg(target_arch = "x86")]
-        let nr = SYS::GETDENTS;
-        #[cfg(not(target_arch = "x86"))]
-        let nr = SYS::GETDENTS64;
-        unsafe { Self::syscall3(nr, fd as usize, dirp as usize, count) }
+        unsafe { Self::syscall3(SYS::GETDENTS64, fd as usize, dirp as usize, count) }
     }
 }
 

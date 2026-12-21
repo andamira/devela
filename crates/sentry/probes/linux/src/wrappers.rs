@@ -35,12 +35,6 @@ const STAT_SIZE: bool = cfg!(any(target_arch = "x86", target_arch = "arm"));
 /// variants. devela's riscv constants are shared with riscv64.
 /// (qemu-user may still accept some of them.)
 const RV32_MISSING: bool = cfg!(target_arch = "riscv32");
-/// `sys_dup2` uses `dup3`, which rejects `oldfd == newfd` with `EINVAL`.
-const DUP2_SAME: bool =
-    cfg!(any(target_arch = "aarch64", target_arch = "riscv32", target_arch = "riscv64"));
-/// x86 uses `getdents`, with old `linux_dirent` records; the other targets
-/// use `getdents64`.
-const GETDENTS_FORMAT: bool = cfg!(target_arch = "x86");
 /// qemu-user 8.2 keeps an `sa_restorer` in its riscv `sigaction`, which the
 /// kernel doesn't have, so it writes one word past `LinuxSigaction`.
 const SIGACTION_QEMU: bool = cfg!(any(target_arch = "riscv32", target_arch = "riscv64"));
@@ -148,7 +142,9 @@ fn descriptors(s: &mut Report) {
         s.check(b"dup2(fd, 100)", r as isize, r == 100);
         let _ = Linux::sys_close(100);
         let r = Linux::sys_dup2(rfd, rfd);
-        s.known(b"dup2(fd, fd)", r.into(), r == rfd, DUP2_SAME, b"dup3 rejects same fd");
+        s.check(b"dup2(fd, fd)", r as isize, r == rfd);
+        let r = Linux::sys_dup2(100, 100);
+        s.check(b"dup2(closed, same)", r as isize, r as i64 == -EBADF);
 
         let mut st = LinuxStat::default();
         let r = Linux::sys_fstat(rfd, &raw mut st);
@@ -243,7 +239,7 @@ fn files(s: &mut Report) {
                 && b[19] != 0
                 && b[19..reclen].contains(&0)
         };
-        s.known(b"getdents: dirent64 records", n as i64, pass, GETDENTS_FORMAT, b"old getdents");
+        s.check(b"getdents: dirent64 records", n, pass);
         let _ = Linux::sys_close(dir);
     }
 }

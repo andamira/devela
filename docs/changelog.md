@@ -368,6 +368,8 @@ This release…
   which made `Linux::sig_handler*` fail there.
 - remove `sa_restorer` from `LinuxSigaction` on riscv, whose kernel has no such field
   and read the restorer as the signal mask.
+- fix `Linux::sys_dup2` with the same descriptor twice on aarch64 and riscv.
+- use `getdents64` in `Linux::sys_getdents` on x86 too, giving the same records everywhere.
 
 #### sys::os::term
 - new type `TermStatusLine`: a live status line under ordinary output lines,

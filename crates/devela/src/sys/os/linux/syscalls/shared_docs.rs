@@ -185,7 +185,8 @@ Gets file status for open descriptor `fd` into `statbuf`.
 
 _DOC_SYS_GETDENTS = r#"Performs a [getdents] syscall.
 
-Reads directory entries from directory descriptor `fd` into `dirp`.
+Reads directory entries from directory descriptor `fd` into `dirp`,
+as `linux_dirent64` records on every architecture (`getdents64`).
 
 [getdents]: https://www.man7.org/linux/man-pages/man2/getdents.2.html
 
