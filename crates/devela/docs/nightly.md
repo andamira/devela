@@ -138,6 +138,7 @@ See also
 - 1.??: `a`[vec_from_fn](https://github.com/rust-lang/rust/pull/162685)
 - 1.??: `a`[vec_repeat](https://github.com/rust-lang/rust/pull/166120)
 - 1.??: `a`[word_to_titlecase](https://github.com/rust-lang/rust/pull/166361)
+- 1.??: `c`[write_filled](https://github.com/rust-lang/rust/pull/167929) PARTOF: maybe_uninit_filled
 - 1.??: ` `[-Zinstrument-mcount](https://github.com/rust-lang/rust/pull/152122)
 - 1.??: ` `[-Znext-solver=globally](https://github.com/rust-lang/rust/pull/164209)
 

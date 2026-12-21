@@ -134,6 +134,7 @@
         str_as_str,
         supertrait_item_shadowing,
         unsafe_cell_from_mut,
+        maybe_uninit_fill, // WAIT: write_filled,
     )
 )]
 #![cfg_attr(
