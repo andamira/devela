@@ -1,0 +1,128 @@
+//
+//! Spectrum executable regression tests.
+//
+
+use super::*;
+use devela_micros::SpectrumColor;
+
+// CODE block from examples/computer/zx/spectrum48/demo/screen.tap.
+// Keep the program fixed across compiler changes and packaged builds.
+#[rustfmt::skip]
+const SCREEN_BIN: &[u8] = &[
+    0x11, 0x45, 0x80, 0x21, 0x45, 0x80, 0x7B, 0x95, 0x7A, 0x9C, 0x30, 0x0B,
+    0xAF, 0x12, 0x13, 0x7A, 0xAC, 0x47, 0x7B, 0xAD, 0xB0, 0x20, 0xF5, 0x01,
+    0xFE, 0x00, 0x3E, 0x01, 0xED, 0x79, 0x11, 0x00, 0x40, 0x3E, 0xAA, 0x12,
+    0x13, 0x7A, 0xEE, 0x58, 0x47, 0x7B, 0xB0, 0x20, 0xF4, 0x11, 0x00, 0x00,
+    0x21, 0x00, 0x58, 0x7B, 0xE6, 0x38, 0xF6, 0x47, 0x77, 0x13, 0x13, 0x23,
+    0x7A, 0xEE, 0x06, 0x47, 0x7B, 0xB0, 0x20, 0xEF, 0xC9,
+];
+#[test]
+fn screen_program() {
+    let mut ram = [0; 49152];
+    let Run { instructions, cycles, ula, cpu } = run(SCREEN_BIN, BLANK, &mut ram).unwrap();
+    assert!(!cpu.halted);
+    assert_eq!((instructions, cycles), (65_294, 397_931));
+    assert_eq!(ula.border(), SpectrumColor::Blue);
+    assert!(ram[..6144].iter().all(|&b| b == 0xAA));
+    for (i, &attr) in ram[6144..6912].iter().enumerate() {
+        assert_eq!(attr, 0x47 | ((i % 32 / 4) as u8) << 3);
+    }
+    let image = ppm(ram.first_chunk().unwrap()).unwrap();
+    let pixels = image.strip_prefix(b"P6\n256 192\n255\n").unwrap();
+    assert_eq!(pixels.len(), 256 * 192 * 3);
+    for (i, pixel) in pixels.chunks_exact(3).enumerate() {
+        let color = if i % 2 == 0 { 7 } else { i % 256 / 32 };
+        assert_eq!(pixel, [2, 4, 1].map(|mask| if color & mask != 0 { 255 } else { 0 }));
+    }
+}
+
+#[test]
+fn halt_with_rom_data() {
+    let mut ram = [0; 49152];
+    let mut rom = *BLANK;
+    rom[0x3D00] = 0xA5;
+    let code = [0x3A, 0, 0x3D, 0x32, 0, 0x40, 0xDD, 0x76, 0xFB];
+    let result = run(&code, &rom, &mut ram).unwrap();
+    assert_eq!((result.instructions, result.cycles, ram[0]), (3, 34, 0xA5));
+    assert!(result.cpu.halted);
+    assert_eq!(result.cpu.pc, 0x8008);
+}
+
+#[test]
+fn direct_loader_errors() {
+    let mut ram = [0; 49152];
+    assert!(run(&[], BLANK, &mut ram).is_err());
+    assert!(run(&[0; 32769], BLANK, &mut ram).is_err());
+    assert_eq!(
+        run(&[0, 0xED, 1], BLANK, &mut ram).unwrap_err(),
+        "unsupported opcode ED 01 at PC=8001"
+    );
+    assert!(run(&[0x18, 0xFE], BLANK, &mut ram).unwrap_err().contains("limit"));
+}
+
+#[test]
+#[ignore = "requires SPECTRUM_ROM and SPECTRUM_PAINT paths"]
+fn paint_with_rom() {
+    use devela_micros::SpectrumKey as K;
+    let rom = fs::read(env::var_os("SPECTRUM_ROM").unwrap()).unwrap();
+    let image = fs::read(env::var_os("SPECTRUM_PAINT").unwrap()).unwrap();
+    let mut ram = [0; 49152];
+    let mut guest = machine(&image, rom.as_slice().try_into().unwrap(), &mut ram).unwrap();
+    for _ in 0..150 {
+        assert!(advance(&mut guest).unwrap());
+    }
+    assert_eq!(guest.bus.ram[(S::ROM_FRAMES_ADDR - S::RAM_ADDR) as usize], 150);
+    assert!(guest.cpu.halted);
+    let initial = *guest.bus.screen();
+    guest.bus.keys = SpectrumKeys::NONE.with(K::D).with(K::Space);
+    for _ in 0..5 {
+        assert!(advance(&mut guest).unwrap());
+    }
+    guest.bus.keys = SpectrumKeys::NONE;
+    assert!(advance(&mut guest).unwrap());
+    let painted = *guest.bus.screen();
+    assert_ne!(painted, initial);
+    assert!(advance(&mut guest).unwrap());
+    assert_eq!(guest.bus.screen(), &painted);
+}
+
+#[test]
+#[ignore = "requires the standard 48K SPECTRUM_ROM path"]
+fn basic_with_rom() {
+    use devela_micros::SpectrumKey as K;
+    let rom = fs::read(env::var_os("SPECTRUM_ROM").unwrap()).unwrap();
+    let mut ram = [0; 49152];
+    let mut guest = boot(rom.as_slice().try_into().unwrap(), &mut ram);
+    // FNV-1a fingerprints of independent SkoolKit screen snapshots (standard 48K ROM).
+    fn fingerprint(screen: &Screen) -> u64 {
+        screen
+            .iter()
+            .fold(0xCBF29CE484222325, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x100000001B3))
+    }
+    fn type_keys(guest: &mut Spectrum48Machine<'_>, keys: &[SpectrumKeys]) {
+        for &keys in keys {
+            guest.bus.keys = keys;
+            for _ in 0..5 {
+                guest.frame().unwrap();
+            }
+            guest.bus.keys = SpectrumKeys::NONE;
+            for _ in 0..5 {
+                guest.frame().unwrap();
+            }
+        }
+    }
+    for _ in 0..200 {
+        guest.frame().unwrap();
+    }
+    assert_eq!(fingerprint(guest.bus.screen()), 0x2B5D602BF8BF9C93);
+    let key = |k| SpectrumKeys::NONE.with(k);
+    let print =
+        [key(K::P), key(K::Num2), key(K::SymbolShift).with(K::K), key(K::Num3), key(K::Enter)];
+    type_keys(&mut guest, &print);
+    assert_eq!(fingerprint(guest.bus.screen()), 0x2C3437B5F5E73A37);
+    // Store line 10, then execute it using RUN.
+    type_keys(&mut guest, &[key(K::Num1), key(K::Num0)]);
+    type_keys(&mut guest, &print);
+    type_keys(&mut guest, &[key(K::R), key(K::Enter)]);
+    assert_eq!(fingerprint(guest.bus.screen()), 0x4DD982C13E3AA6C9);
+}
