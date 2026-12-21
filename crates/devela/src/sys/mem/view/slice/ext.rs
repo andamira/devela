@@ -4,7 +4,7 @@
 
 use super::Slice;
 #[cfg(feature = "alloc")]
-use crate::data::Vec;
+use crate::Vec;
 
 /// Marker trait to prevent downstream implementations of the [`SliceExt`] trait.
 trait Sealed {}

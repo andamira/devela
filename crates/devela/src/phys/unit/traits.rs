@@ -7,7 +7,7 @@
 
 use super::{UnitBi, UnitSi};
 #[cfg(feature = "alloc")]
-use crate::data::Vec;
+use crate::Vec;
 
 #[doc = crate::_tags!(num)]
 /// Common trait for unit prefixes.

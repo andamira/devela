@@ -77,6 +77,7 @@ This release…
 - add `__select_modules` for opt-in root-module selection during development.
 - make the root features enable the other roots they need.
 - make the module capabilities enable the roots they need.
+- let `event` enable the `ui` root without the rest of its content.
 - hide internal root-selection conditions from public rustdoc availability annotations.
 - rename feature `rand` to `prng`.
 
@@ -118,6 +119,7 @@ This release…
   per pixel or 8 pixels at a time.
 - add `midi_compose`: generates a MIDI composition in compile time.
 - add `term_clusters`.
+- make `alsa` require the `io`, `wav` and `work` features it uses.
 
 ## Modules
 
@@ -191,6 +193,7 @@ This release…
 #### media::audio::format
 - add `MidiFile`, `MidiDivision` and `MidiTrack`, `MidiTracks`, `MidiTrackEvent`, `MidiTrackKind`.
 - add `MidiFileWriter` for const SMF encoding into caller-provided storage.
+- require `io` for `PcmRaw` and `PcmWav` methods `from_file` and `to_file`.
 
 #### media::audio::pcm
 - add const conversions `PcmSample::i16_to_f32` and `PcmSample::f32_to_i16`.
@@ -324,6 +327,8 @@ This release…
 - fix inverted validation in `AppInfo::new` and add regression tests.
 
 ### sys::mem
+- require `prng` for `Alloc` methods `random_weak_u64` and `random_weak_bytes`,
+  and for its `RandTry` implementation.
 - enable `AllocLinuxMmap` on freestanding Linux syscall targets without libc.
 - add `Mem` methods: `conjure_zst`, `transmute`.
 - add `MemExt` method: `transmute`.

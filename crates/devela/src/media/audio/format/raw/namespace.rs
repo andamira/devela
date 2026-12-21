@@ -4,7 +4,7 @@
 
 #[cfg(feature = "alloc")]
 use crate::Vec;
-#[cfg(feature = "std")]
+#[cfg(all(feature = "std", feature = "io"))]
 use crate::{Fs, Path};
 use crate::{PcmRawBuf, PcmRawError, PcmSample, PcmSpec, is, read_at, whilst, write_at};
 
@@ -68,7 +68,8 @@ impl PcmRaw {
         Ok(PcmRawBuf::_new(bytes, spec))
     }
     /// Reads a raw PCM file using caller-provided metadata.
-    #[cfg(feature = "std")]
+    #[cfg(all(feature = "std", feature = "io"))]
+    #[cfg_attr(nightly_doc, doc(cfg(all(feature = "std", feature = "io"))))]
     pub fn from_file<P: AsRef<Path>>(
         path: P,
         spec: PcmSpec,
@@ -264,7 +265,8 @@ impl PcmRaw {
         Ok(data.to_vec())
     }
     /// Writes raw PCM bytes to a file.
-    #[cfg(feature = "std")]
+    #[cfg(all(feature = "std", feature = "io"))]
+    #[cfg_attr(nightly_doc, doc(cfg(all(feature = "std", feature = "io"))))]
     pub fn to_file<P: AsRef<Path>>(path: P, spec: PcmSpec, data: &[u8]) -> Result<(), PcmRawError> {
         Self::written_len(spec, data.len())?;
         Fs::write(path, data)?;

@@ -261,7 +261,7 @@ mod owned {
 /* file I/O */
 
 #[cfg(not(miri))]
-#[cfg(feature = "std")]
+#[cfg(all(feature = "std", feature = "io"))]
 mod file_io {
     use super::*;
     use crate::{Env, Fs};

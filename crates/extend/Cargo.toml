@@ -146,7 +146,7 @@ symphonia_all = [
 
 [dependencies]
 # ==============================================================================
-devela = { workspace = true }
+devela = { workspace = true, features = ["code"] } # mods_in!, mods_out!
 
 #* optional external dependencies *#
 

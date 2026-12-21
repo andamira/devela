@@ -2,7 +2,7 @@
 //! Defines [`PcmWav`].
 //
 
-#[cfg(feature = "std")]
+#[cfg(all(feature = "std", feature = "io"))]
 use crate::{Fs, Path};
 #[cfg(feature = "alloc")]
 use crate::{PcmSpec, Vec, vec_};
@@ -81,7 +81,8 @@ impl PcmWav {
         Ok(PcmWavBuf::_new(bytes, parts.fmt, parts.data_offset, parts.data_len))
     }
     /// Reads and parses a WAVE file.
-    #[cfg(feature = "std")]
+    #[cfg(all(feature = "std", feature = "io"))]
+    #[cfg_attr(nightly_doc, doc(cfg(all(feature = "std", feature = "io"))))]
     pub fn from_file<P: AsRef<Path>>(path: P) -> Result<PcmWavBuf<Vec<u8>>, PcmWavError> {
         Self::from_vec(Fs::read(path)?)
     }
@@ -303,7 +304,8 @@ impl PcmWav {
         Ok(out)
     }
     /// Encodes and writes a minimal PCM-family WAVE file.
-    #[cfg(feature = "std")]
+    #[cfg(all(feature = "std", feature = "io"))]
+    #[cfg_attr(nightly_doc, doc(cfg(all(feature = "std", feature = "io"))))]
     pub fn to_file<P: AsRef<Path>>(
         path: P,
         fmt: PcmWavFmt,

@@ -8,7 +8,7 @@ use crate::{
     _dep::_alloc::alloc::{alloc, alloc_zeroed, dealloc, handle_alloc_error, realloc},
     MemLayout,
 };
-#[cfg(feature = "alloc")]
+#[cfg(all(feature = "alloc", feature = "prng"))]
 use crate::{Box, RandQualities, RandTry, SplitMix64};
 
 #[doc = crate::_tags!(allocation namespace)]
@@ -81,7 +81,8 @@ impl Alloc {
     }
 }
 
-#[cfg(feature = "alloc")]
+#[cfg_attr(nightly_doc, doc(cfg(all(feature = "alloc", feature = "prng"))))]
+#[cfg(all(feature = "alloc", feature = "prng"))]
 impl Alloc {
     /// Returns weak address-derived seed material.
     ///
@@ -112,7 +113,8 @@ impl Alloc {
     }
 }
 
-#[cfg(feature = "alloc")]
+#[cfg_attr(nightly_doc, doc(cfg(all(feature = "alloc", feature = "prng"))))]
+#[cfg(all(feature = "alloc", feature = "prng"))]
 impl RandTry for Alloc {
     type Error = !;
     const RAND_OUTPUT_BITS: u32 = 64;

@@ -160,7 +160,7 @@ display = ["device"]
 display_all = ["jd9853", "ssd13xx", "tm1638"]
 	jd9853 = ["display"]
 	ssd13xx = ["display"] # ssd1306, ssd1315
-	tm1638 = ["display"]
+	tm1638 = ["display", "devela/num"] # BittenU8
 
 input = ["device"]
 input_all = []

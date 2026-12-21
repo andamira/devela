@@ -33,22 +33,24 @@ fn module_aliases(aliases: &mut Vec<&'static str>) {
     let selective = var_os("CARGO_FEATURE___SELECT_MODULES").is_some();
     let mut any_root = false;
 
-    for (feature, alias) in [
-        ("CARGO_FEATURE_CODE", "root_code"),
-        ("CARGO_FEATURE_DATA", "root_data"),
-        ("CARGO_FEATURE_ERROR", "root_error"),
-        ("CARGO_FEATURE_GEOM", "root_geom"),
-        ("CARGO_FEATURE_LANG", "root_lang"),
-        ("CARGO_FEATURE_MEDIA", "root_media"),
-        ("CARGO_FEATURE_NUM", "root_num"),
-        ("CARGO_FEATURE_PHYS", "root_phys"),
-        ("CARGO_FEATURE_RUN", "root_run"),
-        ("CARGO_FEATURE_SYS", "root_sys"),
-        ("CARGO_FEATURE_TEXT", "root_text"),
-        ("CARGO_FEATURE_UI", "root_ui"),
-        ("CARGO_FEATURE_WORK", "root_work"),
+    // Each root is enabled by its own feature, or by a capability living inside it
+    // that doesn't need the rest of its content (e.g. `event` inside `ui`).
+    for (alias, features) in [
+        ("root_code", &["CARGO_FEATURE_CODE"][..]),
+        ("root_data", &["CARGO_FEATURE_DATA"]),
+        ("root_error", &["CARGO_FEATURE_ERROR"]),
+        ("root_geom", &["CARGO_FEATURE_GEOM"]),
+        ("root_lang", &["CARGO_FEATURE_LANG"]),
+        ("root_media", &["CARGO_FEATURE_MEDIA"]),
+        ("root_num", &["CARGO_FEATURE_NUM"]),
+        ("root_phys", &["CARGO_FEATURE_PHYS"]),
+        ("root_run", &["CARGO_FEATURE_RUN"]),
+        ("root_sys", &["CARGO_FEATURE_SYS"]),
+        ("root_text", &["CARGO_FEATURE_TEXT"]),
+        ("root_ui", &["CARGO_FEATURE_UI", "CARGO_FEATURE_EVENT"]),
+        ("root_work", &["CARGO_FEATURE_WORK"]),
     ] {
-        if !selective || var_os(feature).is_some() {
+        if !selective || features.iter().any(|f| var_os(f).is_some()) {
             new_alias(aliases, alias);
             any_root = true;
         }
