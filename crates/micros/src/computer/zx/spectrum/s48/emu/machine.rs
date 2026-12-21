@@ -3,7 +3,7 @@
 //
 
 use super::{S, Spectrum48Bus};
-use crate::{Z80Cpu, Z80Unsupported};
+use crate::{SpectrumKeys, SpectrumUlaOut, Z80Cpu, Z80Unsupported};
 
 /// CPU and borrowed bus, paced entirely in nominal guest T-states.
 /// A frame starts with a 32-T-state INT pulse. No memory contention yet.
@@ -19,6 +19,25 @@ impl<'a> Spectrum48Machine<'a> {
     /// Starts at the leading edge of a frame interrupt.
     pub const fn new(cpu: Z80Cpu, bus: Spectrum48Bus<'a>) -> Self {
         Self { cpu, bus, phase: 0 }
+    }
+
+    /// Creates a cold-reset machine with a supplied ROM and zeroed RAM.
+    ///
+    /// The caller provides all memory. Starts at PC 0 with no keys held,
+    /// default ULA output and the leading edge of a frame interrupt.
+    /// The ROM performs its own initialization when the machine is stepped.
+    pub fn boot(
+        rom: &'a [u8; S::ROM_LEN as usize],
+        ram: &'a mut [u8; S::RAM_LEN as usize],
+    ) -> Self {
+        ram.fill(0);
+        let bus = Spectrum48Bus {
+            rom,
+            ram,
+            keys: SpectrumKeys::NONE,
+            ula: SpectrumUlaOut::default(),
+        };
+        Self::new(Z80Cpu::default(), bus)
     }
 
     /// Current T-state offset in the video frame.
@@ -49,7 +68,21 @@ impl<'a> Spectrum48Machine<'a> {
 #[cfg(test)]
 mod _test {
     use super::*;
-    use crate::{SpectrumKeys, SpectrumUlaOut};
+
+    #[test]
+    fn cold_boot() {
+        let mut rom = [0; 16384];
+        rom[..2].copy_from_slice(&[0x3E, 0x42]); // LD A, 42
+        let mut ram = [0xFF; 49152];
+        let mut machine = Spectrum48Machine::boot(&rom, &mut ram);
+        assert!(machine.bus.ram.iter().all(|&b| b == 0));
+        assert_eq!(machine.cpu, Z80Cpu::default());
+        assert_eq!(machine.bus.keys, SpectrumKeys::NONE);
+        assert_eq!(machine.bus.ula.to_u8(), SpectrumUlaOut::default().to_u8());
+        assert_eq!(machine.phase(), 0);
+        assert!(!machine.step().unwrap());
+        assert_eq!((machine.cpu.a, machine.cpu.pc, machine.phase()), (0x42, 2, 7));
+    }
 
     #[test]
     fn pulse_and_carry() {

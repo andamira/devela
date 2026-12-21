@@ -2,13 +2,10 @@
 //! Display a snapshot or run a paced 48K machine.
 //
 
-use super::{S, Screen};
-use devela_micros::devela::{
-    EventWindow, Key, Position2, SystemInstant, TimeDeadline, XError, XFrontend, XImageMode,
-    XSurfaceFrame,
-};
-use devela_micros::{SpectrumAttribute, SpectrumColor};
-use std::time::{Duration, Instant};
+use super::{input::Keyboard, program, screen::Screen};
+use devela::{Duration, Position2, SystemInstant, TimeDeadline};
+use devela::{EventWindow, Key, XError, XFrontend, XImageMode, XSurfaceFrame};
+use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumAttribute, SpectrumColor};
 
 const W: usize = S::SCREEN_WIDTH as usize;
 const H: usize = S::SCREEN_HEIGHT as usize;
@@ -80,7 +77,7 @@ pub(super) fn view(screen: &Screen, border: SpectrumColor, name: &str) -> Result
     let flashes = screen[S::SCREEN_BITMAP_LEN as usize..]
         .iter()
         .any(|&a| SpectrumAttribute::from_u8(a).is_flash());
-    let start = Instant::now();
+    let start = SystemInstant::now();
     let mut dirty = true;
     let mut shown = false;
     loop {
@@ -125,12 +122,10 @@ pub(super) fn view(screen: &Screen, border: SpectrumColor, name: &str) -> Result
 // Pace from absolute host deadlines. A slow host may skip presentations,
 // but each guest frame runs in full. Keep servicing input when behind.
 pub(super) fn live(
-    guest: &mut super::Spectrum48Machine<'_>,
+    guest: &mut Spectrum48Machine<'_>,
     name: &str,
     cold: bool,
 ) -> Result<(), String> {
-    use super::input::Keyboard;
-
     const PERIOD: Duration = Duration::from_nanos(HALF / 16);
     let (mut w, mut h) = (FRAME.0 as u16 * 3, FRAME.1 as u16 * 3);
     let mut front =
@@ -141,20 +136,20 @@ pub(super) fn live(
     let mut last = [0; S::SCREEN_LEN as usize];
     let mut border = SpectrumColor::Black;
     let mut dirty = true;
-    let mut next = Instant::now();
+    let mut next = SystemInstant::now();
     let mut frame = 0u64;
     let mut running = true;
     loop {
-        let now = Instant::now();
+        let now = SystemInstant::now();
         for _ in 0..4 {
             if !running || now < next {
                 break;
             }
             guest.bus.keys = keyboard.snapshot();
             if cold {
-                guest.frame().map_err(super::unsupported)?;
+                guest.frame().map_err(|e| e.to_string())?;
             } else {
-                running = super::advance(guest)?;
+                running = program::advance(guest)?;
             }
             frame += 1;
             next += PERIOD;
@@ -182,7 +177,8 @@ pub(super) fn live(
             dirty = false;
         }
         let deadline = if running {
-            let wait = next.saturating_duration_since(Instant::now()).max(Duration::from_millis(1));
+            let wait =
+                next.saturating_duration_since(SystemInstant::now()).max(Duration::from_millis(1));
             TimeDeadline::after::<SystemInstant>(wait).unwrap()
         } else {
             TimeDeadline::Never

@@ -2,8 +2,12 @@
 //! Spectrum executable regression tests.
 //
 
-use super::*;
-use devela_micros::SpectrumColor;
+use super::{
+    program::{BLANK, Run, advance, machine, run},
+    screen::{Screen, ppm},
+};
+use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumColor, SpectrumKeys};
+use std::{env, fs};
 
 // CODE block from examples/computer/zx/spectrum48/demo/screen.tap.
 // Keep the program fixed across compiler changes and packaged builds.
@@ -92,7 +96,7 @@ fn basic_with_rom() {
     use devela_micros::SpectrumKey as K;
     let rom = fs::read(env::var_os("SPECTRUM_ROM").unwrap()).unwrap();
     let mut ram = [0; 49152];
-    let mut guest = boot(rom.as_slice().try_into().unwrap(), &mut ram);
+    let mut guest = Spectrum48Machine::boot(rom.as_slice().try_into().unwrap(), &mut ram);
     // FNV-1a fingerprints of independent SkoolKit screen snapshots (standard 48K ROM).
     fn fingerprint(screen: &Screen) -> u64 {
         screen

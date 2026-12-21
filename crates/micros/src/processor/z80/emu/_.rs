@@ -32,6 +32,17 @@ pub struct Z80Unsupported {
     pub second: Option<u8>,
 }
 
+impl core::fmt::Display for Z80Unsupported {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "unsupported opcode {:02X}", self.opcode)?;
+        if let Some(second) = self.second {
+            write!(f, " {second:02X}")?;
+        }
+        write!(f, " at PC={:04X}", self.pc)
+    }
+}
+impl core::error::Error for Z80Unsupported {}
+
 /// Main registers for the implemented Z80 subset. Default zeroes all registers.
 /// Undocumented flag behaviour and some prefixed operations remain incomplete.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

@@ -2,7 +2,7 @@
 //! Physical host keys held across emulated frames.
 //
 
-use devela_micros::devela::{Key, KeyMod, KeyState};
+use devela::{Key, KeyMod, KeyState};
 use devela_micros::{SpectrumKey as K, SpectrumKeys};
 
 #[derive(Default)]

@@ -555,6 +555,7 @@ This release…
 - export `.scr` and `.ppm` with `spectrum_cli`, or open a Linux X11 window with `spectrum_x11`.
 - run the 48K ROM interrupt handler with `--frames N` or `--live` and X11 keyboard input.
 - cold boot a supplied 48K ROM with `--boot` and execute BASIC through the keyboard matrix.
+- separate the Spectrum CLI, direct program runner, screen export and regression tests.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.
@@ -577,6 +578,7 @@ This release…
 - add `ComputerSpectrum48::screen_line_rgb8` to decode a scanline from display memory.
 - add `Spectrum48Bus` for borrowed ROM, RAM and ULA output.
 - add `Spectrum48Machine` for frame timing and keyboard matrix reads.
+- add allocation-free `Spectrum48Machine::boot` for cold ROM boot across frontends.
 - add `ComputerAtari800XL`.
 - add methods: `SpectrumColor::{to_rgb8, nearest_rgb8}`, `SpectrumAttribute::nearest_rgb8`
   and `SpectrumKeys::{just_pressed_ascii, with}`.
@@ -586,6 +588,7 @@ This release…
 
 ### processor
 - begin Z80 instruction emulation with `Z80Cpu`, `Z80Bus` and `Z80Unsupported`.
+- implement `core::fmt::Display` and `core::error::Error` for `Z80Unsupported`.
 - add alternate registers, refresh, decimal adjustment, block transfers, and more indexed instructions.
 - support maskable interrupts, port reads, CB operations and selected indexed instructions.
 - add `ProcessorMos6502`.
