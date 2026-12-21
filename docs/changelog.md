@@ -554,6 +554,7 @@ This release…
   return or the first `HALT`. Accept an optional 16 KiB ROM for data reads with `--rom`.
 - export `.scr` and `.ppm` with `spectrum_cli`, or open a Linux X11 window with `spectrum_x11`.
 - run the 48K ROM interrupt handler with `--frames N` or `--live` and X11 keyboard input.
+- cold boot a supplied 48K ROM with `--boot` and execute BASIC through the keyboard matrix.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.
@@ -585,6 +586,7 @@ This release…
 
 ### processor
 - begin Z80 instruction emulation with `Z80Cpu`, `Z80Bus` and `Z80Unsupported`.
+- add alternate registers, refresh, decimal adjustment, block transfers, and more indexed instructions.
 - support maskable interrupts, port reads, CB operations and selected indexed instructions.
 - add `ProcessorMos6502`.
 

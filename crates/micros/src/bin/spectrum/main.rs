@@ -1,7 +1,8 @@
 //
 //! View a .scr file or run a .bin at 0x8000. By default stop at return or HALT.
 //! With spectrum_x11 on Linux, omit the output to view the display (Esc closes).
-//! Usage: spectrum [--live | --frames N] [--rom 48.rom] INPUT.bin|INPUT.scr [OUTPUT.ppm|OUTPUT.scr]
+//! Usage: spectrum --boot --rom 48.rom [--frames N OUTPUT.scr|OUTPUT.ppm]
+//!        spectrum [--live | --frames N] [--rom 48.rom] INPUT.bin|INPUT.scr [OUTPUT.ppm|OUTPUT.scr]
 //
 
 use devela_micros::{
@@ -127,12 +128,63 @@ fn ppm(screen: &Screen) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+fn boot<'a>(rom: &'a Rom, ram: &'a mut [u8; S::RAM_LEN as usize]) -> Spectrum48Machine<'a> {
+    ram.fill(0);
+    let bus = Spectrum48Bus {
+        rom,
+        ram,
+        keys: SpectrumKeys::NONE,
+        ula: SpectrumUlaOut::default(),
+    };
+    Spectrum48Machine::new(Z80Cpu::default(), bus)
+}
+
+fn boot_command(path: &PathBuf, frames: Option<u32>, paths: &[PathBuf]) -> Result<(), String> {
+    let data = fs::read(path).map_err(|e| format!("ROM: {e}"))?;
+    let rom = data.as_slice().try_into().map_err(|_| "expected a 16384-byte ROM")?;
+    let mut ram = [0; S::RAM_LEN as usize];
+    let mut guest = boot(rom, &mut ram);
+    if let Some(n) = frames {
+        let [output] = paths else {
+            return Err("--boot --frames requires one output path".into());
+        };
+        if output == path
+            || (output.exists() && fs::canonicalize(output).ok() == fs::canonicalize(path).ok())
+        {
+            return Err("choose an output separate from the ROM".into());
+        }
+        for _ in 0..n {
+            guest.frame().map_err(unsupported)?;
+        }
+        eprintln!("{n} frames, PC={:04X}", guest.cpu.pc);
+        match output.extension().and_then(|s| s.to_str()) {
+            Some("scr") => fs::write(output, guest.bus.screen()),
+            Some("ppm") => fs::write(output, ppm(guest.bus.screen())?),
+            _ => return Err("expected .scr or .ppm output".into()),
+        }
+        .map_err(|e| e.to_string())
+    } else {
+        if !paths.is_empty() {
+            return Err("--boot takes only --rom FILE, or --frames N OUTPUT".into());
+        }
+        #[cfg(all(feature = "spectrum_x11", target_os = "linux"))]
+        return x11::live(&mut guest, "BASIC", true);
+        #[cfg(not(all(feature = "spectrum_x11", target_os = "linux")))]
+        Err("--boot requires spectrum_x11 or --frames N OUTPUT".into())
+    }
+}
+
 fn main() -> Result<(), String> {
     let paths: Vec<_> = env::args_os().skip(1).map(PathBuf::from).collect();
     let mut paths = paths.as_slice();
+    let mut cold = false;
     let (mut live, mut frames, mut rom_path) = (false, None, None);
     while let [flag, rest @ ..] = paths {
         match flag.to_str() {
+            Some("--boot") => {
+                cold = true;
+                paths = rest;
+            }
             Some("--live") => {
                 live = true;
                 paths = rest;
@@ -154,6 +206,12 @@ fn main() -> Result<(), String> {
             }
             _ => break,
         }
+    }
+    if cold {
+        if live && frames.is_some() {
+            return Err("--live and --frames are exclusive".into());
+        }
+        return boot_command(rom_path.ok_or("--boot requires --rom FILE")?, frames, paths);
     }
     if (live || frames.is_some()) && rom_path.is_none() {
         return Err("continuous execution requires --rom 48.rom".into());
@@ -202,7 +260,7 @@ fn main() -> Result<(), String> {
                 {
                     let name = input.file_name().unwrap_or_default().to_string_lossy();
                     let mut guest = machine(&bytes, rom, &mut ram)?;
-                    return x11::live(&mut guest, &name);
+                    return x11::live(&mut guest, &name, false);
                 }
                 #[cfg(not(all(feature = "spectrum_x11", target_os = "linux")))]
                 return Err("--live requires spectrum_x11 on Linux".into());
@@ -343,4 +401,45 @@ fn paint_with_rom() {
     assert_ne!(painted, initial);
     assert!(advance(&mut guest).unwrap());
     assert_eq!(guest.bus.screen(), &painted);
+}
+
+#[test]
+#[ignore = "requires the standard 48K SPECTRUM_ROM path"]
+fn basic_with_rom() {
+    use devela_micros::SpectrumKey as K;
+    let rom = fs::read(env::var_os("SPECTRUM_ROM").unwrap()).unwrap();
+    let mut ram = [0; 49152];
+    let mut guest = boot(rom.as_slice().try_into().unwrap(), &mut ram);
+    // FNV-1a fingerprints of independent SkoolKit screen snapshots (standard 48K ROM).
+    fn fingerprint(screen: &Screen) -> u64 {
+        screen
+            .iter()
+            .fold(0xCBF29CE484222325, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x100000001B3))
+    }
+    fn type_keys(guest: &mut Spectrum48Machine<'_>, keys: &[SpectrumKeys]) {
+        for &keys in keys {
+            guest.bus.keys = keys;
+            for _ in 0..5 {
+                guest.frame().unwrap();
+            }
+            guest.bus.keys = SpectrumKeys::NONE;
+            for _ in 0..5 {
+                guest.frame().unwrap();
+            }
+        }
+    }
+    for _ in 0..200 {
+        guest.frame().unwrap();
+    }
+    assert_eq!(fingerprint(guest.bus.screen()), 0x2B5D602BF8BF9C93);
+    let key = |k| SpectrumKeys::NONE.with(k);
+    let print =
+        [key(K::P), key(K::Num2), key(K::SymbolShift).with(K::K), key(K::Num3), key(K::Enter)];
+    type_keys(&mut guest, &print);
+    assert_eq!(fingerprint(guest.bus.screen()), 0x2C3437B5F5E73A37);
+    // Store line 10, then execute it using RUN.
+    type_keys(&mut guest, &[key(K::Num1), key(K::Num0)]);
+    type_keys(&mut guest, &print);
+    type_keys(&mut guest, &[key(K::R), key(K::Enter)]);
+    assert_eq!(fingerprint(guest.bus.screen()), 0x4DD982C13E3AA6C9);
 }

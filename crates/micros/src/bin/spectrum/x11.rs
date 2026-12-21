@@ -124,7 +124,11 @@ pub(super) fn view(screen: &Screen, border: SpectrumColor, name: &str) -> Result
 
 // Pace from absolute host deadlines. A slow host may skip presentations,
 // but each guest frame runs in full. Keep servicing input when behind.
-pub(super) fn live(guest: &mut super::Spectrum48Machine<'_>, name: &str) -> Result<(), String> {
+pub(super) fn live(
+    guest: &mut super::Spectrum48Machine<'_>,
+    name: &str,
+    cold: bool,
+) -> Result<(), String> {
     use super::input::Keyboard;
 
     const PERIOD: Duration = Duration::from_nanos(HALF / 16);
@@ -147,7 +151,11 @@ pub(super) fn live(guest: &mut super::Spectrum48Machine<'_>, name: &str) -> Resu
                 break;
             }
             guest.bus.keys = keyboard.snapshot();
-            running = super::advance(guest)?;
+            if cold {
+                guest.frame().map_err(super::unsupported)?;
+            } else {
+                running = super::advance(guest)?;
+            }
             frame += 1;
             next += PERIOD;
             if frame % 16 == 0
