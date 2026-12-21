@@ -1,0 +1,169 @@
+//
+//! Policy, conversion and table accuracy tests, and a shader against `f32`.
+
+#![allow(clippy::float_cmp, reason = "exact fixed-point results")]
+
+use crate::fixed;
+
+fixed! { struct Q8: (i16, 8) impl; ops(base, trig); }
+fixed! { [overflow: saturating;] struct Q8Sat: (i16, 8) impl; ops(base); }
+fixed! { [overflow: wrapping;] struct Q8Wrap: (i16, 8) impl; ops(base); }
+fixed! { struct Family: <> impl (i8: 4, i32: 16, i64: 32); ops(base, trig); }
+fixed! { struct Late: <>; }
+fixed! { impl Late: <> (i16: 12); ops(base); }
+fixed! { impl Late: <> (i16: 12); ops(trig); }
+
+type Q16 = Family<i32>;
+type Q32 = Family<i64>;
+type Q4 = Family<i8>;
+
+const C_HALF: Q8 = Q8::from_f32(0.5);
+const _: () = assert![C_HALF.to_bits() == 128];
+const _: () = assert![Q8::from_f32(-1.25).floor().to_bits() == -512];
+const _: () = assert![Q8::from_f32(1.5).mul(Q8::from_f32(-2.0)).to_bits() == -768];
+const _: () = assert![Q8::ONE.sin().to_bits() == Q8::from_f32(0.841_47).to_bits()];
+
+#[test]
+fn conversions_and_rounding() {
+    assert_eq![Q8::from_int(3).to_bits(), 768];
+    assert_eq![Q8::from_f32(-2.75).to_int(), -3];
+    assert_eq![Q8::from_f32(-2.75).trunc(), Q8::from_int(-2)];
+    assert_eq![Q8::from_f32(-2.75).ceil(), Q8::from_int(-2)];
+    assert_eq![Q8::from_f32(-2.75).fract(), Q8::from_f32(0.25)];
+    assert_eq![Q8::from_f32(2.5).round(), Q8::from_int(3)];
+    assert_eq![Q8::from_f32(-2.5).round(), Q8::from_int(-2)];
+    assert_eq![Q8::from_f32(1e9), Q8::MAX];
+    assert_eq![Q8::from_f32(f32::NAN), Q8::ZERO];
+    assert_eq![Q16::from_f64(-3.125).to_f64(), -3.125];
+    assert_eq![Q32::from_f64(1e-9).to_bits(), 4]; // 1e-9 · 2^32 ≈ 4.29
+    assert_eq![Q4::from_f32(1.5).to_bits(), 24];
+}
+
+#[test]
+fn overflow_policies() {
+    let (max, eps, two) = (Q8::MAX, Q8::EPSILON, Q8::from_int(2));
+    assert_eq![max.add_wrapping(eps), Q8::MIN];
+    assert_eq![max.add_saturating(eps), max];
+    assert_eq![max.add_checked(eps), None];
+    assert_eq![max.mul_saturating(two), max];
+    assert_eq![max.mul_wrapping(two), Q8::from_bits(-2)];
+    assert_eq![Q8::MIN.neg_saturating(), max];
+    assert_eq![Q8::MIN.abs_checked(), None];
+    assert_eq![Q8::ONE.div_checked(Q8::ZERO), None];
+    assert_eq![Q8::ONE.div_saturating(Q8::ZERO), max];
+    assert_eq![(-Q8::ONE).div_saturating(Q8::ZERO), Q8::MIN];
+    assert_eq![Q8::from_int_saturating(200), max];
+    // default policies
+    assert_eq![Q8Sat::MAX + Q8Sat::ONE, Q8Sat::MAX];
+    assert_eq![Q8Sat::MIN * Q8Sat::from_int(2), Q8Sat::MIN];
+    assert_eq![Q8Wrap::MAX + Q8Wrap::EPSILON, Q8Wrap::MIN];
+}
+
+#[test]
+#[should_panic(expected = "attempt to add with overflow")]
+fn overflow_strict() {
+    let _ = Q8::MAX.add_strict(Q8::EPSILON);
+}
+
+#[test]
+#[cfg_attr(not(debug_assertions), ignore = "native only panics with debug assertions")]
+#[should_panic(expected = "attempt to multiply with overflow")]
+fn overflow_native() {
+    let _ = Q8::MAX * Q8::from_int(2);
+}
+
+#[test]
+fn arithmetic() {
+    let (a, b) = (Q16::from_f64(3.75), Q16::from_f64(-1.5));
+    assert_eq![(a + b).to_f64(), 2.25];
+    assert_eq![(a - b).to_f64(), 5.25];
+    assert_eq![(a * b).to_f64(), -5.625];
+    assert_eq![(a / b).to_f64(), -2.5];
+    assert_eq![(-a).to_f64(), -3.75];
+    assert_eq![b.abs().to_f64(), 1.5];
+    assert_eq![a.min(b), b];
+    assert_eq![b.clamp(Q16::ZERO, Q16::ONE), Q16::ZERO];
+    assert![b < a];
+    let mut c = a;
+    c *= Q16::from_int(2);
+    c -= Q16::ONE;
+    assert_eq![c.to_f64(), 6.5];
+}
+
+/// Largest absolute error of `f` against `g` over `[lo, hi]`.
+fn max_err(lo: f64, hi: f64, f: impl Fn(f64) -> f64, g: impl Fn(f64) -> f64) -> f64 {
+    (0..=4000)
+        .map(|i| lo + (hi - lo) * i as f64 / 4000.0)
+        .map(|x| (f(x) - g(x)).abs())
+        .fold(0.0, f64::max)
+}
+
+#[test]
+fn transcendental_accuracy() {
+    macro_rules! check {
+        ($T:ty, $tol:expr) => {{
+            let t = |x: f64| <$T>::from_f64(x);
+            let tol: f64 = $tol;
+            let e = max_err(-20.0, 20.0, |x| t(x).sin().to_f64(), |x| t(x).to_f64().sin());
+            assert![e < tol, "{} sin {e}", stringify!($T)];
+            let e = max_err(-20.0, 20.0, |x| t(x).cos().to_f64(), |x| t(x).to_f64().cos());
+            assert![e < tol, "{} cos {e}", stringify!($T)];
+            let e = max_err(-6.0, 3.0, |x| t(x).exp().to_f64(), |x| t(x).to_f64().exp());
+            assert![e < tol * 20.0, "{} exp {e}", stringify!($T)];
+            let e = max_err(-6.0, 4.0, |x| t(x).exp2().to_f64(), |x| t(x).to_f64().exp2());
+            assert![e < tol * 16.0, "{} exp2 {e}", stringify!($T)];
+            let e = max_err(0.05, 100.0, |x| t(x).log2().to_f64(), |x| t(x).to_f64().log2());
+            assert![e < tol, "{} log2 {e}", stringify!($T)];
+            let e = max_err(0.05, 100.0, |x| t(x).ln().to_f64(), |x| t(x).to_f64().ln());
+            assert![e < tol, "{} ln {e}", stringify!($T)];
+            let e = max_err(0.0, 100.0, |x| t(x).sqrt().to_f64(), |x| t(x).to_f64().sqrt());
+            assert![e < tol, "{} sqrt {e}", stringify!($T)];
+            let e = max_err(-10.0, 10.0, |x| t(x).tanh().to_f64(), |x| t(x).to_f64().tanh());
+            assert![e < tol, "{} tanh {e}", stringify!($T)];
+            let e = max_err(0.1, 4.0, |x| t(x).pow(t(1.5)).to_f64(), |x| t(x).to_f64().powf(1.5));
+            assert![e < tol * 16.0, "{} pow {e}", stringify!($T)];
+            let e =
+                max_err(-180.0, 180.0, |x| t(x).radians().to_f64(), |x| t(x).to_f64().to_radians());
+            assert![e < tol, "{} radians {e}", stringify!($T)];
+        }};
+    }
+    check!(Q8, 3.0 / 256.0); // a few units in the last place
+    check!(Q16, 2e-4); // limited by the 256 table intervals
+    check!(Q32, 2e-4);
+    assert_eq![Q8::from_int(-1).sqrt(), Q8::ZERO];
+    assert_eq![Q8::ZERO.log2(), Q8::MIN];
+    assert_eq![Q8::from_int(100).exp(), Q8::MAX];
+    assert_eq![Q8::from_int(-100).exp(), Q8::ZERO];
+    assert_eq![Late::<i16>::from_f32(1.0).tanh().to_f32(), 0.761_474_6]; // Q4.12
+    assert![(Q4::from_f32(1.0).sin().to_f32() - 0.84).abs() < 0.07]; // Q4.4
+}
+
+#[cfg(feature = "glsl")]
+fixed! { impl Family: <> (i32: 16); ops(glsl); }
+#[cfg(feature = "glsl")]
+fixed! { struct GQ8: (i16, 8) impl; ops(base, trig, glsl); }
+
+#[test]
+#[cfg(feature = "glsl")]
+fn glsl_shader() {
+    use crate::{GlslFloat, GlslVec2};
+
+    fn shade<S: GlslFloat>(p: GlslVec2<S>, t: S) -> S {
+        let f = S::from_f32;
+        let d = p.length() * f(3.0) - t;
+        let rings = d.sin().abs().smoothstep(f(0.2), f(0.8));
+        let glow = (-(d * d) * f(0.5)).exp() + d.cos().tanh() * f(0.25);
+        rings.mix(glow, p.x.step(f(0.1))).clamp(S::ZERO, S::ONE)
+    }
+    for (x, y) in [(-1.3, 0.7), (-0.2, -0.9), (0.45, 0.0), (1.1, 1.6), (0.05, 0.3)] {
+        let want = shade(GlslVec2::new(x, y), 0.4_f32);
+        let q16 = shade(GlslVec2::new(Q16::from_f32(x), Q16::from_f32(y)), Q16::from_f32(0.4));
+        let q8 = shade(GlslVec2::new(GQ8::from_f32(x), GQ8::from_f32(y)), GQ8::from_f32(0.4));
+        assert![
+            (q16.to_f32() - want).abs() < 2e-3,
+            "Q16.16 at {x},{y}: {} vs {want}",
+            q16.to_f32()
+        ];
+        assert![(q8.to_f32() - want).abs() < 0.06, "Q8.8 at {x},{y}: {} vs {want}", q8.to_f32()];
+    }
+}

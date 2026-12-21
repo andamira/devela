@@ -223,6 +223,15 @@ This release…
 - replace `dom::real::float` with public `dom::float` and expose `dom::frac`.
 - introduce public `dom::fixed` and `dom::complex` modules as placeholders.
 
+#### num::dom::fixed
+- new macro `fixed!`, for fixed-point types over signed integer carriers,
+  with the operation families `base`, `trig` and `glsl`.
+  - choose the default overflow policy per type: `native`, `wrapping`, `saturating`
+    or `strict`; every policy is also available through its own method suffix.
+  - build the `trig` tables at compile time, read with linear interpolation.
+  - implement `GlslFloat` with the `glsl` family.
+- add example type `FixedExample`.
+
 #### num::dom::float
 - fix `Float::const_floor` and `const_ceil`, also used by `floor` and `ceil` without `std`,
   for values whose fractional part is smaller than `EPSILON`.

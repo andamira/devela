@@ -1,0 +1,176 @@
+//
+//! Emits the `trig` operation family for [`fixed!`][crate::fixed].
+//
+
+/// Emits the `trig` family for a `fixed!`-generated type.
+///
+/// Uses methods of the `base` family.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __fixed_impl_trig· {
+    (policy[$P:ident] vis[$vis:vis] target[$Target:ty] carrier[$C:ty] up[$U:ty] frac[$F:literal]
+    ) => {
+        #[allow(dead_code)]
+        impl $Target {
+            /* tables: 256 intervals, built at compile time */
+
+            /// `sin(2π·i/256)`.
+            const TABLE_SIN: [$C; 257] = Self::table(0);
+            /// `2^(i/256) - 1`.
+            const TABLE_EXP2: [$C; 257] = Self::table(1);
+            /// `log2(1 + i/256)`.
+            const TABLE_LOG2: [$C; 257] = Self::table(2);
+            /// `tanh(i/32)`.
+            const TABLE_TANH: [$C; 257] = Self::table(3);
+
+            const fn table(kind: u8) -> [$C; 257] {
+                let mut table = [0; 257];
+                let mut i = 0;
+                while i < 257 {
+                    let x = i as f64 / 256.0;
+                    let y = match kind {
+                        0 => $crate::__FixedMath::sin_turn(x),
+                        1 => $crate::__FixedMath::exp2(x) - 1.0,
+                        2 => $crate::__FixedMath::log2_1_2(1.0 + x),
+                        _ => $crate::__FixedMath::tanh(x * 8.0),
+                    };
+                    table[i] = Self::from_f64(y).0;
+                    i += 1;
+                }
+                table
+            }
+            /// Reads a table at `pos`, which has `FRAC_BITS` fraction bits and is below 256.
+            const fn lerp(table: &[$C; 257], pos: $U) -> $U {
+                let i = (pos >> $F) as usize;
+                let (a, b) = (table[i] as $U, table[i + 1] as $U);
+                a + (((b - a) * (pos & Self::FRAC_MASK as $U)) >> $F)
+            }
+
+            /* constants with extra precision */
+
+            /// A constant `k` scaled by `2^G`, with the largest `G` that keeps
+            /// its products with any value within the wide carrier.
+            const fn konst(k: f64) -> ($U, u32) {
+                let g = <$C>::BITS - 1 - $crate::__FixedMath::int_bits(k);
+                ((k * (1_u128 << g) as f64 + 0.5) as $U, g)
+            }
+            const K_INV_TAU: ($U, u32) = Self::konst(1.0 / core::f64::consts::TAU);
+            const K_LOG2_E: ($U, u32) = Self::konst(core::f64::consts::LOG2_E);
+            const K_LN_2: ($U, u32) = Self::konst(core::f64::consts::LN_2);
+            /// Multiplies the bits `x` by a constant, keeping the fraction bits.
+            const fn mul_konst(x: $C, k: ($U, u32)) -> $U { (x as $U * k.0) >> k.1 }
+
+            /* trigonometric */
+
+            /// Returns the sine of the value, in radians.
+            $vis const fn sin(self) -> Self { Self::sin_turns(self.turns()) }
+            /// Returns the cosine of the value, in radians.
+            $vis const fn cos(self) -> Self {
+                Self::sin_turns(self.turns() + ((64 as $U) << $F))
+            }
+            /// Returns the tangent of the value, in radians, saturating where it diverges.
+            $vis const fn tan(self) -> Self { self.sin().div_saturating(self.cos()) }
+
+            /// Returns the angle in 256ths of a turn, with `FRAC_BITS` fraction bits.
+            const fn turns(self) -> $U {
+                let q = self.0 as $U * Self::K_INV_TAU.0; // turns · 2^(F+G)
+                let g = Self::K_INV_TAU.1;
+                $crate::is![g >= 8, q >> (g - 8), q << (8 - g)]
+            }
+            const fn sin_turns(pos: $U) -> Self {
+                let pos = pos & (((256 as $U) << $F) - 1); // wraps negative angles too
+                Self(Self::lerp(&Self::TABLE_SIN, pos) as $C)
+            }
+
+            /* exponential */
+
+            /// Returns `2^self`, saturating.
+            $vis const fn exp2(self) -> Self { Self::exp2_wide(self.0 as $U) }
+            /// Returns `e^self`, saturating.
+            $vis const fn exp(self) -> Self {
+                Self::exp2_wide(Self::mul_konst(self.0, Self::K_LOG2_E))
+            }
+            /// Returns `2^x` for the bits `x`, saturating.
+            const fn exp2_wide(x: $U) -> Self {
+                let int = x >> $F;
+                let frac = x & Self::FRAC_MASK as $U;
+                // 2^frac in [1, 2), with FRAC_BITS fraction bits
+                let m = ((1 as $U) << $F) + Self::lerp(&Self::TABLE_EXP2, frac << 8);
+                let wide_bits = <$U>::BITS as $U;
+                if int >= 0 {
+                    $crate::is![int >= wide_bits - $F - 2, Self::MAX,
+                        Self::narrow_saturating(m << int)]
+                } else {
+                    $crate::is![-int > $F + 1, Self::ZERO, Self((m >> -int) as $C)]
+                }
+            }
+
+            /// Returns the base 2 logarithm, saturating. Zero and below give `MIN`.
+            $vis const fn log2(self) -> Self {
+                if self.0 <= 0 { return Self::MIN; }
+                Self::narrow_saturating(self.log2_wide())
+            }
+            /// Returns the natural logarithm, saturating. Zero and below give `MIN`.
+            $vis const fn ln(self) -> Self {
+                if self.0 <= 0 { return Self::MIN; }
+                Self::narrow_saturating(Self::mul_konst(self.log2().0, Self::K_LN_2))
+            }
+            /// Returns the base 2 logarithm, for a positive value, as wide bits.
+            const fn log2_wide(self) -> $U {
+                let r = self.0 as $U;
+                let msb = (<$U>::BITS - 1 - r.leading_zeros()) as i32;
+                let m = <$C>::BITS as i32; // normalize the mantissa to 1 at bit m
+                let frac = (r << (m - msb)) - ((1 as $U) << m);
+                let shift = m - 8 - $F; // to 256ths with FRAC_BITS fraction bits
+                let pos = $crate::is![shift >= 0, frac >> shift, frac << -shift];
+                (((msb - $F) as $U) << $F) + Self::lerp(&Self::TABLE_LOG2, pos)
+            }
+            /// Returns `self^y`, saturating. Zero and below give zero.
+            $vis const fn pow(self, y: Self) -> Self {
+                if self.0 <= 0 { return Self::ZERO; }
+                let l = self.log2();
+                Self::exp2_wide((l.0 as $U * y.0 as $U) >> $F)
+            }
+            /// Returns the square root, rounded down. Zero and below give zero.
+            $vis const fn sqrt(self) -> Self {
+                if self.0 <= 0 { return Self::ZERO; }
+                Self((((self.0 as $U) << $F).isqrt()) as $C)
+            }
+
+            /* hyperbolic */
+
+            /// Returns the hyperbolic sine, saturating.
+            $vis const fn sinh(self) -> Self {
+                let (e, ei) = (self.exp().0 as $U, self.neg_saturating().exp().0 as $U);
+                Self::narrow_saturating((e - ei) >> 1)
+            }
+            /// Returns the hyperbolic cosine, saturating.
+            $vis const fn cosh(self) -> Self {
+                let (e, ei) = (self.exp().0 as $U, self.neg_saturating().exp().0 as $U);
+                Self::narrow_saturating((e + ei) >> 1)
+            }
+            /// Returns the hyperbolic tangent.
+            $vis const fn tanh(self) -> Self {
+                let pos = (self.abs_saturating().0 as $U) << 5; // 32nds
+                let t = $crate::is![pos >> $F >= 256, (1 as $U) << $F,
+                    Self::lerp(&Self::TABLE_TANH, pos)];
+                Self($crate::is![self.0 < 0, -t, t] as $C)
+            }
+
+            /* angles */
+
+            /// Converts degrees to radians.
+            $vis const fn radians(self) -> Self {
+                Self::narrow_saturating(Self::mul_konst(self.0, Self::K_RADIANS))
+            }
+            /// Converts radians to degrees, saturating.
+            $vis const fn degrees(self) -> Self {
+                Self::narrow_saturating(Self::mul_konst(self.0, Self::K_DEGREES))
+            }
+            const K_RADIANS: ($U, u32) = Self::konst(core::f64::consts::PI / 180.0);
+            const K_DEGREES: ($U, u32) = Self::konst(180.0 / core::f64::consts::PI);
+        }
+    };
+}
+#[doc(hidden)]
+pub use __fixed_impl_trig· as __fixed_impl_trig;
