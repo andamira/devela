@@ -26,9 +26,9 @@ const LINES: [&str; 7] = [
 const W: usize = 20; // inner width
 const H: usize = LINES.len();
 
-/// A cell holding a cluster of up to 31 bytes. With 15, the family emoji (18 bytes)
-/// would print as U+FFFD, still two cells wide; with 7, the flags (8 bytes) too.
-type Cluster = Termel<GraphemeU8<31>, TermStyle, TermColors, TermelMeta>;
+/// A cell of 32 bytes, holding a cluster of up to 21 bytes. With 13 (a cell of 24),
+/// the family emoji (18 bytes) would print as U+FFFD, still two cells wide.
+type Cluster = Termel<GraphemeU8<21>, TermStyle, TermColors, TermelMeta>;
 
 fn main() {
     let pen = TermPen::PLAIN;

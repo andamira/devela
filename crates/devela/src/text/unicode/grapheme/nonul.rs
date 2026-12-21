@@ -31,7 +31,7 @@ use crate::{GraphemeMachine, GraphemeScanner, MismatchedCapacity, StringNonNul};
 ///       [16](Self::from_char16),
 ///       [utf8](Self::from_charu))*.
 #[repr(transparent)]
-#[derive(Clone, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Eq, PartialOrd, Ord)]
 pub struct GraphemeNonNul<const CAP: usize>(pub(crate) StringNonNul<CAP>);
 
 #[rustfmt::skip]

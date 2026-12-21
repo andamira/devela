@@ -59,7 +59,7 @@ impl char16 {
     /// Returns [`MismatchedCapacity`] if the character can't fit in 16 bits.
     pub const fn try_from_charu(c: charu) -> Result<char16, MismatchedCapacity> {
         let scalar = c.to_scalar();
-        if Char(scalar).len_bytes() == 1 {
+        if Char(scalar).len_bytes() <= 2 {
             Ok(char16::new_unchecked(scalar as u16))
         } else {
             Err(MismatchedCapacity::too_large(scalar as usize, u16::MAX as usize))

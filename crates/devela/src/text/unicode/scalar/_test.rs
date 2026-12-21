@@ -33,6 +33,11 @@ fn char_encodings() {
     assert![char16::try_from(c3).is_ok()];
     assert![char16::try_from(c4).is_err()];
 
+    let [u1, u2, u3, u4] = [c1, c2, c3, c4].map(charu::from_char);
+    assert![char7::try_from_charu(u1).is_ok() && char7::try_from_charu(u2).is_err()];
+    assert![char8::try_from_charu(u2).is_ok() && char8::try_from_charu(u3).is_err()];
+    assert![char16::try_from_charu(u3).is_ok() && char16::try_from_charu(u4).is_err()];
+
     //
 
     let c7_1 = char7::try_from(c1).unwrap();

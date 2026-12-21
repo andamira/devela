@@ -210,4 +210,36 @@ mod clusters {
         assert_eq!(GraphemeU8::<7>::from_cluster("🇪🇸🇫🇷"), None); // 8 bytes, more than 7
         assert_eq!(GraphemeU8::<8>::from_cluster("🇪🇸").unwrap().as_str(), "🇪🇸");
     }
+    /// Writes the same clusters into a row of 8 cells of `T`, returning their texts.
+    #[cfg(feature = "alloc")]
+    fn texts_of<T: TermelText + core::fmt::Debug>() -> Vec<String> {
+        let cell = Termel::from_value_meta(
+            T::BLANK,
+            TermStyle::new(),
+            TermColors::DEFAULT,
+            TermelMeta::origin(1).unwrap(),
+        );
+        let mut grid = TermGrid::new([cell; 8], ext!(8, 1)).unwrap();
+        grid.write_clusters_xy(0, 0, "aé漢e\u{301}❤\u{FE0F}", TermPen::PLAIN, TERM);
+        let mut buf = [0; 4];
+        grid.row(0).unwrap().iter().map(|c| c.value().as_text(&mut buf).to_string()).collect()
+    }
+    #[test]
+    #[cfg(feature = "alloc")]
+    fn every_text_type_holds_what_it_can() {
+        use crate::{GraphemeNonNul, char7, char8, char16, charu, charu_niche};
+        const R: &str = "\u{FFFD}";
+        let scalars = ["a", "é", "漢", " ", R, R, " ", " "];
+        assert_eq!(texts_of::<char>(), scalars);
+        assert_eq!(texts_of::<charu>(), scalars);
+        assert_eq!(texts_of::<charu_niche>(), scalars);
+        assert_eq!(texts_of::<char16>(), scalars);
+        assert_eq!(texts_of::<char8>(), ["a", "é", "?", " ", "?", "?", " ", " "]);
+        assert_eq!(texts_of::<char7>(), ["a", "?", "?", " ", "?", "?", " ", " "]);
+        let clusters = ["a", "é", "漢", " ", "e\u{301}", "❤\u{FE0F}", " ", " "];
+        assert_eq!(texts_of::<GraphemeU8<7>>(), clusters);
+        assert_eq!(texts_of::<GraphemeNonNul<7>>(), clusters);
+        // Too small for U+FFFD (3 bytes): a question mark.
+        assert_eq!(texts_of::<GraphemeNonNul<2>>()[2], "?");
+    }
 }

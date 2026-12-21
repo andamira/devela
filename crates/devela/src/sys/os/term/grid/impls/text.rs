@@ -53,8 +53,8 @@ where D: AsRef<[Termel<T, S, C, TermelMeta>]> + AsMut<[Termel<T, S, C, TermelMet
     ///
     /// Each cluster takes the cells `widths` gives it: an origin cell holding the
     /// cluster and its width, then continuation cells pointing back to it.
-    /// A cluster that `T` can't hold is written as U+FFFD (or a blank), at the
-    /// same width. Zero-width clusters are skipped.
+    /// A cluster that `T` can't hold is written as [`T::REPLACEMENT`][TermelText::REPLACEMENT],
+    /// at the same width. Zero-width clusters are skipped.
     ///
     /// A wide cluster partly overwritten, on either side, is blanked.
     /// Writing stops at a line break, and before a cluster that doesn't fit
@@ -74,8 +74,7 @@ where D: AsRef<[Termel<T, S, C, TermelMeta>]> + AsMut<[Termel<T, S, C, TermelMet
             let w = width as usize;
             if x + w > row.len() { break; }
             unspan(row, x, w);
-            let value = T::from_cluster(cluster)
-                .or_else(|| T::from_cluster("\u{FFFD}")).unwrap_or(T::BLANK);
+            let value = T::from_cluster(cluster).unwrap_or(T::REPLACEMENT);
             let meta = TermelMeta::origin(width).unwrap();
             row[x] = Termel::from_value_meta(value, *pen.style(), *pen.colors(), meta);
             for k in 1..width {

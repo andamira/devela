@@ -370,7 +370,8 @@ This release…
   redrawn in place on terminals and written once as a final line elsewhere.
 - Add `TermBackend::{listen_resize, wait_event}`.
 - fix `Ansi::CURSOR_PREV_LINE*` moving to the next line.
-- new traits `TermelText` (a cell's text: `char` or `GraphemeU8`) and `TermelSpan` (the columns a cell starts).
+- new traits `TermelText` (a cell's text: any scalar type, `GraphemeU8` or `GraphemeNonNul`)
+  and `TermelSpan` (the columns a cell starts).
 - add `TermGrid` methods `write_clusters_at` and `write_clusters_xy`, writing grapheme clusters
   at their widths, with continuation cells, into grids of `Termel<T, S, C, TermelMeta>`.
 - render grids of any `TermelText` and `TermelSpan` with `TermRenderer::try_render_grid*`,
@@ -425,6 +426,8 @@ This release…
   and musical symbols and Siyaq numbers as zero.
 - new const `Char::WIDTH_UNICODE_VERSION`.
 - fix `Char::is_fullwidth_common` counting halfwidth forms.
+- fix `char16::try_from_charu` rejecting scalars above U+00FF.
+- derive `Copy` for `GraphemeNonNul`.
 
 ### ui::event
 - add `EventGamepad`, `GamepadButton` and `GamepadAxis` for mapped gamepad input.
