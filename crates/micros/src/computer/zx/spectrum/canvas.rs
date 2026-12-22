@@ -4,7 +4,7 @@
 
 #[cfg(feature = "image")]
 use crate::CanvasRaster;
-use crate::{Canvas, CanvasRead, Extent2, Position2, RegionS2, SpectrumAttribute, whilst};
+use crate::{Canvas, CanvasRead, Extent2, Position2, RegionS2, SpectrumAttribute, is, whilst};
 
 #[doc = crate::_tags!(hw image)]
 /// A [`Canvas`] over the 32×24 attributes of a ZX Spectrum display.
@@ -100,6 +100,56 @@ impl<'a> SpectrumAttrCanvas<'a> {
     /// Sets every attribute.
     pub const fn fill(&mut self, attr: SpectrumAttribute) {
         whilst! { i in 0..768; { self.attrs[i] = attr.to_u8(); }}
+    }
+
+    /// Sets every attribute from its `column` and `row`, row by row.
+    ///
+    /// Much faster on a Z80 than the general `canvas_paint`, since the coordinates are bytes
+    /// and the cells are visited in order, without offsets or bound checks.
+    #[inline(always)]
+    pub fn paint(&mut self, mut paint: impl FnMut(u8, u8) -> SpectrumAttribute) {
+        let (mut column, mut row) = (0, 0);
+        for attr in self.attrs.iter_mut() {
+            *attr = paint(column, row).to_u8();
+            column += 1;
+            is! { column == Self::COLUMNS, { column = 0; row += 1; } }
+        }
+    }
+    /// Sets every attribute, preparing each row apart from its cells.
+    ///
+    /// `paint` receives each row and returns the closure that receives its columns, in order.
+    /// What only depends on the row is then calculated 24 times instead of 768,
+    /// and what grows by a fixed step in each column can be added instead of multiplied.
+    ///
+    /// # Example
+    /// ```
+    /// use devela_micros::{SpectrumAttrCanvas, SpectrumAttribute as Attr, SpectrumColor as Color};
+    ///
+    /// let mut attrs = [0; 768];
+    /// SpectrumAttrCanvas::new(&mut attrs).paint_rows(|row| {
+    ///     let bright = row >= 12;
+    ///     move |column| Attr::solid(Color::from_u8(column >> 2), bright)
+    /// });
+    /// assert_eq!(attrs[4], Attr::solid(Color::Blue, false).to_u8());
+    /// assert_eq!(attrs[767], Attr::solid(Color::White, true).to_u8());
+    /// ```
+    #[inline(always)]
+    #[allow(clippy::explicit_counter_loop, reason = "counting in u8 is cheaper than in usize")]
+    pub fn paint_rows<F: FnMut(u8) -> SpectrumAttribute>(
+        &mut self,
+        mut paint: impl FnMut(u8) -> F,
+    ) {
+        let (rows, _) = self.attrs.as_chunks_mut::<32>();
+        let mut y = 0;
+        for row in rows {
+            let mut paint = paint(y);
+            let mut x = 0;
+            for attr in row {
+                *attr = paint(x).to_u8();
+                x += 1;
+            }
+            y += 1;
+        }
     }
 
     const fn offset(column: u8, row: u8) -> Option<usize> {
@@ -198,5 +248,17 @@ mod _test {
         assert!(S::screen_line_rgb8(&screen, 3, false, &mut line));
         assert_eq!(line[0], Color::Green.to_rgb8(false));
         assert_eq!(line[255], Color::Blue.to_rgb8(false));
+    }
+
+    #[test]
+    fn paint_forms_agree() {
+        let color = |x: u8, y: u8| SpectrumAttribute::solid_rgb8([x * 8, y * 10, x ^ (y * 7)]);
+        let (mut a, mut b, mut c) = ([0; 768], [0; 768], [0; 768]);
+        let Ok(()) = SpectrumAttrCanvas::new(&mut a)
+            .canvas_paint(|cell| color(cell.x() as u8, cell.y() as u8));
+        SpectrumAttrCanvas::new(&mut b).paint(color);
+        SpectrumAttrCanvas::new(&mut c).paint_rows(|y| move |x| color(x, y));
+        assert_eq!(a, b);
+        assert_eq!(a, c);
     }
 }

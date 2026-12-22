@@ -5,7 +5,6 @@
 #![no_std]
 #![no_main]
 
-use devela::CanvasRasterExt;
 use devela_micros::{ComputerSpectrum48 as Spectrum, ProcessorZ80 as Z80, devela, spectrum_main};
 use devela_micros::{SpectrumAttrCanvas, SpectrumAttribute as Attr, SpectrumColor as Color};
 
@@ -38,12 +37,14 @@ spectrum_main! {
 /// Paints three triangle waves, one per channel, moving with `t`.
 fn paint(canvas: &mut SpectrumAttrCanvas, t: u8) {
     let wave = |v: u8| if v < 128 { v << 1 } else { !v << 1 };
-    let Ok(()) = canvas.canvas_paint(|cell| {
-        let (x, y) = (cell.x() as u8, cell.y() as u8);
-        Attr::solid_rgb8([
-            wave((x << 3).wrapping_add(t)),
-            wave((y * 10).wrapping_add(t >> 1)),
-            wave((x + y).wrapping_mul(5).wrapping_sub(t)),
-        ])
+    canvas.paint_rows(|y| {
+        // Green only depends on the row. Red and blue grow by a fixed step in each column.
+        let green = wave((y * 10).wrapping_add(t >> 1));
+        let (mut red, mut blue) = (t, (y * 5).wrapping_sub(t));
+        move |_x| {
+            let attr = Attr::solid_rgb8([wave(red), green, wave(blue)]);
+            (red, blue) = (red.wrapping_add(8), blue.wrapping_add(5));
+            attr
+        }
     });
 }

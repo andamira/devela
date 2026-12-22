@@ -64,8 +64,11 @@ impl SpectrumAttribute {
     /// [`nearest_rgb8`][Self::nearest_rgb8]: cheap enough to color every cell of a frame.
     #[must_use]
     pub const fn solid_rgb8(rgb: [u8; 3]) -> Self {
-        let i = (rgb[0] >> 5) as usize * 64 + (rgb[1] >> 5) as usize * 8 + (rgb[2] >> 5) as usize;
-        Self(SOLID_RGB8[i])
+        let [r, g, b] = rgb;
+        // Two pages of 256, with the index in a single byte, avoid 16-bit shifts and bound checks.
+        let i = (r & 0xE0) | (g >> 3 & 0x1C) | b >> 6;
+        let page = is! { b & 0x20 != 0, &SOLID_RGB8[1], &SOLID_RGB8[0] };
+        Self(page[i as usize])
     }
 
     /// Creates an attribute from its raw byte representation.
@@ -136,18 +139,23 @@ impl SpectrumAttribute {
 }
 
 /// Solid attributes for the centers of 8×8×8 RGB buckets, for [`SpectrumAttribute::solid_rgb8`].
-const SOLID_RGB8: [u8; 512] = {
-    let mut table = [0; 512];
-    whilst! { i in 0..512; {
-        // the center of each bucket
-        let rgb = [((i >> 6) as u8) << 5 | 0x10, (((i >> 3) & 7) as u8) << 5 | 0x10,
-            ((i & 7) as u8) << 5 | 0x10];
+///
+/// The page is the lowest of the 3 blue bits, and the index is `RRRGGGBB`, with the other two.
+const SOLID_RGB8: [[u8; 256]; 2] = {
+    let mut table = [[0; 256]; 2];
+    whilst! { page in 0..2; { whilst! { i in 0..256; {
+        let i8 = i as u8;
+        let rgb = [
+            i8 & 0xE0 | 0x10,
+            (i8 & 0x1C) << 3 | 0x10,
+            i8 << 6 | (page as u8) << 5 | 0x10,
+        ];
         let (normal, bright) =
             (SpectrumColor::nearest_rgb8(rgb, false), SpectrumColor::nearest_rgb8(rgb, true));
         let is_bright = bright.1 < normal.1;
         let color = is! { is_bright, bright.0, normal.0 };
-        table[i] = SpectrumAttribute::solid(color, is_bright).0;
-    }}
+        table[page][i] = SpectrumAttribute::solid(color, is_bright).0;
+    }}}}
     table
 };
 
@@ -182,7 +190,19 @@ mod _test {
                 assert_eq!(found.is_bright(), bright && color != SpectrumColor::Black);
             }
         }
-        // agrees with the exact search within one bucket of error
+        // the center of every bucket agrees with the exact search
+        for i in 0..512_u16 {
+            let rgb = [i >> 6, i >> 3 & 7, i & 7].map(|bits| (bits as u8) << 5 | 0x10);
+            let (normal, bright) =
+                (SpectrumColor::nearest_rgb8(rgb, false), SpectrumColor::nearest_rgb8(rgb, true));
+            let is_bright = bright.1 < normal.1;
+            let color = is! { is_bright, bright.0, normal.0 };
+            assert_eq!(
+                SpectrumAttribute::solid_rgb8(rgb),
+                SpectrumAttribute::solid(color, is_bright)
+            );
+        }
+        // other colors
         for (rgb, color) in [
             ([200, 30, 20], SpectrumColor::Red),
             ([90, 90, 250], SpectrumColor::Blue),

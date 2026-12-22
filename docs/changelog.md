@@ -587,6 +587,7 @@ This release…
   remove the compiler version bypass from its runner.
 - refresh ESP32-S3 Xtensa toolchain installation and upgrade instructions.
 - add the Spectrum 48K `gradient` example, painting the attribute cells through a canvas.
+- add the Spectrum 48K `bench` example, measuring ways of painting them in T-states per cell.
 
 ## Modules
 
@@ -602,7 +603,8 @@ This release…
 - add `ComputerSpectrum48` methods: `any_key_pressed`, `rom_font`, `rom_frames`, `screen_mut`
   and `write_screen`.
 - the `spectrum48.sh` example tool accepts `CARGO_ARGS`, and warns about early compilers.
-- add `SpectrumAttrCanvas`, a devela `Canvas` over the 32×24 attribute cells.
+- add `SpectrumAttrCanvas`, a devela `Canvas` over the 32×24 attribute cells,
+  with methods `paint` and `paint_rows` for the Z80, over byte coordinates.
 - add `SpectrumAttribute::solid` and `solid_rgb8`, the latter through a 512-byte const table.
 - add `ComputerSpectrum48::attributes_mut`.
 
