@@ -20,6 +20,10 @@ portable abstractions and low-level mechanisms.
   [`examples/computer/atari/atari800xl`](examples/computer/atari/atari800xl/).
 - `ProcessorZ80` + `ComputerSpectrum48`: bare-metal Spectrum examples.
 
+## Binaries
+
+- [Spectrum emulator](src/bin/spectrum/README.md): 48K ROM boot, tape and X11.
+
 ## Documentation
 
 - [API documentation][api]: browse the library by module.

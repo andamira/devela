@@ -605,6 +605,7 @@ This release…
 - separate the Spectrum CLI, direct program runner, screen export and regression tests.
 - mount TAP files with `--tape`, enter BASIC LOAD with `--autoload`, or load unpaced with `--fast-load`.
 - map editing, cursor, punctuation and keypad keys to Spectrum matrix chords; use F10 to close live X11.
+- document the Spectrum emulator, ROM sources and licensing, and future machine variants.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.
