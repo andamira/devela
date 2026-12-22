@@ -21,7 +21,7 @@ fixed! { struct Q8_8: (i16, 8) impl; ops(base, trig); }
 /// A name, the number of pictures to paint, and how to paint each one.
 type Test = (&'static [u8], u8, fn(&mut Canvas, u8));
 
-static TESTS: [Test; 22] = [
+static TESTS: [Test; 21] = [
     (b"CANVAS_PAINT, ONE COLOR", 8, |canvas, t| {
         let Ok(()) = canvas.canvas_paint(|_| Attr::from_u8(t));
     }),
@@ -30,9 +30,6 @@ static TESTS: [Test; 22] = [
         canvas.paint_rows(|_| move |_| Attr::from_u8(t))
     }),
     (b"SOLID_RGB8", 8, |canvas, t| canvas.paint(|x, y| Attr::solid_rgb8([x << 3, y << 3, t]))),
-    (b"GRADIENT, CANVAS_PAINT", 8, |canvas, t| {
-        let Ok(()) = canvas.canvas_paint(|cell| gradient(cell.x() as u8, cell.y() as u8, t));
-    }),
     (b"GRADIENT, PAINT_ROWS", 8, |canvas, t| {
         canvas.paint_rows(|y| {
             let green = wave((y * 10).wrapping_add(t >> 1));
@@ -63,42 +60,41 @@ static TESTS: [Test; 22] = [
             }
         }
     }),
-    (b"COLUMN SUMS, BY INDEX", 8, |canvas, t| {
+    (b"COLUMN SUMS, ALIGNED", 8, |canvas, t| {
         let columns: [u8; 32] = black_box([t; 32]);
         canvas.paint_rows(|_| {
-            |x| Attr::from_u8(WAVE[columns[(x & 31) as usize].wrapping_add(t) as usize])
+            |x| Attr::from_u8(ALIGNED.0[columns[(x & 31) as usize].wrapping_add(t) as usize])
         });
     }),
-    (b"COLUMN SUMS, ITERATOR", 8, |canvas, t| {
-        let columns: [u8; 32] = black_box([t; 32]);
+    (b"COLUMN SUMS, ALL ALIGNED", 8, |canvas, t| {
+        // SAFETY: nothing else accesses them
+        let columns = unsafe { &mut *&raw mut COLUMNS.0 };
+        columns.fill(t);
+        let columns = &*black_box(columns);
         canvas.paint_rows(|_| {
-            let mut sums = columns.iter();
-            move |_| {
-                let sum = sums.next().map_or(0, |sum| *sum);
-                Attr::from_u8(WAVE[sum.wrapping_add(t) as usize])
-            }
+            |x| Attr::from_u8(ALIGNED.0[columns[x as usize].wrapping_add(t) as usize])
         });
     }),
     (b"Q8.8 MUL", 8, |canvas, t| canvas.paint(|x, y| show(value(x, t) * value(y, t)))),
-    (b"Q8.8 MUL, 16 BITS", 8, |canvas, t| {
-        canvas.paint(|x, y| show(mul_16(value(x, t), value(y, t))));
+    (b"Q8.8 MUL, BYTE LOOPS", 8, |canvas, t| {
+        canvas.paint(|x, y| show(mul_8(value(x, t), value(y, t))));
     }),
     (b"Q8.8 SIN", 2, |canvas, t| canvas.paint(|x, y| show(value(x ^ y, t).sin()))),
-    (b"Q8.8 SIN, 16 BITS", 4, |canvas, t| canvas.paint(|x, y| show(sin_16(value(x ^ y, t))))),
+    (b"Q8.8 SIN, SHIFTS", 8, |canvas, t| canvas.paint(|x, y| show(sin_8(value(x ^ y, t))))),
     (b"SIN TABLE, NO RADIANS", 8, |canvas, t| {
         canvas.paint(|x, y| show(Q8_8::from_bits(SINE[(x ^ y).wrapping_add(t) as usize])));
     }),
     (b"Q8.8 DIV", 1, |canvas, t| canvas.paint(|x, y| show(value(x, t) / value(y, t)))),
-    (b"Q8.8 DIV, 16 BITS", 4, |canvas, t| {
-        canvas.paint(|x, y| show(div_16(value(x, t), value(y, t))));
+    (b"Q8.8 DIV, BYTE LOOPS", 4, |canvas, t| {
+        canvas.paint(|x, y| show(div_8(value(x, t), value(y, t))));
     }),
+    (b"U8 MUL, BYTE LOOP", 8, |canvas, t| canvas.paint(|x, y| show_16(mul_u8(x ^ t, y ^ t)))),
     (b"U16 MUL", 8, |canvas, t| {
         canvas.paint(|x, y| show_16(word(x, t).wrapping_mul(word(y, t))));
     }),
     (b"U32 MUL", 4, |canvas, t| {
         canvas.paint(|x, y| show_32(double(x, y, t).wrapping_mul(double(y, t, x))));
     }),
-    (b"U32 SHIFT BY 7", 8, |canvas, t| canvas.paint(|x, y| show_32(double(x, y, t) >> 7))),
     (b"U16 DIV", 4, |canvas, t| canvas.paint(|x, y| show_16(word(x, t) / word(y, 1)))),
     (b"U32 DIV", 1, |canvas, t| {
         canvas.paint(|x, y| show_32(double(x, y, t) / u32::from(word(y, 1))));
@@ -152,15 +148,6 @@ static WAVE: [u8; 256] = {
     table
 };
 
-/// The color of a cell in the `gradient` example.
-fn gradient(x: u8, y: u8, t: u8) -> Attr {
-    Attr::solid_rgb8([
-        wave((x << 3).wrapping_add(t)),
-        wave((y * 10).wrapping_add(t >> 1)),
-        wave((x + y).wrapping_mul(5).wrapping_sub(t)),
-    ])
-}
-
 /// A value from 1 to 2.2.
 fn value(v: u8, t: u8) -> Q8_8 {
     Q8_8::from_bits(i16::from(v) * 8 + i16::from(t) + 256)
@@ -184,20 +171,55 @@ fn show_32(value: u32) -> Attr {
     Attr::from_u8(black_box(value) as u8)
 }
 
-/* Q8.8 operations that never use more than 16 bits */
+/// The triangle wave, aligned so that the index is the low byte of its address.
+#[repr(align(256))]
+struct Aligned([u8; 256]);
+static ALIGNED: Aligned = Aligned(WAVE);
+static mut COLUMNS: Aligned = Aligned([0; 256]);
 
-/// The product, rounded down and wrapping, from the products of the halves.
-fn mul_16(a: Q8_8, b: Q8_8) -> Q8_8 {
-    let (a, b) = (a.to_bits(), b.to_bits());
-    let (a_high, a_low) = (a >> 8, a & 0xFF);
-    let (b_high, b_low) = (b >> 8, b & 0xFF);
-    let low = (a_low as u16).wrapping_mul(b_low as u16) >> 8;
-    Q8_8::from_bits(
-        (a_high.wrapping_mul(b_high) << 8)
-            .wrapping_add(a_high.wrapping_mul(b_low))
-            .wrapping_add(a_low.wrapping_mul(b_high))
-            .wrapping_add(low as i16),
-    )
+/* Q8.8 operations with 8-bit counters, and without products */
+
+/// The product of two bytes.
+fn mul_u8(a: u8, mut b: u8) -> u16 {
+    let mut product = 0_u16;
+    for _ in 0..8_u8 {
+        product <<= 1;
+        if b & 0x80 != 0 {
+            product += u16::from(a);
+        }
+        b <<= 1;
+    }
+    product
+}
+
+/// The product, rounded down and wrapping.
+fn mul_8(a: Q8_8, b: Q8_8) -> Q8_8 {
+    let negative = (a.to_bits() < 0) != (b.to_bits() < 0);
+    let (mut a, b) = (a.to_bits().unsigned_abs(), b.to_bits().unsigned_abs());
+    let [mut low, mut high] = b.to_le_bytes();
+    // The fraction of `b`, from its lowest bit: each step halves the sum.
+    let (mut product, mut lost) = (0_u16, 0_u8);
+    for _ in 0..8_u8 {
+        if low & 1 != 0 {
+            product += a;
+        }
+        lost |= product as u8 & 1;
+        product >>= 1;
+        low >>= 1;
+    }
+    // The integer part of `b`: each step doubles `a`. Small numbers end soon.
+    while high != 0 {
+        if high & 1 != 0 {
+            product = product.wrapping_add(a);
+        }
+        a <<= 1;
+        high >>= 1;
+    }
+    Q8_8::from_bits(match (negative, lost) {
+        (false, _) => product,
+        (true, 0) => product.wrapping_neg(),
+        (true, _) => !product, // -product - 1
+    } as i16)
 }
 
 /// The sine of 256ths of a turn, from a Q4.12 that has more precision.
@@ -213,39 +235,75 @@ static SINE: [i16; 256] = {
     table
 };
 /// The sine of an angle in radians, interpolated.
-fn sin_16(angle: Q8_8) -> Q8_8 {
+fn sin_8(angle: Q8_8) -> Q8_8 {
     let a = angle.to_bits();
-    // Radians to 256ths of a turn: 256/2π is 40 + 190/256. Whole turns wrap around.
-    let turn = a
-        .wrapping_mul(40)
-        .wrapping_add((a >> 8) * 190)
-        .wrapping_add((((a & 0xFF) as u16 * 190) >> 8) as i16) as u16;
-    let (i, fraction) = ((turn >> 8) as u8, (turn & 0xFF) as i16);
+    // Radians to 256ths of a turn, multiplying by 256/2π = 40.7437
+    // as 32 + 8 + 1/2 + 1/4 - 1/128 + 1/512. Whole turns wrap around.
+    let high = a >> 8;
+    let eight = a << 3;
+    let half = a >> 1;
+    let turn = (eight << 2)
+        .wrapping_add(eight)
+        .wrapping_add(half)
+        .wrapping_add(half >> 1)
+        .wrapping_sub(high << 1)
+        .wrapping_add(high >> 1);
+    let [fraction, i] = turn.to_le_bytes();
     let (start, end) = (SINE[i as usize], SINE[i.wrapping_add(1) as usize]);
-    Q8_8::from_bits(start + (((end - start) * fraction) >> 8))
+    // The step between two values is 7 at most: 3 bits.
+    let step = (end - start) as i8;
+    let (mut bits, mut sum) = (step.unsigned_abs(), 0_u8);
+    for _ in 0..3_u8 {
+        // From the lowest bit, halving the sum: a rough product by the fraction.
+        sum >>= 1;
+        if bits & 1 != 0 {
+            sum += fraction >> 1;
+        }
+        bits >>= 1;
+    }
+    let sum = i16::from(sum >> 5);
+    Q8_8::from_bits(if step < 0 { start - sum } else { start + sum })
 }
 
-/// The quotient, rounded towards zero and wrapping, bit by bit.
+/// The quotient, rounded towards zero and wrapping.
 ///
 /// Dividing by zero doesn't panic, and returns a meaningless value.
-fn div_16(a: Q8_8, b: Q8_8) -> Q8_8 {
-    let (a, b) = (a.to_bits(), b.to_bits());
-    // As the dividend leaves `n` by the top, the quotient enters by the bottom.
-    let (mut n, d, mut rest) = (a.unsigned_abs(), b.unsigned_abs(), 0_u16);
-    for bit in 0..24_u8 {
-        rest <<= 1;
-        // The last 8 bits of the dividend are the zeros of `a << 8`.
-        if bit < 16 && n & 0x8000 != 0 {
-            rest |= 1;
+fn div_8(a: Q8_8, b: Q8_8) -> Q8_8 {
+    let negative = (a.to_bits() < 0) != (b.to_bits() < 0);
+    let (a, b) = (a.to_bits().unsigned_abs(), b.to_bits().unsigned_abs());
+    let [low, high] = a.to_le_bytes();
+    // The dividend is `a << 8`, divided byte by byte. The first ones are often smaller than `b`.
+    let mut rest = u16::from(high);
+    if rest >= b {
+        rest = 0;
+        div_byte(&mut rest, high, b); // this quotient would overflow
+    }
+    let quotient = if rest == 0 && u16::from(low) < b {
+        rest = u16::from(low);
+        0
+    } else {
+        div_byte(&mut rest, low, b)
+    };
+    let quotient = i16::from_le_bytes([div_byte(&mut rest, 0, b), quotient]);
+    Q8_8::from_bits(if negative { quotient.wrapping_neg() } else { quotient })
+}
+/// Divides one more byte, updating the rest.
+fn div_byte(rest: &mut u16, mut byte: u8, divisor: u16) -> u8 {
+    let mut r = *rest;
+    for _ in 0..8_u8 {
+        r <<= 1;
+        if byte & 0x80 != 0 {
+            r |= 1;
         }
-        n <<= 1;
-        if rest >= d {
-            rest -= d;
-            n |= 1;
+        // The quotient enters by the bottom, as the dividend leaves by the top.
+        byte <<= 1;
+        if r >= divisor {
+            r -= divisor;
+            byte |= 1;
         }
     }
-    let quotient = n as i16;
-    Q8_8::from_bits(if (a < 0) != (b < 0) { quotient.wrapping_neg() } else { quotient })
+    *rest = r;
+    byte
 }
 
 /* text, with the font in the ROM */
