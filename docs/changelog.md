@@ -648,6 +648,7 @@ This release…
 - implement `core::fmt::Display` and `core::error::Error` for `Z80Unsupported`.
 - add alternate registers, refresh, decimal adjustment, block transfers, and more indexed instructions.
 - support maskable interrupts, port reads, CB operations and selected indexed instructions.
+- emulate undocumented IX/IY byte operations and the OUT (C),r family.
 - add `ProcessorMos6502`.
 
 ---

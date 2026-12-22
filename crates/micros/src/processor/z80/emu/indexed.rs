@@ -80,6 +80,37 @@ impl Z80Cpu {
                     20
                 }
             }
+            // The undocumented index-byte forms replace H/L with IXH/IXL
+            // or IYH/IYL, but only when no indexed memory operand is present.
+            0x24 | 0x25 | 0x2C | 0x2D => {
+                let r = (op >> 3) & 7;
+                let value = self.inc_dec(Self::index_byte(index, r), op & 1 != 0);
+                Self::set_index_byte(&mut index, r, value);
+                8
+            }
+            0x26 | 0x2E => {
+                let value = self.fetch(bus);
+                Self::set_index_byte(&mut index, (op >> 3) & 7, value);
+                11
+            }
+            0x40..=0x7F if {
+                let (d, s) = (op >> 3 & 7, op & 7);
+                d != 6 && s != 6 && (matches!(d, 4 | 5) || matches!(s, 4 | 5))
+            } => {
+                let (d, s) = (op >> 3 & 7, op & 7);
+                let value = if matches!(s, 4 | 5) { Self::index_byte(index, s) }
+                    else { self.get(bus, s) };
+                if matches!(d, 4 | 5) {
+                    Self::set_index_byte(&mut index, d, value);
+                } else {
+                    self.put(bus, d, value);
+                }
+                8
+            }
+            0x80..=0xBF if matches!(op & 7, 4 | 5) => {
+                self.alu((op >> 3) & 7, Self::index_byte(index, op & 7));
+                8
+            }
             0x34 | 0x35 | 0x36 => {
                 let addr = index.wrapping_add_signed(self.fetch(bus) as i8 as i16);
                 if op == 0x36 {
@@ -117,5 +148,16 @@ impl Z80Cpu {
             self.iy = index;
         }
         Some(cost)
+    }
+
+    fn index_byte(index: u16, r: u8) -> u8 {
+        if r == 4 { (index >> 8) as u8 } else { index as u8 }
+    }
+    fn set_index_byte(index: &mut u16, r: u8, value: u8) {
+        if r == 4 {
+            *index = (*index & 0xFF) | (u16::from(value) << 8);
+        } else {
+            *index = (*index & 0xFF00) | u16::from(value);
+        }
     }
 }

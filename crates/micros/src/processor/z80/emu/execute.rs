@@ -351,7 +351,12 @@ impl Z80Cpu {
                         self.iff1 = self.iff2;
                         14
                     }
-                    (0xED, Some(0x79)) => { bus.output(self.pair(0), self.a); 12 }
+                    (0xED, Some(code)) if code & 0xC7 == 0x41 => { // OUT (C),r
+                        let r = (code >> 3) & 7;
+                        let value = if r == 6 { 0 } else { self.get(bus, r) }; // NMOS Z80
+                        bus.output(self.pair(0), value);
+                        12
+                    }
                     (0xED, Some(code)) if code & 0xC7 == 0x43 => { // LD (nn),rr / rr,(nn)
                         self.transfer(bus, (code >> 4) & 3, code & 8 != 0);
                         20

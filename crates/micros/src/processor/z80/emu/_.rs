@@ -132,6 +132,44 @@ mod _test {
     }
 
     #[test]
+    fn index_bytes() {
+        for prefix in [0xDD, 0xFD] {
+            let mut bus = Bus([0; 65536], None);
+            let mut cpu = Z80Cpu { d: 0x40, h: 0xAB, ..Default::default() };
+            // LD XH,D; LD XL,0xFF; INC XL; DEC XL; LD B,XH; LD A,XL; ADD A,XH
+            // LD (X+1),H; LD L,(X+1)
+            bus.0[..23].copy_from_slice(&[
+                prefix, 0x62, prefix, 0x2E, 0xFF, prefix, 0x2C, prefix, 0x2D,
+                prefix, 0x44, prefix, 0x7D, prefix, 0x84,
+                prefix, 0x74, 1, prefix, 0x6E, 1, 0, 0,
+            ]);
+            for cost in [8, 11, 8, 8, 8, 8, 8, 19, 19] {
+                assert_eq!(cpu.step(&mut bus), Ok(cost));
+            }
+            assert_eq!(if prefix == 0xDD { cpu.ix } else { cpu.iy }, 0x40FF);
+            assert_eq!((cpu.b, cpu.a, cpu.h, cpu.l), (0x40, 0x3F, 0xAB, 0xAB));
+            assert_eq!(cpu.f & 1, 1);
+            assert_eq!(bus.0[0x4100], 0xAB);
+        }
+    }
+
+    #[test]
+    fn out_c_registers() {
+        let mut bus = Bus([0; 65536], None);
+        let mut cpu = Z80Cpu {
+            b: 0x12, c: 0xFE, d: 3, e: 4, h: 5, l: 6, a: 7, f: 0xFF,
+            ..Default::default()
+        };
+        for (r, value) in [0x12, 0xFE, 3, 4, 5, 6, 0, 7].into_iter().enumerate() {
+            cpu.pc = 0;
+            bus.0[..2].copy_from_slice(&[0xED, 0x41 | (r as u8) << 3]);
+            assert_eq!(cpu.step(&mut bus), Ok(12));
+            assert_eq!(bus.1, Some((0x12FE, value)));
+            assert_eq!(cpu.f, 0xFF);
+        }
+    }
+
+    #[test]
     fn stack_wrap_and_halt() {
         let mut bus = Bus([0; 65536], None);
         let mut cpu = Z80Cpu { pc: 0x8000, sp: 1, ..Default::default() };
