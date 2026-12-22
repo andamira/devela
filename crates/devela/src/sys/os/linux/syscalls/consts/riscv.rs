@@ -3,6 +3,9 @@
 //
 // - https://syscalls.mebeim.net/?table=riscv/32/rv32/latest
 // - https://syscalls.mebeim.net/?table=riscv/64/rv64/latest
+//
+// riscv32 has only the 64-bit time syscalls (`*64`, `*_TIME64`),
+// and no `fstat` nor `newfstatat`.
 
 #[doc = crate::_tags!(linux platform)]
 /// Linux `sys/syscall.h` constants for `riscv`.
@@ -25,11 +28,26 @@ impl LINUX_SYS_RISCV {
     pub const CAPSET: isize = 91;
     pub const CHDIR: isize = 49;
     pub const CHROOT: isize = 51;
+    #[cfg(target_arch = "riscv64")]
     pub const CLOCK_ADJTIME: isize = 266;
+    #[cfg(target_arch = "riscv32")]
+    pub const CLOCK_ADJTIME64: isize = 405;
+    #[cfg(target_arch = "riscv64")]
     pub const CLOCK_GETRES: isize = 114;
+    #[cfg(target_arch = "riscv32")]
+    pub const CLOCK_GETRES_TIME64: isize = 406;
+    #[cfg(target_arch = "riscv64")]
     pub const CLOCK_GETTIME: isize = 113;
+    #[cfg(target_arch = "riscv32")]
+    pub const CLOCK_GETTIME64: isize = 403;
+    #[cfg(target_arch = "riscv64")]
     pub const CLOCK_NANOSLEEP: isize = 115;
+    #[cfg(target_arch = "riscv32")]
+    pub const CLOCK_NANOSLEEP_TIME64: isize = 407;
+    #[cfg(target_arch = "riscv64")]
     pub const CLOCK_SETTIME: isize = 112;
+    #[cfg(target_arch = "riscv32")]
+    pub const CLOCK_SETTIME64: isize = 404;
     pub const CLONE: isize = 220;
     pub const CLONE3: isize = 435;
     pub const CLOSE: isize = 57;
@@ -70,9 +88,13 @@ impl LINUX_SYS_RISCV {
     pub const FSMOUNT: isize = 432;
     pub const FSOPEN: isize = 430;
     pub const FSPICK: isize = 433;
+    #[cfg(target_arch = "riscv64")]
     pub const FSTAT: isize = 80; // NEWFSTAT?
     pub const FSYNC: isize = 82;
+    #[cfg(target_arch = "riscv64")]
     pub const FUTEX: isize = 98;
+    #[cfg(target_arch = "riscv32")]
+    pub const FUTEX_TIME64: isize = 422;
     pub const GETCPU: isize = 168;
     pub const GETCWD: isize = 17;
     pub const GETDENTS64: isize = 61;
@@ -108,7 +130,10 @@ impl LINUX_SYS_RISCV {
     pub const IOCTL: isize = 29;
     pub const IO_DESTROY: isize = 1;
     pub const IO_GETEVENTS: isize = 4;
+    #[cfg(target_arch = "riscv64")]
     pub const IO_PGETEVENTS: isize = 292;
+    #[cfg(target_arch = "riscv32")]
+    pub const IO_PGETEVENTS_TIME64: isize = 416;
     pub const IOPRIO_GET: isize = 31;
     pub const IOPRIO_SET: isize = 30;
     pub const IO_SETUP: isize = 0;
@@ -153,8 +178,14 @@ impl LINUX_SYS_RISCV {
     pub const MQ_GETSETATTR: isize = 185;
     pub const MQ_NOTIFY: isize = 184;
     pub const MQ_OPEN: isize = 180;
+    #[cfg(target_arch = "riscv64")]
     pub const MQ_TIMEDRECEIVE: isize = 183;
+    #[cfg(target_arch = "riscv32")]
+    pub const MQ_TIMEDRECEIVE_TIME64: isize = 419;
+    #[cfg(target_arch = "riscv64")]
     pub const MQ_TIMEDSEND: isize = 182;
+    #[cfg(target_arch = "riscv32")]
+    pub const MQ_TIMEDSEND_TIME64: isize = 418;
     pub const MQ_UNLINK: isize = 181;
     pub const MREMAP: isize = 216;
     pub const MSGCTL: isize = 187;
@@ -166,8 +197,10 @@ impl LINUX_SYS_RISCV {
     pub const MUNLOCKALL: isize = 231;
     pub const MUNMAP: isize = 215;
     pub const NAME_TO_HANDLE_AT: isize = 264;
+    #[cfg(target_arch = "riscv64")]
     pub const NANOSLEEP: isize = 101;
     pub const NFSSERVCTL: isize = 42;
+    #[cfg(target_arch = "riscv64")]
     pub const NEWFSTATAT: isize = 79;
     pub const OPENAT2: isize = 437;
     pub const OPENAT: isize = 56;
@@ -183,7 +216,10 @@ impl LINUX_SYS_RISCV {
     pub const PKEY_ALLOC: isize = 289;
     pub const PKEY_FREE: isize = 290;
     pub const PKEY_MPROTECT: isize = 288;
+    #[cfg(target_arch = "riscv64")]
     pub const PPOLL: isize = 73;
+    #[cfg(target_arch = "riscv32")]
+    pub const PPOLL_TIME64: isize = 414;
     pub const PRCTL: isize = 167;
     pub const PREAD64: isize = 67;
     pub const PREADV2: isize = 286;
@@ -193,7 +229,10 @@ impl LINUX_SYS_RISCV {
     pub const PROCESS_MRELEASE: isize = 448;
     pub const PROCESS_VM_READV: isize = 270;
     pub const PROCESS_VM_WRITEV: isize = 271;
+    #[cfg(target_arch = "riscv64")]
     pub const PSELECT6: isize = 72;
+    #[cfg(target_arch = "riscv32")]
+    pub const PSELECT6_TIME64: isize = 413;
     pub const PTRACE: isize = 117;
     pub const PWRITE64: isize = 68;
     pub const PWRITEV2: isize = 287;
@@ -206,7 +245,10 @@ impl LINUX_SYS_RISCV {
     pub const READV: isize = 65;
     pub const REBOOT: isize = 142;
     pub const RECVFROM: isize = 207;
+    #[cfg(target_arch = "riscv64")]
     pub const RECVMMSG: isize = 243;
+    #[cfg(target_arch = "riscv32")]
+    pub const RECVMMSG_TIME64: isize = 417;
     pub const RECVMSG: isize = 212;
     pub const REMAP_FILE_PAGES: isize = 234;
     pub const REMOVEXATTR: isize = 14;
@@ -221,7 +263,10 @@ impl LINUX_SYS_RISCV {
     pub const RT_SIGQUEUEINFO: isize = 138;
     pub const RT_SIGRETURN: isize = 139;
     pub const RT_SIGSUSPEND: isize = 133;
+    #[cfg(target_arch = "riscv64")]
     pub const RT_SIGTIMEDWAIT: isize = 137;
+    #[cfg(target_arch = "riscv32")]
+    pub const RT_SIGTIMEDWAIT_TIME64: isize = 421;
     pub const RT_TGSIGQUEUEINFO: isize = 240;
     pub const SCHED_GETAFFINITY: isize = 123;
     pub const SCHED_GETATTR: isize = 275;
@@ -229,7 +274,10 @@ impl LINUX_SYS_RISCV {
     pub const SCHED_GET_PRIORITY_MAX: isize = 125;
     pub const SCHED_GET_PRIORITY_MIN: isize = 126;
     pub const SCHED_GETSCHEDULER: isize = 120;
+    #[cfg(target_arch = "riscv64")]
     pub const SCHED_RR_GET_INTERVAL: isize = 127;
+    #[cfg(target_arch = "riscv32")]
+    pub const SCHED_RR_GET_INTERVAL_TIME64: isize = 423;
     pub const SCHED_SETAFFINITY: isize = 122;
     pub const SCHED_SETATTR: isize = 274;
     pub const SCHED_SETPARAM: isize = 118;
@@ -239,7 +287,10 @@ impl LINUX_SYS_RISCV {
     pub const SEMCTL: isize = 191;
     pub const SEMGET: isize = 190;
     pub const SEMOP: isize = 193;
+    #[cfg(target_arch = "riscv64")]
     pub const SEMTIMEDOP: isize = 192;
+    #[cfg(target_arch = "riscv32")]
+    pub const SEMTIMEDOP_TIME64: isize = 420;
     pub const SENDMMSG: isize = 269;
     pub const SENDMSG: isize = 211;
     pub const SENDTO: isize = 206;
@@ -291,11 +342,23 @@ impl LINUX_SYS_RISCV {
     pub const TIMER_CREATE: isize = 107;
     pub const TIMER_DELETE: isize = 111;
     pub const TIMERFD_CREATE: isize = 85;
+    #[cfg(target_arch = "riscv64")]
     pub const TIMERFD_GETTIME: isize = 87;
+    #[cfg(target_arch = "riscv32")]
+    pub const TIMERFD_GETTIME64: isize = 410;
+    #[cfg(target_arch = "riscv64")]
     pub const TIMERFD_SETTIME: isize = 86;
+    #[cfg(target_arch = "riscv32")]
+    pub const TIMERFD_SETTIME64: isize = 411;
     pub const TIMER_GETOVERRUN: isize = 109;
+    #[cfg(target_arch = "riscv64")]
     pub const TIMER_GETTIME: isize = 108;
+    #[cfg(target_arch = "riscv32")]
+    pub const TIMER_GETTIME64: isize = 408;
+    #[cfg(target_arch = "riscv64")]
     pub const TIMER_SETTIME: isize = 110;
+    #[cfg(target_arch = "riscv32")]
+    pub const TIMER_SETTIME64: isize = 409;
     pub const TIMES: isize = 153;
     pub const TKILL: isize = 130;
     pub const UMASK: isize = 166;
@@ -304,7 +367,10 @@ impl LINUX_SYS_RISCV {
     pub const UNLINKAT: isize = 35;
     pub const UNSHARE: isize = 97;
     pub const USERFAULTFD: isize = 282;
+    #[cfg(target_arch = "riscv64")]
     pub const UTIMENSAT: isize = 88;
+    #[cfg(target_arch = "riscv32")]
+    pub const UTIMENSAT_TIME64: isize = 412;
     pub const VHANGUP: isize = 58;
     pub const VMSPLICE: isize = 75;
     pub const WAIT4: isize = 260;

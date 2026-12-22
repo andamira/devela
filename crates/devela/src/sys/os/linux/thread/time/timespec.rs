@@ -12,23 +12,25 @@ use crate::{
 use crate::TimeDelta;
 
 #[doc = crate::_tags!(linux time abi)]
-/// Represents the libc [`timespec`] structure. Time in seconds and nanoseconds.
+/// Represents the kernel's 64-bit [`timespec`]. Time in seconds and nanoseconds.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/thread", struct LinuxTimespec),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(LinuxTimespec = 8|64; niche !Option),
-    #[cfg(target_pointer_width = "64")]
     test_size_of(LinuxTimespec = 16|128; niche !Option),
 }]
+///
+/// It has 64-bit fields on every target, like the kernel's `__kernel_timespec`.
+/// On 32-bit targets it's used with the `*_time64` syscalls (Linux 5.1),
+/// so it represents times past 2038.
+///
 /// [`timespec`]: https://man7.org/linux/man-pages/man3/timespec.3type.html
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[repr(C)]
 #[must_use]
 pub struct LinuxTimespec {
     /// Number of whole seconds.
-    pub tv_sec: isize,
+    pub tv_sec: i64,
     /// Number of nanoseconds.
-    pub tv_nsec: isize,
+    pub tv_nsec: i64,
 }
 impl ConstInit for LinuxTimespec {
     const INIT: Self = Self::new(0, 0);
@@ -44,37 +46,37 @@ impl Display for LinuxTimespec {
 
 impl LinuxTimespec {
     /// Returns a new `LinuxTimespec` with the given `seconds` and `nanoseconds`.
-    pub const fn new(seconds: isize, nanoseconds: isize) -> Self {
+    pub const fn new(seconds: i64, nanoseconds: i64) -> Self {
         Self { tv_sec: seconds, tv_nsec: nanoseconds }
     }
 
     /// Returns a new `LinuxTimespec` with the given `duration`.
     pub const fn try_with_duration(duration: Duration) -> Result<Self, Overflow> {
         Ok(Self {
-            tv_sec: unwrap![ok? Cast(duration.as_secs()).checked_cast_to_isize()],
-            tv_nsec: unwrap![ok? Cast(duration.subsec_nanos()).checked_cast_to_isize()],
+            tv_sec: unwrap![ok? Cast(duration.as_secs()).checked_cast_to_i64()],
+            tv_nsec: duration.subsec_nanos() as i64,
         })
     }
     /// Returns a new `LinuxTimespec` with the given `duration`.
     pub const fn with_saturating_duration(duration: Duration) -> Self {
         Self {
-            tv_sec: duration.as_secs() as isize,
-            tv_nsec: duration.subsec_nanos() as isize,
+            tv_sec: Cast(duration.as_secs()).saturating_cast_to_i64(),
+            tv_nsec: duration.subsec_nanos() as i64,
         }
     }
 
     /// Returns a new `LinuxTimespec` with the given `time_delta`.
     pub const fn try_with_time_delta(time_delta: TimeDelta) -> Result<Self, Overflow> {
         Ok(Self {
-            tv_sec: unwrap![ok? Cast(time_delta.as_secs()).checked_cast_to_isize()],
-            tv_nsec: unwrap![ok? Cast(time_delta.subsec_nanos()).checked_cast_to_isize()],
+            tv_sec: time_delta.as_secs(),
+            tv_nsec: time_delta.subsec_nanos() as i64,
         })
     }
     /// Returns a new `LinuxTimespec` with the given `time_delta`.
     pub const fn with_saturating_time_delta(time_delta: TimeDelta) -> Self {
         Self {
-            tv_sec: time_delta.as_secs() as isize,
-            tv_nsec: time_delta.subsec_nanos() as isize,
+            tv_sec: time_delta.as_secs(),
+            tv_nsec: time_delta.subsec_nanos() as i64,
         }
     }
 
@@ -106,18 +108,12 @@ impl LinuxTimespec {
 
     /// Converts to a `TimeDelta`.
     pub const fn try_to_time_delta(&self) -> Result<TimeDelta, Overflow> {
-        Ok(TimeDelta::new(
-            unwrap![ok? Cast(self.tv_sec).checked_cast_to_i64()],
-            unwrap![ok? Cast(self.tv_nsec).checked_cast_to_i32()],
-        ))
+        Ok(TimeDelta::new(self.tv_sec, unwrap![ok? Cast(self.tv_nsec).checked_cast_to_i32()]))
     }
     #[must_use]
     /// Converts to a `TimeDelta`, saturating on overflow.
     pub const fn to_saturating_time_delta(&self) -> TimeDelta {
-        TimeDelta::new(
-            Cast(self.tv_sec).saturating_cast_to_i64(),
-            Cast(self.tv_nsec).saturating_cast_to_i32(),
-        )
+        TimeDelta::new(self.tv_sec, Cast(self.tv_nsec).saturating_cast_to_i32())
     }
 }
 

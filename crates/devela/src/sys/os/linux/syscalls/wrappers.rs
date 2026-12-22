@@ -193,17 +193,32 @@ impl Linux {
     #[must_use]
     #[doc = _DOC_SYS_CLOCK_GETRES!()]
     pub unsafe fn sys_clock_getres(clock_id: LinuxClock, res: *mut LinuxTimespec) -> isize {
-        unsafe { Self::syscall2(SYS::CLOCK_GETRES, clock_id.as_raw() as usize, res as usize) }
+        #[cfg(target_pointer_width = "64")]
+        let nr = SYS::CLOCK_GETRES;
+        #[cfg(target_pointer_width = "32")]
+        let nr = SYS::CLOCK_GETRES_TIME64;
+        unsafe { Self::syscall2(nr, clock_id.as_raw() as usize, res as usize) }
     }
     #[must_use]
     #[doc = _DOC_SYS_CLOCK_GETTIME!()]
     pub unsafe fn sys_clock_gettime(clock_id: LinuxClock, tp: *mut LinuxTimespec) -> isize {
-        unsafe { Self::syscall2(SYS::CLOCK_GETTIME, clock_id.as_raw() as usize, tp as usize) }
+        #[cfg(target_pointer_width = "64")]
+        let nr = SYS::CLOCK_GETTIME;
+        #[cfg(target_pointer_width = "32")]
+        let nr = SYS::CLOCK_GETTIME64;
+        unsafe { Self::syscall2(nr, clock_id.as_raw() as usize, tp as usize) }
     }
     #[must_use]
     #[doc = _DOC_SYS_NANOSLEEP!()]
     pub unsafe fn sys_nanosleep(req: *const LinuxTimespec, rem: *mut LinuxTimespec) -> isize {
-        unsafe { Self::syscall2(SYS::NANOSLEEP, req as usize, rem as usize) }
+        #[cfg(target_pointer_width = "64")]
+        return unsafe { Self::syscall2(SYS::NANOSLEEP, req as usize, rem as usize) };
+        // There's no 64-bit `nanosleep`: a relative sleep on the monotonic clock is the same.
+        #[cfg(target_pointer_width = "32")]
+        return unsafe {
+            let clock = LinuxClock::Monotonic.as_raw() as usize;
+            Self::syscall4(SYS::CLOCK_NANOSLEEP_TIME64, clock, 0, req as usize, rem as usize)
+        };
     }
 }
 

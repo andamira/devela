@@ -89,21 +89,23 @@ mod wait {
                 PollFd { fd: 0, events: 1, revents: 0 },
                 PollFd { fd: signal, events: 1, revents: 0 },
             ];
-            // The kernel may write back the remaining time. Limit long waits
-            // to a representable chunk on 32-bit targets.
-            let mut ts = [0_isize; 2];
+            // The kernel may write back the remaining time.
+            // A 64-bit timespec, used with `ppoll_time64` on 32-bit targets.
+            let mut ts = [0_i64; 2];
             let timeout = if let Some(ns) = nanos {
-                ts[0] = (ns / 1_000_000_000).min(isize::MAX as u64) as isize;
-                ts[1] = (ns % 1_000_000_000) as isize;
+                ts[0] = (ns / 1_000_000_000) as i64;
+                ts[1] = (ns % 1_000_000_000) as i64;
                 ts.as_mut_ptr() as usize
             } else {
                 0
             };
-            // SAFETY: both pollfd entries and the optional native timespec
+            #[cfg(target_pointer_width = "64")]
+            let nr = LINUX_SYS::PPOLL;
+            #[cfg(target_pointer_width = "32")]
+            let nr = LINUX_SYS::PPOLL_TIME64;
+            // SAFETY: both pollfd entries and the optional timespec
             // remain writable through ppoll. No signal mask is supplied.
-            let n = unsafe {
-                Self::syscall5(LINUX_SYS::PPOLL, fds.as_mut_ptr() as usize, 2, timeout, 0, 0)
-            };
+            let n = unsafe { Self::syscall5(nr, fds.as_mut_ptr() as usize, 2, timeout, 0, 0) };
             if n == -LINUX_ERRNO::EINTR {
                 return Ok(());
             }

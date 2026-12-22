@@ -24,10 +24,6 @@ use devela::{
 
 /* known issues: true on the targets where they apply */
 
-/// riscv32 has no time32 syscalls (`clock_gettime`, `clock_getres`,
-/// `nanosleep`): only the `*_time64` variants. devela's riscv constants are
-/// shared with riscv64. (qemu-user may still accept some of them.)
-const RV32_TIME: bool = cfg!(target_arch = "riscv32");
 /// qemu-user 8.2 keeps an `sa_restorer` in its riscv `sigaction`, which the
 /// kernel doesn't have, so it writes one word past `LinuxSigaction`.
 const SIGACTION_QEMU: bool = cfg!(any(target_arch = "riscv32", target_arch = "riscv64"));
@@ -247,21 +243,27 @@ fn process_time_random(s: &mut Report) {
         let r = Linux::sys_getrandom(buf.as_mut_ptr(), buf.len(), GRND_INVALID_FLAG);
         s.check(b"getrandom(bad flags)", r, r as i64 == -EINVAL);
 
-        let (k, i) = (RV32_TIME, b"no time32 syscalls on rv32");
+        // The kernel's 64-bit timespec, on every target.
+        let size = size_of::<LinuxTimespec>();
+        s.check(b"LinuxTimespec is 16 bytes", size as isize, size == 16);
         let mut ts = LinuxTimespec::new(-1, -1);
         let r = Linux::sys_clock_gettime(LinuxClock::Monotonic, &raw mut ts);
         let pass = r == 0 && ts.tv_sec >= 0 && (0..1_000_000_000).contains(&ts.tv_nsec);
-        s.known(b"clock_gettime(monotonic)", r as i64, pass, k, i);
+        s.check(b"clock_gettime(monotonic)", r, pass);
+        // A wrong layout would read the seconds from the nanoseconds or the other way around.
+        let mut ts = LinuxTimespec::new(-1, -1);
+        let r = Linux::sys_clock_gettime(LinuxClock::Realtime, &raw mut ts);
+        let pass = r == 0 && ts.tv_sec > 1_700_000_000 && (0..1_000_000_000).contains(&ts.tv_nsec);
+        s.check(b"clock_gettime(realtime) after 2023", ts.tv_sec as isize, pass);
         let mut ts = LinuxTimespec::new(-1, -1);
         let r = Linux::sys_clock_getres(LinuxClock::Monotonic, &raw mut ts);
-        let pass = r == 0 && ts.tv_sec == 0 && ts.tv_nsec > 0;
-        s.known(b"clock_getres(monotonic)", r as i64, pass, k, i);
+        s.check(b"clock_getres(monotonic)", r, r == 0 && ts.tv_sec == 0 && ts.tv_nsec > 0);
         let req = LinuxTimespec::new(0, 1000);
         let r = Linux::sys_nanosleep(&raw const req, null_mut());
-        s.known(b"nanosleep(1us)", r as i64, r == 0, k, i);
+        s.check(b"nanosleep(1us)", r, r == 0);
         let req = LinuxTimespec::new(0, 2_000_000_000);
         let r = Linux::sys_nanosleep(&raw const req, null_mut());
-        s.known(b"nanosleep(bad nsec)", r as i64, r as i64 == -EINVAL, k, i);
+        s.check(b"nanosleep(bad nsec)", r, r as i64 == -EINVAL);
     }
 }
 

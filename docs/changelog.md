@@ -390,7 +390,13 @@ This release…
   - use fixed-width field types, and make `size` return `i64`, `block_size` `u32`
     and `blocks` `u64`.
   - add methods `dev`, `ino`, `nlink`, `uid`, `gid` and `rdev`.
-
+- make `LinuxTimespec` 64-bit on every target, using the `*_time64` syscalls on 32-bit targets,
+  which fixes the time syscalls on RISC-V RV32 and represents times past 2038 on x86 and ARM.
+  - `LinuxTimespec` fields and `new` take `i64` instead of `isize`.
+  - emulate `Linux::sys_nanosleep` on 32-bit targets with a relative `clock_nanosleep_time64`.
+  - use `ppoll_time64` in the terminal event wait on 32-bit targets.
+- add the `*_TIME64` syscall numbers to `LINUX_SYS` on x86 and RISC-V RV32,
+  and remove the 32-bit time syscalls, `fstat` and `newfstatat` from RISC-V RV32.
 
 #### sys::os::term
 - new type `TermStatusLine`: a live status line under ordinary output lines,

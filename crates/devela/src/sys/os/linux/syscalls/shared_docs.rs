@@ -319,6 +319,8 @@ _DOC_SYS_CLOCK_GETRES = r#"Performs a [clock_getres] syscall.
 
 Finds the resolution of `clock_id` and stores it in `tp`.
 
+Uses `clock_getres_time64` on 32-bit targets.
+
 [clock_getres]: https://www.man7.org/linux/man-pages/man2/clock_getres.2.html
 
 # Safety
@@ -330,6 +332,8 @@ Finds the resolution of `clock_id` and stores it in `tp`.
 _DOC_SYS_CLOCK_GETTIME = r#"Performs a [clock_gettime] syscall.
 
 Retrieves the time of `clock_id` and stores it in `tp`.
+
+Uses `clock_gettime64` on 32-bit targets.
 
 [clock_gettime]: https://www.man7.org/linux/man-pages/man2/clock_gettime.2.html
 
@@ -346,6 +350,9 @@ Suspends execution of the calling thread.
 The suspension lasts until the requested interval elapses or a signal interrupts
 the sleep. If interrupted and `rem` is non-null, the remaining time is written
 there.
+
+On 32-bit targets it's a relative `clock_nanosleep_time64` on the monotonic clock,
+which is what the kernel's `nanosleep` does.
 
 [nanosleep]: https://www.man7.org/linux/man-pages/man2/nanosleep.2.html
 

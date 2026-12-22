@@ -27,12 +27,11 @@ mod sc {
     pub const GETRANDOM: isize = SYS::GETRANDOM;
     pub const RT_SIGACTION: isize = SYS::RT_SIGACTION;
     pub const PRCTL: isize = SYS::PRCTL;
-    // riscv32 only has futex_time64. devela's riscv constants are shared
-    // with riscv64 and list `FUTEX` as 98, which doesn't exist on rv32.
+    // riscv32 only has futex_time64.
     #[cfg(not(target_arch = "riscv32"))]
     pub const FUTEX: isize = SYS::FUTEX;
     #[cfg(target_arch = "riscv32")]
-    pub const FUTEX: isize = 422; // futex_time64
+    pub const FUTEX: isize = SYS::FUTEX_TIME64;
 
     #[inline(always)]
     pub unsafe fn syscall0(nr: isize) -> isize {

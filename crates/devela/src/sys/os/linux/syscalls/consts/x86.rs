@@ -34,10 +34,15 @@ impl LINUX_SYS_X86 {
     pub const CHOWN32: isize = 212;
     pub const CHROOT: isize = 61;
     pub const CLOCK_ADJTIME: isize = 343;
+    pub const CLOCK_ADJTIME64: isize = 405;
     pub const CLOCK_GETRES: isize = 266;
+    pub const CLOCK_GETRES_TIME64: isize = 406;
     pub const CLOCK_GETTIME: isize = 265;
+    pub const CLOCK_GETTIME64: isize = 403;
     pub const CLOCK_NANOSLEEP: isize = 267;
+    pub const CLOCK_NANOSLEEP_TIME64: isize = 407;
     pub const CLOCK_SETTIME: isize = 264;
+    pub const CLOCK_SETTIME64: isize = 404;
     pub const CLONE: isize = 120;
     pub const CLOSE: isize = 6;
     pub const CONNECT: isize = 362;
@@ -91,6 +96,7 @@ impl LINUX_SYS_X86 {
     pub const FTRUNCATE64: isize = 194;
     pub const FTRUNCATE: isize = 93;
     pub const FUTEX: isize = 240;
+    pub const FUTEX_TIME64: isize = 422;
     pub const FUTIMESAT: isize = 299;
     pub const GETCPU: isize = 318;
     pub const GETCWD: isize = 183;
@@ -146,6 +152,7 @@ impl LINUX_SYS_X86 {
     pub const IOPL: isize = 110;
     pub const IOPRIO_GET: isize = 290;
     pub const IOPRIO_SET: isize = 289;
+    pub const IO_PGETEVENTS_TIME64: isize = 416;
     pub const IO_SETUP: isize = 245;
     pub const IO_SUBMIT: isize = 248;
     pub const IPC: isize = 117;
@@ -193,7 +200,9 @@ impl LINUX_SYS_X86 {
     pub const MQ_NOTIFY: isize = 281;
     pub const MQ_OPEN: isize = 277;
     pub const MQ_TIMEDRECEIVE: isize = 280;
+    pub const MQ_TIMEDRECEIVE_TIME64: isize = 419;
     pub const MQ_TIMEDSEND: isize = 279;
+    pub const MQ_TIMEDSEND_TIME64: isize = 418;
     pub const MQ_UNLINK: isize = 278;
     pub const MREMAP: isize = 163;
     pub const MSYNC: isize = 144;
@@ -224,6 +233,7 @@ impl LINUX_SYS_X86 {
     pub const PKEY_MPROTECT: isize = 380;
     pub const POLL: isize = 168;
     pub const PPOLL: isize = 309;
+    pub const PPOLL_TIME64: isize = 414;
     pub const PRCTL: isize = 172;
     pub const PREAD64: isize = 180;
     pub const PREADV2: isize = 378;
@@ -234,6 +244,7 @@ impl LINUX_SYS_X86 {
     pub const PROF: isize = 44;
     pub const PROFIL: isize = 98;
     pub const PSELECT6: isize = 308;
+    pub const PSELECT6_TIME64: isize = 413;
     pub const PTRACE: isize = 26;
     pub const PUTPMSG: isize = 189;
     pub const PWRITE64: isize = 181;
@@ -250,6 +261,7 @@ impl LINUX_SYS_X86 {
     pub const REBOOT: isize = 88;
     pub const RECVFROM: isize = 371;
     pub const RECVMMSG: isize = 337;
+    pub const RECVMMSG_TIME64: isize = 417;
     pub const RECVMSG: isize = 372;
     pub const REMAP_FILE_PAGES: isize = 257;
     pub const REMOVEXATTR: isize = 235;
@@ -266,6 +278,7 @@ impl LINUX_SYS_X86 {
     pub const RT_SIGRETURN: isize = 173;
     pub const RT_SIGSUSPEND: isize = 179;
     pub const RT_SIGTIMEDWAIT: isize = 177;
+    pub const RT_SIGTIMEDWAIT_TIME64: isize = 421;
     pub const RT_TGSIGQUEUEINFO: isize = 335;
     pub const SCHED_GETAFFINITY: isize = 242;
     pub const SCHED_GETATTR: isize = 352;
@@ -274,6 +287,7 @@ impl LINUX_SYS_X86 {
     pub const SCHED_GET_PRIORITY_MIN: isize = 160;
     pub const SCHED_GETSCHEDULER: isize = 157;
     pub const SCHED_RR_GET_INTERVAL: isize = 161;
+    pub const SCHED_RR_GET_INTERVAL_TIME64: isize = 423;
     pub const SCHED_SETAFFINITY: isize = 241;
     pub const SCHED_SETATTR: isize = 351;
     pub const SCHED_SETPARAM: isize = 154;
@@ -281,6 +295,7 @@ impl LINUX_SYS_X86 {
     pub const SCHED_YIELD: isize = 158;
     pub const SECCOMP: isize = 354;
     pub const SELECT: isize = 82;
+    pub const SEMTIMEDOP_TIME64: isize = 420;
     pub const SENDFILE: isize = 187;
     pub const SENDFILE64: isize = 239;
     pub const SENDMMSG: isize = 345;
@@ -360,10 +375,14 @@ impl LINUX_SYS_X86 {
     pub const TIMER_DELETE: isize = 263;
     pub const TIMERFD_CREATE: isize = 322;
     pub const TIMERFD_GETTIME: isize = 326;
+    pub const TIMERFD_GETTIME64: isize = 410;
     pub const TIMERFD_SETTIME: isize = 325;
+    pub const TIMERFD_SETTIME64: isize = 411;
     pub const TIMER_GETOVERRUN: isize = 262;
     pub const TIMER_GETTIME: isize = 261;
+    pub const TIMER_GETTIME64: isize = 408;
     pub const TIMER_SETTIME: isize = 260;
+    pub const TIMER_SETTIME64: isize = 409;
     pub const TIMES: isize = 43;
     pub const TKILL: isize = 238;
     pub const TRUNCATE64: isize = 193;
@@ -382,6 +401,7 @@ impl LINUX_SYS_X86 {
     pub const USTAT: isize = 62;
     pub const UTIME: isize = 30;
     pub const UTIMENSAT: isize = 320;
+    pub const UTIMENSAT_TIME64: isize = 412;
     pub const UTIMES: isize = 271;
     pub const VFORK: isize = 190;
     pub const VHANGUP: isize = 111;
