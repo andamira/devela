@@ -51,6 +51,8 @@ macro_rules! __fixed· {
         #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
         $vis struct $Name($Carrier);
 
+        impl $crate::ConstInit for $Name { const INIT: Self = Self($Carrier::INIT); }
+
         $crate::__fixed!(%policy $pol
             vis[$vis] name[$Name] target[$Name] carrier[$Carrier] frac[$F] ops[$($op),*]);
     };
@@ -73,6 +75,10 @@ macro_rules! __fixed· {
         #[repr(transparent)]
         #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
         $vis struct $Name<T>(T);
+
+        impl<T: $crate::ConstInit> $crate::ConstInit for $Name<T> {
+            const INIT: Self = Self(T::INIT);
+        }
     };
     (%grammar $pol:tt
         // generic impls
