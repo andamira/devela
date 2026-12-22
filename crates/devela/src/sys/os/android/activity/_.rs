@@ -8,6 +8,8 @@ crate::mods_in! {
     mod define;
     #[crate::macro_apply(crate::_android)]
     mod host;
+    #[crate::macro_apply(crate::_android)]
+    mod timer;
 }
 crate::mods_out! {
     _mods {

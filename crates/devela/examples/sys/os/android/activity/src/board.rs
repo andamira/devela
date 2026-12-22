@@ -18,7 +18,7 @@ fn rect(x: i32, y: i32, w: i32, h: i32) -> UiRect {
     UiRect::from_xy_wh(Lunit::px(x), Lunit::px(y), Lunit::px(w), Lunit::px(h))
 }
 
-pub fn draw(draws: &mut Vec<Draw>, selected: u8) {
+pub fn draw(draws: &mut Vec<Draw>, selected: u8, pulse: bool) {
     draws.clear();
     let (col, row) = (usize::from(selected % 9), usize::from(selected / 9));
     for j in 0..9 {
@@ -28,6 +28,7 @@ pub fn draw(draws: &mut Vec<Draw>, selected: u8) {
             let n = digit(i, j);
             let same = n == digit(col, row);
             let (paper, ink) = match (i == col, j == row) {
+                (true, true) if pulse => ([255, 245, 215], PAGE),
                 (true, true) => ([255, 215, 132], PAGE),
                 (true, _) | (_, true) => ([95, 211, 255], PAGE),
                 _ if same => ([103, 70, 40], [255, 215, 132]),

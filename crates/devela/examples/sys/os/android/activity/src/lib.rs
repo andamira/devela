@@ -7,7 +7,7 @@ use devela::{
     Android, AndroidActivity, AndroidActivityContext, AndroidLog, AndroidSurfaceUi, AndroidTouch,
     AndroidWindow,
 };
-use devela::{CStr, c_void, is};
+use devela::{CStr, Duration, SystemInstant, c_void, is};
 use devela::{DiagLevel, EventButtonState, Fonts, UiDensity, UiDrawListView, UiTextCell};
 use grid::{Grid, Selection};
 
@@ -25,6 +25,8 @@ struct Board {
     grid: Grid,
     draws: Vec<board::Draw>,
     selection: Selection,
+    due: SystemInstant,
+    pulse: bool,
 }
 
 impl AndroidActivity for Board {
@@ -38,6 +40,8 @@ impl AndroidActivity for Board {
             grid: Grid::default(),
             draws: Vec::with_capacity(2 * 81 + 1),
             selection: Selection::new(selected),
+            due: SystemInstant::now() + Duration::from_secs(1),
+            pulse: false,
         }
     }
 
@@ -51,12 +55,24 @@ impl AndroidActivity for Board {
     }
     fn resume(&mut self) {
         log(c"activity resume");
+        self.due = SystemInstant::now() + Duration::from_secs(1);
     }
     fn pause(&mut self) {
         log(c"activity pause");
     }
     fn stop(&mut self) {
         log(c"activity stop");
+    }
+
+    fn next_wake(&self) -> Option<Duration> {
+        Some(self.due.saturating_duration_since(SystemInstant::now()))
+    }
+
+    fn wake(&mut self, _: &AndroidActivityContext<'_>) -> bool {
+        self.pulse = !self.pulse;
+        self.due = SystemInstant::now() + Duration::from_secs(1);
+        log(c"activity wake");
+        true
     }
 
     fn save(&mut self) -> &[u8] {
@@ -68,7 +84,7 @@ impl AndroidActivity for Board {
             let grid = Grid::new(frame.width() as usize, frame.height() as usize);
             is! { grid != self.grid, self.selection.cancel() }
             self.grid = grid;
-            board::draw(&mut self.draws, self.selection.visible());
+            board::draw(&mut self.draws, self.selection.visible(), self.pulse);
             let density = UiDensity::from_ratio(grid.cell as u32, board::CELL as u32).unwrap();
             AndroidSurfaceUi::new(density).at(grid.left as u32, grid.top as u32).render_with(
                 &UiDrawListView::from_slice(&self.draws),

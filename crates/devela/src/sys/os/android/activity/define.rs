@@ -4,7 +4,7 @@
 
 #[crate::macro_apply(crate::_android)]
 use crate::CStr;
-use crate::{AndroidTouch, AndroidWindow, PhantomData, c_void};
+use crate::{AndroidTouch, AndroidWindow, Duration, PhantomData, c_void};
 
 #[doc = crate::_tags!(android runtime)]
 /// Borrowed access to the Android activity during a host callback.
@@ -78,6 +78,24 @@ pub trait AndroidActivity: Sized + 'static {
         _context: &AndroidActivityContext<'_>,
     ) -> bool {
         self.touch(sample)
+    }
+
+    /// Returns the delay until the next requested wake, or `None` to remain idle.
+    ///
+    /// The host queries this after resume, drawing, input and wake callbacks.
+    /// Compute the remaining delay from the current time if input must not postpone
+    /// an existing deadline. A zero delay requests an asynchronous wake as soon
+    /// as possible. Wakes are scheduled only while resumed with a live window.
+    fn next_wake(&self) -> Option<Duration> {
+        None
+    }
+
+    /// Handles a scheduled wake. Return true to request a redraw.
+    ///
+    /// A wake is one-shot; `next_wake` determines whether another is needed.
+    /// Actual execution may be later than requested. Keep this callback short.
+    fn wake(&mut self, _context: &AndroidActivityContext<'_>) -> bool {
+        true
     }
 
     /// Returns a small recreation snapshot without live handles or pointers.
