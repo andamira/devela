@@ -6,6 +6,7 @@
 // - Copy oriented operations
 
 use crate::{Extent2, Order, PhantomData, Position2, TermGrid, TermGridError};
+use ::core::ops::Range;
 
 /// # Construction and structural access
 #[rustfmt::skip]
@@ -103,6 +104,14 @@ impl<E, S: AsRef<[E]>> TermGrid<E, S> {
         let start = y * width;
         Some(&self.as_slice()[start..start + width])
     }
+    /// Returns a view of the given range of rows, clipped to the grid.
+    pub fn view_rows(&self, rows: Range<usize>) -> TermGrid<E, &[E]> {
+        let (width, end) = (self.width(), rows.end.min(self.height()));
+        let start = rows.start.min(end);
+        let storage = &self.as_slice()[start * width..end * width];
+        let (extent, len) = (Extent2::new([width, end - start]), storage.len());
+        TermGrid { storage, extent, len, _element: PhantomData }
+    }
 }
 
 /// # Mutable access
@@ -164,6 +173,33 @@ impl<E: Copy, S: AsRef<[E]> + AsMut<[E]>> TermGrid<E, S> {
     /// Fills the active grid with `element`.
     pub fn fill(&mut self, element: E) {
         self.as_mut_slice().fill(element);
+    }
+    /// Changes the extent, keeping every element in its position.
+    ///
+    /// Elements left outside are lost, and the new positions are filled with `element`.
+    ///
+    /// # Errors
+    /// Returns an error, without changing anything,
+    /// if the extent overflows or the storage is too short.
+    pub fn resize_with(&mut self, extent: Extent2<usize>, element: E) -> Result<(), TermGridError> {
+        let [width, height] = extent.dim;
+        let len = width.checked_mul(height).ok_or(TermGridError::ExtentOverflow)?;
+        let (old_width, rows) = (self.width(), self.height().min(height));
+        let cells = self.storage.as_mut();
+        if cells.len() < len {
+            return Err(TermGridError::not_enough_elements(len, cells.len()));
+        }
+        // Rows move towards the start when narrowing, and towards the end when widening.
+        let columns = old_width.min(width);
+        for i in 0..rows {
+            let y = if width > old_width { rows - 1 - i } else { i };
+            let start = y * width;
+            cells.copy_within(y * old_width..y * old_width + columns, start);
+            cells[start + columns..start + width].fill(element);
+        }
+        cells[rows * width..len].fill(element);
+        (self.extent, self.len) = (extent, len);
+        Ok(())
     }
     /// Returns a copy of the element at `pos`.
     #[must_use]

@@ -3,10 +3,14 @@
 //
 
 use crate::{CStr, FdRaw, MaybeUninit, c_off_t};
+#[cfg(feature = "time")]
+use crate::{Duration, LinuxPollFd, LinuxTimespec};
 use crate::{LINUX_AT, LINUX_ERRNO, Linux, LinuxError, LinuxResult};
 use crate::{LinuxFd, LinuxOpenOptions, LinuxPipe, LinuxPipeFlags, LinuxSeekFrom, LinuxStat};
 #[cfg(feature = "alloc")]
 use crate::{Vec, vec_};
+#[cfg(feature = "time")]
+use ::core::ptr::{null, null_mut};
 
 /// # File-descriptor-related methods.
 #[rustfmt::skip]
@@ -100,6 +104,31 @@ impl Linux {
     /// Creates a close-on-exec nonblocking anonymous pipe.
     pub fn pipe_fd_nonblock() -> LinuxResult<LinuxPipe> {
         Self::pipe_fd_with(LinuxPipeFlags::CLOEXEC.with(LinuxPipeFlags::NONBLOCK))
+    }
+
+    /* poll */
+
+    /// Waits until any of the file descriptors is ready, or until the `timeout`.
+    ///
+    /// Without a timeout it waits forever, and with a zero one it doesn't wait.
+    ///
+    /// Returns how many are ready. It's 0 after the timeout,
+    /// and also if a signal interrupts it, so that a loop can react to it.
+    #[cfg(feature = "time")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "time")))]
+    pub fn poll_fds(fds: &mut [LinuxPollFd], timeout: Option<Duration>) -> LinuxResult<usize> {
+        // The seconds that don't fit are more than the age of the universe.
+        let mut timeout = timeout.map(|t| {
+            let secs = i64::try_from(t.as_secs()).unwrap_or(i64::MAX);
+            LinuxTimespec::new(secs, t.subsec_nanos() as i64)
+        });
+        let ts = timeout.as_mut().map_or(null_mut(), |ts| &raw mut *ts);
+        // SAFETY: the pointers are valid, or null for the optional ones.
+        let n = unsafe { Self::sys_ppoll(fds.as_mut_ptr(), fds.len(), ts, null(), 0) };
+        if n >= 0 { return Ok(n as usize); }
+        if n != -LINUX_ERRNO::EINTR { return Err(LinuxError::from_syscall(n)); }
+        for fd in fds { fd.revents = 0; }
+        Ok(0)
     }
 
     /* read & seek */

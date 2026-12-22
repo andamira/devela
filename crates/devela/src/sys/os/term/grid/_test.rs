@@ -243,3 +243,21 @@ mod clusters {
         assert_eq!(texts_of::<GraphemeNonNul<2>>()[2], "?");
     }
 }
+#[test]
+fn view_rows() {
+    let grid = TermGrid::new([0u8, 1, 2, 3, 4, 5, 9], ext!(2usize, 3usize)).unwrap();
+    assert_eq!(grid.view_rows(1..2).as_slice(), &[2, 3]);
+    assert_eq!(grid.view_rows(1..9).extent(), ext!(2, 2));
+    assert!(grid.view_rows(5..9).is_empty());
+}
+#[test]
+fn resize_with() {
+    let mut grid = TermGrid::new([1u8, 2, 3, 4, 5, 6, 0, 0, 0], ext!(3usize, 2usize)).unwrap();
+    grid.resize_with(ext!(2, 3), 8).unwrap();
+    assert_eq!(grid.as_slice(), &[1, 2, 4, 5, 8, 8]);
+    grid.resize_with(ext!(4, 2), 9).unwrap();
+    assert_eq!(grid.as_slice(), &[1, 2, 9, 9, 4, 5, 9, 9]);
+    let error = grid.resize_with(ext!(5, 2), 0).unwrap_err();
+    assert_eq!(error, TermGridError::NotEnoughElements { required: 10, available: 9 });
+    assert_eq!(grid.extent(), ext!(4, 2));
+}

@@ -18,6 +18,9 @@ pub enum TermGridError {
     /// The grid extent overflows the index representation.
     ExtentOverflow,
 
+    /// The extent has no elements, where at least one is needed.
+    EmptyExtent,
+
     /// The storage has fewer elements than the grid requires.
     NotEnoughElements {
         /// The required number of elements.
@@ -45,6 +48,7 @@ pub enum TermGridError {
 crate::impl_trait! {
     fmt::Display+Error for TermGridError |self, f| match self {
         Self::ExtentOverflow => f.write_str("TermGrid extent overflows the index representation"),
+        Self::EmptyExtent => f.write_str("the extent has no elements"),
         Self::NotEnoughElements { required, available } =>
             write!(f, "TermGrid requires {required} elements, but only {available} are available"),
         Self::RenderSpace(err) => write!(f, "insufficient terminal renderer space: {err}"),

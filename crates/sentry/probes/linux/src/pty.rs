@@ -4,9 +4,10 @@
 // It needs `/dev/ptmx`, `/dev/pts` and `/bin/sh`.
 
 use crate::report::Report;
+use devela::{Duration, TermOutputParser, TermScreen, TermScreenCell, TermSize, ext, pos};
 use devela::{
-    Linux, LinuxArgs, LinuxError, LinuxProcess, LinuxPty, LinuxResult, LinuxSignal, LinuxTermios,
-    TermSize,
+    Linux, LinuxArgs, LinuxError, LinuxPollFd, LinuxProcess, LinuxPty, LinuxResult, LinuxSignal,
+    LinuxTermios,
 };
 
 const ENOENT: isize = 2;
@@ -79,6 +80,30 @@ fn checks(s: &mut Report) -> LinuxResult<()> {
     pty.write_all_raw(b"\x03")?;
     let status = child.wait()?;
     s.check(b"Ctrl-C", status.as_raw() as isize, status.kill_signal() == Some(2));
+
+    // A virtual screen shows what a program prints, and answers it.
+    let mut other = LinuxPty::open(size(3, 8))?;
+    let mut fds = [LinuxPollFd::new(other.as_raw(), LinuxPollFd::IN)];
+    let ready = Linux::poll_fds(&mut fds, Some(Duration::from_millis(1)))?;
+    s.check(b"nothing to read", ready as isize, ready == 0 && !fds[0].returned(LinuxPollFd::IN));
+    let mut child = sh(&other, c"printf '\\033[2;3Hhey\\033[6n'; read x; [ ${#x} = 5 ]")?;
+    let ready = Linux::poll_fds(&mut fds, None)?;
+    s.check(b"something to read", ready as isize, ready == 1 && fds[0].returned(LinuxPollFd::IN));
+    let mut parser = TermOutputParser::<16>::new();
+    let cells = [TermScreenCell::<char>::BLANK; 8 * 3];
+    if let Ok(mut screen) = TermScreen::new(cells, cells, ext!(8, 3)) {
+        while screen.replies().is_empty() {
+            let n = other.read_raw(&mut buf)?;
+            screen.feed(&mut parser, &buf[..n]);
+        }
+        s.check(b"screen cursor", screen.cursor().dim[0] as isize, screen.cursor() == pos!(5, 1));
+        let shown = screen.grid().get_xy(2, 1).is_some_and(|cell| *cell.value() == 'h');
+        s.check(b"screen text", 0, shown);
+        other.write_all_raw(&screen.replies()[1..])?; // without ESC, to read it as a line
+        other.write_all_raw(b"\n")?;
+    }
+    let status = child.wait()?;
+    s.check(b"program reads the reply", status.as_raw() as isize, status.is_success());
 
     // Closing the terminal hangs up on it.
     let mut child = sh(&pty, c"echo again; read x; exit 4")?;

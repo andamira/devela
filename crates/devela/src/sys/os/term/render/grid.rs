@@ -45,9 +45,9 @@ impl<B: AsRef<[u8]> + AsMut<[u8]>> TermRenderer<B> {
     ///
     /// Each cell takes the columns its metadata [spans][TermelSpan]: one for
     /// `char` grids without metadata. Continuation cells print nothing. After a
-    /// cell wider than one column the cursor is placed again, so a terminal that
-    /// draws it at another width doesn't shift the rest of the row. A cell wider
-    /// than what is left of its row prints as a blank.
+    /// cell wider than one column, or with more than one scalar, the cursor is placed
+    /// again, so a terminal that draws it at another width doesn't shift the rest of
+    /// the row. A cell wider than what is left of its row prints as a blank.
     ///
     /// # Errors
     /// Returns an error if the byte-frame storage is insufficient,
@@ -93,8 +93,9 @@ impl<B: AsRef<[u8]> + AsMut<[u8]>> TermRenderer<B> {
                     }
                     let fits = x + span <= row_cells.len();
                     let value = if fits { *cell.value() } else { T::BLANK };
-                    self.try_push_str(value.as_text(&mut buf))?;
-                    placed = span == 1 || !fits;
+                    let text = value.as_text(&mut buf);
+                    self.try_push_str(text)?;
+                    placed = !fits || (span == 1 && text.chars().nth(1).is_none());
                 }
             }}
         }}
@@ -305,6 +306,11 @@ mod _test {
         r.try_render_grid(&grid).unwrap();
         // 🇪🇸 needs columns 4 and 5 of a 5-column grid, so it's not written.
         assert_eq!(r.buffered(), "\x1b[0m\x1b[1;1Ha漢\x1b[1;4Hb \x1b[0m".as_bytes());
+        // A narrow cluster that some terminals draw wide places the cursor again too.
+        grid.write_clusters_xy(0, 0, "a\u{301}bcde", TermPen::PLAIN, TextelWidthMode::Terminal);
+        r.clear_buffer();
+        r.try_render_grid(&grid).unwrap();
+        assert_eq!(r.buffered(), "\x1b[0m\x1b[1;1Ha\u{301}\x1b[1;2Hbcde\x1b[0m".as_bytes());
         // A wide origin at the edge prints as a blank.
         let mut cells = [blank; 3];
         cells[2] = Termel::from_value_meta(

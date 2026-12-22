@@ -32,6 +32,7 @@ use crate::{Extent2, PhantomData};
 ///   - [position_of](#method.position_of).
 ///   - [get](#method.get) ([*xy*](#method.get_xy)).
 ///   - [row](#method.row).
+///   - [view_rows](#method.view_rows).
 ///
 /// - [Mutable access](#mutable-access)
 ///   - [as_mut_slice](#method.as_mut_slice).
@@ -48,6 +49,7 @@ use crate::{Extent2, PhantomData};
 ///
 /// - [Copy-oriented operations](#copy-oriented-operations)
 ///   - [fill](#method.fill).
+///   - [resize_with](#method.resize_with).
 ///   - [get_copy](#method.get_copy) ([*xy*](#method.get_xy_copy)).
 ///
 /// - [Region drawing](#region-drawing)

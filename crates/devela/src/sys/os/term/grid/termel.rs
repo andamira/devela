@@ -14,7 +14,7 @@
 // - impl conversions from tuples
 // - tests
 
-use crate::{TermColor, TermColors, TermStyle, Textel};
+use crate::{TermColor, TermColors, TermStyle, TermelMeta, TermelText, Textel};
 
 #[doc = crate::_tags!(term text layout color data_structure)]
 /// A terminal-flavored textual element.
@@ -59,6 +59,11 @@ impl<T> Termel<T> {
     pub const fn plain_const(value: T) -> Self {
         Self::from_value(value, TermStyle::new(), TermColors::DEFAULT)
     }
+}
+impl<T: TermelText> Termel<T, TermStyle, TermColors, TermelMeta> {
+    /// An unoccupied element: a space with terminal-default colors and no styles.
+    pub const BLANK: Self =
+        Self::from_value_meta(T::BLANK, TermStyle::new(), TermColors::DEFAULT, TermelMeta::new());
 }
 // constructors and accessors
 #[rustfmt::skip]

@@ -792,6 +792,11 @@ doc-scrape-examples = false
 name = "term_clusters"
 path = "examples/sys/os/term/clusters.rs"
 required-features = ["term", "grapheme", "std"]
+[[example]]
+name = "term_pet"
+path = "examples/sys/os/term/pet.rs"
+required-features = ["std", "linux", "process", "term", "time", "grapheme"]
+doc-scrape-examples = false
 
 # work
 [[example]]

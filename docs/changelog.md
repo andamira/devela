@@ -119,6 +119,7 @@ This release…
   per pixel or 8 pixels at a time.
 - add `midi_compose`: generates a MIDI composition in compile time.
 - add `term_clusters`.
+- add `term_pet`: runs a shell in a pseudoterminal, with a pet walking over it.
 - make `alsa` require the `io`, `wav` and `work` features it uses.
 
 ## Modules
@@ -405,6 +406,7 @@ This release…
 - add `Linux` methods `sys_fork`, `sys_execve`, `sys_wait4`, `sys_kill`,
   `sys_setsid` and `sys_ppoll`.
 - new type `LinuxPollFd`.
+- add method `Linux::poll_fds`.
 - new type `LinuxPty`, to run programs in a pseudoterminal.
 - new types `LinuxArgs`, `LinuxProcess` and `LinuxProcessStatus`, with the `process` feature.
 - add `LinuxTermios` methods `write_state_fd` and `write_window_size_fd`.
@@ -425,6 +427,13 @@ This release…
   at their widths, with continuation cells, into grids of `Termel<T, S, C, TermelMeta>`.
 - render grids of any `TermelText` and `TermelSpan` with `TermRenderer::try_render_grid*`,
   skipping continuation cells and placing the cursor again after wide cells.
+- place the cursor again after cells of several scalars too.
+- new type `TermOutputParser`: parses the output of terminal programs into `TermOutput` items.
+- new types `TermScreen` and `TermScreenCell`: the virtual screen of a terminal program,
+  over a `TermGrid`, following the common behavior of xterm.
+- new type `TermScreenMode`, and method `TermRenderer::try_screen_modes`.
+- add `TermGrid` methods `resize_with` and `view_rows`.
+- add const `Termel::BLANK` and variant `TermGridError::EmptyExtent`.
 
 ### text::draw
 - new module `text::draw`.

@@ -19,7 +19,7 @@ crate::mods_in! {
         mod session; // TermSession, TermPollPolicy, TermMode
         #[cfg(feature = "ui")]
         mod_ ui; // UI realizations for the terminal
-        // mod_ vterm; // TODO
+        mod_ vterm; // TermOutputParser, TermScreen
 }
 crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals
     _mods {
@@ -31,6 +31,7 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals
             pen::TermPen,
             render::_all::*,
             session::*,
+            vterm::_all::*,
         };
         #[cfg(feature = "event")]
         pub use super::event::_all::*;
