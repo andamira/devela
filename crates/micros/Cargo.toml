@@ -249,6 +249,8 @@ media = ["draw", "bitfont", "image"]
 	bitfont = ["devela/bitfont"]
 	image = ["devela/image"]
 
+glsl = ["devela/glsl"]
+
 time = ["devela/time"]
 
 #* _docs scope *#

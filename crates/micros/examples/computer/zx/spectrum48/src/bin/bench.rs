@@ -32,7 +32,6 @@ static TESTS: [Test; 11] = [
     (b"GRADIENT, CANVAS_PAINT", |canvas, t| {
         let Ok(()) = canvas.canvas_paint(|cell| gradient(cell.x() as u8, cell.y() as u8, t));
     }),
-    (b"GRADIENT, PAINT", |canvas, t| canvas.paint(|x, y| gradient(x, y, t))),
     (b"GRADIENT, PAINT_ROWS", |canvas, t| {
         canvas.paint_rows(|y| {
             let green = wave((y * 10).wrapping_add(t >> 1));
@@ -54,6 +53,14 @@ static TESTS: [Test; 11] = [
                 Attr::from_u8(WAVE[sum as usize])
             }
         });
+    }),
+    (b"COLUMN SUMS, 1 LOOKUP", |canvas, t| {
+        let columns: [u8; 32] = black_box([t; 32]);
+        for row in canvas.as_bytes_mut().as_chunks_mut::<32>().0 {
+            for (cell, sum) in row.iter_mut().zip(&columns) {
+                *cell = WAVE[sum.wrapping_add(t) as usize];
+            }
+        }
     }),
     (b"Q8.8 MUL", |canvas, t| canvas.paint(|x, y| show(value(x, t) * value(y, t)))),
     (b"Q8.8 SIN", |canvas, t| canvas.paint(|x, y| show(value(x ^ y, t).sin()))),

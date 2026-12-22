@@ -46,6 +46,7 @@ TOOLCHAIN=rust-z80-next ./example.sh build
 - [`screen`][s1] ([run][r1]) — display test pattern.
 - [`paint`][s2] ([run][r2]) — interactive paint application.
 - [`gradient`][s3] — animated color waves on the attribute cells, through a devela canvas.
+- [`plasma`][s5] — animated plasma, from a generic shader that fills two tables.
 - [`bench`][s4] — measures ways of painting the attribute cells, in T-states per cell.
 
 [s1]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/zx/spectrum48/src/bin/screen.rs
@@ -54,6 +55,7 @@ TOOLCHAIN=rust-z80-next ./example.sh build
 [r2]: https://andamira.github.io/play/spectrum48/?demo=paint.tap
 [s3]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/zx/spectrum48/src/bin/gradient.rs
 [s4]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/zx/spectrum48/src/bin/bench.rs
+[s5]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/zx/spectrum48/src/bin/plasma.rs
 
 
 ## Build and run

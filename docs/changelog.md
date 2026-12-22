@@ -599,6 +599,7 @@ This release…
 - refresh ESP32-S3 Xtensa toolchain installation and upgrade instructions.
 - add the Spectrum 48K `gradient` example, painting the attribute cells through a canvas.
 - add the Spectrum 48K `bench` example, measuring ways of painting them in T-states per cell.
+- add the Spectrum 48K `plasma` example, from a shader over `GlslFloat` with Q8.8 numbers.
 
 ## Modules
 
