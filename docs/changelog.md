@@ -577,6 +577,7 @@ This release…
 - update Atari 800XL setup for Rust-MOS-Sync and
   remove the compiler version bypass from its runner.
 - refresh ESP32-S3 Xtensa toolchain installation and upgrade instructions.
+- add the Spectrum 48K `gradient` example, painting the attribute cells through a canvas.
 
 ## Modules
 
@@ -591,6 +592,9 @@ This release…
 - add `ComputerSpectrum48` methods: `any_key_pressed`, `rom_font`, `rom_frames`, `screen_mut`
   and `write_screen`.
 - the `spectrum48.sh` example tool accepts `CARGO_ARGS`, and warns about early compilers.
+- add `SpectrumAttrCanvas`, a devela `Canvas` over the 32×24 attribute cells.
+- add `SpectrumAttribute::solid` and `solid_rgb8`, the latter through a 512-byte const table.
+- add `ComputerSpectrum48::attributes_mut`.
 
 ### processor
 - begin Z80 instruction emulation with `Z80Cpu`, `Z80Bus` and `Z80Unsupported`.

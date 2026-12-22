@@ -2,7 +2,7 @@
 //! Defines [`SpectrumAttribute`].
 //
 
-use crate::{SpectrumColor, is};
+use crate::{SpectrumColor, is, whilst};
 
 #[doc = crate::_tags!(hw color)]
 /// One ZX Spectrum display attribute byte.
@@ -46,6 +46,26 @@ impl SpectrumAttribute {
             ink = is! { paper as u8 >= 4, SpectrumColor::Black, SpectrumColor::White };
         }
         Self::new(ink, paper).with_bright(bright)
+    }
+
+    /// Creates a solid attribute, with the same ink and paper.
+    ///
+    /// The cell shows `color` whatever its bitmap holds.
+    #[must_use]
+    pub const fn solid(color: SpectrumColor, bright: bool) -> Self {
+        Self::new(color, color).with_bright(bright)
+    }
+
+    /// Creates the solid attribute closest to an RGB color.
+    ///
+    /// Chooses among the 15 distinct Spectrum colors, bright ones included.
+    /// Reads a 512-byte table built at compile time, indexed by the top 3 bits of each
+    /// channel, so it takes a few shifts instead of the distances of
+    /// [`nearest_rgb8`][Self::nearest_rgb8]: cheap enough to color every cell of a frame.
+    #[must_use]
+    pub const fn solid_rgb8(rgb: [u8; 3]) -> Self {
+        let i = (rgb[0] >> 5) as usize * 64 + (rgb[1] >> 5) as usize * 8 + (rgb[2] >> 5) as usize;
+        Self(SOLID_RGB8[i])
     }
 
     /// Creates an attribute from its raw byte representation.
@@ -115,6 +135,22 @@ impl SpectrumAttribute {
     }
 }
 
+/// Solid attributes for the centers of 8×8×8 RGB buckets, for [`SpectrumAttribute::solid_rgb8`].
+const SOLID_RGB8: [u8; 512] = {
+    let mut table = [0; 512];
+    whilst! { i in 0..512; {
+        // the center of each bucket
+        let rgb = [((i >> 6) as u8) << 5 | 0x10, (((i >> 3) & 7) as u8) << 5 | 0x10,
+            ((i & 7) as u8) << 5 | 0x10];
+        let (normal, bright) =
+            (SpectrumColor::nearest_rgb8(rgb, false), SpectrumColor::nearest_rgb8(rgb, true));
+        let is_bright = bright.1 < normal.1;
+        let color = is! { is_bright, bright.0, normal.0 };
+        table[i] = SpectrumAttribute::solid(color, is_bright).0;
+    }}
+    table
+};
+
 #[cfg(test)]
 mod _test {
     use super::*;
@@ -132,6 +168,28 @@ mod _test {
             let found = SpectrumAttribute::nearest_rgb8(rgb(ink), rgb(paper));
             assert_eq!(found.paper(), paper);
             assert_eq!(found.ink() == ink, ink != paper);
+        }
+    }
+
+    #[test]
+    fn solid_rgb8() {
+        // every exact color comes back
+        for bright in [false, true] {
+            for color in (0..8).map(SpectrumColor::from_u8) {
+                let found = SpectrumAttribute::solid_rgb8(color.to_rgb8(bright));
+                assert_eq!((found.ink(), found.paper()), (color, color));
+                // bright black is plain black
+                assert_eq!(found.is_bright(), bright && color != SpectrumColor::Black);
+            }
+        }
+        // agrees with the exact search within one bucket of error
+        for (rgb, color) in [
+            ([200, 30, 20], SpectrumColor::Red),
+            ([90, 90, 250], SpectrumColor::Blue),
+            ([240, 230, 60], SpectrumColor::Yellow),
+            ([40, 40, 40], SpectrumColor::Black),
+        ] {
+            assert_eq!(SpectrumAttribute::solid_rgb8(rgb).paper(), color);
         }
     }
 }

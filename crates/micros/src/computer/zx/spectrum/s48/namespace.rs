@@ -36,6 +36,8 @@ use crate::{is, unwrap, whilst};
 ///   [`fill_attributes`](#method.fill_attributes) modify the 32×24 attribute area.
 /// - [`write_screen`](#method.write_screen) covers both areas,
 ///   and [`screen_mut`](#method.screen_mut) borrows them.
+/// - [`attributes_mut`](#method.attributes_mut) borrows the attributes,
+///   for a [`SpectrumAttrCanvas`][crate::SpectrumAttrCanvas].
 ///
 /// ROM:
 /// - [`rom_font`](#method.rom_font) returns the character set.
@@ -358,6 +360,20 @@ impl ComputerSpectrum48 {
     pub unsafe fn screen_mut() -> &'static mut [u8; Self::SCREEN_LEN as usize] {
         // Both areas are contiguous.
         unsafe { &mut *Ptr::without_provenance_mut(Self::SCREEN_BITMAP_ADDR as usize) }
+    }
+
+    /// Returns the memory of the 32×24 display attributes, row by row.
+    ///
+    /// Wrap it in a [`SpectrumAttrCanvas`][crate::SpectrumAttrCanvas] to paint on it.
+    ///
+    /// # Safety
+    /// The program must be executing with the ZX Spectrum display memory map,
+    /// and nothing else can access the attributes while the reference lives.
+    #[must_use]
+    #[inline(always)]
+    #[cfg(feature = "unsafe_mmio")]
+    pub unsafe fn attributes_mut() -> &'static mut [u8; Self::SCREEN_ATTR_LEN as usize] {
+        unsafe { &mut *Ptr::without_provenance_mut(Self::SCREEN_ATTR_ADDR as usize) }
     }
 
     /// Reads one raw display attribute.

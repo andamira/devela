@@ -39,6 +39,8 @@
 crate::mods_in! {
     #[cfg(feature = "spectrum")]
     mod attribute;
+    #[cfg(all(feature = "spectrum", feature = "draw"))]
+    mod canvas;
     #[cfg(feature = "spectrum")]
     mod color;
     #[cfg(feature = "spectrum")]
@@ -67,6 +69,8 @@ crate::mods_out! { // _mods
             main::spectrum_main,
             ula::SpectrumUlaOut,
         };
+        #[cfg(all(feature = "spectrum", feature = "draw"))]
+        pub use super::canvas::SpectrumAttrCanvas;
         // #[cfg(feature = "spectrum16")]
         // pub use super::s16::_all::*;
         #[cfg(feature = "spectrum48")]
