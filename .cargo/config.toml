@@ -122,7 +122,9 @@ cn = "check -F=no_std,safe"
 cnu = "check -F=unsafe"
 # Linux targets:
 # 16-bit pointer-width compile check
-c16 = "c --target avr-none -Zbuild-std=core"
+# WAIT: LLVM's AVR backend runs out of registers at opt-level 0
+# rustc hid it before nightly-2026-11-02: https://github.com/rust-lang/rust/pull/164578
+c16 = "c --target avr-none -Zbuild-std=core --config profile.dev.opt-level=1 -F hw"
 c32 = "c_x32l"
 c64 = "c_x64l"
 c_x32l = "c --target i686-unknown-linux-gnu"
@@ -147,7 +149,7 @@ cln = "clippy -F=no_std"
 clnu = "clippy -F=no_std,unsafe"
 # Linux targets:
 # $ cargo cl_x64l -F linux,unsafe_ffi
-cl16 = "cl --target avr-none -Zbuild-std=core"
+cl16 = "cl --target avr-none -Zbuild-std=core --config profile.dev.opt-level=1"
 cl32 = "cl_x32l"
 cl64 = "cl_x64l"
 cl_x32l = "cl --target i686-unknown-linux-gnu"
@@ -206,11 +208,9 @@ td = "test --doc" #+w
 
 # USAGE:
 # $ cargo t_x32l -F linux,unsafe_ffi
-# t16 # reserved for a future AVR no_std test harness
-t16 = "t --target avr-none -Zbuild-std=core"
+# (no t16: AVR has no `test` crate. Use c16, which evaluates the const assertions)
 t32 = "t_x32l"
 t64 = "t_x64l"
-# td16 # reserved for future AVR doctest infrastructure
 td32 = "td_x32l"
 td64 = "td_x64l"
 t_x32l = "t --target i686-unknown-linux-gnu"
