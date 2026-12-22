@@ -148,11 +148,12 @@ macro_rules! __fixed· {
             carrier[$C] up[$U] frac[$F] ops[$($rest),*]);
     };
     (%family base $($args:tt)*) => { $crate::__fixed_impl_base!($($args)*); };
+    (%family fmt $($args:tt)*) => { $crate::__fixed_impl_fmt!($($args)*); };
     (%family trig $($args:tt)*) => { $crate::__fixed_impl_trig!($($args)*); };
     (%family glsl $($args:tt)*) => { $crate::__fixed_impl_glsl!($($args)*); };
     (%family $bad:ident $($args:tt)*) => {
         compile_error!(concat!("fixed!: unknown operation family `", stringify!($bad),
-            "`, expected base, trig or glsl"));
+            "`, expected base, fmt, trig or glsl"));
     };
 
     /* default policy selection */

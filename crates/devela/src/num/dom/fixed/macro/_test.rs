@@ -90,6 +90,87 @@ fn arithmetic() {
     assert_eq![c.to_f64(), 6.5];
 }
 
+fixed! { impl Family: <> (i8: 4, i32: 16, i64: 32); ops(fmt); }
+fixed! { struct Q8Fmt: (i16, 8) impl; ops(base, fmt); }
+fixed! { struct Q12Fmt: (i16, 12) impl; ops(base, fmt); }
+fixed! { struct Q0Fmt: (i8, 0) impl; ops(base, fmt); }
+fixed! { struct Q62Fmt: (i64, 62) impl; ops(base, fmt); }
+
+#[test]
+fn fmt_const() {
+    const TEXT: ([u8; 8], usize) = {
+        let mut buf = [0; 8];
+        let Ok(len) = Q8Fmt::from_f32(-2.75).write_to(&mut buf) else { panic!() };
+        (buf, len)
+    };
+    assert_eq![&TEXT.0[..TEXT.1], b"-2.75"];
+
+    let mut buf = [b'!'; Q8Fmt::MAX_LEN];
+    let x = Q8Fmt::from_f32(9.996);
+    assert_eq![x.to_str(&mut buf), Ok("9.99609375")];
+    assert_eq![x.to_str_rounded(&mut buf, 3), Ok("9.996")];
+    assert_eq![x.to_str_rounded(&mut buf, 2), Ok("10.00")];
+    assert_eq![Q8Fmt::from_f32(1.05).to_str_rounded(&mut buf, 2), Ok("1.05")];
+    assert_eq![Q8Fmt::from_int(100).to_str(&mut buf), Ok("100")];
+
+    // too short: the required length, and nothing written
+    let mut short = [b'!'; 4];
+    assert_eq![x.write_to_rounded(&mut short, 2), Err(5)];
+    assert_eq![x.write_to(&mut []), Err(10)];
+    assert_eq![short, [b'!'; 4]];
+}
+
+#[test]
+fn fmt_max_len() {
+    macro_rules! check { ($($T:ty),+) => { $(
+        let mut buf = [0; <$T>::MAX_LEN];
+        let longest = <$T>::from_bits(<$T>::MIN.to_bits() + 1); // needs every digit
+        assert_eq![longest.write_to(&mut buf), Ok(<$T>::MAX_LEN)];
+        assert![<$T>::MIN.write_to_rounded(&mut buf, <$T>::FRAC_BITS as u16).is_ok()];
+        assert![<$T>::MAX.write_to_rounded(&mut buf, 0).is_ok()];
+    )+ }}
+    check!(Q4, Q8Fmt, Q12Fmt, Q16, Q32, Q62Fmt);
+    assert_eq![Q0Fmt::MIN.to_str(&mut [0; Q0Fmt::MAX_LEN]), Ok("-128")];
+    assert_eq![
+        Q62Fmt::from_bits(1).to_str(&mut [0; Q62Fmt::MAX_LEN]),
+        Ok("0.00000000000000000021684043449710088680149056017398834228515625")
+    ];
+}
+
+/// Every value here is exact in `f64`, which formats with the same rounding.
+#[test]
+#[cfg(feature = "alloc")]
+fn fmt_matches_f64() {
+    use crate::format;
+
+    macro_rules! check {
+        ($T:ty, $bits:expr) => {
+            for bits in $bits {
+                let x = <$T>::from_bits(bits);
+                let f = x.to_f64();
+                assert_eq![format!("{x}"), format!("{f}")];
+                for p in 0..=<$T>::FRAC_BITS as usize + 2 {
+                    assert_eq![format!("{x:.p$}"), format!("{f:.p$}"), "{bits} .{p}"];
+                }
+            }
+        };
+    }
+    let step = if cfg!(miri) { 4099 } else { 7 };
+    check!(Q4, i8::MIN..=i8::MAX);
+    check!(Q0Fmt, i8::MIN..=i8::MAX);
+    check!(Q8Fmt, (i16::MIN..=i16::MAX).step_by(step));
+    check!(Q12Fmt, (i16::MIN..=i16::MAX).step_by(step));
+
+    macro_rules! flags { ($($fmt:literal),+) => { $(
+        for x in [0.0, 2.75, -2.75, -0.25, 99.996].map(Q8Fmt::from_f32) {
+            assert_eq![format!($fmt, x), format!($fmt, x.to_f64()), "{}", $fmt];
+        }
+        assert_eq![format!($fmt, Q0Fmt::from_int(-7)), format!($fmt, -7.0_f64), "{}", $fmt];
+    )+ }}
+    flags!("{:+}", "{:12}", "{:<12}|", "{:^13}|", "{:*^13.1}|", "{:012}", "{:+012.3}");
+    flags!("{:.12}", "{:_>+20.12}", "{:020.12}", "{:<020.1}", "{:2}");
+}
+
 /// Largest absolute error of `f` against `g` over `[lo, hi]`.
 fn max_err(lo: f64, hi: f64, f: impl Fn(f64) -> f64, g: impl Fn(f64) -> f64) -> f64 {
     (0..=4000)

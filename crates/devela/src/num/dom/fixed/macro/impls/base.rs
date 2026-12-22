@@ -8,7 +8,7 @@
 macro_rules! __fixed_impl_base· {
     (policy[$P:ident] vis[$vis:vis] target[$Target:ty] carrier[$C:ty] up[$U:ty] frac[$F:literal]
     ) => {
-        const _: () = assert![$F <= <$C>::BITS - 2,
+        const _: () = assert![$F + 2 <= <$C>::BITS,
             "fixed!: the fraction bits must be at most the carrier's bits minus 2"];
 
         #[allow(dead_code)]

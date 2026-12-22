@@ -11,7 +11,7 @@ crate::fixed! {
         test_size_of(FixedExample<i32> = 4|32; niche !Option),
     }]
     /// Implemented for Q8.8 (`i16` with 8 fraction bits) and Q16.16 (`i32` with 16),
-    /// with the `base` and `trig` families, and `glsl` with the `glsl` feature.
+    /// with the `base`, `fmt` and `trig` families, and `glsl` with the `glsl` feature.
     ///
     /// # Methods
     ///
@@ -41,6 +41,12 @@ crate::fixed! {
     ///     [floor](#method.floor), [ceil](#method.ceil), [round](#method.round),
     ///     [trunc](#method.trunc), [fract](#method.fract).
     ///   - Operators: `+ - * /`, their assigning forms, and unary `-`.
+    /// - `fmt` family:
+    ///   - Constants: [MAX_LEN](#associatedconstant.MAX_LEN).
+    ///   - Writing:
+    ///     [write_to](#method.write_to), [write_to_rounded](#method.write_to_rounded),
+    ///     [to_str](#method.to_str), [to_str_rounded](#method.to_str_rounded).
+    ///   - [`Display`][crate::Display].
     /// - `trig` family:
     ///   - Trigonometric:
     ///     [sin](#method.sin), [cos](#method.cos), [tan](#method.tan),
@@ -70,6 +76,21 @@ crate::fixed! {
     /// assert_eq![Q8_8::MAX.add_checked(Q8_8::EPSILON), None];
     /// ```
     ///
+    /// The decimal text is exact, unless it's rounded to a number of fractional digits:
+    /// ```
+    /// # use devela::FixedExample;
+    /// # type Q8_8 = FixedExample<i16>;
+    /// let x = Q8_8::from_f32(3.14159);
+    /// let mut buf = [0; Q8_8::MAX_LEN];
+    /// assert_eq![x.to_str(&mut buf), Ok("3.140625")];
+    /// assert_eq![x.to_str_rounded(&mut buf, 2), Ok("3.14")];
+    /// assert_eq![x.write_to(&mut [0; 4]), Err(8)]; // the required length
+    ///
+    /// # #[cfg(feature = "alloc")] {
+    /// assert_eq![format!("{x} {x:.2} {x:+08.1}"), "3.140625 3.14 +00003.1"];
+    /// # }
+    /// ```
+    ///
     /// # Uneven splits
     /// The same 16 bits can trade range for precision:
     /// ```
@@ -86,7 +107,7 @@ crate::fixed! {
     /// assert_eq![Q4_12::from_f32(10.0), Q4_12::MAX]; // saturates
     /// ```
     pub struct FixedExample: <> impl (i16: 8, i32: 16);
-    ops(base, trig);
+    ops(base, fmt, trig);
 }
 #[cfg(feature = "glsl")]
 crate::fixed! { impl FixedExample: <> (i16: 8, i32: 16); ops(glsl); }
