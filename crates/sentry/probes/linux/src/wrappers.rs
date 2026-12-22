@@ -82,6 +82,11 @@ pub fn run(s: &mut Report) {
     process_time_random(s);
     s.section(b"sys_* wrappers: signals");
     signals(s);
+    #[cfg(any(target_arch = "x86", target_arch = "arm"))]
+    {
+        s.section(b"sys_* wrappers: time, before Linux 5.1");
+        time_before_5_1(s);
+    }
 }
 
 // SAFETY (all sections): every call passes valid pointers sized for what the
@@ -242,7 +247,12 @@ fn process_time_random(s: &mut Report) {
         s.check(b"getrandom", r, r == buf.len() as isize);
         let r = Linux::sys_getrandom(buf.as_mut_ptr(), buf.len(), GRND_INVALID_FLAG);
         s.check(b"getrandom(bad flags)", r, r as i64 == -EINVAL);
+    }
+    time(s);
+}
 
+fn time(s: &mut Report) {
+    unsafe {
         // The kernel's 64-bit timespec, on every target.
         let size = size_of::<LinuxTimespec>();
         s.check(b"LinuxTimespec is 16 bytes", size as isize, size == 16);
@@ -265,6 +275,57 @@ fn process_time_random(s: &mut Report) {
         let r = Linux::sys_nanosleep(&raw const req, null_mut());
         s.check(b"nanosleep(bad nsec)", r, r as i64 == -EINVAL);
     }
+}
+
+/// Repeats the time checks without the 64-bit time syscalls, as before Linux 5.1.
+///
+/// A seccomp filter makes them fail with `ENOSYS`. It can't be removed, so this runs last.
+#[cfg(any(target_arch = "x86", target_arch = "arm"))]
+fn time_before_5_1(s: &mut Report) {
+    const ENOSYS: i64 = 38;
+    const PR_SET_SECCOMP: usize = 22;
+    const PR_SET_NO_NEW_PRIVS: usize = 38;
+    const SECCOMP_MODE_FILTER: usize = 2;
+
+    #[repr(C)]
+    struct Filter {
+        code: u16,
+        jt: u8,
+        jf: u8,
+        k: u32,
+    }
+    #[repr(C)]
+    struct Program {
+        len: u16,
+        filter: *const Filter,
+    }
+    let filter = [
+        Filter { code: 0x20, jt: 0, jf: 0, k: 0 }, // load the syscall number
+        Filter { code: 0x35, jt: 0, jf: 2, k: 403 }, // below clock_gettime64: allow
+        Filter { code: 0x25, jt: 1, jf: 0, k: 423 }, // above sched_rr_get_interval_time64: allow
+        Filter {
+            code: 0x06,
+            jt: 0,
+            jf: 0,
+            k: 0x0005_0000 | ENOSYS as u32,
+        }, // fail
+        Filter { code: 0x06, jt: 0, jf: 0, k: 0x7fff_0000 }, // allow
+    ];
+    let program = Program { len: filter.len() as u16, filter: filter.as_ptr() };
+    unsafe {
+        let r = Linux::syscall5(SYS::PRCTL, PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0);
+        s.check(b"prctl(no_new_privs)", r, r == 0);
+        let ptr = &raw const program as usize;
+        let r = Linux::syscall5(SYS::PRCTL, PR_SET_SECCOMP, SECCOMP_MODE_FILTER, ptr, 0, 0);
+        if r != 0 {
+            s.log(b"skip  no seccomp filters here (qemu-user doesn't emulate them)\n");
+            return;
+        }
+        let mut ts = LinuxTimespec::new(-1, -1);
+        let r = Linux::syscall2(SYS::CLOCK_GETTIME64, 1, &raw mut ts as usize);
+        s.check(b"clock_gettime64 is missing", r, r as i64 == -ENOSYS);
+    }
+    time(s);
 }
 
 extern "C" fn ignore(_: i32) {}

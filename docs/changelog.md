@@ -395,6 +395,7 @@ This release…
   - `LinuxTimespec` fields and `new` take `i64` instead of `isize`.
   - emulate `Linux::sys_nanosleep` on 32-bit targets with a relative `clock_nanosleep_time64`.
   - use `ppoll_time64` in the terminal event wait on 32-bit targets.
+  - fall back to the 32-bit syscalls on x86 and ARM before Linux 5.1.
 - add the `*_TIME64` syscall numbers to `LINUX_SYS` on x86 and RISC-V RV32,
   and remove the 32-bit time syscalls, `fstat` and `newfstatat` from RISC-V RV32.
 

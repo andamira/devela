@@ -106,6 +106,18 @@ mod wait {
             // SAFETY: both pollfd entries and the optional timespec
             // remain writable through ppoll. No signal mask is supplied.
             let n = unsafe { Self::syscall5(nr, fds.as_mut_ptr() as usize, 2, timeout, 0, 0) };
+            // Linux before 5.1 only has the 32-bit `ppoll`.
+            // A longer wait than it can represent ends early, which is rechecked by the caller.
+            #[cfg(any(target_arch = "x86", target_arch = "arm"))]
+            let n = if n == -LINUX_ERRNO::ENOSYS {
+                let mut ts32 = [ts[0].min(i32::MAX as i64) as i32, ts[1] as i32];
+                let timeout = if nanos.is_some() { ts32.as_mut_ptr() as usize } else { 0 };
+                let fds = fds.as_mut_ptr() as usize;
+                // SAFETY: as above, with the timespec that this syscall expects.
+                unsafe { Self::syscall5(LINUX_SYS::PPOLL, fds, 2, timeout, 0, 0) }
+            } else {
+                n
+            };
             if n == -LINUX_ERRNO::EINTR {
                 return Ok(());
             }

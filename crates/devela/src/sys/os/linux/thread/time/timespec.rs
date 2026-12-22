@@ -19,8 +19,8 @@ use crate::TimeDelta;
 }]
 ///
 /// It has 64-bit fields on every target, like the kernel's `__kernel_timespec`.
-/// On 32-bit targets it's used with the `*_time64` syscalls (Linux 5.1),
-/// so it represents times past 2038.
+/// On 32-bit targets it's used with the `*_time64` syscalls, so it represents times past 2038.
+/// Before Linux 5.1 x86 and ARM fall back to the older syscalls, limited to 32-bit seconds.
 ///
 /// [`timespec`]: https://man7.org/linux/man-pages/man3/timespec.3type.html
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

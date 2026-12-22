@@ -14,6 +14,8 @@ use crate::{LINUX_SYS as SYS, Linux, LinuxSigaction, LinuxStat};
 use crate::{LinuxClock, LinuxTimespec};
 use crate::{c_char, c_int, c_mode_t, c_uchar, c_uint, c_ulong};
 
+#[cfg(all(feature = "time", any(target_arch = "x86", target_arch = "arm")))]
+use crate::LINUX_ERRNO;
 #[cfg(any(target_arch = "aarch64", any_target_arch_riscv))]
 use crate::{LINUX_AT, LINUX_F_CMD};
 
@@ -197,7 +199,12 @@ impl Linux {
         let nr = SYS::CLOCK_GETRES;
         #[cfg(target_pointer_width = "32")]
         let nr = SYS::CLOCK_GETRES_TIME64;
-        unsafe { Self::syscall2(nr, clock_id.as_raw() as usize, res as usize) }
+        let r = unsafe { Self::syscall2(nr, clock_id.as_raw() as usize, res as usize) };
+        #[cfg(any(target_arch = "x86", target_arch = "arm"))]
+        if r == -LINUX_ERRNO::ENOSYS {
+            return unsafe { Self::clock_time32(SYS::CLOCK_GETRES, clock_id, res) };
+        }
+        r
     }
     #[must_use]
     #[doc = _DOC_SYS_CLOCK_GETTIME!()]
@@ -206,7 +213,12 @@ impl Linux {
         let nr = SYS::CLOCK_GETTIME;
         #[cfg(target_pointer_width = "32")]
         let nr = SYS::CLOCK_GETTIME64;
-        unsafe { Self::syscall2(nr, clock_id.as_raw() as usize, tp as usize) }
+        let r = unsafe { Self::syscall2(nr, clock_id.as_raw() as usize, tp as usize) };
+        #[cfg(any(target_arch = "x86", target_arch = "arm"))]
+        if r == -LINUX_ERRNO::ENOSYS {
+            return unsafe { Self::clock_time32(SYS::CLOCK_GETTIME, clock_id, tp) };
+        }
+        r
     }
     #[must_use]
     #[doc = _DOC_SYS_NANOSLEEP!()]
@@ -215,10 +227,54 @@ impl Linux {
         return unsafe { Self::syscall2(SYS::NANOSLEEP, req as usize, rem as usize) };
         // There's no 64-bit `nanosleep`: a relative sleep on the monotonic clock is the same.
         #[cfg(target_pointer_width = "32")]
-        return unsafe {
+        {
             let clock = LinuxClock::Monotonic.as_raw() as usize;
-            Self::syscall4(SYS::CLOCK_NANOSLEEP_TIME64, clock, 0, req as usize, rem as usize)
-        };
+            let nr = SYS::CLOCK_NANOSLEEP_TIME64;
+            let r = unsafe { Self::syscall4(nr, clock, 0, req as usize, rem as usize) };
+            #[cfg(any(target_arch = "x86", target_arch = "arm"))]
+            if r == -LINUX_ERRNO::ENOSYS {
+                return unsafe { Self::nanosleep_time32(req, rem) };
+            }
+            r
+        }
+    }
+}
+
+/// Fallbacks for Linux before 5.1, which lacks the 64-bit time syscalls on 32-bit targets.
+///
+/// (riscv32 doesn't need them: it has only ever had the 64-bit ones.)
+#[cfg(all(feature = "time", any(target_arch = "x86", target_arch = "arm")))]
+impl Linux {
+    /// Calls the 32-bit clock syscall `nr`, and widens its result into `ts`, unless it's null.
+    #[cold]
+    unsafe fn clock_time32(nr: isize, clock_id: LinuxClock, ts: *mut LinuxTimespec) -> isize {
+        let mut ts32 = [0_i32; 2];
+        let ptr = ts32.as_mut_ptr() as usize;
+        let r = unsafe { Self::syscall2(nr, clock_id.as_raw() as usize, ptr) };
+        if r == 0 && !ts.is_null() {
+            // SAFETY: the caller guarantees a non-null `ts` is valid for writes.
+            unsafe { ts.write(LinuxTimespec::new(ts32[0] as i64, ts32[1] as i64)) };
+        }
+        r
+    }
+    /// Calls the 32-bit `nanosleep`.
+    ///
+    /// Longer sleeps than it can represent (68 years) end early.
+    #[cold]
+    unsafe fn nanosleep_time32(req: *const LinuxTimespec, rem: *mut LinuxTimespec) -> isize {
+        // SAFETY: the caller guarantees `req` is valid for reads.
+        let req = unsafe { req.read() };
+        let secs = req.tv_sec.clamp(i32::MIN as i64, i32::MAX as i64);
+        let mut ts32 = [secs as i32, req.tv_nsec as i32];
+        let ptr = ts32.as_mut_ptr() as usize;
+        // The kernel reads the request before it writes the remaining time.
+        let r = unsafe { Self::syscall2(SYS::NANOSLEEP, ptr, ptr) };
+        if r == -LINUX_ERRNO::EINTR && !rem.is_null() {
+            let secs = ts32[0] as i64 + (req.tv_sec - secs);
+            // SAFETY: the caller guarantees a non-null `rem` is valid for writes.
+            unsafe { rem.write(LinuxTimespec::new(secs, ts32[1] as i64)) };
+        }
+        r
     }
 }
 
