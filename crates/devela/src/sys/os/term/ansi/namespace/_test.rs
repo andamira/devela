@@ -1,4 +1,4 @@
-use crate::{Ansi, AnsiColor8, AnsiLink};
+use crate::{Ansi, AnsiColor3, AnsiColor8, AnsiLink};
 
 #[test]
 fn write_ansi_code_n() {
@@ -81,4 +81,17 @@ fn ansi_clipboard_base64_write_to() {
 fn underline_colors() {
     assert_eq!(Ansi::UNDERLINE_COLOR8(AnsiColor8(7)), *b"\x1b[58;5;007m",);
     assert_eq!(Ansi::UNDERLINE_RGB([1, 23, 255]), *b"\x1b[58;2;001;023;255m",);
+}
+
+#[test]
+fn color_pairs() {
+    let (fg, bg) = (AnsiColor3::Red, AnsiColor3::Blue);
+    assert_eq![Ansi::COLORS_B(fg, bg), *b"\x1b[31;44m"];
+    assert_eq![Ansi::COLORS_BRIGHT_B(fg, bg), *b"\x1b[91;104m"];
+    assert_eq![Ansi::COLORS_BRIGHT_FG_B(fg, bg), *b"\x1b[91;44m"];
+    assert_eq![Ansi::COLORS_BRIGHT_BG_B(fg, bg), *b"\x1b[31;104m"];
+    assert_eq![Ansi::COLORS8_B(AnsiColor8(214), AnsiColor8(1)), *b"\x1b[38;5;214;48;5;001m"];
+    assert_eq![Ansi::GRAY_B(0, 99), *b"\x1b[38;5;232;48;5;255m"];
+    let rgb = Ansi::RGB_B([1, 20, 255], [0, 3, 40]);
+    assert_eq![rgb, *b"\x1b[38;2;001;020;255;48;2;000;003;040m"];
 }

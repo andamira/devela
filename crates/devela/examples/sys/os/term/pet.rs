@@ -36,10 +36,16 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut pty = LinuxPty::open(size)?;
 
     // Run the shell, or a command with it, with the same environment but for the terminal.
+    // For a command the shell is interactive too, to have the user's aliases and paths.
     let shell = CString::new(Env::var("SHELL").unwrap_or("/bin/sh".into()))?;
-    let command = CString::new(Env::args().skip(1).collect::<Vec<_>>().join(" "))?;
-    let mut args = LinuxArgs::<3>::from_slice(&[&shell])?;
+    let mut command = Env::args().nth(1).unwrap_or_default();
+    for arg in Env::args().skip(2) {
+        command += &format!(" '{}'", arg.replace('\'', r"'\''")); // keeps each argument whole
+    }
+    let command = CString::new(command)?;
+    let mut args = LinuxArgs::<4>::from_slice(&[&shell])?;
     if !command.is_empty() {
+        args.push(c"-i")?;
         args.push(c"-c")?;
         args.push(&command)?;
     }
@@ -262,10 +268,11 @@ impl Pet {
         is! { self.left, rows = rows.map(|row| row.chars().rev().map(mirror).collect()) }
         let pen = TermPen::PLAIN.with_style(TermStyle::BOLD).with_fg(TermColor::indexed(214));
         for (y, row) in at.clone().zip(rows) {
-            // The spaces are transparent.
+            // The spaces are transparent, and so is the background of the rest.
             for (i, c) in row.char_indices().filter(|(_, c)| *c != ' ') {
-                let c = c.to_string();
-                frame.write_clusters_xy(self.x + i, y, &c, pen, TextelWidthMode::Terminal);
+                let (x, c) = (self.x + i, c.to_string());
+                let bg = frame.get_xy(x, y).map_or(TermColor::DEFAULT, |cell| cell.bg());
+                frame.write_clusters_xy(x, y, &c, pen.with_bg(bg), TextelWidthMode::Terminal);
             }
         }
     }

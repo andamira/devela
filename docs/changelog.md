@@ -434,6 +434,8 @@ This release…
 - new type `TermScreenMode`, and method `TermRenderer::try_screen_modes`.
 - add `TermGrid` methods `resize_with` and `view_rows`.
 - add const `Termel::BLANK` and variant `TermGridError::EmptyExtent`.
+- fix `Ansi::COLORS8` and `Ansi::GRAY` joining both colors in a single code,
+  and make `GRAY` use the grayscale of the palette.
 
 ### text::draw
 - new module `text::draw`.

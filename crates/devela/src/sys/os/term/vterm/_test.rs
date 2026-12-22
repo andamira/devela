@@ -1,5 +1,6 @@
 use crate::{TermColor, TermOutput as Out, TermOutputParser, TermScreen, TermScreenCell};
-use crate::{TermRenderer, TermScreenMode as Mode, TermStyle, TermelText, ext, pos};
+use crate::{TermColors, TermGrid, TermRenderer, TermScreenMode as Mode, TermStyle, TermelText};
+use crate::{ext, pos};
 
 const W: usize = 10;
 const H: usize = 4;
@@ -253,4 +254,35 @@ fn modes_given_to_another_terminal() {
     // Unsetting a mouse mode unsets them all, so the ones that stay are set again.
     let to = Mode::MOUSE;
     render(to | Mode::MOUSE_DRAG, to, b"\x1b[?1000l\x1b[?1002l\x1b[?1000h");
+}
+
+/* rendering */
+
+/// What's rendered from a grid has to give the same grid when it's read back.
+#[test]
+fn rendered_colors_are_read_back() {
+    const N: usize = 5 * 5; // every kind of foreground with every kind of background
+    let kinds = [
+        TermColor::DEFAULT,
+        TermColor::indexed(1),
+        TermColor::indexed(9),
+        TermColor::indexed(214),
+        TermColor::rgb([1, 20, 255]),
+    ];
+    let blank = [TermScreenCell::<char>::BLANK; N * N];
+    let mut cells = blank;
+    for (n, cell) in cells.iter_mut().enumerate() {
+        // Each row alternates its own pair of colors with all the others.
+        let i = if n % 2 == 0 { n / N } else { n % N };
+        let style = if i % 3 == 0 { TermStyle::BOLD } else { TermStyle::INVERSE };
+        *cell = cell.with_colors(TermColors::new(kinds[i % 5], kinds[i / 5])).with_style(style);
+    }
+    let grid = TermGrid::new(cells, ext!(N, N)).unwrap();
+    let mut render = TermRenderer::from_buf([0; N * N * 64], N as u16, N as u16);
+    render.try_render_grid(&grid).unwrap();
+    let mut screen = TermScreen::new(blank, blank, ext!(N, N)).unwrap();
+    screen.feed(&mut TermOutputParser::<0>::new(), render.buffered());
+    for (i, (a, b)) in grid.as_slice().iter().zip(screen.grid().as_slice()).enumerate() {
+        assert_eq!((a.style(), a.colors()), (b.style(), b.colors()), "cell {i}");
+    }
 }

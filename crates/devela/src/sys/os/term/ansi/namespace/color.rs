@@ -1,4 +1,4 @@
-use crate::{__ansi_consts, Ansi, AnsiColor3, AnsiColor8, AnsiOsc, Cmp, Digits};
+use crate::{__ansi_consts, Ansi, AnsiColor3, AnsiColor8, AnsiOsc, Digits};
 
 // the bare color escape codes
 mod C {
@@ -139,13 +139,13 @@ impl Ansi {
 impl Ansi {
     __ansi_consts! {
         /// Code to set the foreground color to `fg` and the background to `bg`.
-        pub const fn COLORS8(fg: AnsiColor8, bg: AnsiColor8) -> [u8; 19] {
+        pub const fn COLORS8(fg: AnsiColor8, bg: AnsiColor8) -> [u8; 20] {
             const X: [u8; 4] = C::C8;
             let cf = fg.to_ascii();
             let cb = bg.to_ascii();
             [
                 b'\x1b', b'[',
-                C::FG, X[0], X[1], X[2], X[3], cf[0], cf[1], cf[2],
+                C::FG, X[0], X[1], X[2], X[3], cf[0], cf[1], cf[2], b';',
                 C::BG, X[0], X[1], X[2], X[3], cb[0], cb[1], cb[2],
                 b'm',
             ]
@@ -173,17 +173,10 @@ impl Ansi {
     __ansi_consts! {
         /// Code to set the foreground and background to 24-point grayscale.
         ///
-        /// A value of 0 is almost black, and 24 (or more) is almost white.
-        pub const fn GRAY(fg: u8, bg: u8) -> [u8; 19] {
-            const X: [u8; 4] = C::C8;
-            let cf = Digits(Cmp(fg).min(23)).digits10();
-            let cb = Digits(Cmp(bg).min(23)).digits10();
-            [
-                b'\x1b', b'[',
-                C::FG, X[0], X[1], X[2], X[3], cf[0], cf[1], cf[2],
-                C::BG, X[0], X[1], X[2], X[3], cb[0], cb[1], cb[2],
-                b'm',
-            ]
+        /// A value of 0 is almost black, and 23 (or more) is almost white.
+        pub const fn GRAY(fg: u8, bg: u8) -> [u8; 20] {
+            const WHITE: AnsiColor8 = AnsiColor8::gray_wrap(23);
+            Ansi::COLORS8_B(AnsiColor8::gray_or(fg, WHITE), AnsiColor8::gray_or(bg, WHITE))
         }
     }
 }
