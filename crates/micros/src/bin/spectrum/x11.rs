@@ -185,7 +185,7 @@ pub(super) fn live(
         };
         while let Some(event) = front.wait_event_until(deadline).map_err(|e| e.to_string())? {
             if let Some(key) = event.some_key() {
-                if key.physical == Key::Escape {
+                if key.physical == Key::Fn(10) && key.state == KeyState::Press {
                     return Ok(());
                 }
                 if matches!(key.physical, Key::Fn(5 | 6)) {
@@ -207,7 +207,7 @@ pub(super) fn live(
                         }
                     }
                 } else {
-                    keyboard.update(key.physical, key.state);
+                    keyboard.update(*key);
                 }
             }
             match event.some_window() {
