@@ -1,6 +1,8 @@
+//
 //! Prefixes of the NDK activity and callback structures.
+//
 
-use core::ffi::{c_int, c_void};
+use crate::{c_int, c_void};
 
 type Life = unsafe extern "C" fn(*mut Activity);
 type Resource = unsafe extern "C" fn(*mut Activity, *mut c_void);
@@ -12,9 +14,9 @@ pub struct Activity {
     _vm: *mut c_void,
     _env: *mut c_void,
     _clazz: *mut c_void,
-    _internal: *const u8,
+    pub internal: *const u8,
     _external: *const u8,
-    _sdk: i32,
+    pub sdk: i32,
     pub instance: *mut c_void,
 }
 
@@ -37,4 +39,5 @@ pub struct Callbacks {
 
 unsafe extern "C" {
     pub fn malloc(size: usize) -> *mut c_void;
+    pub fn ANativeActivity_finish(activity: *mut Activity);
 }

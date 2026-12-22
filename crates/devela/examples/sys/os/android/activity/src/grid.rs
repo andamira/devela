@@ -1,4 +1,6 @@
+//
 //! Shared drawing and picking geometry in window pixels.
+//
 
 #[derive(Clone, Copy, Default, PartialEq)]
 pub struct Grid {

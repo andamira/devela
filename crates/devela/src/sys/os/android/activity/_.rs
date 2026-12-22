@@ -1,4 +1,6 @@
+//
 //! NativeActivity callbacks on the Android main thread.
+//
 
 crate::mods_in! {
     #[crate::macro_apply(crate::_android)]
@@ -9,6 +11,6 @@ crate::mods_in! {
 }
 crate::mods_out! {
     _mods {
-        pub use super::define::AndroidActivity;
+        pub use super::define::{AndroidActivity, AndroidActivityContext};
     }
 }

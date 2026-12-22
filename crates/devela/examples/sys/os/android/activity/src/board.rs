@@ -1,4 +1,6 @@
+//
 //! A fixed Sudoku solution in logical UI coordinates.
+//
 
 use devela::{Lunit, UiDraw, UiRect};
 

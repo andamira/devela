@@ -358,7 +358,8 @@ This release…
 - re-export `IsTerminal` as `IoIsTerminal`.
 
 #### sys::os::android
-- add `AndroidActivity` and `Android::create_activity` for NativeActivity lifecycle callbacks,
+- add `AndroidActivity`, `AndroidActivityContext`, and `Android::create_activity`
+  for NativeActivity lifecycle callbacks,
   software drawing, touch input and state restoration.
 - add `AndroidInputQueue` and `AndroidTouch` for looper registration, touch input
   and gesture cancellation, with individual contacts reported as `EventPointer`.

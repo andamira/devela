@@ -3,11 +3,12 @@
 mod board;
 mod grid;
 
-use core::ffi::{CStr, c_void};
 use devela::{
-    Android, AndroidActivity, AndroidLog, AndroidSurfaceUi, AndroidTouch, AndroidWindow, DiagLevel,
-    EventButtonState, Fonts, UiDensity, UiDrawListView, UiTextCell,
+    Android, AndroidActivity, AndroidActivityContext, AndroidLog, AndroidSurfaceUi, AndroidTouch,
+    AndroidWindow,
 };
+use devela::{CStr, c_void, is};
+use devela::{DiagLevel, EventButtonState, Fonts, UiDensity, UiDrawListView, UiTextCell};
 use grid::{Grid, Selection};
 
 #[unsafe(no_mangle)]
@@ -40,6 +41,11 @@ impl AndroidActivity for Board {
         }
     }
 
+    fn create_with_context(saved: &[u8], context: &AndroidActivityContext<'_>) -> Self {
+        is! { let Some(path) = context.internal_data_path(), log(path) }
+        Self::create(saved)
+    }
+
     fn start(&mut self) {
         log(c"activity start");
     }
@@ -60,9 +66,7 @@ impl AndroidActivity for Board {
     fn draw(&mut self, window: &mut AndroidWindow<'_>) {
         let result = window.with_surface_frame(board::PAGE, |frame| {
             let grid = Grid::new(frame.width() as usize, frame.height() as usize);
-            if grid != self.grid {
-                self.selection.cancel();
-            }
+            is! { grid != self.grid, self.selection.cancel() }
             self.grid = grid;
             board::draw(&mut self.draws, self.selection.visible());
             let density = UiDensity::from_ratio(grid.cell as u32, board::CELL as u32).unwrap();
@@ -74,9 +78,7 @@ impl AndroidActivity for Board {
                 |&[r, g, b]| [r, g, b, 255],
             );
         });
-        if result.is_err() {
-            log(c"window frame failed");
-        }
+        is! { result.is_err(), log(c"window frame failed") }
     }
 
     fn touch(&mut self, sample: AndroidTouch) -> bool {

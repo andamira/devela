@@ -1,12 +1,13 @@
+//
 //! NativeActivity ownership and main-thread dispatch.
+//
 
-use super::{_raw::*, define::AndroidActivity};
-use crate::{Android, AndroidInputQueue, AndroidLog, AndroidTouch, AndroidWindow, Box, DiagLevel};
-use core::{
-    ffi::{c_int, c_void},
-    ptr::null_mut,
-    slice,
+use super::{
+    _raw::*,
+    define::{AndroidActivity, AndroidActivityContext},
 };
+use crate::{Android, AndroidInputQueue, AndroidLog, AndroidTouch, AndroidWindow, Box, DiagLevel};
+use crate::{PhantomData, Ptr, Slice, c_int, c_void};
 
 impl Android {
     /// Installs a software activity from the APK's `ANativeActivity_onCreate` entry.
@@ -25,13 +26,17 @@ impl Android {
             &[]
         } else {
             // SAFETY: Android provides this readable span for the duration of onCreate.
-            unsafe { slice::from_raw_parts(saved.cast::<u8>(), len) }
+            unsafe { Slice::from_raw_parts(saved.cast::<u8>(), len) }
         };
         let host = Host {
+            activity,
             queue: None,
-            window: null_mut(),
+            window: Ptr::null_mut(),
             resumed: false,
-            app: A::create(bytes),
+            app: A::create_with_context(
+                bytes,
+                &AndroidActivityContext { activity, lifetime: PhantomData },
+            ),
         };
         // SAFETY: Android owns both writable structures. The box lives until destroy.
         unsafe {
@@ -54,6 +59,7 @@ impl Android {
 }
 
 struct Host<A> {
+    activity: *mut c_void,
     queue: Option<AndroidInputQueue>,
     window: *mut c_void,
     resumed: bool,
@@ -95,7 +101,7 @@ impl<A: AndroidActivity> Host<A> {
         unsafe {
             *size = 0;
             if bytes.is_empty() {
-                return null_mut();
+                return Ptr::null_mut();
             }
             let p = malloc(bytes.len());
             if !p.is_null() {
@@ -110,7 +116,7 @@ impl<A: AndroidActivity> Host<A> {
         // SAFETY: reclaim exactly once. Detach before dropping the callback data.
         unsafe {
             let ptr = (*a).instance.cast::<Self>();
-            (*a).instance = null_mut();
+            (*a).instance = Ptr::null_mut();
             (*ptr).queue = None;
             drop(Box::from_raw(ptr));
         }
@@ -144,7 +150,7 @@ impl<A: AndroidActivity> Host<A> {
 
     unsafe extern "C" fn destroyed(a: *mut Activity, _: *mut c_void) {
         let host = unsafe { Self::get(a) };
-        host.window = null_mut();
+        host.window = Ptr::null_mut();
         host.app.touch(AndroidTouch::Cancel);
     }
 
@@ -173,7 +179,10 @@ impl<A: AndroidActivity> Host<A> {
         let Some(queue) = host.queue.as_mut() else { return 0 };
         let mut redraw = false;
         queue.drain_touch(|sample| {
-            let handled = host.resumed && !host.window.is_null() && host.app.touch(sample);
+            let context = AndroidActivityContext { activity: host.activity, lifetime: PhantomData };
+            let handled = host.resumed
+                && !host.window.is_null()
+                && host.app.touch_with_context(sample, &context);
             redraw |= handled;
             handled
         });
