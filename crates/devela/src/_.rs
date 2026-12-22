@@ -597,7 +597,7 @@ mod _reexports { // 39
     #[doc(inline)] #[cfg(root_sys)]
     pub use super::sys::{Slice, TextOut};
     #[doc(inline)] #[cfg(root_sys)]
-    #[cfg(feature = "_linux_abi")]
+    #[cfg(all(feature = "_linux_abi", not(target_pointer_width = "16")))]
     pub use super::sys::Linux;
     #[doc(inline)] #[cfg(root_sys)]
     #[cfg(feature = "term")]

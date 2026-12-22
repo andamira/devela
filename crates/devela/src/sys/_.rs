@@ -60,7 +60,7 @@ crate::mods_out! { // _pub_mods, _reexports, _crate_internals, _hidden
         #[doc(inline)] #[cfg(feature = "term")]
         pub use super::os::TermGrid;
 
-        #[doc(inline)] #[cfg(feature = "_linux_abi")]
+        #[doc(inline)] #[cfg(all(feature = "_linux_abi", not(target_pointer_width = "16")))]
         pub use super::os::Linux;
 
         #[doc(inline)] #[cfg(all(feature = "web", not(windows), not(feature = "safe_sys")))]

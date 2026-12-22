@@ -89,6 +89,7 @@ impl<'a, T> PoolIter<&'a mut [Option<T>]> {
     pub const fn next(&mut self) -> Option<&'a mut T> {
         is! { self.remaining == 0, return None }
         loop {
+            #[allow(clippy::mem_replace_with_default, reason = "must be const")]
             let slots = ::core::mem::replace(&mut self.slots, &mut []);
             let Some((slot, rest)) = slots.split_first_mut() else {
                 return None;

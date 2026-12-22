@@ -41,7 +41,8 @@ crate::enumset! {
     }
 }
 
-#[cfg(feature = "_linux_abi")]
+#[cfg(all(feature = "_linux_abi", not(target_pointer_width = "16")))]
+#[cfg_attr(nightly_doc, doc(auto_cfg(hide(target_pointer_width, values("16")))))]
 mod impl_linux {
     use crate::{AppControl, AppControlSet, LinuxSignal, LinuxSignalSet, whilst};
 

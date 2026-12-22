@@ -28,7 +28,7 @@ crate::mods_in! {
     pub mod_ fd;
 
     #[doc = crate::_tags!(linux)]
-    #[cfg(feature = "_linux_abi")]
+    #[cfg(all(feature = "_linux_abi", not(target_pointer_width = "16")))]
     #[cfg_attr(nightly_doc, doc(cfg(feature = "linux")))]
     #[cfg_attr(nightly_doc, doc(auto_cfg(hide(feature, values("_linux_abi")))))]
     pub mod_ linux;
@@ -57,7 +57,7 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals
         };
         #[cfg(feature = "android")]
         pub use super::android::_all::*;
-        #[cfg(feature = "_linux_abi")]
+        #[cfg(all(feature = "_linux_abi", not(target_pointer_width = "16")))]
         pub use super::linux::_all::*;
         #[cfg(feature = "term")]
         pub use super::term::_all::*;
@@ -69,13 +69,13 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals
     _reexports {
         #[doc(inline)] #[cfg(all(feature = "web", not(windows), not(feature = "safe_sys")))]
         pub use super::browser::Web;
-        #[doc(inline)] #[cfg(feature = "_linux_abi")]
+        #[doc(inline)] #[cfg(all(feature = "_linux_abi", not(target_pointer_width = "16")))]
         pub use super::linux::Linux;
         #[doc(inline)] #[cfg(feature = "term")]
         pub use super::term::TermGrid;
     }
     _crate_internals {
-        #[cfg(feature = "_linux_abi")]
+        #[cfg(all(feature = "_linux_abi", not(target_pointer_width = "16")))]
         pub(crate) use super::linux::_crate_internals::*;
         #[cfg(feature = "term")]
         pub(crate) use super::term::_crate_internals::*;

@@ -5,7 +5,7 @@
 crate::mods_in! {
     #[crate::macro_apply(crate::_linux_syscall)]
     mod entry; // linux_entry!
-    #[cfg(feature = "process")]
+    #[cfg(all(feature = "process", not(feature = "safe_sys")))]
     mod args; // LinuxArgs
     #[cfg(feature = "process")]
     #[crate::macro_apply(crate::_linux_syscall)]
@@ -21,8 +21,10 @@ crate::mods_out! { // _mods, _crate_internals
         #[cfg(feature = "process")]
         #[crate::macro_apply(crate::_linux_syscall)]
         pub use super::process::LinuxProcess;
+        #[cfg(all(feature = "process", not(feature = "safe_sys")))]
+        pub use super::args::LinuxArgs;
         #[cfg(feature = "process")]
-        pub use super::{args::LinuxArgs, status::LinuxProcessStatus};
+        pub use super::status::LinuxProcessStatus;
         pub use super::signal::_all::*;
     }
     _crate_internals {

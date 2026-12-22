@@ -80,6 +80,8 @@ This release…
 - make the module capabilities enable the roots they need.
 - let `event` enable the `ui` root without the rest of its content.
 - hide internal root-selection conditions from public rustdoc availability annotations.
+- fix compilation of `work` on targets without 8-bit atomics, like AVR and MSP430.
+- exclude the Linux definitions on 16-bit targets, so that `aller` compiles there.
 - rename feature `rand` to `prng`.
 
 ### structure
@@ -412,6 +414,7 @@ This release…
 - add method `Linux::poll_fds`.
 - new type `LinuxPty`, to run programs in a pseudoterminal.
 - new types `LinuxArgs`, `LinuxProcess` and `LinuxProcessStatus`, with the `process` feature.
+  - `LinuxArgs` is not available with `safe_sys`.
 - add `LinuxTermios` methods `write_state_fd` and `write_window_size_fd`.
 - add method `LinuxOpenOptions::noctty`.
 - fix the value of `LINUX_F_CMD::DUPFD_CLOEXEC`.

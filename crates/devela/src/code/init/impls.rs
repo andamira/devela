@@ -161,7 +161,7 @@ mod impl_core {
         _impl_init![Self::new(usize::INIT) => AtomicUsize];
         _impl_init![<T> Self::new(<*mut T>::INIT) => AtomicPtr<T>];
     }
-    #[cfg(not(feature = "dep_portable_atomic"))]
+    #[cfg(all(not(feature = "dep_portable_atomic"), target_has_atomic = "8"))]
     mod impl_core_atomic {
         use super::*;
         use ::core::sync::atomic::*;
