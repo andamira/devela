@@ -1,4 +1,3 @@
-// devela::lang::prog::ffi::glsl::impls
 //
 //! Implements constructors, operators and built-in functions for the vector types.
 //

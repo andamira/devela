@@ -1,4 +1,3 @@
-// devela::num::grain::wide::_math
 //
 //! Defines [`__LaneMath`].
 //

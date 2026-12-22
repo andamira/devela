@@ -1,4 +1,3 @@
-// devela::lang::prog::ffi::glsl::swizzle
 //
 //! Defines [`g_swz!`].
 //

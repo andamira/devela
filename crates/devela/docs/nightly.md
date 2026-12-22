@@ -127,6 +127,7 @@ See also
 - 1.??: `a`[smart_pointer_map](https://github.com/rust-lang/rust/pull/160534)
 - 1.??: ` `[stabilize inner tool attributes](https://github.com/rust-lang/rust/pull/154770)
   - related: [custom inner attributes](https://github.com/rust-lang/rust/issues/54726)
+- 1.??: ` `[stabilize Polonius alpha](https://github.com/rust-lang/rust/pull/167995)
 - 1.??: ` `[stabilize stack-protector](https://github.com/rust-lang/rust/pull/165704)
 - 1.??: `c`[str_as_str](https://github.com/rust-lang/rust/pull/152971)
 - 1.??: `c`[string_into_chars](https://github.com/rust-lang/rust/pull/163816)

@@ -1,4 +1,3 @@
-// devela::data::layout::array::coord
 //
 //! Logical array-coordinate traversal.
 //

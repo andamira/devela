@@ -10,8 +10,6 @@
 //! ```
 // WAIT:[cargo-script](https://github.com/rust-lang/cargo/issues/12207)
 //
-// devela::data::codec::crypto::otp
-//
 //! Defines [`Otp`].
 //
 

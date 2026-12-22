@@ -3,7 +3,6 @@
 [dependencies]
 devela = { path = "../..", features = ["source"] }
 ---
-// devela::examples::code::cargo_script
 //
 //! A minimal standalone rust script.
 //

@@ -1,4 +1,3 @@
-// devela::lang::prog::ffi::glsl::scalar
 //
 //! Defines [`Glsl`], [`GlslFloat`].
 //

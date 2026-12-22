@@ -5,8 +5,6 @@
 //! ```
 // WAIT:[cargo-script](https://github.com/rust-lang/cargo/issues/12207)
 //
-// devela::sys::mem::guard
-//
 //! Defines the [`Current`] and [`CurrentGuard`] structs.
 //
 // TOC

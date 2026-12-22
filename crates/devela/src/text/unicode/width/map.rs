@@ -1,4 +1,3 @@
-// devela::text::unicode::width::map
 //
 //! Defines [`CharMap`].
 //

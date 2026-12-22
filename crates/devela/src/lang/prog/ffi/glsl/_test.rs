@@ -1,5 +1,3 @@
-// devela::lang::prog::ffi::glsl::_test
-
 #![allow(clippy::float_cmp, reason = "the expected values are exact")]
 
 use crate::{Glsl, GlslFloat, GlslVec2, GlslVec4};
