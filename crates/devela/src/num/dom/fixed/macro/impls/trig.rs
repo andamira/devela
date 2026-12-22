@@ -42,8 +42,10 @@ macro_rules! __fixed_impl_trig· {
             /// Reads a table at `pos`, which has `FRAC_BITS` fraction bits and is below 256.
             const fn lerp(table: &[$C; 257], pos: $U) -> $U {
                 let i = (pos >> $F) as usize;
-                let (a, b) = (table[i] as $U, table[i + 1] as $U);
-                a + (((b - a) * (pos & Self::FRAC_MASK as $U)) >> $F)
+                let (a, b) = (table[i], table[i + 1]);
+                // Both factors fit in the carrier. Extending them from it, instead of
+                // calculating in the wide one, allows a much cheaper product in small CPUs.
+                a as $U + ((((b - a) as $U) * (pos as $C & Self::FRAC_MASK) as $U) >> $F)
             }
 
             /* constants with extra precision */
@@ -63,13 +65,29 @@ macro_rules! __fixed_impl_trig· {
             /* trigonometric */
 
             /// Returns the sine of the value, in radians.
-            $vis const fn sin(self) -> Self { Self::sin_turns(self.turns()) }
+            $vis const fn sin(self) -> Self {
+                if Self::NARROW_SIN { return self.sin_narrow(0); }
+                Self::sin_turns(self.turns())
+            }
             /// Returns the cosine of the value, in radians.
             $vis const fn cos(self) -> Self {
+                if Self::NARROW_SIN { return self.sin_narrow(64); }
                 Self::sin_turns(self.turns() + ((64 as $U) << $F))
             }
             /// Returns the tangent of the value, in radians, saturating where it diverges.
             $vis const fn tan(self) -> Self { self.sin().div_saturating(self.cos()) }
+
+            /// Whether the sine can be calculated without products, in 16 bits.
+            const NARROW_SIN: bool = <$C>::BITS == 16 && $F <= 8;
+            /// Returns the sine of the value plus some 256ths of a turn.
+            const fn sin_narrow(self, offset: u8) -> Self {
+                // With 8 fraction bits, the low byte is the fraction. The rest wraps around.
+                let turns = $crate::__FixedMath::turns_16(self.0 as i16) << (8 - $crate::is![$F < 8, $F, 8]);
+                let [fraction, i] = turns.to_le_bytes();
+                let (table, i) = (&Self::TABLE_SIN, i.wrapping_add(offset) as usize);
+                let (a, b) = (table[i] as i16, table[i + 1] as i16);
+                Self($crate::__FixedMath::lerp_3_bits(a, b, fraction) as $C)
+            }
 
             /// Returns the angle in 256ths of a turn, with `FRAC_BITS` fraction bits.
             const fn turns(self) -> $U {

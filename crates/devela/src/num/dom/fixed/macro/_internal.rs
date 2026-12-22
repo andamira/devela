@@ -5,7 +5,8 @@
 use crate::{__LaneMath, PhantomData};
 
 #[doc(hidden)]
-/// Const `f64` functions that build the tables of [`fixed!`][crate::fixed] at compile time.
+/// Const functions for [`fixed!`][crate::fixed]: in `f64`, to build the tables at compile time,
+/// and in narrow integers, for CPUs where wide products and quotients are very slow.
 #[derive(Debug)]
 pub struct __FixedMath(PhantomData<()>);
 
@@ -31,6 +32,88 @@ impl __FixedMath {
         while k >= limit { bits += 1; limit *= 2.0; }
         bits
     }
+}
+
+/// # Narrow arithmetic
+///
+/// On an 8-bit CPU a 32-bit product or quotient is a library call: on a Z80 they take around
+/// 16,000 and 39,000 T-states. These use bytes, byte counters and shifts wherever possible.
+impl __FixedMath {
+    /// Converts radians to 256ths of a turn, keeping the fraction bits, and wrapping whole turns.
+    ///
+    /// Multiplies by 256/2π = 40.7437 as 32 + 8 + 1/2 + 1/4 - 1/128 + 1/512.
+    #[inline]
+    pub const fn turns_16(radians: i16) -> u16 {
+        let (high, eight, half) = (radians >> 8, radians << 3, radians >> 1);
+        (eight << 2)
+            .wrapping_add(eight)
+            .wrapping_add(half)
+            .wrapping_add(half >> 1)
+            .wrapping_sub(high << 1)
+            .wrapping_add(high >> 1) as u16
+    }
+    /// Interpolates between two values that differ by 7 at most, by a `fraction` of 256.
+    #[inline]
+    pub const fn lerp_3_bits(start: i16, end: i16, fraction: u8) -> i16 {
+        let step = (end - start) as i8;
+        let (mut bits, mut sum, mut i) = (step.unsigned_abs(), 0_u8, 0_u8);
+        while i < 3 {
+            // From the lowest bit, halving the sum.
+            sum >>= 1;
+            if bits & 1 != 0 {
+                sum += fraction >> 1;
+            }
+            bits >>= 1;
+            i += 1;
+        }
+        let sum = (sum >> 5) as i16;
+        crate::is![step < 0, start - sum, start + sum]
+    }
+}
+
+/// Long division by bytes, of a dividend twice as wide as the divisor.
+macro_rules! impl_div {
+    ($($div:ident, $div_byte:ident: $U:ty, $D:ty, [$($byte:ident)+]);+ $(;)?) => { $(
+        impl __FixedMath {
+            /// Returns the quotient. The divisor can't be zero.
+            pub const fn $div(dividend: $U, divisor: $D) -> $U {
+                let [$($byte),+] = dividend.to_be_bytes();
+                let mut rest = 0;
+                $( let $byte = Self::$div_byte(&mut rest, $byte, divisor); )+
+                <$U>::from_be_bytes([$($byte),+])
+            }
+            /// Divides one more byte, updating the rest.
+            const fn $div_byte(rest: &mut $D, mut byte: u8, divisor: $D) -> u8 {
+                // The first bytes are often smaller than the divisor.
+                if *rest == 0 && (byte as $D) < divisor {
+                    *rest = byte as $D;
+                    return 0;
+                }
+                let (mut r, mut i) = (*rest, 0_u8);
+                while i < 8 {
+                    let carry = r >> (<$D>::BITS - 1) != 0;
+                    r <<= 1;
+                    if byte & 0x80 != 0 {
+                        r |= 1;
+                    }
+                    // The quotient enters by the bottom, as the dividend leaves by the top.
+                    byte <<= 1;
+                    if carry || r >= divisor {
+                        r = r.wrapping_sub(divisor);
+                        byte |= 1;
+                    }
+                    i += 1;
+                }
+                *rest = r;
+                byte
+            }
+        }
+    )+ };
+}
+impl_div! {
+    div_32_by_16, div_byte_by_16: u32, u16, [a b c d];
+    div_64_by_32, div_byte_by_32: u64, u32, [a b c d e f g h];
+    div_128_by_64, div_byte_by_64: u128, u64, [a b c d e f g h i_ j k l m n o p];
 }
 
 /// Private API of [`fixed!`][crate::fixed].

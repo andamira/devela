@@ -355,3 +355,40 @@ fn unsigned_fmt_matches_f64() {
         }
     }
 }
+
+#[test]
+fn division_by_bytes() {
+    fixed! { struct Q3_13: (i16, 13) impl; ops(base); }
+    fixed! { struct UQ1_15: (u16, 15) impl; ops(base); }
+    fixed! { struct UQ16: (u32, 16) impl; ops(base); }
+    // mixes the bits of a counter
+    let mix = |i: u64| i.wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(23);
+    macro_rules! check {
+        ($T:ty, $C:ty; $($edge:expr),+) => {{
+            let edges = [$($edge as $C),+];
+            let pairs = (0..500).map(|i| (mix(i) as $C, (mix(i + 7777) >> (i % 40)) as $C))
+                .chain(edges.iter().flat_map(|a| edges.iter().map(move |b| (*a, *b))));
+            for (a, b) in pairs.filter(|p| p.1 != 0) {
+                let (a, b) = (<$T>::from_bits(a), <$T>::from_bits(b));
+                assert_eq![a.div_wide_by_bytes(b), a.div_wide(b), "{a:?} / {b:?}"];
+            }
+        }};
+    }
+    check![Q8, i16; i16::MIN, -1, 0, 1, 255, 256, i16::MAX];
+    check![Q3_13, i16; i16::MIN, -1, 0, 1, 255, 256, i16::MAX];
+    check![UQ1_15, u16; 0, 1, 0x7FFF, 0x8000, 0x8001, u16::MAX];
+    check![Q16, i32; i32::MIN, -1, 0, 1, 65536, i32::MAX];
+    check![UQ16, u32; 0, 1, 0x7FFF_FFFF, 0x8000_0000_u32, u32::MAX];
+    check![Q32, i64; i64::MIN, -1, 0, 1, 1_i64 << 32, i64::MAX];
+}
+
+#[test]
+fn narrow_sine() {
+    fixed! { struct Q11_5: (i16, 5) impl; ops(base, trig); }
+    for bits in (i16::MIN..=i16::MAX).step_by(if cfg!(miri) { 997 } else { 1 }) {
+        let (a, b) = (Q8::from_bits(bits), Q11_5::from_bits(bits));
+        assert![(a.sin().to_f64() - a.to_f64().sin()).abs() < 2.0 / 256.0];
+        assert![(a.cos().to_f64() - a.to_f64().cos()).abs() < 2.0 / 256.0];
+        assert![(b.sin().to_f64() - b.to_f64().sin()).abs() < 2.0 / 32.0, "{b:?}"];
+    }
+}

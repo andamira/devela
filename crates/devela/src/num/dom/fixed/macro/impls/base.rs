@@ -195,7 +195,25 @@ macro_rules! __fixed_impl_base· {
             }
             const fn div_wide(self, rhs: Self) -> $U {
                 if rhs.0 == 0 { panic!("attempt to divide by zero") }
+                if cfg!(target_pointer_width = "16") && <$C>::BITS > 8 {
+                    return self.div_wide_by_bytes(rhs);
+                }
                 ((self.0 as $U) << $F) / rhs.0 as $U
+            }
+            /// The same quotient, for CPUs without a division instruction.
+            const fn div_wide_by_bytes(self, rhs: Self) -> $U {
+                let dividend = ($crate::__fixed!(%abs $S self.0) as $U) << $F;
+                let divisor = $crate::__fixed!(%abs $S rhs.0);
+                let quotient = match <$C>::BITS {
+                    8 | 16 => $crate::__FixedMath::div_32_by_16(
+                        dividend as u32, divisor as u16) as $U,
+                    32 => $crate::__FixedMath::div_64_by_32(
+                        dividend as u64, divisor as u32) as $U,
+                    _ => $crate::__FixedMath::div_128_by_64(
+                        dividend as u128, divisor as u64) as $U,
+                };
+                $crate::is![self.is_negative() != rhs.is_negative(),
+                    (0 as $U).wrapping_sub(quotient), quotient]
             }
 
             /* comparison */
