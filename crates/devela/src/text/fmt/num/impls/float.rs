@@ -13,31 +13,11 @@ macro_rules! __fmt_num_impl_float· {
             /// The operation is atomic: on failure, nothing is written.
             /// Negative values are preceded by the `'-'` sign.
             ///
-            /// Fractional digits are truncated and zero-padded as needed.
-            #[rustfmt::skip]
-            pub const fn write(self, buf: &mut [u8], mut pos: usize, fract_len: u16) -> usize {
-                use $crate::{Digits, Float, is, whilst, write_at};
-                let f = Float(self.0);
-                let (neg, fabs) = is![f.is_sign_negative(), (true, f.abs()), (false, f)];
-                // integral part
-                let integ = fabs.trunc().0 as $u;
-                let integ_digits = Digits(integ).count_digits10() as usize;
-                // compute required space
-                let (sign_len, dot_len) = (neg as usize, (fract_len > 0) as usize);
-                let needed = sign_len + integ_digits + dot_len + fract_len as usize;
-                if needed > buf.len().saturating_sub(pos) { return 0; }
-                // write:
-                if neg { write_at![buf, +=pos, b'-']; } // sign
-                pos += Digits(integ).write_digits10(buf, pos); // integral digits
-                if fract_len > 0 {
-                    write_at![buf, +=pos, b'.']; // dot
-                    let multiplier = Float(10.0 as $t).const_powi(fract_len as i32).0;
-                    let fract = (fabs.fract().0 * multiplier) as $u;
-                    let zeros = fract_len as usize - Digits(fract).count_digits10() as usize;
-                    whilst! { _i in 0..zeros; { write_at![buf, +=pos, b'0']; }}
-                    let _ = Digits(fract).write_digits10(buf, pos); // frac. digits
-                }
-                needed
+            /// The value is rounded to the nearest, with ties to even, like Rust does in `{:.2}`.
+            /// Use [`write_fmt`][Self::write_fmt] with `FmtNumRound::Truncate`
+            /// to leave out the remaining digits instead, which is faster.
+            pub const fn write(self, buf: &mut [u8], pos: usize, fract_len: u16) -> usize {
+                self.write_fmt(buf, pos, $crate::FmtNumConf::new_float(0, fract_len))
             }
 
             /// Writes the floating-point number in fixed-point decimal form into `buf`
@@ -47,61 +27,101 @@ macro_rules! __fmt_num_impl_float· {
             ///
             /// The operation is atomic: on failure, nothing is written.
             ///
-            /// The emitted sign, any leading zero-padding and the number of fractional digits
-            /// are controlled by `conf`.
+            /// The emitted sign, any leading zero-padding, the number of fractional digits
+            /// and how they are rounded are controlled by `conf`.
             pub const fn write_fmt(self, buf: &mut [u8], mut pos: usize, conf: $crate::FmtNumConf)
                 -> usize {
-                use $crate::{Cmp, Digits, Float, is, whilst, write_at};
-                let f = Float(self.0);
-                let (neg, fabs) = is![f.is_sign_negative(), (true, f.abs()), (false, f)];
-                let emit_sign = conf.sign.emit_sign(neg);
-                // digit count of integral part
-                let integ = fabs.trunc().0 as $u;
-                let digit_count = Digits(integ).count_digits10() as u16;
-                let left_digits = if conf.pad_sign && emit_sign {
-                    Cmp(digit_count + 1).max(conf.int) - 1
-                } else {
-                    Cmp(digit_count).max(conf.int)
-                };
-                // compute required space
-                let (sign_len, dot_len) = (emit_sign as usize, (conf.fract > 0) as usize);
-                let needed = sign_len + (left_digits as usize) + dot_len + (conf.fract as usize);
+                use $crate::{Digits, is, whilst, write_at};
+                let neg = self.0.is_sign_negative();
+                let (integ, mut fract, round_up) = self._parts(conf);
+                let int_digits = Digits(integ).count_digits10() as u16;
+                let shape = conf.shape(neg, int_digits);
+                let needed = shape.total();
                 if needed > buf.len().saturating_sub(pos) { return 0; }
                 // emit sign, zero padding, int digits, dot and fract digits
-                if emit_sign { write_at![buf, +=pos, is![neg, b'-', b'+']]; } // ←sign ↓zero-padding
-                whilst! { _i in 0..(left_digits - digit_count); { write_at![buf, +=pos, b'0']; }}
-                pos += Digits(integ).write_digits10(buf, pos); // integral digits
+                if shape.prefix > 0 { write_at![buf, +=pos, is![neg, b'-', b'+']]; }
+                whilst! { _i in 0..(shape.left - int_digits); { write_at![buf, +=pos, b'0']; }}
+                pos += Digits(integ).write_digits10(buf, pos);
                 if conf.fract > 0 {
-                    write_at![buf, +=pos, b'.']; // dot
-                    let multiplier = Float(10.0 as $t).const_powi(conf.fract as i32).0;
-                    let fract = (fabs.fract().0 * multiplier) as $u;
-                    let zeros = conf.fract as usize - Digits(fract).count_digits10() as usize;
-                    whilst! { _i in 0..zeros; { write_at![buf, +=pos, b'0']; }}
-                    let _ = Digits(fract).write_digits10(buf, pos); // frac. digits
+                    write_at![buf, +=pos, b'.'];
+                    whilst! { _i in 0..conf.fract; {
+                        fract *= 10;
+                        write_at![buf, +=pos, b'0' + (fract >> Self::_FRACT_BITS) as u8];
+                        fract &= Self::_FRACT_MASK;
+                    }}
+                    // increment the last digit, carrying over the nines
+                    let mut left = is![round_up, conf.fract, 0];
+                    while left > 0 {
+                        pos -= 1;
+                        if buf[pos] != b'9' { buf[pos] += 1; break; }
+                        buf[pos] = b'0';
+                        left -= 1;
+                    }
                 }
                 needed
             }
 
             /// Returns the measured shape of the floating-point to be formatted.
             pub const fn measure(self, fract_len: u16) -> $crate::FmtNumShape {
-                use $crate::{Digits, Float, is};
-                let f = Float(self.0);
-                let (neg, fabs) = is![f.is_sign_negative(), (true, f.abs()), (false, f)];
-                let int_digits = Digits(fabs.trunc().0 as $u).count_digits10() as u16;
-                $crate::FmtNumShape::new(neg as u16, int_digits, fract_len)
+                self.measure_fmt($crate::FmtNumConf::new_float(0, fract_len))
             }
 
             /// Returns the measured shape of the floating-point to be formatted,
             /// using the given formatting configuration.
             pub const fn measure_fmt(self, conf: $crate::FmtNumConf) -> $crate::FmtNumShape {
-                use $crate::{Cmp, Digits, Float, is};
-                let f = Float(self.0);
-                let (neg, fabs) = is![f.is_sign_negative(), (true, f.abs()), (false, f)];
-                let prefix = conf.sign.emit_sign(neg) as u16;
-                let int_digits = Digits(fabs.trunc().0 as $u).count_digits10() as u16;
-                let left = if conf.pad_sign && prefix > 0 { Cmp(int_digits + 1).max(conf.int) - 1 }
-                else { Cmp(int_digits).max(conf.int) };
-                $crate::FmtNumShape::new(prefix, left, conf.fract)
+                let int_digits = $crate::Digits(self._parts(conf).0).count_digits10() as u16;
+                conf.shape(self.0.is_sign_negative(), int_digits)
+            }
+
+            // The fraction bits of the scaled fractional part, leaving room to multiply by 10.
+            const _FRACT_BITS: u32 = <$u>::BITS - 4;
+            const _FRACT_MASK: $u = (1 << Self::_FRACT_BITS) - 1;
+
+            // Returns the integral part once rounded, the fractional part scaled by
+            // `2^_FRACT_BITS`, and whether the last fractional digit has to be incremented.
+            const fn _parts(self, conf: $crate::FmtNumConf) -> ($u, $u, bool) {
+                use $crate::is;
+                let mut integ = self.0.abs() as $u;
+                let fract = self._fract();
+                if fract == 0 || matches!(conf.round, $crate::FmtNumRound::Truncate) {
+                    return (integ, fract, false);
+                }
+                const HALF: $u = 1 << (<$u>::BITS - 5);
+                let (mut rem, mut nines, mut odd) = (fract, true, integ % 2 == 1);
+                let mut i = 0;
+                while i < conf.fract && rem != 0 {
+                    rem *= 10;
+                    let digit = (rem >> Self::_FRACT_BITS) as u8;
+                    rem &= Self::_FRACT_MASK;
+                    nines &= digit == 9;
+                    odd = digit % 2 == 1;
+                    i += 1;
+                }
+                let round_up = rem > HALF || (rem == HALF && odd);
+                is![round_up && nines, integ += 1];
+                (integ, fract, round_up)
+            }
+
+            // Returns the magnitude of the fractional part, scaled by `2^_FRACT_BITS`.
+            //
+            // It's exact unless the number is too small, when the lowest bit
+            // is set if any of the bits left out is.
+            const fn _fract(self) -> $u {
+                use $crate::is;
+                const MANT: u32 = <$t>::MANTISSA_DIGITS - 1;
+                const MAX_EXP: u32 = <$t>::MAX_EXP as u32;
+                let bits = self.0.to_bits();
+                let exp = (bits >> MANT) as u32 & (2 * MAX_EXP - 1);
+                let mant = (bits & ((1 << MANT) - 1)) as $u;
+                let (mant, exp) = is![exp == 0, (mant, 1), (mant | (1 << MANT), exp)];
+                // The magnitude is `mant / 2^scale`.
+                if exp >= MAX_EXP - 1 + MANT { return 0; } // an integer, infinite or NaN
+                let scale = MAX_EXP - 1 + MANT - exp;
+                let fract = is![scale <= MANT, mant & ((1 << scale) - 1), mant];
+                if scale <= Self::_FRACT_BITS { return fract << (Self::_FRACT_BITS - scale); }
+                let lost = scale - Self::_FRACT_BITS;
+                is![lost > MANT, return (fract != 0) as $u];
+                (fract >> lost) | (fract & ((1 << lost) - 1) != 0) as $u
             }
         }
     };

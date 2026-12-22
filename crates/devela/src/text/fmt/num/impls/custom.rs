@@ -26,7 +26,7 @@ macro_rules! __fmt_num_impl_custom· {
             /// The operation is atomic: on failure, nothing is written.
             ///
             /// The emitted sign, any leading zero-padding and the number of fractional digits
-            /// are controlled by `conf`.
+            /// are controlled by `conf`, except for `conf.round`, which is ignored.
             pub const fn write_fmt(self, buf: &mut [u8], mut pos: usize, conf: $crate::FmtNumConf)
                 -> usize {
                 use $crate::{is, whilst, write_at};
@@ -52,12 +52,7 @@ macro_rules! __fmt_num_impl_custom· {
             /// Returns the measured shape of the number to be formatted,
             /// using the given formatting configuration.
             pub const fn measure_fmt(self, conf: $crate::FmtNumConf) -> $crate::FmtNumShape {
-                use $crate::Cmp;
-                let prefix = conf.sign.emit_sign(self.0.is_negative()) as u16;
-                let digits = self._int_digits(conf.fract);
-                let left = if conf.pad_sign && prefix > 0 { Cmp(digits + 1).max(conf.int) - 1 }
-                else { Cmp(digits).max(conf.int) };
-                $crate::FmtNumShape::new(prefix, left, conf.fract)
+                conf.shape(self.0.is_negative(), self._int_digits(conf.fract))
             }
 
             // The number of integral digits, once rounded to `fract_len` fractional digits.

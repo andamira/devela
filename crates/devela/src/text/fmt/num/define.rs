@@ -21,7 +21,8 @@
 /// via the checked const conversion, independently of downstream crate features.
 ///
 /// `fmt_num!` supports all primitive signed/unsigned integers and `f32`/`f64`.
-/// The floating-point carriers need the `float` feature.
+/// Floating-point numbers are rounded to the nearest, with ties to even,
+/// unless [`FmtNumRound::Truncate`][crate::FmtNumRound::Truncate] is configured.
 ///
 /// ## Custom carriers
 /// Any other `Copy` type can be a carrier, written in brackets, as long as it has
@@ -60,11 +61,9 @@
 /// assert_eq!(&buf[..pos], b"answer=-42");
 ///
 /// // Floats have an extra precision argument on `write` and need an adapter.
-/// # #[cfg(feature = "float")] {
 /// fmt_num!(pub struct MyFloat: (f32) impl; core);
 /// let n = MyFloat(1.5).write(&mut buf, 0, 1);
 /// assert_eq!(&buf[..n], b"1.5");
-/// # }
 /// ```
 ///
 /// A fixed-point carrier, next to a primitive one:
@@ -283,13 +282,10 @@ mod _test {
     use super::fmt_num;
 
     fmt_num!(struct IntOnly: (i32) impl; core);
-    #[cfg(feature = "float")]
     fmt_num!(struct FloatOnly: (f32) impl; core);
-    #[cfg(feature = "float")]
     fmt_num!(struct DoubleOnly: (f64) impl; core);
     fmt_num!(struct Multi: <>);
     fmt_num!(impl Multi: <> (i8, u64); core, group, bytes, str, string);
-    #[cfg(feature = "float")]
     fmt_num!(impl Multi: <> (f64); core, group, bytes, str, string);
     fmt_num!(struct Separate: <>);
     fmt_num!(impl Separate: <> (u16); core);
@@ -312,7 +308,6 @@ mod _test {
         assert_eq!(&buf[..n], b"42");
     }
     #[test]
-    #[cfg(feature = "float")]
     fn concrete_float_wrappers() {
         let mut buf = [0u8; 16];
         let len = FloatOnly(1.5).write(&mut buf, 0, 1);
@@ -323,7 +318,6 @@ mod _test {
         assert!(DoubleOnly(1.0) < DoubleOnly(2.0));
     }
     #[test]
-    #[cfg(feature = "float")]
     fn float_fmt_is_atomic_on_short_buffers() {
         use crate::FmtNumConf;
         let mut buf = [b'!'; 3];

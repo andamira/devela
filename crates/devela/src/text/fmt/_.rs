@@ -18,7 +18,7 @@ crate::mods_in! {
     mod cat; // fmtcat!
     // mod case; // WIP
     mod namespace; // Fmt
-    mod_ num; // FmtNum, FmtNumGroup, FmtNumShape, FmtNumConf, FmtNumSign, fmt_num! WIP
+    mod_ num; // FmtNum, FmtNumGroup, FmtNumShape, FmtNumConf, FmtNumRound, FmtNumSign, fmt_num! WIP
     // mod table; // WIP
 }
 crate::mods_out! { // _mods, _reexports, _hidden

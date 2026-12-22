@@ -20,7 +20,7 @@ crate::mods_in! {
 crate::mods_out! { // _mods, _hidden
     _mods {
         pub use super::{
-            conf::{FmtNumConf, FmtNumSign},
+            conf::{FmtNumConf, FmtNumRound, FmtNumSign},
             define::fmt_num,
             group::FmtNumGroup,
             shape::FmtNumShape,

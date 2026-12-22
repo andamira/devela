@@ -1,6 +1,8 @@
 #![allow(dead_code, reason = "test-only formatter exercises a subset of generated methods")]
 
-use super::{FmtNumConf as Conf, FmtNumGroup as Group, FmtNumSign as Sign, *};
+use super::{
+    FmtNumConf as Conf, FmtNumGroup as Group, FmtNumRound as Round, FmtNumSign as Sign, *,
+};
 
 // Preserve the old behavior tests against an explicitly generated test-only wrapper.
 // This does not create any eager implementations in normal library builds.
@@ -8,12 +10,10 @@ fmt_num!(struct FmtNum: <> impl (
     i8, i16, i32, i64, i128, isize,
     u8, u16, u32, u64, u128, usize,
 ); core, group, bytes, str, string);
-#[cfg(feature = "float")]
 fmt_num!(impl FmtNum: <> (f32, f64); core, group, bytes, str, string);
 
 /* float */
 
-#[cfg(feature = "float")]
 #[test] #[rustfmt::skip]
 fn fmtnum_float() {
     let mut buf = [0u8; 8];
@@ -31,7 +31,6 @@ fn fmtnum_float() {
     let s = f.as_str_into(&mut buf, 2); assert_eq!(s, "1.20");
 }
 
-#[cfg(feature = "float")]
 #[test] #[rustfmt::skip]
 fn fmtnum_float_conf() {
     let mut buf = [0u8; 8];
@@ -49,7 +48,6 @@ fn fmtnum_float_conf() {
     let s = f.as_str_into_fmt(&mut buf, c); assert_eq!(s, "01.200");
 }
 
-#[cfg(feature = "float")]
 #[test]
 fn fmtnum_float_group_basic() {
     let mut buf = [0u8; 32];
@@ -66,19 +64,66 @@ fn fmtnum_float_group_basic() {
     assert_eq!(&buf[..len], b"1_234.062_50");
 }
 
-#[cfg(feature = "float")]
 #[test] #[rustfmt::skip]
 fn fmtnum_float_fract_leading_zeros() {
     let mut buf = [0u8; 16];
     let f = FmtNum(1.0625f64);
     assert_eq!(f.as_str_into(&mut buf, 0), "1");
-    assert_eq!(f.as_str_into(&mut buf, 1), "1.0");
+    assert_eq!(f.as_str_into(&mut buf, 1), "1.1");
     assert_eq!(f.as_str_into(&mut buf, 2), "1.06");
     assert_eq!(f.as_str_into(&mut buf, 6), "1.062500");
     assert_eq!(f.as_str_into_fmt(&mut buf, Conf::new_float(2, 4)), "01.0625");
-    let len = FmtNum(-1234.00390625f64).write_group(&mut buf, 0, Conf::new_float(0, 6),
+    let len = FmtNum(-1_234.003_906_25_f64).write_group(&mut buf, 0, Conf::new_float(0, 6),
         Group::new().with_left(3, '_').with_right(3, '_'));
     assert_eq!(&buf[..len], b"-1_234.003_906");
+}
+
+#[test]
+fn fmtnum_float_round() {
+    let mut buf = [0u8; 32];
+    for (value, fract, nearest, truncated) in [
+        (0.125_f64, 2, "0.12", "0.12"), // a tie
+        (0.375, 2, "0.38", "0.37"),     // a tie
+        (0.15, 1, "0.1", "0.1"),        // slightly less than a tie
+        (2.5, 0, "2", "2"),
+        (-3.5, 0, "-4", "-3"),
+        (0.29, 2, "0.29", "0.28"), // slightly less than 0.29
+        (9.996, 2, "10.00", "9.99"),
+        (1e-30, 3, "0.000", "0.000"),
+        (5e-324, 0, "0", "0"),
+        (-0.0, 1, "-0.0", "-0.0"),
+        (9_007_199_254_740_993.0, 1, "9007199254740992.0", "9007199254740992.0"),
+    ] {
+        let (f, c) = (FmtNum(value), Conf::new_float(0, fract));
+        assert_eq!(f.as_str_into(&mut buf, fract), nearest);
+        assert_eq!(f.measure(fract).total(), nearest.len());
+        let c = c.with_round(Round::Truncate);
+        assert_eq!(f.as_str_into_fmt(&mut buf, c), truncated);
+        assert_eq!(f.measure_fmt(c).total(), truncated.len());
+    }
+    // the carry reaches the groups
+    let g = Group::new().with_left(3, '_');
+    let len = FmtNum(999.96_f32).write_group(&mut buf, 0, Conf::new_float(0, 1), g);
+    assert_eq!(&buf[..len], b"1_000.0");
+}
+
+#[test]
+#[cfg(feature = "alloc")]
+fn fmtnum_float_matches_rust() {
+    use crate::format;
+    let mut buf = [0u8; 64];
+    let mut bits = 1_u64;
+    for _ in 0..if cfg!(miri) { 50 } else { 20_000 } {
+        bits = bits.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
+        // magnitudes from 2^-32 to 2^31
+        let exp = (bits >> 6) % 64;
+        let double = f64::from_bits(bits & !(0x7FF << 52) | (1023 - 32 + exp) << 52);
+        let single = double as f32;
+        let fract = (bits >> 58) as u16 % 18;
+        let p = fract as usize;
+        assert_eq!(FmtNum(double).as_str_into(&mut buf, fract), format!("{double:.p$}"));
+        assert_eq!(FmtNum(single).as_str_into(&mut buf, fract), format!("{single:.p$}"));
+    }
 }
 
 /* integers */

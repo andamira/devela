@@ -1,17 +1,24 @@
 //
-//! Defines [`FmtNumConf`], [`FmtNumSign`].
+//! Defines [`FmtNumConf`], [`FmtNumSign`], [`FmtNumRound`].
 //
 // TOC
 // struct FmtNumConf
 // enum FmtNumSign
+// enum FmtNumRound
 
-use crate::{ConstInit, Sign};
+use crate::{Cmp, ConstInit, FmtNumShape, Sign, is};
+
+// #[cfg(all(target_pointer_width = "16", target_arch = "z80"))]
+// crate::test_size_of!(const FmtNumConf = 7|56; niche Option);
 
 #[doc = crate::_tags!(fmt num)]
 /// Configuration for numeric formatting.
 #[doc = crate::_doc_meta!{
     location("text/fmt", struct FmtNumConf),
-    test_size_of(FmtNumConf = 6|48; niche Option),
+    #[cfg(all(target_pointer_width = "16", target_arch = "z80"))]
+    test_size_of(FmtNumConf = 7|56; niche Option),
+    #[cfg(any(target_pointer_width = "32", target_pointer_width = "64"))]
+    test_size_of(FmtNumConf = 8|64; niche Option),
 }]
 /// This configuration applies uniformly to integers and floating-point numbers.
 /// Fields that do not apply to a given number type are ignored.
@@ -22,6 +29,11 @@ pub struct FmtNumConf {
 
     /// Whether the sign prefix participates in zero-padding.
     pub pad_sign: bool,
+
+    /// How to leave out the fractional digits past `fract`.
+    ///
+    /// Only used for floats. Custom carriers follow their own rule.
+    pub round: FmtNumRound,
 
     /// Minimum number of digits in the integral part (zero-padded).
     pub int: u16,
@@ -37,6 +49,7 @@ impl ConstInit for FmtNumConf {
     const INIT: Self = FmtNumConf {
         sign: FmtNumSign::INIT,
         pad_sign: false,
+        round: FmtNumRound::INIT,
         int: 0,
         fract: 0,
     };
@@ -44,7 +57,12 @@ impl ConstInit for FmtNumConf {
 
 #[rustfmt::skip]
 impl FmtNumConf {
-    const _SIZE: () = const { assert![size_of::<Self>() == 6]; };
+    const _SIZE: () = const {
+        #[cfg(all(target_pointer_width = "16", target_arch = "z80"))]
+        assert![size_of::<Self>() == 7];
+        #[cfg(any(target_pointer_width = "32", target_pointer_width = "64"))]
+        assert![size_of::<Self>() == 8];
+    };
 
     /* constructors */
 
@@ -84,6 +102,11 @@ impl FmtNumConf {
     /// Returns a copy with the given sign padding influence policy.
     pub const fn with_pad_sign(mut self, pad_sign: bool) -> Self { self.pad_sign = pad_sign; self }
 
+    /// Sets how to leave out the remaining fractional digits.
+    pub const fn set_round(&mut self, round: FmtNumRound) { self.round = round }
+    /// Returns a copy with the given way to leave out the remaining fractional digits.
+    pub const fn with_round(mut self, round: FmtNumRound) -> Self { self.round = round; self }
+
     /// Sets the minimum number of integral digits (zero-padded).
     pub const fn set_int(&mut self, int: u16) { self.int = int }
     /// Returns a copy with the given minimum integral digit count.
@@ -97,6 +120,16 @@ impl FmtNumConf {
     ///
     /// For integers, this value is ignored.
     pub const fn with_fract(mut self, fract: u16) -> Self { self.fract = fract; self }
+
+    /* queries */
+
+    /// Returns the shape of a number with the given sign and number of integral digits.
+    pub const fn shape(self, is_negative: bool, int_digits: u16) -> FmtNumShape {
+        let prefix = self.sign.emit_sign(is_negative) as u16;
+        let sign_pad = is![self.pad_sign, prefix, 0];
+        let left = Cmp(int_digits).max(self.int.saturating_sub(sign_pad));
+        FmtNumShape::new(prefix, left, self.fract)
+    }
 }
 
 #[doc = crate::_tags!(fmt num)]
@@ -155,4 +188,27 @@ impl FmtNumSign {
             Self::PositiveOnly => !is_negative,
         }
     }
+}
+
+#[doc = crate::_tags!(fmt num)]
+/// Controls how the remaining fractional digits of a number are left out.
+#[doc = crate::_doc_meta!{
+    location("text/fmt", enum FmtNumRound),
+    test_size_of(FmtNumRound = 1|8; niche Option),
+}]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FmtNumRound {
+    #[doc = crate::_tags!(init)]
+    /// Round to the nearest, with ties to even.
+    /// (`0.125 → 0.12`, `0.375 → 0.38`, `0.996 → 1.00`)
+    #[default]
+    Nearest,
+
+    /// Leave them out, rounding towards zero. It takes less work.
+    /// (`0.125 → 0.12`, `0.375 → 0.37`, `0.996 → 0.99`)
+    Truncate,
+}
+
+impl ConstInit for FmtNumRound {
+    const INIT: Self = FmtNumRound::Nearest;
 }
