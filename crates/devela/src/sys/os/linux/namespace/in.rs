@@ -15,7 +15,7 @@ impl Linux {
         let result = unsafe {
             Linux::sys_ioctl(FILENO::STDIN, IOCTL::FIONREAD, &mut n as *mut i32 as *mut u8)
         };
-        if result < 0 { Err(LinuxError::Sys(result)) } else { Ok(n as usize) }
+        if result < 0 { Err(LinuxError::from_syscall(result)) } else { Ok(n as usize) }
     }
 
     /// Gets a single byte from *stdin*.
@@ -23,7 +23,7 @@ impl Linux {
         let mut c = 0;
         loop {
             let n = unsafe { Linux::sys_read(FILENO::STDIN, &mut c as *mut u8, 1) };
-            if n < 0 { return Err(LinuxError::Sys(n)); }
+            if n < 0 { return Err(LinuxError::from_syscall(n)); }
             if n == 1 { break; }
         }
         Ok(c)

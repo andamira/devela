@@ -75,7 +75,7 @@ mod wait {
             let flags = LINUX_O_FLAGS::CLOEXEC | LINUX_O_FLAGS::NONBLOCK;
             // SAFETY: eventfd2 takes an initial counter and flags, both by value.
             let n = unsafe { Self::syscall2(LINUX_SYS::EVENTFD2, 0, flags as usize) };
-            if n < 0 { Err(LinuxError::Sys(n)) } else { Ok(n as i32) }
+            if n < 0 { Err(LinuxError::from_syscall(n)) } else { Ok(n as i32) }
         }
 
         // Recheck the parser, pending signals and clock after every return.
@@ -91,12 +91,12 @@ mod wait {
                 return Ok(());
             }
             if n < 0 {
-                return Err(LinuxError::Sys(n));
+                return Err(LinuxError::from_syscall(n));
             }
             if fds[1].returned(LinuxPollFd::IN) {
                 // A concurrent drain is harmless. Flags carry the actual events.
                 match Self::read_fd(signal, &mut [0; 8]) {
-                    Err(LinuxError::Sys(n)) if n == -LINUX_ERRNO::EAGAIN => {}
+                    Err(LinuxError::Sys(n)) if n == LINUX_ERRNO::EAGAIN => {}
                     result => {
                         result?;
                     }

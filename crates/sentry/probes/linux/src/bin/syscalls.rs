@@ -33,6 +33,7 @@ fn exit(code: usize) -> ! {
 extern "C" fn sentry_main() -> ! {
     let mut report = Report::new(log);
     sentry_linux::suite::run(&mut report);
+    sentry_linux::pty::run(&mut report);
     sentry_linux::wrappers::run(&mut report);
     report.summary();
     report.log(is![report.failed == 0, b"no unexpected failures\n", b"SOME CHECKS FAILED\n"]);
@@ -125,7 +126,7 @@ core::arch::global_asm!(
 /// Speed doesn't matter here.
 #[cfg(target_os = "linux")]
 mod mem {
-    use devela::{Ptr, c_int, c_void, is, whilst};
+    use devela::{Ptr, c_char, c_int, c_void, is, whilst};
 
     #[unsafe(no_mangle)]
     unsafe extern "C" fn memcpy(dst: *mut c_void, src: *const c_void, n: usize) -> *mut c_void {
@@ -154,6 +155,16 @@ mod mem {
             }
             dst
         }
+    }
+
+    #[unsafe(no_mangle)]
+    unsafe extern "C" fn strlen(s: *const c_char) -> usize {
+        let mut n = 0;
+        // SAFETY: the caller guarantees `s` is null-terminated.
+        while unsafe { Ptr::read_volatile(s.add(n)) } != 0 {
+            n += 1;
+        }
+        n
     }
 
     #[unsafe(no_mangle)]

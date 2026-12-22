@@ -32,14 +32,14 @@ impl Linux {
     pub fn clock_getres(clock_id: LinuxClock) -> LinuxResult<LinuxTimespec> {
         let mut res = LinuxTimespec::default();
         let ret = unsafe { Self::sys_clock_getres(clock_id, res.as_mut_ptr()) };
-        if ret == 0 { Ok(res) } else { Err(LinuxError::Sys(ret)) }
+        if ret == 0 { Ok(res) } else { Err(LinuxError::from_syscall(ret)) }
     }
 
     /// Gets the current time from the specified clock
     pub fn clock_gettime(clock_id: LinuxClock) -> LinuxResult<LinuxTimespec> {
         let mut tp = LinuxTimespec::default();
         let ret = unsafe { Self::sys_clock_gettime(clock_id, tp.as_mut_ptr()) };
-        is![ret == 0, Ok(tp), Err(LinuxError::Sys(ret))]
+        is![ret == 0, Ok(tp), Err(LinuxError::from_syscall(ret))]
     }
 
     /// Suspends execution of calling thread for the given `duration`.
@@ -55,7 +55,7 @@ impl Linux {
                 continue;
             } else {
                 // Actual error
-                return Err(LinuxError::Sys(n));
+                return Err(LinuxError::from_syscall(n));
             }
         }
     }

@@ -32,7 +32,7 @@ impl Linux {
         let fd = unsafe {
             Self::sys_openat(LINUX_AT::FDCWD, path.as_ptr(), options.flags(), options.mode_raw())
         };
-        if fd < 0 { Err(LinuxError::Sys(fd as isize)) }
+        if fd < 0 { Err(LinuxError::from_syscall(fd as isize)) }
         else { Ok(unsafe { LinuxFd::from_raw(fd) }) }
     }
     /// Opens a path relative to a directory file descriptor.
@@ -42,7 +42,7 @@ impl Linux {
         let fd = unsafe {
             Self::sys_openat(dirfd, path.as_ptr(), options.flags(), options.mode_raw())
         };
-        if fd < 0 { Err(LinuxError::Sys(fd as isize)) }
+        if fd < 0 { Err(LinuxError::from_syscall(fd as isize)) }
         else { Ok(unsafe { LinuxFd::from_raw(fd) }) }
     }
 
@@ -51,13 +51,13 @@ impl Linux {
     /// This does not retry on failure.
     pub fn close_fd(fd: FdRaw) -> LinuxResult<()> {
         let n = unsafe { Self::sys_close(fd) };
-        if n < 0 { Err(LinuxError::Sys(n)) } else { Ok(()) }
+        if n < 0 { Err(LinuxError::from_syscall(n)) } else { Ok(()) }
     }
 
     /// Duplicates a file descriptor into a new owned descriptor.
     pub fn dup_fd(fd: FdRaw) -> LinuxResult<LinuxFd> {
         let new_fd = unsafe { Self::sys_dup(fd) };
-        if new_fd < 0 { Err(LinuxError::Sys(new_fd as isize)) }
+        if new_fd < 0 { Err(LinuxError::from_syscall(new_fd as isize)) }
         else { Ok(unsafe { LinuxFd::from_raw(new_fd) }) }
     }
 
@@ -92,7 +92,7 @@ impl Linux {
     pub fn pipe_fd_with(flags: LinuxPipeFlags) -> LinuxResult<LinuxPipe> {
         let mut fds = [0 as FdRaw; 2];
         let n = unsafe { Self::sys_pipe2(fds.as_mut_ptr(), flags.bits()) };
-        if n < 0 { return Err(LinuxError::Sys(n)); }
+        if n < 0 { return Err(LinuxError::from_syscall(n)); }
         let read = unsafe { LinuxFd::from_raw(fds[0]) };
         let write = unsafe { LinuxFd::from_raw(fds[1]) };
         Ok(LinuxPipe { read, write })
@@ -113,7 +113,7 @@ impl Linux {
             let n = unsafe { Self::sys_read(fd, buf.as_mut_ptr(), buf.len()) };
             if n >= 0 { return Ok(n as usize); }
             else if n == -LINUX_ERRNO::EINTR { continue; }
-            else { return Err(LinuxError::Sys(n)); }
+            else { return Err(LinuxError::from_syscall(n)); }
         }
     }
     /// Reads exactly enough bytes to fill `buf`.
@@ -145,7 +145,7 @@ impl Linux {
         let mut fd = Self::open_fd(path, LinuxOpenOptions::read_only())?;
         let mut stat = LinuxStat::default();
         let n = unsafe { Self::sys_fstat(fd.as_raw(), &mut stat) };
-        if n < 0 { return Err(LinuxError::Sys(n)); }
+        if n < 0 { return Err(LinuxError::from_syscall(n)); }
         let len = stat.st_size as usize;
         let mut buf = vec_![0u8; len];
         let read = fd.read_to_buf_raw(&mut buf)?;
@@ -157,7 +157,7 @@ impl Linux {
     pub fn seek_fd(fd: FdRaw, pos: LinuxSeekFrom) -> LinuxResult<c_off_t> {
         let (offset, whence) = pos.raw();
         let n = unsafe { Self::sys_lseek(fd, offset, whence) };
-        if n < 0 { Err(LinuxError::Sys(n as isize)) } else { Ok(n) }
+        if n < 0 { Err(LinuxError::from_syscall(n as isize)) } else { Ok(n) }
     }
 
     /* stat */
@@ -166,7 +166,7 @@ impl Linux {
     pub fn stat_fd(fd: FdRaw) -> LinuxResult<LinuxStat> {
         let mut stat = MaybeUninit::<LinuxStat>::uninit();
         let n = unsafe { Self::sys_fstat(fd, stat.as_mut_ptr()) };
-        if n < 0 { Err(LinuxError::Sys(n)) } else { Ok(unsafe { stat.assume_init() }) }
+        if n < 0 { Err(LinuxError::from_syscall(n)) } else { Ok(unsafe { stat.assume_init() }) }
     }
     /// Gets file status for a path.
     ///
@@ -174,7 +174,7 @@ impl Linux {
     pub fn stat_path(path: &CStr) -> LinuxResult<LinuxStat> {
         let mut stat = MaybeUninit::<LinuxStat>::uninit();
         let n = unsafe { Self::sys_stat(path.as_ptr(), stat.as_mut_ptr()) };
-        if n < 0 { Err(LinuxError::Sys(n)) } else { Ok(unsafe { stat.assume_init() }) }
+        if n < 0 { Err(LinuxError::from_syscall(n)) } else { Ok(unsafe { stat.assume_init() }) }
     }
 
     /* write & append */
@@ -188,7 +188,7 @@ impl Linux {
             let n = unsafe { Self::sys_write(fd, buf.as_ptr(), buf.len()) };
             if n >= 0 { return Ok(n as usize); }
             else if n == -LINUX_ERRNO::EINTR { continue; }
-            else { return Err(LinuxError::Sys(n)); }
+            else { return Err(LinuxError::from_syscall(n)); }
         }
     }
     /// Writes all bytes to a file descriptor, handling partial writes.

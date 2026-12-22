@@ -26,7 +26,7 @@ crate::mods_in! {
         mod_ namespace; // Linux
 
     // #[doc = crate::_tags!()]
-    pub mod_ process; // LinuxSig<action|set|siginfo>, LINUX_SIG<ACTION|AIGNAL>
+    pub mod_ process; // Linux<Args|Process*|Sig*>, LINUX_SIG<ACTION|SIGNAL>
 
         mod rand; // LinuxRandomMode
 

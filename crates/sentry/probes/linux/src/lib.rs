@@ -6,13 +6,15 @@
 //! - [`suite`]: runtime checks of the raw syscall ABI.
 //! - [`wrappers`]: runtime checks of the `Linux::sys_*` wrappers,
 //!   with the known issues of each target.
+//! - [`pty`]: runtime checks of running programs in a pseudoterminal.
 //!
-//! Both run in the `syscalls` binary on every target (`./run.sh`).
+//! The last three run in the `syscalls` binary on every target (`./run.sh`).
 //
 
 #![no_std]
 
 pub mod probe;
+pub mod pty;
 pub mod report;
 pub mod suite;
 pub mod wrappers;

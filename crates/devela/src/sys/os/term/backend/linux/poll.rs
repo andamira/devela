@@ -97,7 +97,7 @@ impl TermLinux {
 
     fn refill_wait(&mut self) -> LinuxResult<bool> {
         match self.input_buf.refill_from_stdin() {
-            Err(crate::LinuxError::Sys(n)) if n == -crate::LINUX_ERRNO::EINTR => Ok(true),
+            Err(crate::LinuxError::Sys(n)) if n == crate::LINUX_ERRNO::EINTR => Ok(true),
             result => result.map(|n| n != 0),
         }
     }

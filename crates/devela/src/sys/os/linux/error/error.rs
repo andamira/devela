@@ -37,7 +37,9 @@ pub type LinuxResult<T> = crate::Result<T, LinuxError>;
 /// performing Linux-specific operations.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LinuxError {
-    /// An error reported by the system, containing a [`LINUX_ERRNO`][ERRNO] code.
+    /// An error reported by the system, containing a positive [`LINUX_ERRNO`][ERRNO] code.
+    ///
+    /// Use [`from_syscall`][Self::from_syscall] with the negative result of a system call.
     ///
     /// This wraps error codes from:
     /// - Failed system calls (when they return -1 and set errno)
@@ -129,6 +131,13 @@ macro_rules! _match_io_to_linux {
 }
 #[rustfmt::skip]
 impl LinuxError {
+    /// Returns the error of a failed system call, from its negative `result`.
+    #[must_use]
+    pub const fn from_syscall(result: isize) -> LinuxError {
+        debug_assert!(result < 0);
+        LinuxError::Sys(-result)
+    }
+
     /// Converts `LinuxError` to `IoError`.
     ///
     /// This will only be *const* if the `std` feature is **disabled**,
@@ -200,5 +209,19 @@ impl LinuxError {
             LinuxError::InvalidUtf8 => EXIT::DATAERR,
             LinuxError::Other(_s) => EXIT::FAILURE,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn from_syscall() {
+        let err = LinuxError::from_syscall(-ERRNO::ENOENT);
+        assert_eq![err, LinuxError::Sys(ERRNO::ENOENT)];
+        assert_eq![err.to_io().kind(), IoErrorKind::NotFound];
+        assert_eq![LinuxError::from_io(err.to_io()), err];
+        assert_eq![err.to_exit_code(), EXIT::NOINPUT];
     }
 }

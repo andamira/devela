@@ -56,6 +56,12 @@ impl LinuxOpenOptions {
         self.flags |= O::APPEND;
         self
     }
+    /// Doesn't make an opened terminal the controlling terminal of the process.
+    #[must_use]
+    pub const fn noctty(mut self) -> Self {
+        self.flags |= O::NOCTTY;
+        self
+    }
     /// Opens in nonblocking mode.
     #[must_use]
     pub const fn nonblock(mut self) -> Self {

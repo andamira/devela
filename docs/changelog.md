@@ -405,6 +405,14 @@ This release…
 - add `Linux` methods `sys_fork`, `sys_execve`, `sys_wait4`, `sys_kill`,
   `sys_setsid` and `sys_ppoll`.
 - new type `LinuxPollFd`.
+- new type `LinuxPty`, to run programs in a pseudoterminal.
+- new types `LinuxArgs`, `LinuxProcess` and `LinuxProcessStatus`, with the `process` feature.
+- add `LinuxTermios` methods `write_state_fd` and `write_window_size_fd`.
+- add method `LinuxOpenOptions::noctty`.
+- fix the value of `LINUX_F_CMD::DUPFD_CLOEXEC`.
+- make `LinuxError::Sys` always hold a positive code, fixing `to_io` and `to_exit_code`,
+  which didn't recognize the errors of system calls.
+  - add method `LinuxError::from_syscall`.
 
 #### sys::os::term
 - new type `TermStatusLine`: a live status line under ordinary output lines,

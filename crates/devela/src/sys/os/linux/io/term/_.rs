@@ -12,6 +12,9 @@ crate::mods_in! {
     mod termios; // LinuxTermios, LinuxTermiosCharSize
     mod flags; // LinuxTermios<Input|Output|Control|Local>Flags
     mod cc; // LinuxTermiosCc
+
+    #[crate::macro_apply(crate::_linux_syscall)]
+    mod pty; // LinuxPty
 }
 crate::mods_out! { // _mods, _crate_internals
     _mods {
@@ -20,6 +23,8 @@ crate::mods_out! { // _mods, _crate_internals
             flags::*,
             cc::*,
         };
+        #[crate::macro_apply(crate::_linux_syscall)]
+        pub use super::pty::LinuxPty;
     }
     _crate_internals {
         pub(crate) use super::_raw::_crate_internals::*;

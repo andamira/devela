@@ -89,14 +89,16 @@ impl LinuxTermios {
     pub fn read_state_fd(fd: FdRaw) -> Result<LinuxTermios> {
         let mut state = LinuxTermios::new();
         let res = unsafe { Linux::sys_ioctl(fd, LINUX_IOCTL::TCGETS, state.as_mut_bytes_ptr()) };
-        is![res >= 0, Ok(state), Err(LinuxError::Sys(res))]
+        is![res >= 0, Ok(state), Err(LinuxError::from_syscall(res))]
     }
     /// Writes this termios state as the current terminal state.
-    pub fn write_state(mut self) -> Result<()> {
-        let res = unsafe {
-            Linux::sys_ioctl(LINUX_FILENO::STDIN, LINUX_IOCTL::TCSETS, self.as_mut_bytes_ptr())
-        };
-        is![res >= 0, Ok(()), Err(LinuxError::Sys(res))]
+    pub fn write_state(self) -> Result<()> {
+        self.write_state_fd(LINUX_FILENO::STDIN)
+    }
+    /// Writes this termios state to the terminal behind the file descriptor `fd`.
+    pub fn write_state_fd(mut self, fd: FdRaw) -> Result<()> {
+        let res = unsafe { Linux::sys_ioctl(fd, LINUX_IOCTL::TCSETS, self.as_mut_bytes_ptr()) };
+        is![res >= 0, Ok(()), Err(LinuxError::from_syscall(res))]
     }
     /// Reads the current termios state, mutates it, and writes it back.
     pub fn update_state(f: impl FnOnce(&mut Self)) -> Result<()> {
@@ -128,7 +130,16 @@ impl LinuxTermios {
         let res = unsafe {
             Linux::sys_ioctl(fd, LINUX_IOCTL::TIOCGWINSZ, &mut winsize as *mut TermSize as *mut u8)
         };
-        is![res >= 0, Ok(winsize), Err(LinuxError::Sys(res))]
+        is![res >= 0, Ok(winsize), Err(LinuxError::from_syscall(res))]
+    }
+    /// Writes the window size of the terminal behind the file descriptor `fd`,
+    /// in cells and pixels.
+    ///
+    /// When it changes, the foreground programs of the terminal receive `SIGWINCH`.
+    pub fn write_window_size_fd(fd: FdRaw, mut size: TermSize) -> Result<()> {
+        let res =
+            unsafe { Linux::sys_ioctl(fd, LINUX_IOCTL::TIOCSWINSZ, (&raw mut size).cast::<u8>()) };
+        is![res >= 0, Ok(()), Err(LinuxError::from_syscall(res))]
     }
 
     /// Enables event-oriented terminal mode.

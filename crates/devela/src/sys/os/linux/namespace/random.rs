@@ -56,11 +56,11 @@ impl Linux {
     fn random_bytes_flags(buffer: &mut [u8], flags: c_uint) -> Result<()> {
         #[cold]
         fn getrandom_failed_cold(n: isize) -> Result<()> {
-            Err(LinuxError::Sys(n))
+            Err(LinuxError::from_syscall(n))
         }
         #[cold]
         fn getrandom_incomplete_cold() -> Result<()> {
-            Err(LinuxError::Sys(-LINUX_ERRNO::EAGAIN))
+            Err(LinuxError::Sys(LINUX_ERRNO::EAGAIN))
         }
 
         debug_assert![buffer.len() <= isize::MAX as usize];

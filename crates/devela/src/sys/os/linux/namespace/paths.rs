@@ -7,7 +7,7 @@ use crate::{CStr, LINUX_AT, LINUX_SYS, Linux, LinuxError, LinuxOpenOptions, Linu
 const CWD: usize = LINUX_AT::FDCWD as usize;
 
 fn check(n: isize) -> LinuxResult<()> {
-    if n < 0 { Err(LinuxError::Sys(n)) } else { Ok(()) }
+    if n < 0 { Err(LinuxError::from_syscall(n)) } else { Ok(()) }
 }
 
 impl Linux {

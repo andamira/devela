@@ -43,7 +43,7 @@ impl LINUX_F_CMD {
     pub const SETLKW: c_int = 7;
 
     /// Duplicate FD with CLOSE_ON_EXEC.
-    pub const DUPFD_CLOEXEC: c_int = 1024;
+    pub const DUPFD_CLOEXEC: c_int = 1030;
 
     /// Get pipe buffer size.
     pub const GETPIPE_SZ: c_int = 1032;

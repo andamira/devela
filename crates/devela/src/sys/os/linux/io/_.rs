@@ -6,7 +6,7 @@ crate::mods_in! {
     mod_ file; // LinuxFd, LinuxPipe, LinuxPollFd, LinuxStat,
     // (LINUX_<AT|F_CMD|FILENO|IOCTL|O_FLAGS|S_IFMT|SEEK>)
     #[cfg(feature = "term")]
-    mod_ term; // LinuxTermios, (LINUX_TERMIOS)
+    mod_ term; // LinuxPty, LinuxTermios, (LINUX_TERMIOS)
 }
 crate::mods_out! { // _mods, _crate_internals
     _mods {
