@@ -48,27 +48,38 @@ impl Sdl3Backend {
         self.window.size().into()
     }
 
-    /// Copies a nonempty RGB8 raster, stretching it to fill the window with nearest sampling.
-    /// The staging surface is reused until the source dimensions change.
+    /// Copies a nonempty raster, stretching it to fill the window with nearest sampling.
+    ///
+    /// The format can be `RGB8`, `RGBX8` or `BGRX8`.
+    /// The staging surface is reused until the source dimensions or format change.
     pub fn present(&mut self, src: RasterByteSlice<&[u8]>) -> IoResult<()> {
         let layout = src.layout();
         let [w, h] = src.extent().dim;
-        if src.format() != RasterFormat::RGB8
-            || layout.bytes_per_pixel != 3
+        let (format, bytes_per_pixel) = match src.format() {
+            RasterFormat::RGB8 => (PixelFormat::RGB24, 3),
+            RasterFormat::RGBX8 => (PixelFormat::RGBX32, 4),
+            RasterFormat::BGRX8 => (PixelFormat::BGRX32, 4),
+            _ => return Err(IoErrorKind::InvalidInput.into()),
+        };
+        if layout.bytes_per_pixel != bytes_per_pixel
             || w == 0
             || h == 0
-            || w > i32::MAX as u32 / 3
+            || w > i32::MAX as u32 / u32::from(bytes_per_pixel)
             || h > i32::MAX as u32
             || !layout.min_len_bytes().is_some_and(|n| n <= src.bytes().len())
         {
             return Err(IoErrorKind::InvalidInput.into());
         }
-        if self.frame.as_ref().is_none_or(|f| f.size() != (w, h)) {
-            self.frame = Some(Surface::new(w, h, PixelFormat::RGB24).map_err(IoError::other)?);
+        if self
+            .frame
+            .as_ref()
+            .is_none_or(|f| f.size() != (w, h) || f.pixel_format_enum() != format)
+        {
+            self.frame = Some(Surface::new(w, h, format).map_err(IoError::other)?);
         }
         let frame = self.frame.as_mut().unwrap();
         let pitch = frame.pitch() as usize;
-        let row = w as usize * 3;
+        let row = w as usize * usize::from(bytes_per_pixel);
         frame.with_lock_mut(|bytes| {
             for y in 0..h {
                 let from = layout.row_offset_bytes(y).unwrap();
@@ -165,6 +176,11 @@ mod _test {
             assert_eq!(&bytes[..3], &[4, 5, 6]);
             assert_eq!(&bytes[stride..stride + 3], &[1, 2, 3]);
         });
+        let bgrx = [3, 2, 1, 0, 6, 5, 4, 0];
+        host.present(RasterByteSlice::dense(RasterFormat::BGRX8, ext![2, 1], &bgrx).unwrap())?;
+        let shown = host.window.surface(&host.pump).map_err(IoError::other)?;
+        assert_eq!(shown.pixel_format_enum(), PixelFormat::XRGB8888);
+        shown.with_lock(|bytes| assert_eq!(bytes[..3], [3, 2, 1]));
         let mut out = [Event::default()];
         while host.collect_events(&mut out)? != 0 {}
         let deadline = TimeDeadline::after::<SystemInstant>(Duration::from_millis(5)).unwrap();

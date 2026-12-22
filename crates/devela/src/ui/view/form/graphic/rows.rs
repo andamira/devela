@@ -1,5 +1,5 @@
 //
-//! Software UI drawing shared by native window surfaces.
+//! Defines (`UiRows`), the software drawing shared by pixel surfaces.
 //
 
 use crate::{FontBitmap, RegionS2, is};
@@ -8,7 +8,7 @@ use crate::{Lunit, UiDensity, UiDrawKind, UiDrawListView, UiRect, UiRound, UiTex
 type PixelRect = RegionS2<i32>;
 
 /// Visible four-byte pixels only. Each adapter hides its own row padding.
-pub(super) trait Rows: Sized {
+pub(crate) trait UiRows: Sized {
     const BGRX: bool;
     fn height_px(&self) -> i32;
     fn row(&mut self, y: usize) -> &mut [u8];
@@ -75,7 +75,7 @@ pub(super) trait Rows: Sized {
 }
 
 #[inline]
-fn composite<R: Rows>(pixel: &mut [u8], [r, g, b, a]: [u8; 4]) {
+fn composite<R: UiRows>(pixel: &mut [u8], [r, g, b, a]: [u8; 4]) {
     let [first, last, pad] = if R::BGRX { [b, r, 0] } else { [r, b, 255] };
     if a == 255 {
         pixel.copy_from_slice(&[first, g, last, pad]);
@@ -95,7 +95,7 @@ fn blend_channel(under: u8, over: u8, alpha: u8) -> u8 {
 
 /* drawing helpers */
 
-fn render_inner_stroke(pixels: &mut impl Rows, rect: PixelRect, width: i32, rgba: [u8; 4]) {
+fn render_inner_stroke(pixels: &mut impl UiRows, rect: PixelRect, width: i32, rgba: [u8; 4]) {
     let (x, y, w, h) = (rect.x(), rect.y(), rect.w(), rect.h());
     is! { width <= 0 || w <= 0 || h <= 0, return }
     let double_width = width.saturating_mul(2);
@@ -289,7 +289,7 @@ mod row_tests {
     use super::*;
 
     struct Frame<const B: bool>([[u8; 12]; 3]);
-    impl<const B: bool> Rows for Frame<B> {
+    impl<const B: bool> UiRows for Frame<B> {
         const BGRX: bool = B;
         fn height_px(&self) -> i32 {
             3

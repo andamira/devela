@@ -517,6 +517,8 @@ This release…
 ### ui::view
 - new method `UiCellMetric::from_text_cell`.
 - add `UiDraw` methods `text_run` and `set_rect`.
+- new type `RasterUi`: draws UI draw lists on borrowed raster bytes,
+  with the software renderer previously private to X11 and Android.
 
 ### yard
 - add the `android` documentation tag.
@@ -574,6 +576,7 @@ This release…
 - add `GilrsBackend` for standalone gamepad input.
 - add `Sdl3Backend` implementing `RunBackend` and `RunWait` with RGB8 presentation.
 - return addressed `Event`s from `Sdl3Backend` and add opt-in gamepad input.
+- accept `RGBX8` and `BGRX8` rasters in `Sdl3Backend::present`.
 
 ##### sys::device::midi
 

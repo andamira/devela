@@ -70,7 +70,7 @@ crate::mods_in! {
     mod_ scale; // Pixel, density, and text scaling units for view projection
     mod view; // UiView, UiViewFlags
 }
-crate::mods_out! { // _mods
+crate::mods_out! { // _mods, _crate_internals
     _mods {
         pub use super::{
             // cue::_all::*,
@@ -81,5 +81,8 @@ crate::mods_out! { // _mods
             scale::_all::*,
             view::*,
         };
+    }
+    _crate_internals {
+        pub(crate) use super::form::_crate_internals::*;
     }
 }

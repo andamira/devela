@@ -13,10 +13,6 @@
 //
 
 crate::mods_in! {
-    #[cfg(all(feature = "ui", feature = "bitfont", not(feature = "safe_sys"),
-        any(feature = "android", all(unix, feature = "x11"))))]
-    mod software;
-
     #[cfg(all(feature = "android", not(feature = "safe_sys")))]
     pub mod_ android;
 

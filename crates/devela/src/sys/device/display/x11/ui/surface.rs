@@ -2,9 +2,8 @@
 //! Defines [`XSurfaceUi`].
 //
 
-use super::super::super::software::Rows;
 use crate::{FontBitmap, XError, XSurfaceFrame, is};
-use crate::{UiDensity, UiDrawListView, UiTextMeasure};
+use crate::{UiDensity, UiDrawListView, UiRows, UiTextMeasure};
 
 #[doc = crate::_tags!(ui unix)]
 /// A graphic-form UI adapter for X11 pixel surfaces.
@@ -107,7 +106,7 @@ impl<'a> Xrgb8888Surface<'a> {
     }
 }
 
-impl Rows for Xrgb8888Surface<'_> {
+impl UiRows for Xrgb8888Surface<'_> {
     const BGRX: bool = true;
 
     fn height_px(&self) -> i32 {

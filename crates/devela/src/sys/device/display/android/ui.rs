@@ -2,8 +2,8 @@
 //! Draw lists on Android software frames.
 //
 
-use super::super::software::Rows;
-use crate::{AndroidSurfaceFrame, FontBitmap, UiDensity, UiDrawListView, UiTextMeasure};
+use crate::{AndroidSurfaceFrame, FontBitmap};
+use crate::{UiDensity, UiDrawListView, UiRows, UiTextMeasure};
 
 #[doc = crate::_tags!(android display ui)]
 /// Draws logical UI records on an opaque Android software frame.
@@ -62,7 +62,7 @@ struct AndroidRows<'a, 'b> {
     y: u32,
 }
 
-impl Rows for AndroidRows<'_, '_> {
+impl UiRows for AndroidRows<'_, '_> {
     const BGRX: bool = false;
 
     fn height_px(&self) -> i32 {
