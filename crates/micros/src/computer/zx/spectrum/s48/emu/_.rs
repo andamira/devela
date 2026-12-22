@@ -3,11 +3,13 @@
 //
 
 mod machine;
+mod tape;
 pub use machine::Spectrum48Machine;
+pub use tape::{SpectrumTapError, SpectrumTape};
 
 use crate::{ComputerSpectrum48 as S, SpectrumColor, SpectrumKeys, SpectrumUlaOut, Z80Bus};
 
-/// A flat 48K machine bus. No contention or tape input yet.
+/// A flat 48K machine bus. No memory or I/O contention yet.
 pub struct Spectrum48Bus<'a> {
     /// Read-only lower 16 KiB.
     pub rom: &'a [u8; S::ROM_LEN as usize],
@@ -15,6 +17,8 @@ pub struct Spectrum48Bus<'a> {
     pub ram: &'a mut [u8; S::RAM_LEN as usize],
     /// Physical keyboard matrix sampled by both the guest and ROM.
     pub keys: SpectrumKeys,
+    /// Mounted tape, if any.
+    pub tape: Option<SpectrumTape<'a>>,
     /// Last value written to an even port.
     pub ula: SpectrumUlaOut,
 }
@@ -39,7 +43,12 @@ impl Z80Bus for Spectrum48Bus<'_> {
         }
     }
     fn input(&mut self, port: u16) -> u8 {
-        if port & 1 == 0 { 0xE0 | self.keys.read_rows(port) } else { 0xFF }
+        if port & 1 == 0 {
+            let ear = self.tape.as_ref().is_none_or(SpectrumTape::level);
+            0xA0 | (u8::from(ear) << 6) | self.keys.read_rows(port)
+        } else {
+            0xFF
+        }
     }
     fn output(&mut self, port: u16, value: u8) {
         if port & 1 == 0 {
@@ -59,6 +68,7 @@ mod _test {
         let mut bus = Spectrum48Bus {
             rom: &[0xFF; 16384],
             ram: &mut [0; 49152],
+            tape: None,
             ula: SpectrumUlaOut::default(),
             keys: SpectrumKeys::NONE,
         };
@@ -67,6 +77,13 @@ mod _test {
         assert_eq!(bus.input(0xF9FE), 0xFC);
         assert_eq!(bus.input(0xFDFE), 0xFE);
         assert_eq!(bus.input(0xF9FF), 0xFF);
+        let mut tape = SpectrumTape::new(&[2, 0, 0, 0]).unwrap();
+        tape.play();
+        tape.advance(2168);
+        bus.tape = Some(tape);
+        assert_eq!(bus.input(0xF9FE), 0xBC);
+        assert_eq!(bus.input(0xF9FF), 0xFF);
+        bus.tape = None;
         bus.keys = bus.keys.without(A);
         assert_eq!(bus.input(0x00FE), 0xFD);
         bus.write(0x3FFF, 1);

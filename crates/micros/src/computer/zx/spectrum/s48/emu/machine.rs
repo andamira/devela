@@ -35,6 +35,7 @@ impl<'a> Spectrum48Machine<'a> {
             rom,
             ram,
             keys: SpectrumKeys::NONE,
+            tape: None,
             ula: SpectrumUlaOut::default(),
         };
         Self::new(Z80Cpu::default(), bus)
@@ -50,6 +51,9 @@ impl<'a> Spectrum48Machine<'a> {
     pub fn step(&mut self) -> Result<bool, Z80Unsupported> {
         let irq = if self.phase < 32 { self.cpu.interrupt(&mut self.bus, 0xFF) } else { 0 };
         let cost = if irq == 0 { self.cpu.step(&mut self.bus)? } else { irq };
+        if let Some(tape) = &mut self.bus.tape {
+            tape.advance(u32::from(cost));
+        }
         self.phase += cost as u32;
         let end = self.phase >= S::FRAME_TSTATES;
         if end {
@@ -94,6 +98,7 @@ mod _test {
             rom: &rom,
             ram: &mut ram,
             keys: SpectrumKeys::NONE,
+            tape: None,
             ula: SpectrumUlaOut::default(),
         };
         let cpu = Z80Cpu {

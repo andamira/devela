@@ -58,6 +58,7 @@ pub(super) fn machine<'a>(
         rom,
         ram,
         keys: SpectrumKeys::NONE,
+        tape: None,
         ula: SpectrumUlaOut::default(),
     };
     Ok(Spectrum48Machine::new(cpu, bus))
@@ -82,6 +83,7 @@ pub(super) fn run(
         rom,
         ram,
         keys: SpectrumKeys::NONE,
+        tape: None,
         ula: SpectrumUlaOut::default(),
     };
     let mut cpu = Z80Cpu { pc: ENTRY, sp: ENTRY - 2, ..Default::default() };

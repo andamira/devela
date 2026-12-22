@@ -587,6 +587,7 @@ This release…
 - add `Spectrum48Bus` for borrowed ROM, RAM and ULA output.
 - add `Spectrum48Machine` for frame timing and keyboard matrix reads.
 - add allocation-free `Spectrum48Machine::boot` for cold ROM boot across frontends.
+- add borrowed `SpectrumTape` and `SpectrumTapError` for standard TAP pulse playback through EAR.
 - add `ComputerAtari800XL`.
 - add methods: `SpectrumColor::{to_rgb8, nearest_rgb8}`, `SpectrumAttribute::nearest_rgb8`
   and `SpectrumKeys::{just_pressed_ascii, with}`.
