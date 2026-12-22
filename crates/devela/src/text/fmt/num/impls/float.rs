@@ -33,10 +33,9 @@ macro_rules! __fmt_num_impl_float· {
                     write_at![buf, +=pos, b'.']; // dot
                     let multiplier = Float(10.0 as $t).const_powi(fract_len as i32).0;
                     let fract = (fabs.fract().0 * multiplier) as $u;
-                    let written = Digits(fract).write_digits10(buf, pos); // frac. digits
-                    pos += written;
-                    let missing = fract_len as usize - written;
-                    whilst! { _i in 0..missing; { write_at![buf, +=pos, b'0']; }}
+                    let zeros = fract_len as usize - Digits(fract).count_digits10() as usize;
+                    whilst! { _i in 0..zeros; { write_at![buf, +=pos, b'0']; }}
+                    let _ = Digits(fract).write_digits10(buf, pos); // frac. digits
                 }
                 needed
             }
@@ -76,10 +75,9 @@ macro_rules! __fmt_num_impl_float· {
                     write_at![buf, +=pos, b'.']; // dot
                     let multiplier = Float(10.0 as $t).const_powi(conf.fract as i32).0;
                     let fract = (fabs.fract().0 * multiplier) as $u;
-                    let written = Digits(fract).write_digits10(buf, pos); // frac. digits
-                    pos += written;
-                    let missing = conf.fract as usize - written;
-                    whilst! { _i in 0..missing; { write_at![buf, +=pos, b'0']; }}
+                    let zeros = conf.fract as usize - Digits(fract).count_digits10() as usize;
+                    whilst! { _i in 0..zeros; { write_at![buf, +=pos, b'0']; }}
+                    let _ = Digits(fract).write_digits10(buf, pos); // frac. digits
                 }
                 needed
             }

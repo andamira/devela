@@ -60,6 +60,21 @@ fn fmtnum_float_group_basic() {
     assert_eq!(&buf[..len], b"1_234.567_890");
 }
 
+#[cfg(feature = "float")]
+#[test] #[rustfmt::skip]
+fn fmtnum_float_fract_leading_zeros() {
+    let mut buf = [0u8; 16];
+    let f = FmtNum(1.0625f64);
+    assert_eq!(f.as_str_into(&mut buf, 0), "1");
+    assert_eq!(f.as_str_into(&mut buf, 1), "1.0");
+    assert_eq!(f.as_str_into(&mut buf, 2), "1.06");
+    assert_eq!(f.as_str_into(&mut buf, 6), "1.062500");
+    assert_eq!(f.as_str_into_fmt(&mut buf, Conf::new_float(2, 4)), "01.0625");
+    let len = FmtNum(-1234.00390625f64).write_group(&mut buf, 0, Conf::new_float(0, 6),
+        Group::new().with_left(3, '_').with_right(3, '_'));
+    assert_eq!(&buf[..len], b"-1_234.003_906");
+}
+
 /* integers */
 
 #[test]
