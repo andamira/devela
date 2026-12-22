@@ -3,7 +3,8 @@
 //
 
 crate::mods_in! {
-    mod_ file; // LinuxFd, LinuxPipe, LinuxStat, (LINUX_<AT|F_CMD|FILENO|IOCTL|O_FLAGS|S_IFMT|SEEK>)
+    mod_ file; // LinuxFd, LinuxPipe, LinuxPollFd, LinuxStat,
+    // (LINUX_<AT|F_CMD|FILENO|IOCTL|O_FLAGS|S_IFMT|SEEK>)
     #[cfg(feature = "term")]
     mod_ term; // LinuxTermios, (LINUX_TERMIOS)
 }

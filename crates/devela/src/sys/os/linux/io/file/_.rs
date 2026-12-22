@@ -12,6 +12,7 @@ crate::mods_in! {
     mod ioctl; // LINUX_IOCTL
     mod open; // LinuxOpenOptions
     mod pipe; // LinuxPipe, LinuxPipeFlags
+    mod poll; // LinuxPollFd
     mod_ stat; // LinuxStat, LinuxFileType, (LINUX_S_IFMT)
 }
 crate::mods_out! { // _mods, crate_internals
@@ -22,6 +23,7 @@ crate::mods_out! { // _mods, crate_internals
             ioctl::*,
             open::*,
             pipe::*,
+            poll::*,
             stat::_all::*,
         };
     }

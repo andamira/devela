@@ -5,7 +5,7 @@
 // - https://syscalls.mebeim.net/?table=riscv/64/rv64/latest
 //
 // riscv32 has only the 64-bit time syscalls (`*64`, `*_TIME64`),
-// and no `fstat` nor `newfstatat`.
+// and no `fstat`, `newfstatat` nor `wait4`.
 
 #[doc = crate::_tags!(linux platform)]
 /// Linux `sys/syscall.h` constants for `riscv`.
@@ -373,6 +373,7 @@ impl LINUX_SYS_RISCV {
     pub const UTIMENSAT_TIME64: isize = 412;
     pub const VHANGUP: isize = 58;
     pub const VMSPLICE: isize = 75;
+    #[cfg(target_arch = "riscv64")]
     pub const WAIT4: isize = 260;
     pub const WAITID: isize = 95;
     pub const WRITE: isize = 64;

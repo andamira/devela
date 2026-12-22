@@ -9,15 +9,19 @@
 // lack the older syscalls, which are emulated through their successors.
 
 use super::{LinuxOffset, shared_docs::*};
-use crate::{LINUX_SYS as SYS, Linux, LinuxSigaction, LinuxStat};
+use crate::{LINUX_SIGNAL, LINUX_SYS as SYS, Linux, LinuxSigaction, LinuxStat};
 #[cfg(feature = "time")]
 use crate::{LinuxClock, LinuxTimespec};
 use crate::{c_char, c_int, c_mode_t, c_uchar, c_uint, c_ulong};
 
-#[cfg(all(feature = "time", any(target_arch = "x86", target_arch = "arm")))]
+// for the fallbacks before Linux 5.1
+#[cfg(any(feature = "time", all(feature = "term", feature = "event")))]
+#[cfg(any(target_arch = "x86", target_arch = "arm"))]
 use crate::LINUX_ERRNO;
 #[cfg(any(target_arch = "aarch64", any_target_arch_riscv))]
 use crate::{LINUX_AT, LINUX_F_CMD};
+#[cfg(any(feature = "time", all(feature = "term", feature = "event")))]
+use crate::{LinuxPollFd, LinuxSigset};
 
 /// # Syscalls: File descriptors.
 impl Linux {
@@ -107,6 +111,50 @@ impl Linux {
     pub unsafe fn sys_fcntl(fd: c_int, cmd: c_int, arg: c_ulong) -> isize {
         unsafe { Self::syscall3(SYS::FCNTL, fd as usize, cmd as usize, arg as usize) }
     }
+    #[must_use]
+    #[doc = _DOC_SYS_PPOLL!()]
+    #[cfg(feature = "time")]
+    #[rustfmt::skip]
+    pub unsafe fn sys_ppoll(fds: *mut LinuxPollFd, nfds: usize, timeout: *mut LinuxTimespec,
+        sigmask: *const LinuxSigset, sigsetsize: usize) -> isize {
+        unsafe { Self::ppoll_time64(fds, nfds, timeout.cast(), sigmask, sigsetsize) }
+    }
+    /// The implementation of `sys_ppoll`, with the fields of a `LinuxTimespec`,
+    /// for using it without the `time` feature.
+    #[cfg(any(feature = "time", all(feature = "term", feature = "event")))]
+    #[rustfmt::skip]
+    pub(crate) unsafe fn ppoll_time64(fds: *mut LinuxPollFd, nfds: usize, timeout: *mut [i64; 2],
+        sigmask: *const LinuxSigset, sigsetsize: usize) -> isize {
+        #[cfg(target_pointer_width = "64")]
+        let nr = SYS::PPOLL;
+        #[cfg(target_pointer_width = "32")]
+        let nr = SYS::PPOLL_TIME64;
+        let (fds, sigmask) = (fds as usize, sigmask as usize);
+        let r = unsafe {
+            Self::syscall5(nr, fds, nfds, timeout as usize, sigmask, sigsetsize)
+        };
+        // Linux before 5.1 only has the 32-bit one.
+        #[cfg(any(target_arch = "x86", target_arch = "arm"))]
+        if r == -LINUX_ERRNO::ENOSYS {
+            if timeout.is_null() {
+                return unsafe { Self::syscall5(SYS::PPOLL, fds, nfds, 0, sigmask, sigsetsize) };
+            }
+            // SAFETY: the caller guarantees a non-null `timeout` is valid.
+            let [secs, nanos] = unsafe { timeout.read() };
+            // A longer wait than it can represent (68 years) ends early.
+            let secs32 = secs.clamp(i32::MIN as i64, i32::MAX as i64);
+            let mut ts32 = [secs32 as i32, nanos as i32];
+            let r = unsafe {
+                let ts32 = ts32.as_mut_ptr() as usize;
+                Self::syscall5(SYS::PPOLL, fds, nfds, ts32, sigmask, sigsetsize)
+            };
+            // The kernel writes back the remaining time.
+            // SAFETY: as above.
+            unsafe { timeout.write([ts32[0] as i64 + (secs - secs32), ts32[1] as i64]) };
+            return r;
+        }
+        r
+    }
 }
 
 /// # Syscalls: Filesystem.
@@ -181,6 +229,44 @@ impl Linux {
     #[doc = _DOC_SYS_GETPID!()]
     pub unsafe fn sys_getpid() -> c_int {
         unsafe { Self::syscall0(SYS::GETPID) as c_int }
+    }
+    #[must_use]
+    #[doc = _DOC_SYS_FORK!()]
+    pub unsafe fn sys_fork() -> c_int {
+        const SIGCHLD: usize = LINUX_SIGNAL::SIGCHLD as usize;
+        // `clone` exists everywhere, unlike `fork`. The order of the last arguments
+        // depends on the architecture, but they are all unused here.
+        unsafe { Self::syscall5(SYS::CLONE, SIGCHLD, 0, 0, 0, 0) as c_int }
+    }
+    #[must_use]
+    #[doc = _DOC_SYS_EXECVE!()]
+    #[rustfmt::skip]
+    pub unsafe fn sys_execve(path: *const c_char, argv: *const *const c_char,
+        envp: *const *const c_char) -> isize {
+        unsafe { Self::syscall3(SYS::EXECVE, path as usize, argv as usize, envp as usize) }
+    }
+    #[must_use]
+    #[doc = _DOC_SYS_WAIT4!()]
+    #[rustfmt::skip]
+    pub unsafe fn sys_wait4(pid: c_int, status: *mut c_int, options: c_int, rusage: *mut c_uchar)
+        -> c_int {
+        #[cfg(not(target_arch = "riscv32"))]
+        return unsafe {
+            Self::syscall4(SYS::WAIT4,
+                pid as usize, status as usize, options as usize, rusage as usize) as c_int
+        };
+        #[cfg(target_arch = "riscv32")]
+        return unsafe { Self::waitid_wait4(pid, status, options, rusage) };
+    }
+    #[must_use]
+    #[doc = _DOC_SYS_KILL!()]
+    pub unsafe fn sys_kill(pid: c_int, sig: c_int) -> isize {
+        unsafe { Self::syscall2(SYS::KILL, pid as usize, sig as usize) }
+    }
+    #[must_use]
+    #[doc = _DOC_SYS_SETSID!()]
+    pub unsafe fn sys_setsid() -> c_int {
+        unsafe { Self::syscall0(SYS::SETSID) as c_int }
     }
     #[must_use]
     #[doc = _DOC_SYS_GETRANDOM!()]
@@ -289,6 +375,47 @@ impl Linux {
             Self::syscall4(SYS::RT_SIGACTION,
                 sig as usize, act as usize, oact as usize, sigsetsize)
         }
+    }
+}
+
+#[cfg(target_arch = "riscv32")]
+impl Linux {
+    /// Does what `wait4` does through `waitid`, the only wait syscall of riscv32.
+    #[rustfmt::skip]
+    unsafe fn waitid_wait4(pid: c_int, status: *mut c_int, options: c_int, rusage: *mut c_uchar)
+        -> c_int {
+        const P_ALL: usize = 0;
+        const P_PID: usize = 1;
+        const P_PGID: usize = 2;
+        const WEXITED: c_int = 4;
+        let (idtype, id) = match pid {
+            -1 => (P_ALL, 0),
+            0 => (P_PGID, 0), // the caller's group, since Linux 5.4
+            ..-1 => (P_PGID, pid.unsigned_abs() as usize),
+            _ => (P_PID, pid as usize),
+        };
+        // `siginfo_t`: signo, errno, code, pid, uid, status, …
+        let mut info = [0 as c_int; 32];
+        let r = unsafe {
+            Self::syscall5(SYS::WAITID, idtype, id, info.as_mut_ptr() as usize,
+                (options | WEXITED) as usize, rusage as usize)
+        };
+        if r < 0 {
+            return r as c_int;
+        }
+        let (code, child, value) = (info[2], info[3], info[5]);
+        if child != 0 && !status.is_null() {
+            let encoded = match code {
+                1 => (value & 0xff) << 8,  // CLD_EXITED
+                2 => value & 0x7f,         // CLD_KILLED
+                3 => value & 0x7f | 0x80,  // CLD_DUMPED
+                6 => 0xffff,               // CLD_CONTINUED
+                _ => value << 8 | 0x7f,    // CLD_TRAPPED, CLD_STOPPED
+            };
+            // SAFETY: the caller guarantees a non-null `status` is valid for writes.
+            unsafe { status.write(encoded) };
+        }
+        child
     }
 }
 

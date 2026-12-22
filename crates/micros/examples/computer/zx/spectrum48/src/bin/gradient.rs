@@ -16,6 +16,18 @@ spectrum_main! {
     }
     let mut canvas = SpectrumAttrCanvas::new(unsafe { Spectrum::attributes_mut() });
     let mut t = 0_u8;
+
+    // debug
+    let start = unsafe { Spectrum::rom_frames() };
+    for i in 0..16 { paint(&mut canvas, i * 4); }
+    let frames = unsafe { Spectrum::rom_frames() }.wrapping_sub(start);
+    canvas.fill(Attr::solid(Color::Black, false));
+    for i in 0..frames.min(768) {
+        canvas.set((i % 32) as u8, (i / 32) as u8, Attr::solid(Color::White, true));
+    }
+    loop { Z80::halt(); }
+    //
+
     loop {
         Z80::halt(); // waits for the next frame
         paint(&mut canvas, t);

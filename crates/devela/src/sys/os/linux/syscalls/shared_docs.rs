@@ -157,6 +157,29 @@ This is a low-level ABI wrapper. Prefer a typed fd-state wrapper when available.
   deadlocks.
 "#;
 
+_DOC_SYS_PPOLL = r#"Performs a [ppoll] syscall.
+
+Waits for events on any of the `nfds` descriptors in `fds`, until `timeout`
+elapses or a signal handler interrupts it. A null `timeout` waits indefinitely.
+
+Returns the number of descriptors with returned events, or 0 on a timeout.
+
+Unlike the libc function, the kernel writes the remaining time in `timeout`.
+A non-null `sigmask` replaces the signal mask during the wait.
+
+Uses `ppoll_time64` on 32-bit targets,
+falling back to `ppoll` on Linux before 5.1.
+
+[ppoll]: https://www.man7.org/linux/man-pages/man2/ppoll.2.html
+
+# Safety
+- `fds` must be valid for reads and writes of `nfds` elements.
+- `timeout` must be null or valid for reads and writes of one `LinuxTimespec`.
+- `sigmask` must be null or point to a valid `LinuxSigset`.
+- `sigsetsize` must be `LinuxSigset::size()` if `sigmask` is not null.
+- Every pointer must remain valid for the duration of the syscall.
+"#;
+
 /* Filesystem */// stat, fstat, getdents
 
 _DOC_SYS_STAT = r#"Performs a [stat] syscall.
@@ -279,6 +302,91 @@ _DOC_SYS_GETPID = r#"Performs a [getpid] syscall.
 Returns the process identifier of the calling process.
 
 [getpid]: https://www.man7.org/linux/man-pages/man2/getpid.2.html
+
+# Safety
+This syscall has no pointer, ownership, or memory-safety preconditions.
+It is marked unsafe only because it uses the raw syscall interface.
+"#;
+
+_DOC_SYS_FORK = r#"Creates a child process, through a [clone] syscall.
+
+Returns the child's process identifier in the parent, and 0 in the child, which
+continues from the same point with a copy of the memory and the file descriptors.
+
+There's no wrapper for `clone` itself, since a child with another stack can't
+return from a function.
+
+[clone]: https://www.man7.org/linux/man-pages/man2/clone.2.html
+
+# Safety
+- The child only has the calling thread. If there were others, the locks they
+  held stay locked, so it must only call async-signal-safe functions until it
+  calls [`sys_execve`][Self::sys_execve] or [`sys_exit`][Self::sys_exit].
+- It doesn't run the handlers of `pthread_atfork`, nor updates the state of libc.
+- Owned resources exist in both processes, which must agree on who releases them.
+"#;
+
+_DOC_SYS_EXECVE = r#"Performs an [execve] syscall.
+
+Replaces the current program with the one in `path`, called with the arguments
+in `argv` and the environment in `envp`. It only returns if it fails.
+
+Descriptors without the close-on-exec flag stay open in the new program.
+
+[execve]: https://www.man7.org/linux/man-pages/man2/execve.2.html
+
+# Safety
+- `path` must point to a valid null-terminated string.
+- `argv` and `envp` must point to null-terminated arrays of pointers
+  to valid null-terminated strings.
+"#;
+
+_DOC_SYS_WAIT4 = r#"Performs a [wait4] syscall.
+
+Waits for a child process to change state, and stores how in `status`.
+
+- `pid` is a child, or `-1` for any of them, `0` for any in the process group
+  of the caller, or `-group` for any in the given process group.
+- `options` can combine `WNOHANG` (1), `WUNTRACED` (2) and `WCONTINUED` (8).
+
+Returns the identifier of the child, or 0 if none changed state with `WNOHANG`.
+
+Uses `waitid` on RISC-V RV32, where a `pid` of `0` needs Linux 5.4.
+
+[wait4]: https://www.man7.org/linux/man-pages/man2/wait4.2.html
+
+# Safety
+- `status` must be null or valid for writes of one `c_int`.
+- `rusage` must be null or valid for writes of one Linux `rusage` structure
+  (18 machine words).
+- The caller must handle `EINTR`.
+"#;
+
+_DOC_SYS_KILL = r#"Performs a [kill] syscall.
+
+Sends the signal `sig` to a process, or to a process group.
+
+- `pid` is a process, or `0` for the process group of the caller, `-1` for every
+  process it can signal, or `-group` for the given process group.
+- A `sig` of 0 sends nothing, and only checks that it could be sent.
+
+[kill]: https://www.man7.org/linux/man-pages/man2/kill.2.html
+
+# Safety
+- The signal can end or stop any of the processes it's sent to, or run their
+  handlers, including those of the caller.
+- `pid` must still identify the intended process: identifiers are reused after
+  a process has been waited for.
+"#;
+
+_DOC_SYS_SETSID = r#"Performs a [setsid] syscall.
+
+Starts a new session and process group led by the calling process, without a
+controlling terminal, and returns its identifier.
+
+Fails with `EPERM` if the process already leads a process group.
+
+[setsid]: https://www.man7.org/linux/man-pages/man2/setsid.2.html
 
 # Safety
 This syscall has no pointer, ownership, or memory-safety preconditions.

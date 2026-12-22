@@ -65,14 +65,9 @@ impl Linux {
 
 #[cfg(feature = "event")]
 mod wait {
-    use crate::{LINUX_ERRNO, LINUX_O_FLAGS, LINUX_SYS, Linux, LinuxError, LinuxResult};
-
-    #[repr(C)]
-    struct PollFd {
-        fd: i32,
-        events: i16,
-        revents: i16,
-    }
+    use crate::{LINUX_ERRNO, LINUX_O_FLAGS, LINUX_SYS};
+    use crate::{Linux, LinuxError, LinuxPollFd, LinuxResult};
+    use ::core::ptr::{null, null_mut};
 
     impl Linux {
         // One nonblocking counter for the process-wide terminal signal handlers.
@@ -85,46 +80,20 @@ mod wait {
 
         // Recheck the parser, pending signals and clock after every return.
         pub(crate) fn term_wait(signal: i32, nanos: Option<u64>) -> LinuxResult<()> {
-            let mut fds = [
-                PollFd { fd: 0, events: 1, revents: 0 },
-                PollFd { fd: signal, events: 1, revents: 0 },
-            ];
-            // The kernel may write back the remaining time.
-            // A 64-bit timespec, used with `ppoll_time64` on 32-bit targets.
-            let mut ts = [0_i64; 2];
-            let timeout = if let Some(ns) = nanos {
-                ts[0] = (ns / 1_000_000_000) as i64;
-                ts[1] = (ns % 1_000_000_000) as i64;
-                ts.as_mut_ptr() as usize
-            } else {
-                0
-            };
-            #[cfg(target_pointer_width = "64")]
-            let nr = LINUX_SYS::PPOLL;
-            #[cfg(target_pointer_width = "32")]
-            let nr = LINUX_SYS::PPOLL_TIME64;
+            let mut fds =
+                [LinuxPollFd::new(0, LinuxPollFd::IN), LinuxPollFd::new(signal, LinuxPollFd::IN)];
+            let mut ts = nanos.map(|ns| [(ns / 1_000_000_000) as i64, (ns % 1_000_000_000) as i64]);
+            let timeout = ts.as_mut().map_or(null_mut(), |ts| &raw mut *ts);
             // SAFETY: both pollfd entries and the optional timespec
             // remain writable through ppoll. No signal mask is supplied.
-            let n = unsafe { Self::syscall5(nr, fds.as_mut_ptr() as usize, 2, timeout, 0, 0) };
-            // Linux before 5.1 only has the 32-bit `ppoll`.
-            // A longer wait than it can represent ends early, which is rechecked by the caller.
-            #[cfg(any(target_arch = "x86", target_arch = "arm"))]
-            let n = if n == -LINUX_ERRNO::ENOSYS {
-                let mut ts32 = [ts[0].min(i32::MAX as i64) as i32, ts[1] as i32];
-                let timeout = if nanos.is_some() { ts32.as_mut_ptr() as usize } else { 0 };
-                let fds = fds.as_mut_ptr() as usize;
-                // SAFETY: as above, with the timespec that this syscall expects.
-                unsafe { Self::syscall5(LINUX_SYS::PPOLL, fds, 2, timeout, 0, 0) }
-            } else {
-                n
-            };
+            let n = unsafe { Self::ppoll_time64(fds.as_mut_ptr(), 2, timeout, null(), 0) };
             if n == -LINUX_ERRNO::EINTR {
                 return Ok(());
             }
             if n < 0 {
                 return Err(LinuxError::Sys(n));
             }
-            if fds[1].revents & 1 != 0 {
+            if fds[1].returned(LinuxPollFd::IN) {
                 // A concurrent drain is harmless. Flags carry the actual events.
                 match Self::read_fd(signal, &mut [0; 8]) {
                     Err(LinuxError::Sys(n)) if n == -LINUX_ERRNO::EAGAIN => {}
@@ -133,7 +102,8 @@ mod wait {
                     }
                 }
             }
-            if fds.iter().any(|fd| fd.revents & (8 | 16 | 32) != 0) {
+            let failed = LinuxPollFd::ERR | LinuxPollFd::HUP | LinuxPollFd::NVAL;
+            if fds.iter().any(|fd| fd.returned(failed)) {
                 return Err(LinuxError::Other("terminal wait failed or disconnected"));
             }
             Ok(())

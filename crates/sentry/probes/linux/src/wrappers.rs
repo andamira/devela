@@ -18,8 +18,8 @@ use core::{
     slice::from_raw_parts,
 };
 use devela::{
-    LINUX_SYS as SYS, Linux, LinuxClock, LinuxSigaction, LinuxSigactionFlags, LinuxSigset,
-    LinuxStat, LinuxTimespec,
+    LINUX_SYS as SYS, Linux, LinuxClock, LinuxPollFd, LinuxSigaction, LinuxSigactionFlags,
+    LinuxSigset, LinuxStat, LinuxTimespec,
 };
 
 /* known issues: true on the targets where they apply */
@@ -28,10 +28,15 @@ use devela::{
 /// kernel doesn't have, so it writes one word past `LinuxSigaction`.
 const SIGACTION_QEMU: bool = cfg!(any(target_arch = "riscv32", target_arch = "riscv64"));
 
+/// qemu-user 8.2 doesn't return the `rusage` of `waitid`, which riscv32 uses for `sys_wait4`.
+const WAITID_QEMU: bool = cfg!(target_arch = "riscv32");
+
 /* kernel ABI values (the same on every supported architecture) */
 
+const EPERM: i64 = 1;
 const ENOENT: i64 = 2;
 const EBADF: i64 = 9;
+const ECHILD: i64 = 10;
 const EINVAL: i64 = 22;
 const ESPIPE: i64 = 29;
 
@@ -59,6 +64,16 @@ const GETEUID: isize = SYS::GETEUID32;
 #[cfg(not(any(target_arch = "x86", target_arch = "arm")))]
 const GETEUID: isize = SYS::GETEUID;
 
+const POLLIN: i16 = 1;
+const POLLOUT: i16 = 4;
+
+const WNOHANG: c_int = 1;
+const WUNTRACED: c_int = 2;
+const WCONTINUED: c_int = 8;
+
+const SIGKILL: c_int = 9;
+const SIGCONT: c_int = 18;
+const SIGSTOP: c_int = 19;
 const SIGUSR1: c_int = 10;
 const SIGUSR2: c_int = 12;
 const KERNEL_SIGSET_SIZE: usize = 8;
@@ -80,6 +95,8 @@ pub fn run(s: &mut Report) {
     files(s);
     s.section(b"sys_* wrappers: process, time, random");
     process_time_random(s);
+    s.section(b"sys_* wrappers: child processes");
+    children(s);
     s.section(b"sys_* wrappers: signals");
     signals(s);
     #[cfg(any(target_arch = "x86", target_arch = "arm"))]
@@ -275,6 +292,7 @@ fn time(s: &mut Report) {
         let r = Linux::sys_nanosleep(&raw const req, null_mut());
         s.check(b"nanosleep(bad nsec)", r, r as i64 == -EINVAL);
     }
+    ppoll(s);
 }
 
 /// Repeats the time checks without the 64-bit time syscalls, as before Linux 5.1.
@@ -326,6 +344,118 @@ fn time_before_5_1(s: &mut Report) {
         s.check(b"clock_gettime64 is missing", r, r as i64 == -ENOSYS);
     }
     time(s);
+}
+
+fn ppoll(s: &mut Report) {
+    unsafe {
+        let mut p: [c_int; 2] = [-1, -1];
+        let _ = Linux::sys_pipe2(p.as_mut_ptr(), O_CLOEXEC);
+        let size = LinuxSigset::size();
+        let mask = LinuxSigset::default();
+
+        let mut fds = [LinuxPollFd::new(p[0], POLLIN), LinuxPollFd::new(p[1], POLLOUT)];
+        let mut ts = LinuxTimespec::new(0, 1_000_000);
+        let r = Linux::sys_ppoll(fds.as_mut_ptr(), 1, &raw mut ts, null(), 0);
+        s.check(b"ppoll(empty pipe, 1ms) times out", r, r == 0 && fds[0].revents == 0);
+        let left = ts.tv_sec == 0 && ts.tv_nsec == 0;
+        s.check(b"ppoll leaves no time", ts.tv_nsec as isize, left);
+        let r = Linux::sys_ppoll(fds.as_mut_ptr(), 2, null_mut(), null(), 0);
+        let pass = r == 1 && fds[0].revents == 0 && fds[1].revents == POLLOUT;
+        s.check(b"ppoll(pipe) is writable", r, pass);
+        let _ = Linux::sys_write(p[1], b"x".as_ptr(), 1);
+        let mut ts = LinuxTimespec::new(5, 0);
+        let r = Linux::sys_ppoll(fds.as_mut_ptr(), 1, &raw mut ts, &raw const mask, size);
+        s.check(b"ppoll(pipe) is readable", r, r == 1 && fds[0].revents == POLLIN);
+        let pass = (4..=5).contains(&ts.tv_sec) && (0..1_000_000_000).contains(&ts.tv_nsec);
+        s.check(b"ppoll leaves most of 5s", ts.tv_sec as isize, pass);
+        let mut ts = LinuxTimespec::new(0, 2_000_000_000);
+        let r = Linux::sys_ppoll(fds.as_mut_ptr(), 1, &raw mut ts, null(), 0);
+        s.check(b"ppoll(bad nsec)", r, r as i64 == -EINVAL);
+        let r = Linux::sys_ppoll(fds.as_mut_ptr(), 1, null_mut(), &raw const mask, size + 1);
+        s.check(b"ppoll(bad sigsetsize)", r, r as i64 == -EINVAL);
+        let _ = (Linux::sys_close(p[0]), Linux::sys_close(p[1]));
+    }
+}
+
+/// Runs `child` in a forked process, and returns its identifier.
+///
+/// The process exits with the returned value.
+unsafe fn fork(child: impl FnOnce() -> c_int) -> c_int {
+    unsafe {
+        let pid = Linux::sys_fork();
+        if pid == 0 {
+            Linux::sys_exit(child());
+        }
+        pid
+    }
+}
+
+fn children(s: &mut Report) {
+    unsafe {
+        let pid = Linux::sys_getpid();
+        let r = Linux::sys_kill(pid, 0);
+        s.check(b"kill(self, 0)", r, r == 0);
+        let r = Linux::sys_kill(pid, 65);
+        s.check(b"kill(bad signal)", r, r as i64 == -EINVAL);
+        let r = Linux::sys_wait4(-1, null_mut(), 0, null_mut());
+        s.check(b"wait4 without children", r as isize, r as i64 == -ECHILD);
+
+        // A child that exits, with its resource usage.
+        let mut status = -1;
+        let mut rusage = [usize::MAX; 18];
+        let child = fork(|| if Linux::sys_getpid() == pid { 1 } else { 42 });
+        s.check(b"fork", child as isize, child > 0 && child != pid);
+        let r = Linux::sys_wait4(child, &raw mut status, 0, rusage.as_mut_ptr().cast());
+        s.check(b"wait4(child)", r as isize, r == child);
+        s.check(b"wait4: exited with 42", status as isize, status == 42 << 8);
+        let pass = rusage.iter().all(|n| *n != usize::MAX);
+        let (k, i) = (WAITID_QEMU, b"qemu waitid ignores rusage");
+        s.known(b"wait4: rusage is written", rusage[4] as i64, pass, k, i);
+
+        // A child that waits forever: polled, stopped, continued and killed.
+        let child = fork(|| {
+            loop {
+                let _ = Linux::sys_nanosleep(&LinuxTimespec::new(1000, 0), null_mut());
+            }
+        });
+        status = -1;
+        let r = Linux::sys_wait4(-1, &raw mut status, WNOHANG, null_mut());
+        s.check(b"wait4(WNOHANG) with a running child", r as isize, r == 0 && status == -1);
+        let _ = Linux::sys_kill(child, SIGSTOP);
+        let r = Linux::sys_wait4(child, &raw mut status, WUNTRACED, null_mut());
+        let pass = r == child && status == SIGSTOP << 8 | 0x7f;
+        s.check(b"wait4: stopped", status as isize, pass);
+        let _ = Linux::sys_kill(child, SIGCONT);
+        let r = Linux::sys_wait4(child, &raw mut status, WCONTINUED, null_mut());
+        s.check(b"wait4: continued", status as isize, r == child && status == 0xffff);
+        let r = Linux::sys_kill(child, SIGKILL);
+        s.check(b"kill(child)", r, r == 0);
+        let r = Linux::sys_wait4(0, &raw mut status, 0, null_mut());
+        s.check(b"wait4(group): killed", status as isize, r == child && status == SIGKILL);
+
+        // A child leads its own session, but only once.
+        let child = fork(|| {
+            let pid = Linux::sys_getpid();
+            if Linux::sys_setsid() != pid {
+                return 1;
+            }
+            if Linux::sys_setsid() as i64 != -EPERM { 2 } else { 0 }
+        });
+        let _ = Linux::sys_wait4(child, &raw mut status, 0, null_mut());
+        s.check(b"setsid", status as isize, status == 0);
+
+        // The arguments and the environment reach the new program.
+        let r = Linux::sys_execve(MISSING.as_ptr(), [null()].as_ptr(), [null()].as_ptr());
+        s.check(b"execve(missing)", r, r as i64 == -ENOENT);
+        let child = fork(|| {
+            let argv = [c"sh".as_ptr(), c"-c".as_ptr(), c"exit $DEVELA".as_ptr(), null()];
+            let envp = [c"DEVELA=7".as_ptr(), null()];
+            let _ = Linux::sys_execve(c"/bin/sh".as_ptr(), argv.as_ptr(), envp.as_ptr());
+            100
+        });
+        let _ = Linux::sys_wait4(child, &raw mut status, 0, null_mut());
+        s.check(b"execve(sh) exited with $DEVELA", status as isize, status == 7 << 8);
+    }
 }
 
 extern "C" fn ignore(_: i32) {}
