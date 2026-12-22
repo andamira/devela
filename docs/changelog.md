@@ -563,6 +563,7 @@ This release…
 - run the 48K ROM interrupt handler with `--frames N` or `--live` and X11 keyboard input.
 - cold boot a supplied 48K ROM with `--boot` and execute BASIC through the keyboard matrix.
 - separate the Spectrum CLI, direct program runner, screen export and regression tests.
+- mount TAP files with `--tape`, enter BASIC LOAD with `--autoload`, or load unpaced with `--fast-load`.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.

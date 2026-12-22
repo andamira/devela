@@ -103,18 +103,7 @@ fn basic_with_rom() {
             .iter()
             .fold(0xCBF29CE484222325, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x100000001B3))
     }
-    fn type_keys(guest: &mut Spectrum48Machine<'_>, keys: &[SpectrumKeys]) {
-        for &keys in keys {
-            guest.bus.keys = keys;
-            for _ in 0..5 {
-                guest.frame().unwrap();
-            }
-            guest.bus.keys = SpectrumKeys::NONE;
-            for _ in 0..5 {
-                guest.frame().unwrap();
-            }
-        }
-    }
+    use super::basic::type_keys;
     for _ in 0..200 {
         guest.frame().unwrap();
     }
@@ -122,11 +111,61 @@ fn basic_with_rom() {
     let key = |k| SpectrumKeys::NONE.with(k);
     let print =
         [key(K::P), key(K::Num2), key(K::SymbolShift).with(K::K), key(K::Num3), key(K::Enter)];
-    type_keys(&mut guest, &print);
+    type_keys(&mut guest, &print).unwrap();
     assert_eq!(fingerprint(guest.bus.screen()), 0x2C3437B5F5E73A37);
     // Store line 10, then execute it using RUN.
-    type_keys(&mut guest, &[key(K::Num1), key(K::Num0)]);
-    type_keys(&mut guest, &print);
-    type_keys(&mut guest, &[key(K::R), key(K::Enter)]);
+    type_keys(&mut guest, &[key(K::Num1), key(K::Num0)]).unwrap();
+    type_keys(&mut guest, &print).unwrap();
+    type_keys(&mut guest, &[key(K::R), key(K::Enter)]).unwrap();
     assert_eq!(fingerprint(guest.bus.screen()), 0x4DD982C13E3AA6C9);
+}
+
+#[test]
+#[ignore = "requires the standard 48K SPECTRUM_ROM path"]
+fn tape_with_rom() {
+    use super::basic::load_command;
+    use devela_micros::SpectrumTape;
+
+    // Same BASIC loader as mk-spectrum-tap.py, with a tiny observable payload.
+    // 10 CLEAR VAL "32767":LOAD "" CODE:RANDOMIZE USR VAL "32768"
+    let basic = b"\x00\x0A\x1A\x00\xFD\xB0\"32767\":\xEF\"\"\xAF:\xF9\xC0\xB0\"32768\"\r";
+    let code = [0x3E, 0xA5, 0x32, 0x00, 0x90, 0x76, 0x18, 0xFD]; // LD (9000),A; HALT loop
+    fn block(tape: &mut Vec<u8>, flag: u8, data: &[u8]) {
+        tape.extend_from_slice(&((data.len() + 2) as u16).to_le_bytes());
+        tape.push(flag);
+        tape.extend_from_slice(data);
+        tape.push(data.iter().fold(flag, |a, b| a ^ b));
+    }
+    fn header(tape: &mut Vec<u8>, kind: u8, len: u16, p1: u16, p2: u16) {
+        let mut data = vec![kind];
+        data.extend_from_slice(b"TEST      ");
+        for v in [len, p1, p2] {
+            data.extend_from_slice(&v.to_le_bytes());
+        }
+        block(tape, 0, &data);
+    }
+    let mut image = Vec::new();
+    header(&mut image, 0, basic.len() as u16, 10, basic.len() as u16);
+    block(&mut image, 0xFF, basic);
+    header(&mut image, 3, code.len() as u16, 0x8000, 0x8000);
+    block(&mut image, 0xFF, &code);
+    let rom = fs::read(env::var_os("SPECTRUM_ROM").unwrap()).unwrap();
+    // Verify that the ROM rejects the very same tape if the checksum is corrupted.
+    for corrupt in [false, true] {
+        let mut image = image.clone();
+        if corrupt {
+            *image.last_mut().unwrap() ^= 1;
+        }
+        let mut ram = [0; 49152];
+        let mut guest = Spectrum48Machine::boot(rom.as_slice().try_into().unwrap(), &mut ram);
+        guest.bus.tape = Some(SpectrumTape::new(&image).unwrap());
+        load_command(&mut guest).unwrap();
+        guest.bus.tape.as_mut().unwrap().play();
+        for _ in 0..1200 {
+            guest.frame().unwrap();
+        }
+        assert!(guest.bus.tape.as_ref().unwrap().is_finished());
+        assert_eq!(&guest.bus.ram[0x4000..0x4000 + code.len()], &code);
+        assert_eq!(guest.bus.ram[0x5000], if corrupt { 0 } else { 0xA5 });
+    }
 }

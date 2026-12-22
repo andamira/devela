@@ -1,10 +1,11 @@
 //
 //! View a .scr file or run a .bin at 0x8000. By default stop at return or HALT.
 //! With spectrum_x11 on Linux, omit the output to view the display (Esc closes).
-//! Usage: spectrum --boot --rom 48.rom [--frames N OUTPUT.scr|OUTPUT.ppm]
+//! Usage: spectrum --boot --rom 48.rom [--tape FILE.tap [--autoload | --fast-load]] [--frames N OUTPUT.scr|OUTPUT.ppm]
 //!        spectrum [--live | --frames N] [--rom 48.rom] INPUT.bin|INPUT.scr [OUTPUT.ppm|OUTPUT.scr]
 //
 
+mod basic;
 mod cli;
 mod program;
 mod screen;

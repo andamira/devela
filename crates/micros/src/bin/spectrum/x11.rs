@@ -4,7 +4,7 @@
 
 use super::{input::Keyboard, program, screen::Screen};
 use devela::{Duration, Position2, SystemInstant, TimeDeadline};
-use devela::{EventWindow, Key, XError, XFrontend, XImageMode, XSurfaceFrame};
+use devela::{EventWindow, Key, KeyState, XError, XFrontend, XImageMode, XSurfaceFrame};
 use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumAttribute, SpectrumColor};
 
 const W: usize = S::SCREEN_WIDTH as usize;
@@ -188,7 +188,27 @@ pub(super) fn live(
                 if key.physical == Key::Escape {
                     return Ok(());
                 }
-                keyboard.update(key.physical, key.state);
+                if matches!(key.physical, Key::Fn(5 | 6)) {
+                    if key.state == KeyState::Press
+                        && let Some(tape) = &mut guest.bus.tape
+                    {
+                        if key.physical == Key::Fn(6) {
+                            tape.rewind();
+                            eprintln!("Tape rewound");
+                        } else if tape.is_playing() {
+                            tape.pause();
+                            eprintln!("Tape paused");
+                        } else {
+                            tape.play();
+                            eprintln!(
+                                "{}",
+                                if tape.is_finished() { "End of tape" } else { "Tape playing" }
+                            );
+                        }
+                    }
+                } else {
+                    keyboard.update(key.physical, key.state);
+                }
             }
             match event.some_window() {
                 Some(EventWindow::CloseRequested) => return Ok(()),

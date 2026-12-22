@@ -5,18 +5,46 @@
 #[cfg(all(feature = "spectrum_x11", target_os = "linux"))]
 use super::x11;
 use super::{
-    program,
+    basic, program,
     screen::{Screen, ppm},
 };
 use devela::is;
-use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumUlaOut};
+use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumTape, SpectrumUlaOut};
 use std::{env, fs, path::PathBuf};
 
-fn boot_command(path: &PathBuf, frames: Option<u32>, paths: &[PathBuf]) -> Result<(), String> {
+fn boot_command(
+    path: &PathBuf,
+    tape_path: Option<&PathBuf>,
+    autoload: bool,
+    fast_load: bool,
+    frames: Option<u32>,
+    paths: &[PathBuf],
+) -> Result<(), String> {
+    if autoload && tape_path.is_none() {
+        return Err("--autoload requires --tape FILE".into());
+    }
+    if tape_path.is_some() && frames.is_some() && !autoload {
+        return Err("--frames with --tape requires --autoload".into());
+    }
     let data = fs::read(path).map_err(|e| format!("ROM: {e}"))?;
     let rom = data.as_slice().try_into().map_err(|_| "expected a 16384-byte ROM")?;
     let mut ram = [0; S::RAM_LEN as usize];
+    let tape_data = tape_path.map(fs::read).transpose().map_err(|e| format!("TAP: {e}"))?;
     let mut guest = Spectrum48Machine::boot(rom, &mut ram);
+    if let Some(data) = tape_data.as_deref() {
+        guest.bus.tape = Some(SpectrumTape::new(data).map_err(|e| e.to_string())?);
+    }
+    if autoload {
+        basic::load_command(&mut guest).map_err(|e| e.to_string())?;
+        guest.bus.tape.as_mut().unwrap().play();
+        if fast_load {
+            eprintln!("Loading tape at full host speed (all guest pulses and instructions)...");
+            while !guest.bus.tape.as_ref().unwrap().is_finished() {
+                guest.frame().map_err(|e| e.to_string())?;
+            }
+            eprintln!("End of tape");
+        }
+    }
     if let Some(n) = frames {
         let [output] = paths else {
             return Err("--boot --frames requires one output path".into());
@@ -25,6 +53,12 @@ fn boot_command(path: &PathBuf, frames: Option<u32>, paths: &[PathBuf]) -> Resul
             || (output.exists() && fs::canonicalize(output).ok() == fs::canonicalize(path).ok())
         {
             return Err("choose an output separate from the ROM".into());
+        }
+        if tape_path.is_some_and(|tape| {
+            output == tape
+                || (output.exists() && fs::canonicalize(output).ok() == fs::canonicalize(tape).ok())
+        }) {
+            return Err("choose an output separate from the tape".into());
         }
         for _ in 0..n {
             guest.frame().map_err(|e| e.to_string())?;
@@ -41,7 +75,13 @@ fn boot_command(path: &PathBuf, frames: Option<u32>, paths: &[PathBuf]) -> Resul
             return Err("--boot takes only --rom FILE, or --frames N OUTPUT".into());
         }
         #[cfg(all(feature = "spectrum_x11", target_os = "linux"))]
-        return x11::live(&mut guest, "BASIC", true);
+        {
+            if tape_path.is_some() {
+                eprintln!("TAP mounted. F5 plays/pauses, F6 rewinds (stopped).");
+            }
+            let name = tape_path.and_then(|path| path.file_name()).map(|s| s.to_string_lossy());
+            return x11::live(&mut guest, name.as_deref().unwrap_or("BASIC"), true);
+        }
         #[cfg(not(all(feature = "spectrum_x11", target_os = "linux")))]
         Err("--boot requires spectrum_x11 or --frames N OUTPUT".into())
     }
@@ -50,12 +90,26 @@ fn boot_command(path: &PathBuf, frames: Option<u32>, paths: &[PathBuf]) -> Resul
 pub(super) fn run() -> Result<(), String> {
     let paths: Vec<_> = env::args_os().skip(1).map(PathBuf::from).collect();
     let mut paths = paths.as_slice();
-    let mut cold = false;
+    let (mut cold, mut tape_path, mut autoload, mut fast_load) = (false, None, false, false);
     let (mut live, mut frames, mut rom_path) = (false, None, None);
     while let [flag, rest @ ..] = paths {
         match flag.to_str() {
             Some("--boot") => {
                 cold = true;
+                paths = rest;
+            }
+            Some("--tape") => {
+                let (file, tail) = rest.split_first().ok_or("expected --tape FILE")?;
+                tape_path = Some(file);
+                paths = tail;
+            }
+            Some("--autoload") => {
+                autoload = true;
+                paths = rest;
+            }
+            Some("--fast-load") => {
+                autoload = true;
+                fast_load = true;
                 paths = rest;
             }
             Some("--live") => {
@@ -84,7 +138,17 @@ pub(super) fn run() -> Result<(), String> {
         if live && frames.is_some() {
             return Err("--live and --frames are exclusive".into());
         }
-        return boot_command(rom_path.ok_or("--boot requires --rom FILE")?, frames, paths);
+        return boot_command(
+            rom_path.ok_or("--boot requires --rom FILE")?,
+            tape_path,
+            autoload,
+            fast_load,
+            frames,
+            paths,
+        );
+    }
+    if tape_path.is_some() || autoload {
+        return Err("--tape, --autoload and --fast-load require --boot".into());
     }
     if (live || frames.is_some()) && rom_path.is_none() {
         return Err("continuous execution requires --rom 48.rom".into());
