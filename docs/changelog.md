@@ -229,7 +229,8 @@ This release…
   - choose the default overflow policy per type: `native`, `wrapping`, `saturating`
     or `strict`; every policy is also available through its own method suffix.
   - round products down, or to the nearest with `mul_round`.
-  - write the exact or rounded decimal value with the `fmt` family, in const and with `Display`.
+  - write the exact or rounded decimal value with the `fmt` family, in const and with `Display`,
+    and usable as a carrier of `fmt_num!`.
   - build the `trig` tables at compile time, read with linear interpolation.
   - implement `GlslFloat` with the `glsl` family.
 - add example type `FixedExample`.
@@ -423,7 +424,7 @@ This release…
   with presets `EIGHTHS`, `DIGITS`, `ARROW`, `SHADE` and `LEVELS`.
 
 ### text::fmt
-- new macro: `fmt_num!`.
+- new macro: `fmt_num!`, for primitive numbers and for custom carriers that write their magnitude.
 - remove `FmtNum`.
 - fix float formatting misplacing the leading zeros of the fraction, which wrote `1.05` as `1.50`.
 - fix float digit groups of the fraction to count from the radix,

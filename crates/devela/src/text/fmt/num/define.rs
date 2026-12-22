@@ -22,7 +22,21 @@
 ///
 /// `fmt_num!` supports all primitive signed/unsigned integers and `f32`/`f64`.
 /// The floating-point carriers need the `float` feature.
-/// It does not yet support custom carrier types.
+///
+/// ## Custom carriers
+/// Any other `Copy` type can be a carrier, written in brackets, as long as it has
+/// these two inherent methods. Types from [`fixed!`][crate::fixed]
+/// with the `base` and `fmt` families have them.
+/// ```text
+/// const fn is_negative(self) -> bool;
+/// const fn write_abs(self, buf: &mut [u8], pos: usize, fract_len: u16) -> Result<usize, usize>;
+/// ```
+/// `write_abs` writes the magnitude from `pos`: one or more integral digits and,
+/// if `fract_len > 0`, a dot and exactly `fract_len` digits, rounded as the type sees fit.
+/// It returns the number of bytes written, or that same number as an error
+/// if they don't fit, without writing anything.
+///
+/// The generated methods have the same signatures as for floating-point numbers.
 ///
 /// ## Examples
 /// ```
@@ -53,6 +67,22 @@
 /// # }
 /// ```
 ///
+/// A fixed-point carrier, next to a primitive one:
+/// ```
+/// use devela::{FmtNumConf, FmtNumGroup, fixed, fmt_num};
+///
+/// fixed! { pub struct Q16_16: (i32, 16) impl; ops(base, fmt); }
+/// fmt_num!(pub struct MyNum: <> impl (u32, [Q16_16]); core, group, str);
+///
+/// let mut buf = [0; 32];
+/// let x = Q16_16::from_f64(-1234.0625);
+/// assert_eq!(MyNum(x).as_str_into(&mut buf, 2), "-1234.06");
+///
+/// let group = FmtNumGroup::new().with_left(3, '_').with_right(3, '_');
+/// let n = MyNum(x).write_group(&mut buf, 0, FmtNumConf::new_float(0, 4), group);
+/// assert_eq!(&buf[..n], b"-1_234.062_5");
+/// ```
+///
 /// For `fmtcat!`, the generated integer `write` signature is directly compatible.
 /// Floating-point `write` takes `fract_len` and therefore requires a separate
 /// fixed-precision adapter to be used by `fmtcat!`.
@@ -66,24 +96,24 @@
 #[macro_export]
 #[cfg_attr(cargo_primary_package, doc(hidden))]
 macro_rules! fmt_num· {
-    ($(#[$attr:meta])* $vis:vis struct $Name:ident : ($T:ident) impl; $($family:ident),+ $(,)?) => {
+    ($(#[$attr:meta])* $vis:vis struct $Name:ident : ($T:tt) impl; $($family:ident),+ $(,)?) => {
         $crate::__fmt_num!(%define_concrete $(#[$attr])* $vis struct $Name ($T));
         $crate::fmt_num!(impl $Name: ($T); $($family),+);
     };
-    ($(#[$attr:meta])* $vis:vis struct $Name:ident : <> impl ($($T:ident),+ $(,)?); $($family:ident),+ $(,)?) => {
+    ($(#[$attr:meta])* $vis:vis struct $Name:ident : <> impl ($($T:tt),+ $(,)?); $($family:ident),+ $(,)?) => {
         $crate::__fmt_num!(%define_generic $(#[$attr])* $vis struct $Name);
         $crate::fmt_num!(impl $Name: <> ($($T),+); $($family),+);
     };
-    ($(#[$attr:meta])* $vis:vis struct $Name:ident : ($T:ident) $(;)?) => {
+    ($(#[$attr:meta])* $vis:vis struct $Name:ident : ($T:tt) $(;)?) => {
         $crate::__fmt_num!(%define_concrete $(#[$attr])* $vis struct $Name ($T));
     };
     ($(#[$attr:meta])* $vis:vis struct $Name:ident : <> $(;)?) => {
         $crate::__fmt_num!(%define_generic $(#[$attr])* $vis struct $Name);
     };
-    (impl $Name:ident : ($T:ident); $($family:ident),+ $(,)?) => {
+    (impl $Name:ident : ($T:tt); $($family:ident),+ $(,)?) => {
         $crate::__fmt_num!(%target [$Name] $T; $($family),+);
     };
-    (impl $Name:ident : <> ($($T:ident),+ $(,)?); $($family:ident),+ $(,)?) => {
+    (impl $Name:ident : <> ($($T:tt),+ $(,)?); $($family:ident),+ $(,)?) => {
         $crate::__fmt_num!(%impl_targets $Name; [$($family),+] ; $($T),+);
     };
 }
@@ -93,12 +123,27 @@ pub use fmt_num· as fmt_num;
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __fmt_num· {
-    (%impl_targets $Name:ident; [$($family:ident),+] ; $first:ident, $($rest:ident),+) => {
+    // (custom carriers go in brackets, and can be any type)
+    (%impl_targets $Name:ident; [$($family:ident),+] ; [$T:ty], $($rest:tt),+) => {
+        $crate::__fmt_num!(%target [$Name<$T>] [$T]; $($family),+);
+        $crate::__fmt_num!(%impl_targets $Name; [$($family),+] ; $($rest),+);
+    };
+    (%impl_targets $Name:ident; [$($family:ident),+] ; [$T:ty]) => {
+        $crate::__fmt_num!(%target [$Name<$T>] [$T]; $($family),+);
+    };
+    (%impl_targets $Name:ident; [$($family:ident),+] ; $first:ident, $($rest:tt),+) => {
         $crate::__fmt_num!(%target [$Name<$first>] $first; $($family),+);
         $crate::__fmt_num!(%impl_targets $Name; [$($family),+] ; $($rest),+);
     };
     (%impl_targets $Name:ident; [$($family:ident),+] ; $last:ident) => {
         $crate::__fmt_num!(%target [$Name<$last>] $last; $($family),+);
+    };
+    (%define_concrete $(#[$attr:meta])* $vis:vis struct $Name:ident ([$T:ty])) => {
+        $(#[$attr])*
+        #[must_use]
+        #[repr(transparent)]
+        #[derive(Clone, Copy, Debug)]
+        $vis struct $Name(pub $T);
     };
     // (floating-point wrappers cannot derive Eq, Ord, or Hash)
     (%define_concrete $(#[$attr:meta])* $vis:vis struct $Name:ident (f32)) => {
@@ -127,6 +172,9 @@ macro_rules! __fmt_num· {
         #[repr(transparent)]
         #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
         $vis struct $Name<T>(pub T);
+    };
+    (%target [$Type:ty] [$T:ty]; $($family:ident),+) => {
+        $( $crate::__fmt_num_impl_custom!($family $Type); )+
     };
     (%target [$Type:ty] i8; $($family:ident),+) => {
         $( $crate::__fmt_num!(%int_family [signed] [$Type]; $family); )+

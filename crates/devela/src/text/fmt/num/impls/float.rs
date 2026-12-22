@@ -107,7 +107,7 @@ macro_rules! __fmt_num_impl_float· {
     };
     (group $Type:ty, $t:ty | $u:ty) => {
         impl $Type {
-            /// Writes the formatted floating-point number with optional digit grouping.
+            /// Writes the formatted number with optional digit grouping.
             ///
             /// Grouping is applied to the *rendered* digit sequences on both sides of the radix,
             /// after sign emission, zero-padding, and precision handling have been accounted for.
@@ -121,23 +121,18 @@ macro_rules! __fmt_num_impl_float· {
             /// - On failure, nothing is written (atomic operation).
             pub const fn write_group(self, buf: &mut [u8], pos: usize,
                 conf: $crate::FmtNumConf, group: $crate::FmtNumGroup) -> usize {
-                use $crate::{Boundary1d, Digits, Float, is};
+                use $crate::{Boundary1d, is};
                 // Fast path: grouping disabled on both sides.
                 if (group.left_len == 0 || group.left_sep.is_none())
                     && (group.right_len == 0 || group.right_sep.is_none())
                 {
                     return self.write_fmt(buf, pos, conf);
                 }
-                let f = Float(self.0);
-                let neg = f.is_sign_negative();
-                let fabs = is![neg, f.abs(), f];
+                // Sign and digit count, without zero-padding.
+                let bare = self.measure_fmt(conf.with_int(0));
+                let (emit_sign, integ_digits) = (bare.prefix > 0, bare.left);
 
                 /* left (integral) side */
-
-                // Integral magnitude and digit count.
-                let integ = fabs.trunc().0 as u128;
-                let integ_digits = Digits(integ).count_digits10() as u16;
-                let emit_sign = conf.sign.emit_sign(neg);
 
                 // Target minimum width of the left block (excluding sign unless pad_sign is set).
                 let mut target_left = conf.int;
