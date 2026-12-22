@@ -118,7 +118,7 @@ macro_rules! __fmt_num_impl_int· {
 
                 // Compute minimal digit count so that: digits + grouping separators >= target_left.
                 let len = group.left_len as u16;
-                let left_digits = group.digits_for_grouped_width(Boundary1d::Left,
+                let left_digits = group.digits_for_grouped_width(Boundary1d::Lower,
                     digit_count, target_left);
 
                 // Translate back to write_fmt semantics.
@@ -258,7 +258,7 @@ macro_rules! __fmt_num_impl_int· {
 
                 // Compute minimal digit count so that: digits + grouping separators >= target_left.
                 let len = group.left_len as u16;
-                let left_digits = group.digits_for_grouped_width(Boundary1d::Left,
+                let left_digits = group.digits_for_grouped_width(Boundary1d::Lower,
                     digit_count, target_left);
 
                 // Adjust formatting configuration.

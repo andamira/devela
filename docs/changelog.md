@@ -426,6 +426,8 @@ This release…
 - new macro: `fmt_num!`.
 - remove `FmtNum`.
 - fix float formatting misplacing the leading zeros of the fraction, which wrote `1.05` as `1.50`.
+- fix float digit groups of the fraction to count from the radix,
+  writing `0.062_5` instead of `0.0_625`.
 - update `fmtcat!`:
   - Use `Digits` for const decimal formatting of primitive integers.
   - Support explicit custom number formatters via `with Formatter`.

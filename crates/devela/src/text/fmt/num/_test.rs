@@ -58,6 +58,12 @@ fn fmtnum_float_group_basic() {
 
     let len = FmtNum(1234.56789_f64).write_group(&mut buf, 0, c, g);
     assert_eq!(&buf[..len], b"1_234.567_890");
+
+    // groups count from the radix outward
+    let len = FmtNum(1234.0625_f64).write_group(&mut buf, 0, c.with_fract(4), g);
+    assert_eq!(&buf[..len], b"1_234.062_5");
+    let len = FmtNum(1234.0625_f64).write_group(&mut buf, 0, c.with_fract(5), g);
+    assert_eq!(&buf[..len], b"1_234.062_50");
 }
 
 #[cfg(feature = "float")]

@@ -145,7 +145,7 @@ macro_rules! __fmt_num_impl_float· {
                     target_left -= 1;
                 }
                 // Compute minimal digit count so that: digits + grouping seps >= target_left.
-                let left_digits = group.digits_for_grouped_width(Boundary1d::Left,
+                let left_digits = group.digits_for_grouped_width(Boundary1d::Lower,
                     integ_digits, target_left);
 
                 /* right (fractional) side */
@@ -153,7 +153,7 @@ macro_rules! __fmt_num_impl_float· {
                 // Fractional digit count is fixed by configuration.
                 let fract_digits = conf.fract;
                 // Compute minimal digit count so that: digits + grouping seps >= target_right.
-                let right_digits = group.digits_for_grouped_width(Boundary1d::Right,
+                let right_digits = group.digits_for_grouped_width(Boundary1d::Upper,
                     fract_digits, fract_digits);
 
                 // Adjusted configuration.
@@ -181,7 +181,6 @@ macro_rules! __fmt_num_impl_float· {
                 let mut left_left = raw_shape.left;
                 let mut right_left = raw_shape.right;
                 let mut left_group = 0u16;
-                let mut right_group = 0u16;
                 let left_len = group.left_len as u16;
                 let right_len = group.right_len as u16;
                 let has_left = group.left_len != 0 && group.left_sep.is_some();
@@ -194,13 +193,10 @@ macro_rules! __fmt_num_impl_float· {
                     // Fractional side (right of radix)
                     if b >= b'0' && b <= b'9' && right_left > 0 {
                         right_left -= 1;
-                        if has_right {
-                            right_group += 1;
-                            if right_left > 0 && right_group == right_len {
-                                dst -= 1;
-                                buf[dst] = $crate::unwrap![some group.right_sep] as u8;
-                                right_group = 0;
-                            }
+                        // (groups count from the radix, so the last one can be shorter)
+                        if has_right && right_left > 0 && right_left % right_len == 0 {
+                            dst -= 1;
+                            buf[dst] = $crate::unwrap![some group.right_sep] as u8;
                         }
                         continue;
                     }
