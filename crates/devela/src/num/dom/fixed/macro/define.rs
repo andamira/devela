@@ -41,6 +41,8 @@
 /// - `fmt`: [`Display`][crate::Display], and the const methods `write_to` and `to_str`,
 ///   which write the exact decimal value, and `write_to_rounded` and `to_str_rounded`,
 ///   which round it to a number of fractional digits. `Debug` shows the carrier.
+///   With `base`, the type can be a carrier of [`fmt_num!`][crate::fmt_num],
+///   which adds digit groups, zero padding and sign policies.
 /// - `trig`: `sin`, `cos`, `tan`, `exp`, `exp2`, `ln`, `log2`, `pow`, `sqrt`,
 ///   `sinh`, `cosh`, `tanh`. Tables of 257 entries are built at compile time,
 ///   read with linear interpolation. Results saturate instead of overflowing.

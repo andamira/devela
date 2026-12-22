@@ -45,8 +45,9 @@ crate::fixed! {
     ///   - Constants: [MAX_LEN](#associatedconstant.MAX_LEN).
     ///   - Writing:
     ///     [write_to](#method.write_to), [write_to_rounded](#method.write_to_rounded),
-    ///     [to_str](#method.to_str), [to_str_rounded](#method.to_str_rounded).
-    ///   - [`Display`][crate::Display].
+    ///     [to_str](#method.to_str), [to_str_rounded](#method.to_str_rounded),
+    ///     [write_abs](#method.write_abs).
+    ///   - [`Display`](#impl-Display-for-FixedExample%3Ci16%3E).
     /// - `trig` family:
     ///   - Trigonometric:
     ///     [sin](#method.sin), [cos](#method.cos), [tan](#method.tan),

@@ -38,10 +38,29 @@ macro_rules! __fixed_impl_fmt· {
             /// Returns the required length if `buf` is too small, leaving it unmodified.
             $vis const fn write_to_rounded(self, buf: &mut [u8], fract_len: u16)
                 -> Result<usize, usize> {
+                let neg = (self.0 < 0) as usize;
+                match self.write_abs(buf, neg, fract_len) {
+                    Ok(len) => {
+                        if neg == 1 { buf[0] = b'-'; }
+                        Ok(neg + len)
+                    }
+                    Err(needed) => Err(neg + needed),
+                }
+            }
+            /// Writes the magnitude from `pos`, without a sign, rounded like
+            /// [`write_to_rounded`][Self::write_to_rounded].
+            ///
+            /// Returns the number of bytes written. This is the method that
+            /// [`fmt_num!`][crate::fmt_num] needs from a custom carrier, with `is_negative`.
+            ///
+            /// # Errors
+            /// Returns the length of the magnitude if it doesn't fit in `buf` from `pos`,
+            /// leaving it unmodified.
+            $vis const fn write_abs(self, buf: &mut [u8], pos: usize, fract_len: u16)
+                -> Result<usize, usize> {
                 const ONE: $U = 1 << $F;
                 const MASK: $U = ONE - 1;
                 let fract_len = fract_len as usize;
-                let neg = self.0 < 0;
                 let abs = self.0.unsigned_abs();
                 let mut int = abs >> $F;
 
@@ -60,13 +79,12 @@ macro_rules! __fixed_impl_fmt· {
                 if round_up && nines { int += 1; }
 
                 let int_len = $crate::is![int == 0, 1, int.ilog10() as usize + 1];
-                let dot = neg as usize + int_len;
-                let needed = dot + (fract_len > 0) as usize + fract_len;
-                if buf.len() < needed { return Err(needed); }
+                let needed = int_len + (fract_len > 0) as usize + fract_len;
+                if buf.len().saturating_sub(pos) < needed { return Err(needed); }
 
-                if neg { buf[0] = b'-'; }
+                let (dot, end) = (pos + int_len, pos + needed);
                 i = dot;
-                while i > neg as usize {
+                while i > pos {
                     i -= 1;
                     buf[i] = b'0' + (int % 10) as u8;
                     int /= 10;
@@ -75,7 +93,7 @@ macro_rules! __fixed_impl_fmt· {
                     buf[dot] = b'.';
                     rem = abs as $U & MASK;
                     i = dot + 1;
-                    while i < needed {
+                    while i < end {
                         rem *= 10;
                         buf[i] = b'0' + (rem >> $F) as u8;
                         rem &= MASK;
@@ -120,41 +138,22 @@ macro_rules! __fixed_impl_fmt· {
             }
         }
 
-        /// Shows the exact decimal value, or rounded to the given precision.
+        /// Shows the exact decimal value.
+        ///
+        /// A precision set in the format string, as in `{:.2}`, rounds it to at most that many
+        /// fractional digits. It never shows more than `FRAC_BITS`, since the rest are zeros.
         impl $crate::Display for $Target {
             fn fmt(&self, f: &mut $crate::Formatter<'_>) -> $crate::FmtResult {
-                use $crate::{FmtAlignment as Align, FmtWrite as _};
-                // Digits past `FRAC_BITS` are always zeros, written apart from the buffer.
-                let fract_len = f.precision().unwrap_or(self.exact_fract_len() as usize);
-                let zeros = fract_len.saturating_sub($F);
+                let fract_len = match f.precision() {
+                    Some(precision) => precision.min($F) as u16,
+                    None => self.exact_fract_len(),
+                };
                 let mut buf = [0; Self::MAX_LEN];
-                let text = match self.to_str_rounded(&mut buf, (fract_len - zeros) as u16) {
-                    Ok(s) => s,
+                match self.to_str_rounded(&mut buf, fract_len) {
+                    // it adds the sign, width, fill and alignment
+                    Ok(s) => f.pad_integral(self.0 >= 0, "", s.trim_start_matches('-')),
                     Err(_) => unreachable!(), // it always fits in `MAX_LEN`
-                };
-                let (sign, digits) = match text.strip_prefix('-') {
-                    Some(digits) => ("-", digits),
-                    None => ($crate::is![f.sign_plus(), "+", ""], text),
-                };
-                let dot = $crate::is![$F == 0 && zeros > 0, ".", ""];
-
-                let len = sign.len() + digits.len() + dot.len() + zeros;
-                let pad = f.width().unwrap_or(0).saturating_sub(len);
-                let (fill, zero_pad) = (f.fill(), f.sign_aware_zero_pad());
-                let (before, after) = match f.align() {
-                    _ if zero_pad => (0, 0),
-                    Some(Align::Left) => (0, pad),
-                    Some(Align::Center) => (pad / 2, pad - pad / 2),
-                    _ => (pad, 0),
-                };
-                for _ in 0..before { f.write_char(fill)?; }
-                f.write_str(sign)?;
-                if zero_pad { for _ in 0..pad { f.write_char('0')?; } }
-                f.write_str(digits)?;
-                f.write_str(dot)?;
-                for _ in 0..zeros { f.write_char('0')?; }
-                for _ in 0..after { f.write_char(fill)?; }
-                Ok(())
+                }
             }
         }
     };

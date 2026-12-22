@@ -149,7 +149,7 @@ fn fmt_matches_f64() {
                 let x = <$T>::from_bits(bits);
                 let f = x.to_f64();
                 assert_eq![format!("{x}"), format!("{f}")];
-                for p in 0..=<$T>::FRAC_BITS as usize + 2 {
+                for p in 0..=<$T>::FRAC_BITS as usize {
                     assert_eq![format!("{x:.p$}"), format!("{f:.p$}"), "{bits} .{p}"];
                 }
             }
@@ -165,10 +165,13 @@ fn fmt_matches_f64() {
         for x in [0.0, 2.75, -2.75, -0.25, 99.996].map(Q8Fmt::from_f32) {
             assert_eq![format!($fmt, x), format!($fmt, x.to_f64()), "{}", $fmt];
         }
-        assert_eq![format!($fmt, Q0Fmt::from_int(-7)), format!($fmt, -7.0_f64), "{}", $fmt];
     )+ }}
-    flags!("{:+}", "{:12}", "{:<12}|", "{:^13}|", "{:*^13.1}|", "{:012}", "{:+012.3}");
-    flags!("{:.12}", "{:_>+20.12}", "{:020.12}", "{:<020.1}", "{:2}");
+    flags!("{:+}", "{:12}", "{:<12}|", "{:^13}|", "{:*^13.0}|", "{:012}", "{:+012.0}");
+    flags!("{:_>+20.1}", "{:020.0}", "{:<020.1}", "{:2}");
+    // no digits past the fraction bits
+    assert_eq![format!("{:.12}", Q8Fmt::from_f32(2.75)), "2.75000000"];
+    assert_eq![format!("{:.2}", Q0Fmt::from_int(-7)), "-7"];
+    assert_eq![format!("{:05}", Q0Fmt::from_int(-7)), "-0007"];
 }
 
 #[test]
