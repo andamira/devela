@@ -171,6 +171,25 @@ fn fmt_matches_f64() {
     flags!("{:.12}", "{:_>+20.12}", "{:020.12}", "{:<020.1}", "{:2}");
 }
 
+#[test]
+fn mul_round() {
+    let (eps, half) = (Q8::EPSILON, Q8::from_f32(0.5));
+    assert_eq![eps * half, Q8::ZERO];
+    assert_eq![eps.mul_round(half), eps]; // ties go up
+    assert_eq![eps.neg() * half, eps.neg()];
+    assert_eq![eps.neg().mul_round(half), Q8::ZERO];
+    assert_eq![Q8::MIN.mul_round_saturating(Q8::MIN), Q8::MAX];
+    assert_eq![Q8::MIN.mul_round_checked(Q8::MIN), None];
+    assert_eq![Q0Fmt::from_int(3).mul_round(Q0Fmt::from_int(-5)), Q0Fmt::from_int(-15)];
+
+    // the same as rounding the exact product, for every pair of a small type
+    for (a, b) in (i8::MIN..=i8::MAX).flat_map(|a| (i8::MIN..=i8::MAX).map(move |b| (a, b))) {
+        let exact = (a as f64 * b as f64 / 16.0 + 0.5).floor() as i32;
+        let got = Q4::from_bits(a).mul_round_checked(Q4::from_bits(b));
+        assert_eq![got.map(Q4::to_bits), i8::try_from(exact).ok(), "{a} * {b}"];
+    }
+}
+
 /// Largest absolute error of `f` against `g` over `[lo, hi]`.
 fn max_err(lo: f64, hi: f64, f: impl Fn(f64) -> f64, g: impl Fn(f64) -> f64) -> f64 {
     (0..=4000)

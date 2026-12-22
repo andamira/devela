@@ -37,6 +37,7 @@
 /// # Families
 /// - `base`: constants, conversions, arithmetic in every policy, the operators,
 ///   comparisons, and rounding (`floor`, `ceil`, `round`, `trunc`, `fract`).
+///   Products are rounded down, or to the nearest with `mul_round`.
 /// - `fmt`: [`Display`][crate::Display], and the const methods `write_to` and `to_str`,
 ///   which write the exact decimal value, and `write_to_rounded` and `to_str_rounded`,
 ///   which round it to a number of fractional digits. `Debug` shows the carrier.

@@ -228,6 +228,7 @@ This release…
   with the operation families `base`, `fmt`, `trig` and `glsl`.
   - choose the default overflow policy per type: `native`, `wrapping`, `saturating`
     or `strict`; every policy is also available through its own method suffix.
+  - round products down, or to the nearest with `mul_round`.
   - write the exact or rounded decimal value with the `fmt` family, in const and with `Display`.
   - build the `trig` tables at compile time, read with linear interpolation.
   - implement `GlslFloat` with the `glsl` family.

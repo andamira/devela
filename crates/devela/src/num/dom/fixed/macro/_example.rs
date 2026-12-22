@@ -32,7 +32,7 @@ crate::fixed! {
     ///     [from_f64](#method.from_f64), [to_f64](#method.to_f64).
     ///   - Arithmetic *(+ policy)*:
     ///     [add](#method.add), [sub](#method.sub),
-    ///     [mul](#method.mul), [div](#method.div),
+    ///     [mul](#method.mul), [mul_round](#method.mul_round), [div](#method.div),
     ///     [neg](#method.neg), [abs](#method.abs).
     ///   - Comparison:
     ///     [min](#method.min), [max](#method.max), [clamp](#method.clamp),

@@ -130,6 +130,34 @@ macro_rules! __fixed_impl_base· {
             }
             const fn mul_wide(self, rhs: Self) -> $U { (self.0 as $U * rhs.0 as $U) >> $F }
 
+            /// Returns the product, rounded to the nearest with ties up,
+            /// following the default overflow policy.
+            $vis const fn mul_round(self, rhs: Self) -> Self {
+                $crate::__fixed!(%default $P Self::mul_round(self, rhs))
+            }
+            /// Returns the product, rounded to the nearest with ties up, wrapping on overflow.
+            $vis const fn mul_round_wrapping(self, rhs: Self) -> Self {
+                Self::narrow_wrapping(self.mul_round_wide(rhs))
+            }
+            /// Returns the product, rounded to the nearest with ties up, saturating on overflow.
+            $vis const fn mul_round_saturating(self, rhs: Self) -> Self {
+                Self::narrow_saturating(self.mul_round_wide(rhs))
+            }
+            /// Returns the product, rounded to the nearest with ties up, or `None` on overflow.
+            $vis const fn mul_round_checked(self, rhs: Self) -> Option<Self> {
+                Self::narrow_checked(self.mul_round_wide(rhs))
+            }
+            /// Returns the product, rounded to the nearest with ties up.
+            /// # Panics
+            /// Panics on overflow.
+            $vis const fn mul_round_strict(self, rhs: Self) -> Self {
+                Self::narrow_strict(self.mul_round_wide(rhs), "attempt to multiply with overflow")
+            }
+            const fn mul_round_wide(self, rhs: Self) -> $U {
+                const HALF: $U = (1 << $F) >> 1;
+                (self.0 as $U * rhs.0 as $U + HALF) >> $F
+            }
+
             /// Returns the quotient, rounded towards zero, following the default overflow policy.
             /// # Panics
             /// Panics if `rhs` is zero, unless the policy is `saturating`.
