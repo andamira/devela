@@ -6,10 +6,12 @@
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __fixed_impl_base· {
-    (policy[$P:ident] vis[$vis:vis] target[$Target:ty] carrier[$C:ty] up[$U:ty] frac[$F:literal]
+    (sign[$S:ident] policy[$P:ident] vis[$vis:vis] target[$Target:ty]
+        carrier[$C:ty] up[$U:ty] frac[$F:literal]
     ) => {
-        const _: () = assert![$F + 2 <= <$C>::BITS,
-            "fixed!: the fraction bits must be at most the carrier's bits minus 2"];
+        const _: () = assert![$F + 1 + (<$C>::MIN != 0) as u32 <= <$C>::BITS,
+            "fixed!: the fraction bits must be at most the carrier's bits minus 1, \
+            or minus 2 if it's signed"];
 
         #[allow(dead_code)]
         impl $Target {
@@ -175,7 +177,7 @@ macro_rules! __fixed_impl_base· {
             /// Dividing by zero returns `MAX`, `MIN` or zero, by the sign of `self`.
             $vis const fn div_saturating(self, rhs: Self) -> Self {
                 if rhs.0 == 0 {
-                    return $crate::is![self.0 > 0, Self::MAX, $crate::is![self.0 < 0,
+                    return $crate::is![self.0 > 0, Self::MAX, $crate::is![self.is_negative(),
                         Self::MIN, Self::ZERO]];
                 }
                 Self::narrow_saturating(self.div_wide(rhs))
@@ -196,12 +198,6 @@ macro_rules! __fixed_impl_base· {
                 ((self.0 as $U) << $F) / rhs.0 as $U
             }
 
-            $crate::__fixed_impl_base!(%carrier_unary $vis $P, neg, "Returns the negation",
-                checked_neg, "attempt to negate with overflow", wrapping_neg, saturating_neg);
-            $crate::__fixed_impl_base!(%carrier_unary $vis $P, abs, "Returns the absolute value",
-                checked_abs, "attempt to take the absolute value with overflow",
-                wrapping_abs, saturating_abs);
-
             /* comparison */
 
             /// Returns the smaller value.
@@ -210,13 +206,10 @@ macro_rules! __fixed_impl_base· {
             $vis const fn max(self, other: Self) -> Self { $crate::is![other.0 > self.0, other, self] }
             /// Returns the value clamped between `lo` and `hi`.
             $vis const fn clamp(self, lo: Self, hi: Self) -> Self { self.max(lo).min(hi) }
-            /// Returns `-ONE`, `ZERO` or `ONE`, by the sign.
-            $vis const fn signum(self) -> Self {
-                $crate::is![self.0 > 0, Self::ONE, $crate::is![self.0 < 0, Self(-(1 << $F)),
-                    Self::ZERO]]
-            }
             /// Returns `true` if the value is negative.
-            $vis const fn is_negative(self) -> bool { self.0 < 0 }
+            $vis const fn is_negative(self) -> bool {
+                $crate::__fixed!(%is_negative $S self.0)
+            }
 
             /* rounding */
 
@@ -230,7 +223,7 @@ macro_rules! __fixed_impl_base· {
             }
             /// Returns the integer part, rounded towards zero.
             $vis const fn trunc(self) -> Self {
-                $crate::is![self.0 < 0, self.ceil(), self.floor()]
+                $crate::is![self.is_negative(), self.ceil(), self.floor()]
             }
             /// Returns the nearest integer, rounding half up,
             /// following the default overflow policy.
@@ -243,6 +236,27 @@ macro_rules! __fixed_impl_base· {
         $crate::__fixed_impl_base!(%op $Target, Sub sub SubAssign sub_assign);
         $crate::__fixed_impl_base!(%op $Target, Mul mul MulAssign mul_assign);
         $crate::__fixed_impl_base!(%op $Target, Div div DivAssign div_assign);
+        $crate::__fixed_impl_base!(%sign $S $vis $P $Target, $F);
+    };
+
+    // operations that need negative values
+    (%sign unsigned $vis:vis $P:ident $Target:ty, $F:literal) => {};
+    (%sign signed $vis:vis $P:ident $Target:ty, $F:literal) => {
+        /// # Signed operations.
+        #[allow(dead_code)]
+        impl $Target {
+            $crate::__fixed_impl_base!(%carrier_unary $vis $P, neg, "Returns the negation",
+                checked_neg, "attempt to negate with overflow", wrapping_neg, saturating_neg);
+            $crate::__fixed_impl_base!(%carrier_unary $vis $P, abs, "Returns the absolute value",
+                checked_abs, "attempt to take the absolute value with overflow",
+                wrapping_abs, saturating_abs);
+
+            /// Returns `-ONE`, `ZERO` or `ONE`, by the sign.
+            $vis const fn signum(self) -> Self {
+                $crate::is![self.0 > 0, Self::ONE, $crate::is![self.0 < 0, Self(-(1 << $F)),
+                    Self::ZERO]]
+            }
+        }
         impl $crate::Neg for $Target {
             type Output = Self;
             fn neg(self) -> Self { Self::neg(self) }

@@ -270,3 +270,88 @@ fn glsl_shader() {
         assert![(q8.to_f32() - want).abs() < 0.06, "Q8.8 at {x},{y}: {} vs {want}", q8.to_f32()];
     }
 }
+
+/* unsigned carriers */
+
+fixed! { struct U8: (u16, 8) impl; ops(base, fmt); }
+fixed! { struct Unsigned: <> impl (u8: 4, u32: 31, u64: 63); ops(base, fmt); }
+fixed! { impl Late: <> (u16: 12); ops(base, fmt); } // next to a signed one
+
+#[test]
+fn unsigned_arithmetic() {
+    let (max, eps, two) = (U8::MAX, U8::EPSILON, U8::from_int(2));
+    assert_eq![U8::from_f32(200.5).to_bits(), 200 * 256 + 128];
+    assert_eq![U8::from_f32(-3.0), U8::ZERO];
+    assert_eq![U8::from_f32(f32::NAN), U8::ZERO];
+    assert_eq![U8::from_int_checked(255), Some(U8::from_bits(0xFF00))];
+    assert_eq![U8::from_int_checked(256), None];
+    assert_eq![max.mul_checked(U8::ONE), Some(max)];
+    assert_eq![max.mul_saturating(max), max];
+    assert_eq![max.mul_round_saturating(max), max];
+    assert_eq![eps.mul_round(U8::from_f32(0.5)), eps];
+    assert_eq![max.div_checked(U8::ONE), Some(max)];
+    assert_eq![U8::ONE / two, U8::from_f32(0.5)];
+    assert_eq![U8::ONE.div_saturating(U8::ZERO), max];
+    assert_eq![U8::ZERO.div_saturating(U8::ZERO), U8::ZERO];
+    // below zero
+    assert_eq![U8::ONE.sub_checked(two), None];
+    assert_eq![U8::ONE.sub_saturating(two), U8::ZERO];
+    assert_eq![U8::ZERO.sub_wrapping(eps), max];
+    assert![!max.is_negative()];
+    // rounding
+    assert_eq![U8::from_f32(200.75).trunc(), U8::from_int(200)];
+    assert_eq![U8::from_f32(200.75).fract(), U8::from_f32(0.75)];
+    assert_eq![U8::from_f32(200.5).round(), U8::from_int(201)];
+    // the most fraction bits
+    type U31 = Unsigned<u32>;
+    type U63 = Unsigned<u64>;
+    assert_eq![U63::ONE.to_bits(), 1 << 63];
+    assert_eq![U63::MAX.mul_checked(U63::MAX), None];
+    assert_eq![U31::ONE.div_checked(U31::ONE), Some(U31::ONE)];
+}
+
+#[test]
+#[cfg_attr(not(debug_assertions), ignore = "native only panics with debug assertions")]
+#[should_panic(expected = "attempt to subtract with overflow")]
+fn unsigned_native() {
+    let _ = U8::ZERO - U8::EPSILON;
+}
+
+#[test]
+fn unsigned_products() {
+    // the same as the exact results, for every pair of a small type
+    type U4 = Unsigned<u8>;
+    for (a, b) in (0..=255u8).flat_map(|a| (0..=255u8).map(move |b| (a, b))) {
+        let (x, y, wide) = (U4::from_bits(a), U4::from_bits(b), a as u32 * b as u32);
+        let get = |v: Option<U4>| v.map(U4::to_bits);
+        assert_eq![get(x.mul_checked(y)), u8::try_from(wide >> 4).ok()];
+        assert_eq![get(x.mul_round_checked(y)), u8::try_from((wide + 8) >> 4).ok()];
+        let quot = ((a as u32) << 4).checked_div(b as u32);
+        assert_eq![get(x.div_checked(y)), quot.and_then(|q| u8::try_from(q).ok())];
+    }
+}
+
+#[test]
+fn unsigned_fmt() {
+    macro_rules! check { ($($T:ty),+) => { $(
+        let mut buf = [0; <$T>::MAX_LEN];
+        assert_eq![<$T>::MAX.write_to(&mut buf), Ok(<$T>::MAX_LEN)];
+        assert![<$T>::MAX.write_to_rounded(&mut buf, 0).is_ok()];
+    )+ }}
+    check!(U8, Late<u16>, Unsigned<u8>, Unsigned<u32>, Unsigned<u64>);
+    assert_eq![U8::MAX.to_str(&mut [0; U8::MAX_LEN]), Ok("255.99609375")];
+    assert_eq![U8::MAX.to_str_rounded(&mut [0; 8], 2), Ok("256.00")];
+}
+#[test]
+#[cfg(feature = "alloc")]
+fn unsigned_fmt_matches_f64() {
+    use crate::format;
+    for bits in (0..=u16::MAX).step_by(if cfg!(miri) { 4099 } else { 7 }) {
+        let x = U8::from_bits(bits);
+        let f = x.to_f64();
+        assert_eq![format!("{x} {x:+012}"), format!("{f} {f:+012}")];
+        for p in 0..=8 {
+            assert_eq![format!("{x:.p$}"), format!("{f:.p$}"), "{bits} .{p}"];
+        }
+    }
+}

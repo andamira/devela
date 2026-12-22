@@ -225,7 +225,7 @@ This release…
 - introduce public `dom::fixed` and `dom::complex` modules as placeholders.
 
 #### num::dom::fixed
-- new macro `fixed!`, for fixed-point types over signed integer carriers,
+- new macro `fixed!`, for fixed-point types over integer carriers,
   with the operation families `base`, `fmt`, `trig` and `glsl`.
   - choose the default overflow policy per type: `native`, `wrapping`, `saturating`
     or `strict`; every policy is also available through its own method suffix.

@@ -8,15 +8,17 @@
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __fixed_impl_fmt· {
-    (policy[$P:ident] vis[$vis:vis] target[$Target:ty] carrier[$C:ty] up[$U:ty] frac[$F:literal]
+    (sign[$S:ident] policy[$P:ident] vis[$vis:vis] target[$Target:ty]
+        carrier[$C:ty] up[$U:ty] frac[$F:literal]
     ) => {
         /// # Decimal text formatting.
         #[allow(dead_code)]
         impl $Target {
             /// The maximum number of bytes needed to write any value with [`write_to`][Self::write_to].
             $vis const MAX_LEN: usize = {
-                // the sign, the integral digits of `MIN`, the dot and the fractional digits
-                1 + (<$C>::MIN.unsigned_abs() >> $F).ilog10() as usize + 1 + ($F > 0) as usize + $F
+                // the sign, the largest integral digits, the dot and the fractional digits
+                let int = $crate::__fixed!(%max_abs $S $C) >> $F;
+                (<$C>::MIN != 0) as usize + int.ilog10() as usize + 1 + ($F > 0) as usize + $F
             };
 
             /// Writes the exact decimal value, without trailing zeros.
@@ -38,7 +40,7 @@ macro_rules! __fixed_impl_fmt· {
             /// Returns the required length if `buf` is too small, leaving it unmodified.
             $vis const fn write_to_rounded(self, buf: &mut [u8], fract_len: u16)
                 -> Result<usize, usize> {
-                let neg = (self.0 < 0) as usize;
+                let neg = $crate::__fixed!(%is_negative $S self.0) as usize;
                 match self.write_abs(buf, neg, fract_len) {
                     Ok(len) => {
                         if neg == 1 { buf[0] = b'-'; }
@@ -51,7 +53,7 @@ macro_rules! __fixed_impl_fmt· {
             /// [`write_to_rounded`][Self::write_to_rounded].
             ///
             /// Returns the number of bytes written. This is the method that
-            /// [`fmt_num!`][crate::fmt_num] needs from a custom carrier, with `is_negative`.
+            /// `fmt_num!` needs from a custom carrier, with `is_negative`.
             ///
             /// # Errors
             /// Returns the length of the magnitude if it doesn't fit in `buf` from `pos`,
@@ -61,7 +63,7 @@ macro_rules! __fixed_impl_fmt· {
                 const ONE: $U = 1 << $F;
                 const MASK: $U = ONE - 1;
                 let fract_len = fract_len as usize;
-                let abs = self.0.unsigned_abs();
+                let abs = $crate::__fixed!(%abs $S self.0);
                 let mut int = abs >> $F;
 
                 // Find out how the digits left out round, and whether that reaches the integer.
@@ -148,10 +150,11 @@ macro_rules! __fixed_impl_fmt· {
                     Some(precision) => precision.min($F) as u16,
                     None => self.exact_fract_len(),
                 };
+                let neg = $crate::__fixed!(%is_negative $S self.0);
                 let mut buf = [0; Self::MAX_LEN];
                 match self.to_str_rounded(&mut buf, fract_len) {
                     // it adds the sign, width, fill and alignment
-                    Ok(s) => f.pad_integral(self.0 >= 0, "", s.trim_start_matches('-')),
+                    Ok(s) => f.pad_integral(!neg, "", s.trim_start_matches('-')),
                     Err(_) => unreachable!(), // it always fits in `MAX_LEN`
                 }
             }

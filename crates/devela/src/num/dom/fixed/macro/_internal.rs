@@ -108,53 +108,89 @@ macro_rules! __fixed· {
             "`, expected native, wrapping, saturating or strict"));
     };
 
-    /* carrier normalization */
+    /* carrier normalization: its sign, and the next wider primitive */
 
-    (%carrier policy[$P:ident] vis[$vis:vis] name[$Name:ident] target[$Target:ty]
-        carrier[i8] frac[$F:literal] ops $ops:tt) => {
-        $crate::__fixed!(%ops policy[$P] vis[$vis] name[$Name] target[$Target]
-            carrier[i8] up[i16] frac[$F] ops $ops);
+    (%carrier policy$P:tt vis$vis:tt name$Name:tt target$Target:tt
+        carrier[i8] $($rest:tt)*) => {
+        $crate::__fixed!(%ops policy$P vis$vis name$Name target$Target
+            sign[signed] carrier[i8] up[i16] $($rest)*);
     };
-    (%carrier policy[$P:ident] vis[$vis:vis] name[$Name:ident] target[$Target:ty]
-        carrier[i16] frac[$F:literal] ops $ops:tt) => {
-        $crate::__fixed!(%ops policy[$P] vis[$vis] name[$Name] target[$Target]
-            carrier[i16] up[i32] frac[$F] ops $ops);
+    (%carrier policy$P:tt vis$vis:tt name$Name:tt target$Target:tt
+        carrier[i16] $($rest:tt)*) => {
+        $crate::__fixed!(%ops policy$P vis$vis name$Name target$Target
+            sign[signed] carrier[i16] up[i32] $($rest)*);
     };
-    (%carrier policy[$P:ident] vis[$vis:vis] name[$Name:ident] target[$Target:ty]
-        carrier[i32] frac[$F:literal] ops $ops:tt) => {
-        $crate::__fixed!(%ops policy[$P] vis[$vis] name[$Name] target[$Target]
-            carrier[i32] up[i64] frac[$F] ops $ops);
+    (%carrier policy$P:tt vis$vis:tt name$Name:tt target$Target:tt
+        carrier[i32] $($rest:tt)*) => {
+        $crate::__fixed!(%ops policy$P vis$vis name$Name target$Target
+            sign[signed] carrier[i32] up[i64] $($rest)*);
     };
-    (%carrier policy[$P:ident] vis[$vis:vis] name[$Name:ident] target[$Target:ty]
-        carrier[i64] frac[$F:literal] ops $ops:tt) => {
-        $crate::__fixed!(%ops policy[$P] vis[$vis] name[$Name] target[$Target]
-            carrier[i64] up[i128] frac[$F] ops $ops);
+    (%carrier policy$P:tt vis$vis:tt name$Name:tt target$Target:tt
+        carrier[i64] $($rest:tt)*) => {
+        $crate::__fixed!(%ops policy$P vis$vis name$Name target$Target
+            sign[signed] carrier[i64] up[i128] $($rest)*);
     };
-    (%carrier policy[$P:ident] vis[$vis:vis] name[$Name:ident] target[$Target:ty]
-        carrier[$bad:tt] frac[$F:literal] ops $ops:tt) => {
+    (%carrier policy$P:tt vis$vis:tt name$Name:tt target$Target:tt
+        carrier[u8] $($rest:tt)*) => {
+        $crate::__fixed!(%ops policy$P vis$vis name$Name target$Target
+            sign[unsigned] carrier[u8] up[u16] $($rest)*);
+    };
+    (%carrier policy$P:tt vis$vis:tt name$Name:tt target$Target:tt
+        carrier[u16] $($rest:tt)*) => {
+        $crate::__fixed!(%ops policy$P vis$vis name$Name target$Target
+            sign[unsigned] carrier[u16] up[u32] $($rest)*);
+    };
+    (%carrier policy$P:tt vis$vis:tt name$Name:tt target$Target:tt
+        carrier[u32] $($rest:tt)*) => {
+        $crate::__fixed!(%ops policy$P vis$vis name$Name target$Target
+            sign[unsigned] carrier[u32] up[u64] $($rest)*);
+    };
+    (%carrier policy$P:tt vis$vis:tt name$Name:tt target$Target:tt
+        carrier[u64] $($rest:tt)*) => {
+        $crate::__fixed!(%ops policy$P vis$vis name$Name target$Target
+            sign[unsigned] carrier[u64] up[u128] $($rest)*);
+    };
+    (%carrier policy$P:tt vis$vis:tt name$Name:tt target$Target:tt
+        carrier[$bad:tt] $($rest:tt)*) => {
         compile_error!(concat!("fixed!: unsupported carrier `", stringify!($bad),
-            "`, expected i8, i16, i32 or i64"));
+            "`, expected i8, i16, i32, i64, u8, u16, u32 or u64"));
     };
 
     /* operation-family dispatch */
 
     (%ops policy[$P:ident] vis[$vis:vis] name[$Name:ident] target[$Target:ty]
-        carrier[$C:ty] up[$U:ty] frac[$F:literal] ops[]) => {};
+        sign[$S:ident] carrier[$C:ty] up[$U:ty] frac[$F:literal] ops[]) => {};
     (%ops policy[$P:ident] vis[$vis:vis] name[$Name:ident] target[$Target:ty]
-        carrier[$C:ty] up[$U:ty] frac[$F:literal] ops[$op:ident $(, $rest:ident)*]) => {
-        $crate::__fixed!(%family $op policy[$P] vis[$vis] target[$Target]
+        sign[$S:ident] carrier[$C:ty] up[$U:ty] frac[$F:literal]
+        ops[$op:ident $(, $rest:ident)*]) => {
+        $crate::__fixed!(%family $op $S policy[$P] vis[$vis] target[$Target]
             carrier[$C] up[$U] frac[$F]);
         $crate::__fixed!(%ops policy[$P] vis[$vis] name[$Name] target[$Target]
-            carrier[$C] up[$U] frac[$F] ops[$($rest),*]);
+            sign[$S] carrier[$C] up[$U] frac[$F] ops[$($rest),*]);
     };
-    (%family base $($args:tt)*) => { $crate::__fixed_impl_base!($($args)*); };
-    (%family fmt $($args:tt)*) => { $crate::__fixed_impl_fmt!($($args)*); };
-    (%family trig $($args:tt)*) => { $crate::__fixed_impl_trig!($($args)*); };
-    (%family glsl $($args:tt)*) => { $crate::__fixed_impl_glsl!($($args)*); };
-    (%family $bad:ident $($args:tt)*) => {
+    (%family base $S:ident $($args:tt)*) => { $crate::__fixed_impl_base!(sign[$S] $($args)*); };
+    (%family fmt $S:ident $($args:tt)*) => { $crate::__fixed_impl_fmt!(sign[$S] $($args)*); };
+    (%family trig signed $($args:tt)*) => { $crate::__fixed_impl_trig!($($args)*); };
+    (%family glsl signed $($args:tt)*) => { $crate::__fixed_impl_glsl!($($args)*); };
+    (%family trig unsigned $($args:tt)*) => {
+        compile_error!("fixed!: the `trig` family needs a signed carrier");
+    };
+    (%family glsl unsigned $($args:tt)*) => {
+        compile_error!("fixed!: the `glsl` family needs a signed carrier");
+    };
+    (%family $bad:ident $S:ident $($args:tt)*) => {
         compile_error!(concat!("fixed!: unknown operation family `", stringify!($bad),
             "`, expected base, fmt, trig or glsl"));
     };
+
+    /* expressions that depend on the sign of the carrier */
+
+    (%is_negative signed $bits:expr) => { $bits < 0 };
+    (%is_negative unsigned $bits:expr) => { false };
+    (%abs signed $bits:expr) => { $bits.unsigned_abs() };
+    (%abs unsigned $bits:expr) => { $bits };
+    (%max_abs signed $C:ty) => { <$C>::MIN.unsigned_abs() };
+    (%max_abs unsigned $C:ty) => { <$C>::MAX };
 
     /* default policy selection */
 
