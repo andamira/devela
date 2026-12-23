@@ -193,6 +193,15 @@ fn alternate_screen() {
     check(&s, ["", "", "", ""], [5, 0]);
 }
 #[test]
+fn changing_columns_clears() {
+    let mut s = screen::<char>("a\r\nb\x1b[?3l");
+    check(&s, ["a", "b", "", ""], [1, 1]);
+    feed(&mut s, "\x1b[?40h\x1b[2;3r\x1b[2;2H\x1b[?3h");
+    check(&s, ["", "", "", ""], [0, 0]);
+    feed(&mut s, "\x1b[4;1Ha\n");
+    check(&s, ["", "", "a", ""], [1, 3]); // the region is the whole screen
+}
+#[test]
 fn replies() {
     let mut s = screen::<char>("ab\x1b[6n\x1b[5n\x1b[c\x1b[?25$p\x1b[?2027$p\x1b[4$p");
     let expected = b"\x1b[1;3R\x1b[0n\x1b[?62;22c\x1b[?25;1$y\x1b[?2027;0$y\x1b[4;2$y";

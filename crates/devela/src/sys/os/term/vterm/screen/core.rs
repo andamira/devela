@@ -27,6 +27,7 @@ where S: AsRef<[TermScreenCell<T>]> + AsMut<[TermScreenCell<T>]> {
             tabs: TABS,
             last: None,
             shape: 0,
+            columns: false,
             damage: (0, extent.dim[1]),
             replies: [0; REPLIES],
             replies_len: 0,
@@ -56,6 +57,7 @@ where S: AsRef<[TermScreenCell<T>]> + AsMut<[TermScreenCell<T>]> {
         self.modes = TermScreenMode::DEFAULT;
         self.tabs = TABS;
         self.last = None;
+        self.columns = false;
         self.damage_all();
     }
 

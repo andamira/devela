@@ -4,14 +4,16 @@
 
 #[allow(unused_imports, reason = "cap || (event && time)")]
 use crate::LinuxResult;
-#[cfg(all(feature = "event", feature = "time"))]
-use crate::{Ansi, Linux, TermCap, TermDecModeStatus, TermParsed, TermReply, is};
+#[cfg(feature = "time")]
+use crate::{Ansi, Duration, Linux, LinuxPollFd, TermCap, TermOutput, TermOutputParser, is};
 #[cfg(feature = "cap")]
 use crate::{
     ColorDepth, NonMaxU16, RunCap, RunCapColor, RunCapImage, RunCapInput, RunCapText, RunCapWindow,
     TermSize,
 };
 use crate::{TermCaps, TermLinux};
+#[cfg(all(feature = "event", feature = "time"))]
+use crate::{TermDecModeStatus, TermParsed, TermReply};
 
 /// # Capabilities
 impl TermLinux {
@@ -57,13 +59,25 @@ impl TermLinux {
         is! { self.query_dec_private_mode_supported(1049)?, caps.set_cap(TermCap::AltScreen) }
         is! { self.query_dec_private_mode_supported(2026)?, caps.set_cap(TermCap::SyncUpdate) }
         /* image */
-        is! { self.query_dec_private_mode_supported(80)?, caps.set_cap(TermCap::Sixel) }
-        // KittyImage
+        self.query_images(&mut caps)?; // and QueryDeviceAttrs
         // ItermImage
         /* query */
-        // QueryDeviceAttrs,
         // QueryCursorPos,
         // QueryColor,
+        self.term_caps = caps;
+        Ok(caps)
+    }
+
+    /// Probes just the image protocols supported by the current terminal endpoint.
+    ///
+    /// It adds [`TermCap::Sixel`] and [`TermCap::KittyImage`] to the known capabilities.
+    /// It's as fast as the terminal in replying, or takes half a second if it doesn't.
+    #[cfg(feature = "time")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "time")))]
+    pub fn probe_image_capabilities(&mut self) -> LinuxResult<TermCaps> {
+        let _guard = Linux::scoped_event_mode()?;
+        let mut caps = self.term_caps;
+        self.query_images(&mut caps)?;
         self.term_caps = caps;
         Ok(caps)
     }
@@ -89,6 +103,57 @@ impl TermLinux {
 
 // Private helpers
 impl TermLinux {
+    /// Queries the image protocols and the device attributes, adding them to `caps`.
+    #[cfg(feature = "time")]
+    fn query_images(&mut self, caps: &mut TermCaps) -> LinuxResult<()> {
+        const TIMEOUT: Duration = Duration::from_millis(500);
+        // Terminals without Kitty images should ignore its query,
+        // but tmux takes it as a title, so the current one is saved and restored.
+        self.print(b"\x1b[22;2t")?;
+        self.print(&Ansi::QUERY_KITTY_IMAGE_B)?;
+        self.print(b"\x1b[23;2t")?;
+        // This one always has a reply, and it comes after the previous one.
+        self.print(&Ansi::QUERY_DEVICE_ATTRS_B)?;
+
+        // The replies follow the same grammar as the output of a program.
+        let mut parser = TermOutputParser::<64>::new();
+        let (mut buf, mut fds) = ([0; 128], [LinuxPollFd::new(0, LinuxPollFd::IN)]);
+        while Linux::poll_fds(&mut fds, Some(TIMEOUT))? > 0 {
+            let n = Linux::read_fd(0, &mut buf)?;
+            is! { n == 0, break }
+            let mut bytes = &buf[..n];
+            while let Some(item) = parser.parse_next(&mut bytes) {
+                match item {
+                    TermOutput::Apc(reply) => {
+                        is! { reply == b"Gi=31;OK", caps.set_cap(TermCap::KittyImage) }
+                    }
+                    TermOutput::Csi(csi) if (csi.marker(), csi.action()) == (b'?', b'c') => {
+                        caps.set_cap(TermCap::QueryDeviceAttrs);
+                        let sixel = csi.params().iter().skip(1).any(|&feature| feature == 4);
+                        is! { sixel, caps.set_cap(TermCap::Sixel) }
+                        return Ok(());
+                    }
+                    // What the user types in the meantime.
+                    #[cfg(feature = "event")]
+                    TermOutput::Print(c) => {
+                        for byte in c.encode_utf8(&mut [0; 4]).bytes() {
+                            if let Some(event) = self.parser.feed(byte) {
+                                self.queue_event(event);
+                            }
+                        }
+                    }
+                    #[cfg(feature = "event")]
+                    TermOutput::Control(byte) => {
+                        if let Some(event) = self.parser.feed(byte) {
+                            self.queue_event(event);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        Ok(())
+    }
     /// Returns whether the terminal reports support for a DEC private mode.
     #[cfg(all(feature = "event", feature = "time"))]
     fn query_dec_private_mode_supported(&mut self, mode: u16) -> LinuxResult<bool> {

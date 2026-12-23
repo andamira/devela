@@ -95,6 +95,8 @@ pub struct TermScreen<T, S> {
     /// The last scalar printed, for repeating it.
     pub(super) last: Option<char>,
     pub(super) shape: u8,
+    /// Whether the program can change the number of columns, which just clears the screen.
+    pub(super) columns: bool,
 
     /// The changed lines, as a range that's empty if there are none.
     pub(super) damage: (usize, usize),

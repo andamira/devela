@@ -7,8 +7,13 @@
 // - helpers
 
 #[cfg(feature = "grapheme")]
-use crate::{GraphemeBoundary, GraphemeIter, TermelMeta, TermelText, TextelWidthMode};
+use crate::{GraphemeBoundary, GraphemeIter, TextelWidthMode};
 use crate::{Position2, TermGrid, TermPen, Termel};
+#[cfg(any(
+    feature = "grapheme",
+    all(feature = "braille", feature = "color", feature = "image", feature = "unitile")
+))]
+use crate::{TermelMeta, TermelText};
 
 /// # Text drawing
 #[rustfmt::skip]
@@ -95,8 +100,11 @@ where D: AsRef<[Termel<T, S, C, TermelMeta>]> + AsMut<[Termel<T, S, C, TermelMet
 }
 
 /// Blanks the parts of wide clusters left outside the cells `x..x + w`.
-#[cfg(feature = "grapheme")]
-fn unspan<T: TermelText, S: Copy, C: Copy>(
+#[cfg(any(
+    feature = "grapheme",
+    all(feature = "braille", feature = "color", feature = "image", feature = "unitile")
+))]
+pub(super) fn unspan<T: TermelText, S: Copy, C: Copy>(
     row: &mut [Termel<T, S, C, TermelMeta>],
     x: usize,
     w: usize,
@@ -114,7 +122,10 @@ fn unspan<T: TermelText, S: Copy, C: Copy>(
         after += 1;
     }
 }
-#[cfg(feature = "grapheme")]
+#[cfg(any(
+    feature = "grapheme",
+    all(feature = "braille", feature = "color", feature = "image", feature = "unitile")
+))]
 fn blank<T: TermelText, S: Copy, C: Copy>(cell: &mut Termel<T, S, C, TermelMeta>) {
     cell.set_value(T::BLANK);
     cell.set_meta(TermelMeta::origin(1).unwrap());

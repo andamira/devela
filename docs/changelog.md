@@ -217,6 +217,11 @@ This release…
 - add `CanvasRasterExt` methods `canvas_paint`, `canvas_paint_region` and `canvas_paint_triangle`,
   coloring each cell from its coordinates.
 
+#### media::visual::image
+- new type `KittyImage`: sends, places and removes images with the Kitty graphics protocol.
+- add method `SixelEncoder::encode_indexed`, using the palette of a `RasterIndexed8`,
+  with transparency.
+
 ##### media::visual::image::raster
 - new types: `RasterIndexed8`, `RasterIndexed8Error`.
 - new type `RasterTriangleIter`: filled triangles under the top-left rule, as cells or row runs.
@@ -443,6 +448,11 @@ This release…
 - add const `Termel::BLANK` and variant `TermGridError::EmptyExtent`.
 - fix `Ansi::COLORS8` and `Ansi::GRAY` joining both colors in a single code,
   and make `GRAY` use the grayscale of the palette.
+- new type `TermTile`, and method `TermGrid::draw_indexed`, drawing a `RasterIndexed8` over
+  the cells with half blocks, quadrants, sextants, octants or braille.
+- add method `TermLinux::probe_image_capabilities`, detecting sixel and Kitty images,
+  and use it in `probe_term_capabilities`.
+- add `Ansi` codes `QUERY_DEVICE_ATTRS` and `QUERY_KITTY_IMAGE`.
 
 ### text::draw
 - new module `text::draw`.

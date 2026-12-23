@@ -91,5 +91,19 @@ impl Ansi {
 
         /// Query sixel display mode.
         pub const QUERY_SIXEL_DISPLAY: [u8; 7] = "\x1b[?80$p", *b"\x1b[?80$p";
+
+        /// Query the primary device attributes. (DA1)
+        ///
+        /// Every terminal replies with `CSI ? class ; feature… c`. Feature 4 is sixel images.
+        pub const QUERY_DEVICE_ATTRS: [u8; 3] = "\x1b[c", *b"\x1b[c";
+
+        /// Query support for the Kitty graphics protocol.
+        ///
+        /// Terminals that support it reply with `ESC _ G i=31;OK ESC \`. The others don't reply,
+        /// so it's better to query afterwards something that they always do,
+        /// like [`QUERY_DEVICE_ATTRS`][Self::QUERY_DEVICE_ATTRS].
+        pub const QUERY_KITTY_IMAGE: [u8; 35] =
+            "\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\",
+            *b"\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\";
     }
 }

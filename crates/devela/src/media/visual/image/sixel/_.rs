@@ -15,6 +15,8 @@ crate::mods_in! {
     mod char; // SixelChar
     mod color; // SixelColor
     mod encoder; // SixelEncoder
+    #[cfg(feature = "color")]
+    mod indexed; // SixelEncoder::encode_indexed
     mod palette; // SixelPalette, SixelPaletteIter
 }
 crate::mods_out! { // _mods

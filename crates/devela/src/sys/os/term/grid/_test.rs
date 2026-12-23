@@ -261,3 +261,71 @@ fn resize_with() {
     assert_eq!(error, TermGridError::NotEnoughElements { required: 10, available: 9 });
     assert_eq!(grid.extent(), ext!(4, 2));
 }
+#[cfg(all(feature = "braille", feature = "color", feature = "image", feature = "unitile"))]
+mod images {
+    use super::*;
+    use crate::{Octant, Palette, RasterIndexed8, TermTile, TermelMeta};
+
+    const RED: TermColor = TermColor::rgb([255, 0, 0]);
+    const PINK: TermColor = TermColor::rgb([255, 90, 90]);
+    const BLUE: TermColor = TermColor::rgb([0, 0, 255]);
+    const GRAY: TermColor = TermColor::indexed(8);
+
+    type Cell = Termel<char, TermStyle, TermColors, TermelMeta>;
+
+    /// Draws some pixels over two gray cells, and returns them.
+    fn draw(width: u32, pixels: &[u8], tile: TermTile) -> [Cell; 2] {
+        let extent = ext!(width, pixels.len() as u32 / width);
+        let colors = [RED, BLUE, PINK];
+        let raster = RasterIndexed8::dense(extent, pixels, Palette::new(&colors[..])).unwrap();
+        let mut grid = TermGrid::new([Cell::BLANK.with_bg(GRAY); 2], ext!(2usize, 1usize)).unwrap();
+        grid.draw_indexed(raster, tile, pos!(0, 0));
+        [grid.as_slice()[0], grid.as_slice()[1]]
+    }
+    fn parts(cell: Cell) -> (char, TermColor, TermColor) {
+        (*cell.value(), cell.fg(), cell.bg())
+    }
+    #[test]
+    fn halves() {
+        let cells = draw(2, &[0, 9, 1, 1], TermTile::Half);
+        assert_eq!(parts(cells[0]), ('▀', RED, BLUE));
+        assert_eq!(parts(cells[1]), ('▄', BLUE, GRAY)); // over the previous background
+        let cells = draw(2, &[0, 9, 0, 9], TermTile::Half);
+        assert_eq!(parts(cells[0]), ('█', RED, RED));
+        assert_eq!(cells[1], Cell::BLANK.with_bg(GRAY)); // unchanged
+    }
+    #[test]
+    fn more_pixels() {
+        let quadrants = draw(2, &[0, 1, 1, 0], TermTile::Quadrant)[0];
+        assert_eq!(parts(quadrants), ('▚', RED, BLUE));
+        let sextants = draw(2, &[0, 9, 9, 9, 9, 0], TermTile::Sextant)[0];
+        assert_eq!(parts(sextants), ('🬟', RED, GRAY));
+        let octants = draw(2, &[0, 9, 0, 9, 0, 9, 0, 9], TermTile::Octant)[0];
+        assert_eq!(parts(octants), ('▌', RED, GRAY));
+        // The dots never change the background.
+        let braille = draw(2, &[1, 1, 1, 1, 1, 1, 0, 0], TermTile::Braille)[0];
+        assert_eq!(parts(braille), ('⣿', BLUE, GRAY));
+        let braille = draw(2, &[9, 0, 9, 9, 9, 9, 9, 9], TermTile::Braille)[0];
+        assert_eq!(parts(braille), ('⠈', RED, GRAY));
+    }
+    #[test]
+    fn a_third_color_takes_the_closest() {
+        let cell = draw(2, &[0, 0, 1, 1, 0, 2, 1, 1], TermTile::Octant)[0];
+        assert_eq!((cell.fg(), cell.bg()), (BLUE, RED));
+        assert_eq!(*cell.value(), Octant::encode(0b0101_0101)); // the blue rows
+    }
+    #[test]
+    fn covers_half_of_a_wide_cell() {
+        let mut grid = TermGrid::new([Cell::BLANK; 2], ext!(2usize, 1usize)).unwrap();
+        let cell = |c, meta| Cell::BLANK.with_value(c).with_meta(meta);
+        grid.as_mut_slice()[0] = cell('漢', TermelMeta::origin(2).unwrap());
+        grid.as_mut_slice()[1] = cell(' ', TermelMeta::continuation(1).unwrap());
+        let colors = [RED];
+        let raster = RasterIndexed8::dense(ext!(1, 2), &[0, 0], Palette::new(&colors[..])).unwrap();
+        grid.draw_indexed(raster, TermTile::Half, pos!(1, 0));
+        assert_eq!((*grid.as_slice()[0].value(), *grid.as_slice()[1].value()), (' ', '█'));
+        // The rest doesn't fit.
+        grid.draw_indexed(raster, TermTile::Half, pos!(5, 0));
+        grid.draw_indexed(raster, TermTile::Half, pos!(0, 5));
+    }
+}

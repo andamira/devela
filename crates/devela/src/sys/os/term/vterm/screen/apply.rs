@@ -258,6 +258,13 @@ where S: AsRef<[TermScreenCell<T>]> + AsMut<[TermScreenCell<T>]> {
     }
     fn dec_mode(&mut self, number: u16, set: bool) {
         match number {
+            // The size is never changed, but the rest of what comes with it is done.
+            3 if self.columns => {
+                self.region = (0, self.height() - 1);
+                self.erase_rows(0, self.height());
+                self.move_to(0, 0);
+            }
+            40 => self.columns = set,
             47 => self.alt_screen(set),
             1047 => {
                 is! { !set && self.modes.has_alt_screen(), self.erase_rows(0, self.height()) }

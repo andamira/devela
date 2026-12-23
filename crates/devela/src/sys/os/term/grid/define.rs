@@ -52,6 +52,10 @@ use crate::{Extent2, PhantomData};
 ///   - [resize_with](#method.resize_with).
 ///   - [get_copy](#method.get_copy) ([*xy*](#method.get_xy_copy)).
 ///
+/// - [Images](#images)
+///   - [draw_indexed](#method.draw_indexed)
+///     <sup>`braille`, `color`, `image`, `unitile`</sup>.
+///
 /// - [Region drawing](#region-drawing)
 ///   - [fill_region](#method.fill_region).
 ///   - [hline](#method.hline).

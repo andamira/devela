@@ -15,6 +15,8 @@ crate::mods_in! {
     mod meta; // TermelMeta, TermOccupancy
     mod style; // TermStyle[Ext]
     mod termel; // Termel
+    #[cfg(all(feature = "braille", feature = "color", feature = "image", feature = "unitile"))]
+    mod tile; // TermTile
     mod value; // TermelSpan, TermelText
 
     mod_ impls; // impls for TermGrid
@@ -30,5 +32,7 @@ crate::mods_out! { // _mods
             termel::*,
             value::*,
         };
+        #[cfg(all(feature = "braille", feature = "color", feature = "image", feature = "unitile"))]
+        pub use super::tile::TermTile;
     }
 }
