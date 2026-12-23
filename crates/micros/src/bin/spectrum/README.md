@@ -49,6 +49,11 @@ Turbo runs full guest CPU instructions and EAR pulses without wall-clock
 pacing, then resumes normal speed. It is not a ROM trap.
 Autoload still assumes the original 48K keyword-entry keyboard.
 
+The live X11 display captures border changes across the raster, including
+the original tape loading stripes. Screen memory is still rendered as a
+snapshot, and border writes are timed at instruction boundaries rather
+than individual ULA bus cycles. Memory and I/O contention are not modeled.
+
 ## ROMs
 
 The emulator does not include firmware. Pass a ROM file with `--rom`.

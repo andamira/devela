@@ -2,8 +2,10 @@
 //! Spectrum 48K memory and output ports.
 //
 
+mod border;
 mod machine;
 mod tape;
+pub use border::{Spectrum48Border, Spectrum48BorderFrame};
 pub use machine::Spectrum48Machine;
 pub use tape::{SpectrumTapError, SpectrumTape};
 

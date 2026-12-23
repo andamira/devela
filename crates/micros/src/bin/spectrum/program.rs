@@ -4,7 +4,8 @@
 
 use devela::is;
 use devela_micros::{
-    ComputerSpectrum48 as S, Spectrum48Bus, Spectrum48Machine, SpectrumKeys, SpectrumUlaOut, Z80Cpu,
+    ComputerSpectrum48 as S, Spectrum48Border, Spectrum48Bus, Spectrum48Machine, SpectrumKeys,
+    SpectrumUlaOut, Z80Cpu,
 };
 
 // Simulate a caller just below the image, with a zero return address.
@@ -66,8 +67,27 @@ pub(super) fn machine<'a>(
 
 // Stop when the synthetic caller regains control, even partway through a frame.
 pub(super) fn advance(machine: &mut Spectrum48Machine<'_>) -> Result<bool, String> {
+    advance_inner(machine, None)
+}
+
+#[cfg(all(feature = "spectrum_x11", target_os = "linux"))]
+pub(super) fn advance_with_border(
+    machine: &mut Spectrum48Machine<'_>,
+    border: &mut Spectrum48Border,
+) -> Result<bool, String> {
+    advance_inner(machine, Some(border))
+}
+
+fn advance_inner(
+    machine: &mut Spectrum48Machine<'_>,
+    mut border: Option<&mut Spectrum48Border>,
+) -> Result<bool, String> {
     loop {
-        let end = machine.step().map_err(|e| e.to_string())?;
+        let end = match border.as_deref_mut() {
+            Some(border) => machine.step_with_border(border),
+            None => machine.step(),
+        }
+        .map_err(|e| e.to_string())?;
         is! { machine.cpu.pc == 0 && machine.cpu.sp == ENTRY, return Ok(false) }
         is! { end, return Ok(true) }
     }

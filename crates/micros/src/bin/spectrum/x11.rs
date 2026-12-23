@@ -5,7 +5,10 @@
 use super::{input::Keyboard, program, screen::Screen};
 use devela::{Duration, Position2, SystemInstant, TimeDeadline};
 use devela::{EventWindow, Key, KeyState, XError, XFrontend, XImageMode, XSurfaceFrame};
-use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumAttribute, SpectrumColor};
+use devela_micros::{
+    ComputerSpectrum48 as S, Spectrum48Border, Spectrum48BorderFrame, Spectrum48Machine,
+    SpectrumAttribute, SpectrumColor,
+};
 
 const W: usize = S::SCREEN_WIDTH as usize;
 const H: usize = S::SCREEN_HEIGHT as usize;
@@ -30,7 +33,8 @@ fn layout(w: usize, h: usize) -> (usize, usize, usize) {
 fn paint(
     surface: &mut XSurfaceFrame<'_>,
     screen: &Screen,
-    border: [u8; 3],
+    border: SpectrumColor,
+    raster: Option<&Spectrum48BorderFrame>,
     flash: bool,
 ) -> Result<(), XError> {
     let (w, h) = (surface.width() as usize, surface.height() as usize);
@@ -40,21 +44,25 @@ fn paint(
     let mut line = [[0; 3]; W];
     let mut y = 0;
     while y < h {
-        let active = (y0..y0 + H * scale).contains(&y);
-        let end = if active {
-            let row = crop_y + (y - y0) / scale;
-            assert!(S::screen_line_rgb8(screen, row as u8, flash, &mut line));
-            (y + scale).min(h)
-        } else if y < y0 {
-            y0
-        } else {
-            h
-        };
+        let sy = crop_y as i32 + (y as i32 - y0 as i32).div_euclid(scale as i32);
+        let active = (0..H as i32).contains(&sy);
+        // Every raster row can have a different border, even above/below
+        // the bitmap. Replicate only rows belonging to the same guest pixel.
+        let row_offset = (y as i32 - y0 as i32).rem_euclid(scale as i32) as usize;
+        let end = (y + scale - row_offset).min(h);
+        if active {
+            assert!(S::screen_line_rgb8(screen, sy as u8, flash, &mut line));
+        }
         for x in 0..w {
-            let color = if active && (x0..x0 + W * scale).contains(&x) {
-                line[crop_x + (x - x0) / scale]
+            let sx = crop_x as i32 + (x as i32 - x0 as i32).div_euclid(scale as i32);
+            let color = if active && (0..W as i32).contains(&sx) {
+                line[sx as usize]
             } else {
-                border
+                match raster {
+                    Some(raster) => raster.color_at(sx, sy).unwrap_or(SpectrumColor::Black),
+                    None => border,
+                }
+                .to_rgb8(false)
             };
             if !surface.write_rgb8(Position2::new([x as u32, y as u32]), color) {
                 return Err(XError::Other("cannot write RGB8 to the X11 surface"));
@@ -89,7 +97,7 @@ pub(super) fn view(screen: &Screen, border: SpectrumColor, name: &str) -> Result
         };
         if dirty || (flashes && flash != shown) {
             front.with_surface_frame(w, h, depth, true, |surface| {
-                paint(surface, screen, border.to_rgb8(false), flash)
+                paint(surface, screen, border, None, flash)
             })?;
             shown = flash;
             dirty = false;
@@ -135,7 +143,9 @@ pub(super) fn live(
     let depth = front.display().depth();
     let mut keyboard = Keyboard::default();
     let mut last = [0; S::SCREEN_LEN as usize];
-    let mut border = SpectrumColor::Black;
+    let mut border = guest.bus.ula.border();
+    let mut raster = Spectrum48Border::new(border);
+    let mut last_raster = Spectrum48BorderFrame::new(border);
     let mut dirty = true;
     let mut next = SystemInstant::now();
     let mut frame = 0u64;
@@ -153,9 +163,10 @@ pub(super) fn live(
             }
             guest.bus.keys = keyboard.snapshot();
             if cold {
-                guest.frame().map_err(|e| e.to_string())?;
+                guest.frame_with_border(&mut raster).map_err(|e| e.to_string())?;
             } else {
-                running = program::advance(guest)?;
+                running = program::advance_with_border(guest, &mut raster)?;
+                dirty |= !running;
             }
             frame += 1;
             if fast {
@@ -182,15 +193,25 @@ pub(super) fn live(
         // frames still execute in full. Keep input responsive between batches.
         let fast = running && accelerated(guest, turbo);
         if (!fast || last_paint.elapsed() >= PERIOD)
-            && (dirty || border != guest.bus.ula.border() || screen != &last)
+            && (dirty
+                || border != guest.bus.ula.border()
+                || screen != &last
+                || (running && raster.completed() != &last_raster))
         {
             border = guest.bus.ula.border();
             front
                 .with_surface_frame(w, h, depth, true, |surface| {
-                    paint(surface, screen, border.to_rgb8(false), frame & 16 != 0)
+                    paint(
+                        surface,
+                        screen,
+                        border,
+                        running.then(|| raster.completed()),
+                        frame & 16 != 0,
+                    )
                 })
                 .map_err(|e| e.to_string())?;
             last.copy_from_slice(screen);
+            last_raster.clone_from(raster.completed());
             last_paint = SystemInstant::now();
             dirty = false;
         }

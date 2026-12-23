@@ -607,6 +607,7 @@ This release…
 - map editing, cursor, punctuation and keypad keys to Spectrum matrix chords; use F10 to close live X11.
 - document the Spectrum emulator, ROM sources and licensing, and future machine variants.
 - enable automatic tape transport by default; add live tape acceleration and F7/F8 toggles.
+- render timed Spectrum border colors across the live X11 raster, including tape loading stripes.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.
@@ -635,6 +636,7 @@ This release…
 - add allocation-free `Spectrum48Machine::boot` for cold ROM boot across frontends.
 - add borrowed `SpectrumTape` and `SpectrumTapError` for standard TAP pulse playback through EAR.
 - add automatic Spectrum tape transport based on sustained EAR port polling.
+- add optional allocation-free `Spectrum48Border` and `Spectrum48BorderFrame` capture.
 - add `ComputerAtari800XL`.
 - add methods: `SpectrumColor::{to_rgb8, nearest_rgb8}`, `SpectrumAttribute::nearest_rgb8`
   and `SpectrumKeys::{just_pressed_ascii, with}`.

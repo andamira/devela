@@ -135,7 +135,7 @@ fn auto_tape_with_rom() {
 
 fn check_tape_with_rom(auto: bool, trailing: bool) {
     use super::basic::load_command;
-    use devela_micros::SpectrumTape;
+    use devela_micros::{Spectrum48Border, SpectrumTape};
 
     // Same BASIC loader as mk-spectrum-tap.py, with a tiny observable payload.
     // 10 CLEAR VAL "32767":LOAD "" CODE:RANDOMIZE USR VAL "32768"
@@ -187,8 +187,36 @@ fn check_tape_with_rom(auto: bool, trailing: bool) {
             guest.bus.tape.as_mut().unwrap().play();
         }
 
+        let mut raster = Spectrum48Border::new(guest.bus.ula.border());
+        let mut saw_pilot = false;
+        let mut saw_data = false;
         for _ in 0..1200 {
-            guest.frame().unwrap();
+            if auto && !trailing && !corrupt {
+                guest.frame_with_border(&mut raster).unwrap();
+                // Both loading colors must coexist in a single frame, with
+                // multiple transitions down a visible side of the border.
+                let mut colors = 0u8;
+                let mut changes = 0;
+                let mut last = None;
+                for y in -24..216 {
+                    let color = raster.completed().color_at(-24, y).unwrap();
+                    colors |= 1 << color as u8;
+                    changes += usize::from(last.is_some_and(|c| c != color));
+                    last = Some(color);
+                }
+                let pair = |a: SpectrumColor, b: SpectrumColor| {
+                    let mask = (1 << a as u8) | (1 << b as u8);
+                    colors & mask == mask && changes >= 5
+                };
+                saw_pilot |= pair(SpectrumColor::Red, SpectrumColor::Cyan);
+                saw_data |= pair(SpectrumColor::Blue, SpectrumColor::Yellow);
+            } else {
+                guest.frame().unwrap();
+            }
+        }
+        if auto && !trailing && !corrupt {
+            assert!(saw_pilot, "missing red/cyan pilot stripes");
+            assert!(saw_data, "missing blue/yellow data stripes");
         }
         let tape = guest.bus.tape.as_ref().unwrap();
         assert_eq!(tape.is_finished(), !trailing);

@@ -2,7 +2,7 @@
 //! Instruction-boundary 48K timing.
 //
 
-use super::{S, Spectrum48Bus};
+use super::{S, Spectrum48Border, Spectrum48Bus};
 use crate::{SpectrumKeys, SpectrumUlaOut, Z80Cpu, Z80Unsupported};
 
 /// CPU and borrowed bus, paced entirely in nominal guest T-states.
@@ -62,6 +62,32 @@ impl<'a> Spectrum48Machine<'a> {
         Ok(end)
     }
 
+    /// Executes one step and captures the border latch over its guest T-states.
+    ///
+    /// Start capture with the current ULA border color, then use the same
+    /// capture for consecutive steps. A new OUT value takes effect at the
+    /// end of the instruction, not at an individually timed I/O bus cycle.
+    pub fn step_with_border(
+        &mut self,
+        border: &mut Spectrum48Border,
+    ) -> Result<bool, Z80Unsupported> {
+        let phase = self.phase;
+        let color = self.bus.ula.border();
+        let end = self.step()?;
+        let elapsed = if end { S::FRAME_TSTATES - phase + self.phase } else { self.phase - phase };
+        border.record(phase, elapsed, color);
+        Ok(end)
+    }
+
+    /// Runs to the next frame boundary, capturing a completed border raster.
+    pub fn frame_with_border(
+        &mut self,
+        border: &mut Spectrum48Border,
+    ) -> Result<(), Z80Unsupported> {
+        while !self.step_with_border(border)? {}
+        Ok(())
+    }
+
     /// Runs through the next video frame boundary, including HALT wait cycles.
     pub fn frame(&mut self) -> Result<(), Z80Unsupported> {
         while !self.step()? {}
@@ -86,6 +112,25 @@ mod _test {
         assert_eq!(machine.phase(), 0);
         assert!(!machine.step().unwrap());
         assert_eq!((machine.cpu.a, machine.cpu.pc, machine.phase()), (0x42, 2, 7));
+    }
+
+    #[test]
+    fn border_output_timing() {
+        use crate::SpectrumColor::{Black, Blue, Yellow};
+        let mut rom = [0; 16384];
+        // LD A,1; OUT (FE),A; LD A,6; OUT (FE),A
+        rom[..8].copy_from_slice(&[0x3E, 1, 0xD3, 0xFE, 0x3E, 6, 0xD3, 0xFE]);
+        let mut ram = [0; 49152];
+        let mut machine = Spectrum48Machine::boot(&rom, &mut ram);
+        machine.phase = 14304;
+        let mut border = Spectrum48Border::new(Black);
+        machine.frame_with_border(&mut border).unwrap();
+        let frame = border.completed();
+        assert_eq!(frame.color_at(-32, 0), Some(Black));
+        assert_eq!(frame.color_at(-24, 0), Some(Blue));
+        assert_eq!(frame.color_at(0, 0), Some(Blue));
+        assert_eq!(frame.color_at(8, 0), Some(Yellow));
+        assert_eq!(frame.color_at(-32, 1), Some(Yellow));
     }
 
     #[test]
