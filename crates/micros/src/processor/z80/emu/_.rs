@@ -139,9 +139,8 @@ mod _test {
             // LD XH,D; LD XL,0xFF; INC XL; DEC XL; LD B,XH; LD A,XL; ADD A,XH
             // LD (X+1),H; LD L,(X+1)
             bus.0[..23].copy_from_slice(&[
-                prefix, 0x62, prefix, 0x2E, 0xFF, prefix, 0x2C, prefix, 0x2D,
-                prefix, 0x44, prefix, 0x7D, prefix, 0x84,
-                prefix, 0x74, 1, prefix, 0x6E, 1, 0, 0,
+                prefix, 0x62, prefix, 0x2E, 0xFF, prefix, 0x2C, prefix, 0x2D, prefix, 0x44, prefix,
+                0x7D, prefix, 0x84, prefix, 0x74, 1, prefix, 0x6E, 1, 0, 0,
             ]);
             for cost in [8, 11, 8, 8, 8, 8, 8, 19, 19] {
                 assert_eq!(cpu.step(&mut bus), Ok(cost));
@@ -157,7 +156,14 @@ mod _test {
     fn out_c_registers() {
         let mut bus = Bus([0; 65536], None);
         let mut cpu = Z80Cpu {
-            b: 0x12, c: 0xFE, d: 3, e: 4, h: 5, l: 6, a: 7, f: 0xFF,
+            b: 0x12,
+            c: 0xFE,
+            d: 3,
+            e: 4,
+            h: 5,
+            l: 6,
+            a: 7,
+            f: 0xFF,
             ..Default::default()
         };
         for (r, value) in [0x12, 0xFE, 3, 4, 5, 6, 0, 7].into_iter().enumerate() {

@@ -125,6 +125,7 @@ pub(super) fn live(
     guest: &mut Spectrum48Machine<'_>,
     name: &str,
     cold: bool,
+    mut turbo: bool,
 ) -> Result<(), String> {
     const PERIOD: Duration = Duration::from_nanos(HALF / 16);
     let (mut w, mut h) = (FRAME.0 as u16 * 3, FRAME.1 as u16 * 3);
@@ -139,10 +140,15 @@ pub(super) fn live(
     let mut next = SystemInstant::now();
     let mut frame = 0u64;
     let mut running = true;
+    let mut last_paint = SystemInstant::now() - PERIOD;
+    let accelerated = |guest: &Spectrum48Machine<'_>, turbo: bool| {
+        turbo && guest.bus.tape.as_ref().is_some_and(|tape| tape.is_playing())
+    };
     loop {
         let now = SystemInstant::now();
         for _ in 0..4 {
-            if !running || now < next {
+            let fast = accelerated(guest, turbo);
+            if !running || (!fast && now < next) {
                 break;
             }
             guest.bus.keys = keyboard.snapshot();
@@ -152,7 +158,13 @@ pub(super) fn live(
                 running = program::advance(guest)?;
             }
             frame += 1;
-            next += PERIOD;
+            if fast {
+                // Discard the accelerated interval rather than accumulating host
+                // pacing debt. If the tape stops, the next frame is paced again.
+                next = SystemInstant::now() + PERIOD;
+            } else {
+                next += PERIOD;
+            }
             if frame % 16 == 0
                 && guest.bus.screen()[S::SCREEN_BITMAP_LEN as usize..]
                     .iter()
@@ -166,7 +178,12 @@ pub(super) fn live(
             next = now + PERIOD;
         }
         let screen = guest.bus.screen();
-        if dirty || border != guest.bus.ula.border() || screen != &last {
+        // Present at most once per host frame during acceleration; guest
+        // frames still execute in full. Keep input responsive between batches.
+        let fast = running && accelerated(guest, turbo);
+        if (!fast || last_paint.elapsed() >= PERIOD)
+            && (dirty || border != guest.bus.ula.border() || screen != &last)
+        {
             border = guest.bus.ula.border();
             front
                 .with_surface_frame(w, h, depth, true, |surface| {
@@ -174,9 +191,13 @@ pub(super) fn live(
                 })
                 .map_err(|e| e.to_string())?;
             last.copy_from_slice(screen);
+            last_paint = SystemInstant::now();
             dirty = false;
         }
-        let deadline = if running {
+        let deadline = if fast {
+            // An already expired deadline would skip queued input in X11.
+            TimeDeadline::after::<SystemInstant>(Duration::from_millis(1)).unwrap()
+        } else if running {
             let wait =
                 next.saturating_duration_since(SystemInstant::now()).max(Duration::from_millis(1));
             TimeDeadline::after::<SystemInstant>(wait).unwrap()
@@ -188,21 +209,35 @@ pub(super) fn live(
                 if key.physical == Key::Fn(10) && key.state == KeyState::Press {
                     return Ok(());
                 }
-                if matches!(key.physical, Key::Fn(5 | 6)) {
+                if matches!(key.physical, Key::Fn(5..=8)) {
                     if key.state == KeyState::Press
                         && let Some(tape) = &mut guest.bus.tape
                     {
-                        if key.physical == Key::Fn(6) {
+                        if key.physical == Key::Fn(8) {
+                            turbo = !turbo;
+                            next = SystemInstant::now() + PERIOD;
+                            eprintln!("Tape turbo {}", if turbo { "on" } else { "off" });
+                        } else if key.physical == Key::Fn(7) {
+                            tape.set_auto_play(!tape.is_auto_play());
+                            eprintln!(
+                                "Tape auto {}",
+                                if tape.is_auto_play() { "on" } else { "off" }
+                            );
+                        } else if key.physical == Key::Fn(6) {
                             tape.rewind();
-                            eprintln!("Tape rewound");
+                            eprintln!("Tape rewound (manual)");
                         } else if tape.is_playing() {
                             tape.pause();
-                            eprintln!("Tape paused");
+                            eprintln!("Tape paused (manual)");
                         } else {
                             tape.play();
                             eprintln!(
                                 "{}",
-                                if tape.is_finished() { "End of tape" } else { "Tape playing" }
+                                if tape.is_finished() {
+                                    "End of tape"
+                                } else {
+                                    "Tape playing (manual)"
+                                }
                             );
                         }
                     }

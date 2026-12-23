@@ -17,11 +17,18 @@ fn boot_command(
     tape_path: Option<&PathBuf>,
     autoload: bool,
     fast_load: bool,
+    manual_tape: bool,
+    turbo_tape: bool,
     frames: Option<u32>,
     paths: &[PathBuf],
 ) -> Result<(), String> {
-    if autoload && tape_path.is_none() {
-        return Err("--autoload requires --tape FILE".into());
+    if (autoload || manual_tape || turbo_tape) && tape_path.is_none() {
+        return Err("tape options require --tape FILE".into());
+    }
+    if turbo_tape && frames.is_some() {
+        return Err(
+            "--turbo-tape requires a live window; headless execution is already unpaced".into()
+        );
     }
     if tape_path.is_some() && frames.is_some() && !autoload {
         return Err("--frames with --tape requires --autoload".into());
@@ -32,12 +39,18 @@ fn boot_command(
     let tape_data = tape_path.map(fs::read).transpose().map_err(|e| format!("TAP: {e}"))?;
     let mut guest = Spectrum48Machine::boot(rom, &mut ram);
     if let Some(data) = tape_data.as_deref() {
-        guest.bus.tape = Some(SpectrumTape::new(data).map_err(|e| e.to_string())?);
+        let mut tape = SpectrumTape::new(data).map_err(|e| e.to_string())?;
+        // Preserve the deterministic, complete-tape headless fast-load mode.
+        tape.set_auto_play(!manual_tape && !(fast_load && frames.is_some()));
+        guest.bus.tape = Some(tape);
     }
     if autoload {
         basic::load_command(&mut guest).map_err(|e| e.to_string())?;
-        guest.bus.tape.as_mut().unwrap().play();
-        if fast_load {
+        let tape = guest.bus.tape.as_mut().unwrap();
+        if !tape.is_auto_play() {
+            tape.play();
+        }
+        if fast_load && frames.is_some() {
             eprintln!("Loading tape at full host speed (all guest pulses and instructions)...");
             while !guest.bus.tape.as_ref().unwrap().is_finished() {
                 guest.frame().map_err(|e| e.to_string())?;
@@ -77,10 +90,18 @@ fn boot_command(
         #[cfg(all(feature = "spectrum_x11", target_os = "linux"))]
         {
             if tape_path.is_some() {
-                eprintln!("TAP mounted. F5 plays/pauses, F6 rewinds (stopped).");
+                eprintln!(
+                    "TAP mounted ({}). F5 play/pause, F6 rewind, F7 auto, F8 turbo.",
+                    if manual_tape { "manual" } else { "auto" }
+                );
             }
             let name = tape_path.and_then(|path| path.file_name()).map(|s| s.to_string_lossy());
-            return x11::live(&mut guest, name.as_deref().unwrap_or("BASIC"), true);
+            return x11::live(
+                &mut guest,
+                name.as_deref().unwrap_or("BASIC"),
+                true,
+                turbo_tape || fast_load,
+            );
         }
         #[cfg(not(all(feature = "spectrum_x11", target_os = "linux")))]
         Err("--boot requires spectrum_x11 or --frames N OUTPUT".into())
@@ -91,6 +112,7 @@ pub(super) fn run() -> Result<(), String> {
     let paths: Vec<_> = env::args_os().skip(1).map(PathBuf::from).collect();
     let mut paths = paths.as_slice();
     let (mut cold, mut tape_path, mut autoload, mut fast_load) = (false, None, false, false);
+    let (mut manual_tape, mut turbo_tape) = (false, false);
     let (mut live, mut frames, mut rom_path) = (false, None, None);
     while let [flag, rest @ ..] = paths {
         match flag.to_str() {
@@ -110,6 +132,14 @@ pub(super) fn run() -> Result<(), String> {
             Some("--fast-load") => {
                 autoload = true;
                 fast_load = true;
+                paths = rest;
+            }
+            Some("--manual-tape") => {
+                manual_tape = true;
+                paths = rest;
+            }
+            Some("--turbo-tape") => {
+                turbo_tape = true;
                 paths = rest;
             }
             Some("--live") => {
@@ -143,12 +173,14 @@ pub(super) fn run() -> Result<(), String> {
             tape_path,
             autoload,
             fast_load,
+            manual_tape,
+            turbo_tape,
             frames,
             paths,
         );
     }
-    if tape_path.is_some() || autoload {
-        return Err("--tape, --autoload and --fast-load require --boot".into());
+    if tape_path.is_some() || autoload || manual_tape || turbo_tape {
+        return Err("tape options require --boot".into());
     }
     if (live || frames.is_some()) && rom_path.is_none() {
         return Err("continuous execution requires --rom 48.rom".into());
@@ -197,7 +229,7 @@ pub(super) fn run() -> Result<(), String> {
                 {
                     let name = input.file_name().unwrap_or_default().to_string_lossy();
                     let mut guest = program::machine(&bytes, rom, &mut ram)?;
-                    return x11::live(&mut guest, &name, false);
+                    return x11::live(&mut guest, &name, false, false);
                 }
                 #[cfg(not(all(feature = "spectrum_x11", target_os = "linux")))]
                 return Err("--live requires spectrum_x11 on Linux".into());

@@ -93,13 +93,15 @@ impl Z80Cpu {
                 Self::set_index_byte(&mut index, (op >> 3) & 7, value);
                 11
             }
-            0x40..=0x7F if {
+            0x40..=0x7F
+                if {
+                    let (d, s) = (op >> 3 & 7, op & 7);
+                    d != 6 && s != 6 && (matches!(d, 4 | 5) || matches!(s, 4 | 5))
+                } =>
+            {
                 let (d, s) = (op >> 3 & 7, op & 7);
-                d != 6 && s != 6 && (matches!(d, 4 | 5) || matches!(s, 4 | 5))
-            } => {
-                let (d, s) = (op >> 3 & 7, op & 7);
-                let value = if matches!(s, 4 | 5) { Self::index_byte(index, s) }
-                    else { self.get(bus, s) };
+                let value =
+                    if matches!(s, 4 | 5) { Self::index_byte(index, s) } else { self.get(bus, s) };
                 if matches!(d, 4 | 5) {
                     Self::set_index_byte(&mut index, d, value);
                 } else {

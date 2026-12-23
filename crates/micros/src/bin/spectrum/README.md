@@ -8,9 +8,19 @@ cargo run --release --bin spectrum -p devela_micros --features spectrum_x11 -- -
 ./x rrb spectrum -p devela_micros -F spectrum_x11 -- --boot --rom 48.rom
 ```
 
-Append `--tape program.tap` to mount a tape, `--autoload` to enter
-`LOAD ""` and start playback, or `--fast-load` to do so without wall-clock
-pacing. Fast loading still executes the CPU and tape pulses.
+Append `--tape program.tap` to mount a tape. It starts automatically when
+the guest polls EAR like a loader, and pauses when polling ceases.
+Enter `LOAD ""` yourself, or add `--autoload` to enter it on startup.
+Add `--turbo-tape` to accelerate only while the tape is playing.
+`--fast-load` combines autoload and turbo in a live window.
+
+```sh
+cargo run -p devela_micros --release --features spectrum_x11 --bin spectrum -- \
+    --boot --rom 48.rom --tape program.tap --turbo-tape
+```
+
+For manual transport, add `--manual-tape`. Headless `--frames` with
+`--fast-load` still consumes the complete tape before counting output frames.
 
 ## Keyboard and tape
 
@@ -29,10 +39,15 @@ Letters and top-row digits retain their physical mapping, including Shift
 combinations. Other punctuation keys use the character reported by the host;
 the two Spectrum shifts remain available for entering native key chords.
 
-Mounted tapes start stopped unless autoloading. Automatic detection of a
-running loader, continuous acceleration and ROM loader traps are distinct
-possible future features. Autoload currently assumes the original 48K
-keyword-entry keyboard.
+Automatic transport detects sustained reads of ULA input ports, not a
+particular ROM address. It may miss unusual loaders or mistake other dense
+port polling for a loader; use F5/F6 for manual control and F7 to re-enable
+automatic detection. Enabling auto pauses at the current position; disabling
+auto leaves playback unchanged. The final tape gap plays to completion.
+
+Turbo runs full guest CPU instructions and EAR pulses without wall-clock
+pacing, then resumes normal speed. It is not a ROM trap.
+Autoload still assumes the original 48K keyword-entry keyboard.
 
 ## ROMs
 

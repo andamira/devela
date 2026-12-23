@@ -44,7 +44,7 @@ impl Z80Bus for Spectrum48Bus<'_> {
     }
     fn input(&mut self, port: u16) -> u8 {
         if port & 1 == 0 {
-            let ear = self.tape.as_ref().is_none_or(SpectrumTape::level);
+            let ear = self.tape.as_mut().is_none_or(SpectrumTape::read_ear);
             0xA0 | (u8::from(ear) << 6) | self.keys.read_rows(port)
         } else {
             0xFF

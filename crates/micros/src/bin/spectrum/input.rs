@@ -121,8 +121,12 @@ mod _test {
     use super::*;
     use devela::KeyMods;
 
-    fn press(k: Key) -> EventKey { EventKey::press(k) }
-    fn release(k: Key) -> EventKey { press(k).with_state(KeyState::Release) }
+    fn press(k: Key) -> EventKey {
+        EventKey::press(k)
+    }
+    fn release(k: Key) -> EventKey {
+        press(k).with_state(KeyState::Release)
+    }
 
     #[test]
     fn held_chord() {
@@ -141,10 +145,15 @@ mod _test {
     fn special_keys_and_overlapping_chords() {
         let mut keyboard = Keyboard::default();
         for (host, key) in [
-            (Key::Backspace, K::Num0), (Key::Delete, K::Num0),
-            (Key::Left, K::Num5), (Key::Down, K::Num6),
-            (Key::Up, K::Num7), (Key::Right, K::Num8),
-            (Key::Escape, K::Num1), (Key::CapsLock, K::Num2), (Key::Pause, K::Space),
+            (Key::Backspace, K::Num0),
+            (Key::Delete, K::Num0),
+            (Key::Left, K::Num5),
+            (Key::Down, K::Num6),
+            (Key::Up, K::Num7),
+            (Key::Right, K::Num8),
+            (Key::Escape, K::Num1),
+            (Key::CapsLock, K::Num2),
+            (Key::Pause, K::Space),
         ] {
             keyboard.update(press(host));
             assert_eq!(keyboard.snapshot(), SpectrumKeys::NONE.with(K::CapsShift).with(key));
@@ -155,7 +164,10 @@ mod _test {
         keyboard.update(press(Key::Digit5));
         keyboard.update(press(Key::Backspace));
         keyboard.update(release(Key::Left));
-        assert_eq!(keyboard.snapshot(), SpectrumKeys::NONE.with(K::CapsShift).with(K::Num5).with(K::Num0));
+        assert_eq!(
+            keyboard.snapshot(),
+            SpectrumKeys::NONE.with(K::CapsShift).with(K::Num5).with(K::Num0)
+        );
         keyboard.update(release(Key::Backspace));
         assert_eq!(keyboard.snapshot(), SpectrumKeys::NONE.with(K::Num5));
         keyboard.update(release(Key::Digit5));
@@ -176,7 +188,12 @@ mod _test {
         assert_eq!(keyboard.snapshot(), SpectrumKeys::NONE.with(K::SymbolShift).with(K::Num0));
         keyboard.update(release(shift));
         // Release may have a different semantic character after releasing Shift.
-        keyboard.update(EventKey::new(Key::Char('-'), Key::Slash, KeyMods::new(), KeyState::Release));
+        keyboard.update(EventKey::new(
+            Key::Char('-'),
+            Key::Slash,
+            KeyMods::new(),
+            KeyState::Release,
+        ));
         assert_eq!(keyboard.snapshot(), SpectrumKeys::NONE);
         keyboard.update(press(Key::Pad(KeyPad::Num1)));
         keyboard.update(press(Key::Digit1));
@@ -192,23 +209,35 @@ mod _test {
         let mut ram = [0; 49152];
         let mut guest = Spectrum48Machine::boot(rom.as_slice().try_into().unwrap(), &mut ram);
         let mut keyboard = Keyboard::default();
-        for _ in 0..200 { guest.frame().unwrap(); }
+        for _ in 0..200 {
+            guest.frame().unwrap();
+        }
         // PRINT 2+4, delete 4, then enter 3 instead.
         for event in [
-            press(Key::P), press(Key::Digit2),
+            press(Key::P),
+            press(Key::Digit2),
             EventKey::new(Key::Char('+'), Key::BracketRight, KeyMods::new(), KeyState::Press),
-            press(Key::Digit4), press(Key::Backspace), press(Key::Digit3), press(Key::Enter),
+            press(Key::Digit4),
+            press(Key::Backspace),
+            press(Key::Digit3),
+            press(Key::Enter),
         ] {
             keyboard.update(event);
             guest.bus.keys = keyboard.snapshot();
-            for _ in 0..5 { guest.frame().unwrap(); }
+            for _ in 0..5 {
+                guest.frame().unwrap();
+            }
             keyboard.update(event.with_state(KeyState::Release));
             guest.bus.keys = keyboard.snapshot();
-            for _ in 0..5 { guest.frame().unwrap(); }
+            for _ in 0..5 {
+                guest.frame().unwrap();
+            }
         }
-        let fingerprint = guest.bus.screen().iter()
+        let fingerprint = guest
+            .bus
+            .screen()
+            .iter()
             .fold(0xCBF29CE484222325, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x100000001B3));
         assert_eq!(fingerprint, 0x2C3437B5F5E73A37);
     }
-
 }

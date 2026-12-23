@@ -28,6 +28,40 @@ enum Phase {
     End,
 }
 
+// A loader polls EAR much more frequently than the ROM keyboard scanner.
+#[derive(Default)]
+struct LoaderActivity {
+    gap: u32,
+    reads: u8,
+    idle: u32,
+}
+
+impl LoaderActivity {
+    // At nominal 3.5 MHz: consecutive reads within ~146 us; stop after 100 ms
+    // without sustained polling. Sparse keyboard reads must not renew idle.
+    const MAX_GAP: u32 = 512;
+    const MIN_READS: u8 = 16;
+    const TIMEOUT: u32 = 350_000;
+
+    fn read(&mut self) -> bool {
+        self.reads = (self.reads + 1).min(Self::MIN_READS);
+        self.gap = Self::MAX_GAP;
+        if self.reads == Self::MIN_READS {
+            self.idle = Self::TIMEOUT;
+            true
+        } else {
+            false
+        }
+    }
+    fn advance(&mut self, tstates: u32) {
+        self.gap = self.gap.saturating_sub(tstates);
+        self.idle = self.idle.saturating_sub(tstates);
+        if self.gap == 0 {
+            self.reads = 0;
+        }
+    }
+}
+
 /// A borrowed Spectrum TAP tape with a virtual playback head.
 ///
 /// Each block has a little-endian 16-bit length, followed by its flag,
@@ -42,6 +76,7 @@ pub struct SpectrumTape<'a> {
     remaining: u32,
     high: bool,
     playing: bool,
+    auto: Option<LoaderActivity>,
 }
 
 impl<'a> SpectrumTape<'a> {
@@ -68,6 +103,7 @@ impl<'a> SpectrumTape<'a> {
             remaining: 0,
             high: true,
             playing: false,
+            auto: None,
         };
         tape.next_block();
         Ok(tape)
@@ -81,21 +117,50 @@ impl<'a> SpectrumTape<'a> {
         bytes.get(2..)?.split_at_checked(len)
     }
 
-    /// Starts or resumes playback, unless the end has been reached.
+    /// Starts or resumes manual playback, disabling automatic transport.
     pub fn play(&mut self) {
+        self.auto = None;
         self.playing = !self.is_finished();
     }
-    /// Pauses playback, retaining the pulse position.
+    /// Pauses playback and disables automatic transport, retaining the pulse position.
     pub fn pause(&mut self) {
+        self.auto = None;
         self.playing = false;
     }
-    /// Stops and returns to the first block.
+    /// Stops, disables automatic transport and returns to the first block.
     pub fn rewind(&mut self) {
+        self.auto = None;
         self.rest = self.image;
         self.high = true;
         self.playing = false;
         self.next_block();
     }
+    /// Enables or disables automatic transport based on sustained EAR polling.
+    ///
+    /// Enabling starts with a stopped tape at the current position. Disabling
+    /// leaves playback unchanged. Manual play, pause and rewind disable auto mode.
+    /// This is a heuristic, not a guarantee of loader recognition.
+    pub fn set_auto_play(&mut self, enabled: bool) {
+        self.auto = enabled.then(LoaderActivity::default);
+        if enabled {
+            self.playing = false;
+        }
+    }
+    /// Whether automatic transport is enabled.
+    pub const fn is_auto_play(&self) -> bool {
+        self.auto.is_some()
+    }
+    /// Samples EAR and observes a guest port read for automatic transport.
+    /// Host inspection should use [`Self::level`] instead.
+    pub(super) fn read_ear(&mut self) -> bool {
+        if let Some(auto) = &mut self.auto
+            && auto.read()
+        {
+            self.playing = !matches!(self.phase, Phase::End);
+        }
+        self.level()
+    }
+
     /// Whether the tape is currently advancing.
     pub const fn is_playing(&self) -> bool {
         self.playing
@@ -165,12 +230,26 @@ impl<'a> SpectrumTape<'a> {
 
     /// Advances playback by nominal guest T-states, retaining pulse overshoot.
     pub fn advance(&mut self, mut tstates: u32) {
-        while self.playing && tstates >= self.remaining {
-            tstates -= self.remaining;
-            self.next_pulse();
+        let mut idle = self.auto.as_ref().map_or(u32::MAX, |auto| auto.idle);
+        if let Some(auto) = &mut self.auto {
+            auto.advance(tstates);
         }
-        if self.playing {
-            self.remaining -= tstates;
+        while self.playing {
+            // Let the final post-block gap elapse even if the loader returned.
+            // Otherwise inactivity leaves a completely loaded tape unfinished.
+            let limited =
+                self.auto.is_some() && !(self.phase == Phase::Gap && self.rest.is_empty());
+            let elapsed = if limited { tstates.min(idle) } else { tstates };
+            if elapsed < self.remaining {
+                self.remaining -= elapsed;
+                if limited && idle <= tstates {
+                    self.playing = false;
+                }
+                break;
+            }
+            tstates -= self.remaining;
+            idle = idle.saturating_sub(self.remaining);
+            self.next_pulse();
         }
     }
 }
@@ -186,6 +265,77 @@ mod _test {
         }
         // Corrupt checksums are transported as-is for the ROM to detect.
         assert!(SpectrumTape::new(&[2, 0, 0, 1]).is_ok());
+    }
+
+    #[test]
+    fn auto_transport() {
+        let mut tape = SpectrumTape::new(&[2, 0, 0, 0, 2, 0, 0, 0]).unwrap();
+        tape.set_auto_play(true);
+        // Ordinary keyboard polling: eight rows each frame.
+        for _ in 0..50 {
+            for _ in 0..8 {
+                tape.read_ear();
+                tape.advance(100);
+            }
+            tape.advance(69_000);
+            assert!(!tape.is_playing());
+        }
+        assert_eq!(tape.remaining, 2168);
+        // A tight loader loop starts playback without a ROM address check.
+        for _ in 0..16 {
+            tape.read_ear();
+            tape.advance(60);
+        }
+        assert!(tape.is_playing());
+        assert_eq!(tape.remaining, 2168 - 60);
+        // Keyboard polling must not keep an abandoned load going.
+        for _ in 0..6 {
+            for _ in 0..8 {
+                tape.read_ear();
+                tape.advance(100);
+            }
+            tape.advance(69_000);
+        }
+        assert!(!tape.is_playing());
+        let remaining = tape.remaining;
+        tape.advance(10_000);
+        assert_eq!(tape.remaining, remaining);
+        for _ in 0..16 {
+            tape.read_ear();
+            tape.advance(60);
+        }
+        assert!(tape.is_playing());
+        tape.pause();
+        assert!(!tape.is_auto_play());
+        for _ in 0..32 {
+            tape.read_ear();
+            tape.advance(60);
+        }
+        assert!(!tape.is_playing());
+        tape.set_auto_play(true);
+        tape.rewind();
+        assert!(!tape.is_auto_play());
+        assert_eq!(tape.remaining, 2168);
+    }
+
+    #[test]
+    fn auto_timeout_is_chunk_independent() {
+        let start = || {
+            let mut tape = SpectrumTape::new(&[2, 0, 0, 0]).unwrap();
+            tape.set_auto_play(true);
+            for _ in 0..16 {
+                tape.read_ear();
+                tape.advance(60);
+            }
+            tape
+        };
+        let (mut a, mut b) = (start(), start());
+        a.advance(400_000);
+        for _ in 0..400 {
+            b.advance(1000);
+        }
+        assert!(!a.is_playing() && !b.is_playing());
+        assert_eq!((a.phase, a.remaining, a.high), (b.phase, b.remaining, b.high));
     }
 
     #[test]

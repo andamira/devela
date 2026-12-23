@@ -123,6 +123,17 @@ fn basic_with_rom() {
 #[test]
 #[ignore = "requires the standard 48K SPECTRUM_ROM path"]
 fn tape_with_rom() {
+    check_tape_with_rom(false, false);
+}
+
+#[test]
+#[ignore = "requires the standard 48K SPECTRUM_ROM path"]
+fn auto_tape_with_rom() {
+    check_tape_with_rom(true, false);
+    check_tape_with_rom(true, true);
+}
+
+fn check_tape_with_rom(auto: bool, trailing: bool) {
     use super::basic::load_command;
     use devela_micros::SpectrumTape;
 
@@ -156,15 +167,32 @@ fn tape_with_rom() {
         if corrupt {
             *image.last_mut().unwrap() ^= 1;
         }
+        // A second, unrelated file should stay on the tape until requested.
+        if trailing {
+            header(&mut image, 3, 1, 0x9000, 0x9000);
+            block(&mut image, 0xFF, &[0xFF]);
+        }
         let mut ram = [0; 49152];
         let mut guest = Spectrum48Machine::boot(rom.as_slice().try_into().unwrap(), &mut ram);
         guest.bus.tape = Some(SpectrumTape::new(&image).unwrap());
+        if auto {
+            guest.bus.tape.as_mut().unwrap().set_auto_play(true);
+            for _ in 0..200 {
+                guest.frame().unwrap();
+                assert!(!guest.bus.tape.as_ref().unwrap().is_playing());
+            }
+        }
         load_command(&mut guest).unwrap();
-        guest.bus.tape.as_mut().unwrap().play();
+        if !auto {
+            guest.bus.tape.as_mut().unwrap().play();
+        }
+
         for _ in 0..1200 {
             guest.frame().unwrap();
         }
-        assert!(guest.bus.tape.as_ref().unwrap().is_finished());
+        let tape = guest.bus.tape.as_ref().unwrap();
+        assert_eq!(tape.is_finished(), !trailing);
+        assert!(!tape.is_playing());
         assert_eq!(&guest.bus.ram[0x4000..0x4000 + code.len()], &code);
         assert_eq!(guest.bus.ram[0x5000], if corrupt { 0 } else { 0xA5 });
     }
