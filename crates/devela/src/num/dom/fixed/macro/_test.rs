@@ -392,3 +392,23 @@ fn narrow_sine() {
         assert![(b.sin().to_f64() - b.to_f64().sin()).abs() < 2.0 / 32.0, "{b:?}"];
     }
 }
+
+#[test]
+fn narrow_roots_and_logarithms() {
+    fixed! { struct Q3_13: (i16, 13) impl; ops(base, trig); }
+    let step = if cfg!(miri) { 997 } else { 1 };
+    for bits in (1..=i16::MAX).step_by(step) {
+        let (a, b) = (Q8::from_bits(bits), Q3_13::from_bits(bits));
+        let (wide_a, wide_b) = (i32::from(bits) << 8, i32::from(bits) << 13);
+        assert_eq![Q8::sqrt_by_digits(wide_a), wide_a.isqrt()];
+        assert_eq![Q3_13::sqrt_by_digits(wide_b), wide_b.isqrt()];
+        assert_eq![a.log2_wide(), a.log2_wide_narrow()];
+        assert_eq![b.log2_wide(), b.log2_wide_narrow()];
+    }
+    for bits in (0..1000).map(|i| i32::MAX - i * 2_147_483).chain(1..100) {
+        let wide = i64::from(bits) << 16;
+        assert_eq![Q16::sqrt_by_digits(wide), wide.isqrt()];
+        let wide = i128::from(bits) << 63;
+        assert_eq![Q32::sqrt_by_digits(wide), wide.isqrt()];
+    }
+}

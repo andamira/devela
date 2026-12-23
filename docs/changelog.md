@@ -238,6 +238,7 @@ This release…
   - build the `trig` tables at compile time, read with linear interpolation.
   - implement `GlslFloat` with the `glsl` family.
   - avoid wide products and quotients on small CPUs: divide by bytes on 16-bit targets,
+    calculate square roots digit by digit, normalize logarithms with shifts,
     and calculate the sine without products for 16-bit carriers with up to 8 fraction bits.
 - add example type `FixedExample`.
 

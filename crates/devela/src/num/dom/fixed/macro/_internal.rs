@@ -52,6 +52,29 @@ impl __FixedMath {
             .wrapping_sub(high << 1)
             .wrapping_add(high >> 1) as u16
     }
+    /// The product of two 16-bit numbers.
+    ///
+    /// On small CPUs it's kept as a function, so the compiler can't fold constant factors:
+    /// it would turn them into a 32-bit product, around 10 times slower on a Z80.
+    #[cfg_attr(target_pointer_width = "16", inline(never))]
+    #[cfg_attr(not(target_pointer_width = "16"), inline(always))]
+    pub const fn mul_16(a: i16, b: i16) -> i32 {
+        a as i32 * b as i32
+    }
+    /// Returns the position of the highest bit of a non-zero number,
+    /// and the bits after it, moved to the top.
+    pub const fn normalize_16(mut n: u16) -> (u8, u16) {
+        let mut msb = 15_u8;
+        if n < 256 {
+            n <<= 8;
+            msb = 7;
+        }
+        while n & 0x8000 == 0 {
+            n <<= 1;
+            msb -= 1;
+        }
+        (msb, n << 1)
+    }
     /// Interpolates between two values that differ by 7 at most, by a `fraction` of 256.
     #[inline]
     pub const fn lerp_3_bits(start: i16, end: i16, fraction: u8) -> i16 {
@@ -91,7 +114,7 @@ macro_rules! impl_div {
                 }
                 let (mut r, mut i) = (*rest, 0_u8);
                 while i < 8 {
-                    let carry = r >> (<$D>::BITS - 1) != 0;
+                    let carry = r & (1 << (<$D>::BITS - 1)) != 0;
                     r <<= 1;
                     if byte & 0x80 != 0 {
                         r |= 1;
@@ -114,6 +137,51 @@ impl_div! {
     div_32_by_16, div_byte_by_16: u32, u16, [a b c d];
     div_64_by_32, div_byte_by_32: u64, u32, [a b c d e f g h];
     div_128_by_64, div_byte_by_64: u128, u64, [a b c d e f g h i_ j k l m n o p];
+}
+
+/// Square roots digit by digit, in base 2, only with shifts, additions and comparisons.
+macro_rules! impl_sqrt {
+    ($($sqrt:ident, $step:ident: $U:ty, $D:ty, [$($byte:ident)+]);+ $(;)?) => { $(
+        impl __FixedMath {
+            /// Returns the root, rounded down. It must have 2 bits less than its type.
+            pub const fn $sqrt(n: $U) -> $D {
+                let [$($byte),+] = n.to_be_bytes();
+                let (mut root, mut rest) = (0, 0);
+                $( Self::$step(&mut root, &mut rest, $byte); )+
+                root
+            }
+            /// Adds the 4 bits of the root that depend on one more byte.
+            const fn $step(root: &mut $D, rest: &mut $D, mut byte: u8) {
+                if *root == 0 && byte == 0 {
+                    return; // still in the leading zeros
+                }
+                let (mut q, mut r, mut i) = (*root, *rest, 0_u8);
+                while i < 4 {
+                    // Appends 2 bits of the number to the rest…
+                    r <<= 1;
+                    if byte & 0x80 != 0 { r |= 1; }
+                    r <<= 1;
+                    if byte & 0x40 != 0 { r |= 1; }
+                    byte <<= 2;
+                    // …and a 1 to the root if (2·root + 1)² still fits: 4·root + 1 <= rest.
+                    q <<= 1;
+                    let next = q << 1 | 1;
+                    if r >= next {
+                        r -= next;
+                        q |= 1;
+                    }
+                    i += 1;
+                }
+                *root = q;
+                *rest = r;
+            }
+        }
+    )+ };
+}
+impl_sqrt! {
+    sqrt_32, sqrt_step_32: u32, u16, [a b c d];
+    sqrt_64, sqrt_step_64: u64, u32, [a b c d e f g h];
+    sqrt_128, sqrt_step_128: u128, u64, [a b c d e f g h i_ j k l m n o p];
 }
 
 /// Private API of [`fixed!`][crate::fixed].

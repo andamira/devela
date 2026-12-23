@@ -43,9 +43,13 @@ macro_rules! __fixed_impl_trig· {
             const fn lerp(table: &[$C; 257], pos: $U) -> $U {
                 let i = (pos >> $F) as usize;
                 let (a, b) = (table[i], table[i + 1]);
-                // Both factors fit in the carrier. Extending them from it, instead of
-                // calculating in the wide one, allows a much cheaper product in small CPUs.
-                a as $U + ((((b - a) as $U) * (pos as $C & Self::FRAC_MASK) as $U) >> $F)
+                a as $U + (Self::mul_bits(b - a, pos as $C & Self::FRAC_MASK) >> $F)
+            }
+            /// The product of two carriers, extended from them instead of calculated
+            /// in the wide one, which is much cheaper on small CPUs.
+            const fn mul_bits(a: $C, b: $C) -> $U {
+                $crate::is![<$C>::BITS == 16,
+                    $crate::__FixedMath::mul_16(a as i16, b as i16) as $U, a as $U * b as $U]
             }
 
             /* constants with extra precision */
@@ -60,7 +64,9 @@ macro_rules! __fixed_impl_trig· {
             const K_LOG2_E: ($U, u32) = Self::konst(core::f64::consts::LOG2_E);
             const K_LN_2: ($U, u32) = Self::konst(core::f64::consts::LN_2);
             /// Multiplies the bits `x` by a constant, keeping the fraction bits.
-            const fn mul_konst(x: $C, k: ($U, u32)) -> $U { (x as $U * k.0) >> k.1 }
+            const fn mul_konst(x: $C, k: ($U, u32)) -> $U {
+                Self::mul_bits(x, k.0 as $C) >> k.1
+            }
 
             /* trigonometric */
 
@@ -135,6 +141,9 @@ macro_rules! __fixed_impl_trig· {
             }
             /// Returns the base 2 logarithm, for a positive value, as wide bits.
             const fn log2_wide(self) -> $U {
+                if cfg!(target_pointer_width = "16") && <$C>::BITS == 16 {
+                    return self.log2_wide_narrow();
+                }
                 let r = self.0 as $U;
                 let msb = (<$U>::BITS - 1 - r.leading_zeros()) as i32;
                 let m = <$C>::BITS as i32; // normalize the mantissa to 1 at bit m
@@ -142,6 +151,13 @@ macro_rules! __fixed_impl_trig· {
                 let shift = m - 8 - $F; // to 256ths with FRAC_BITS fraction bits
                 let pos = $crate::is![shift >= 0, frac >> shift, frac << -shift];
                 (((msb - $F) as $U) << $F) + Self::lerp(&Self::TABLE_LOG2, pos)
+            }
+            /// The same bits, for CPUs that can't count leading zeros.
+            const fn log2_wide_narrow(self) -> $U {
+                let (msb, frac) = $crate::__FixedMath::normalize_16(self.0 as u16);
+                // to 256ths with FRAC_BITS fraction bits (the `%` only matters in wider carriers)
+                let pos = (((frac as u32) << 8) >> (16 - $F % 16)) as $U;
+                (((msb as i32 - $F) as $U) << $F) + Self::lerp(&Self::TABLE_LOG2, pos)
             }
             /// Returns `self^y`, saturating. Zero and below give zero.
             $vis const fn pow(self, y: Self) -> Self {
@@ -152,7 +168,19 @@ macro_rules! __fixed_impl_trig· {
             /// Returns the square root, rounded down. Zero and below give zero.
             $vis const fn sqrt(self) -> Self {
                 if self.0 <= 0 { return Self::ZERO; }
-                Self((((self.0 as $U) << $F).isqrt()) as $C)
+                let n = (self.0 as $U) << $F;
+                if cfg!(target_pointer_width = "16") && $F + 3 <= <$C>::BITS && <$C>::BITS > 8 {
+                    return Self(Self::sqrt_by_digits(n) as $C);
+                }
+                Self(n.isqrt() as $C)
+            }
+            /// The same root, for CPUs without wide products and quotients.
+            const fn sqrt_by_digits(n: $U) -> $U {
+                match <$C>::BITS {
+                    8 | 16 => $crate::__FixedMath::sqrt_32(n as u32) as $U,
+                    32 => $crate::__FixedMath::sqrt_64(n as u64) as $U,
+                    _ => $crate::__FixedMath::sqrt_128(n as u128) as $U,
+                }
             }
 
             /* hyperbolic */
