@@ -10,6 +10,8 @@ cargo run --release --bin spectrum -p devela_micros --features spectrum_x11 -- -
 
 Append `--tape program.tap` to mount a tape. It starts automatically when
 the guest polls EAR like a loader, and pauses when polling ceases.
+The CLI reports the total nominal tape duration, including pilots, data and gaps.
+Actual loading time may differ because of pauses, guest code or turbo mode.
 Enter `LOAD ""` yourself, or add `--autoload` to enter it on startup.
 Add `--turbo-tape` to accelerate only while the tape is playing.
 `--fast-load` combines autoload and turbo in a live window.

@@ -3,6 +3,7 @@
 //
 
 use core::fmt;
+use devela::Duration;
 
 #[doc = crate::_tags!(error)]
 /// A malformed TAP block stream.
@@ -51,7 +52,7 @@ impl LoaderActivity {
     // without sustained polling. Sparse keyboard reads must not renew idle.
     const MAX_GAP: u32 = 512;
     const MIN_READS: u8 = 16;
-    const TIMEOUT: u32 = 350_000;
+    const TIMEOUT: u32 = SpectrumTape::CLOCK_HZ / 10;
 
     fn read(&mut self) -> bool {
         self.reads = (self.reads + 1).min(Self::MIN_READS);
@@ -99,6 +100,89 @@ pub struct SpectrumTape<'a> {
 }
 
 impl<'a> SpectrumTape<'a> {
+    /// Nominal clock frequency used by standard TAP playback, in Hz.
+    pub const CLOCK_HZ: u32 = 3_500_000;
+    /// Number of pilot pulses for a block with a flag below 128.
+    pub const PILOT_HEADER_PULSES: u16 = 8063;
+    /// Number of pilot pulses for a block with a flag of 128 or greater.
+    pub const PILOT_DATA_PULSES: u16 = 3223;
+    /// Length of one pilot pulse, in T-states.
+    pub const PILOT_TSTATES: u32 = 2168;
+    /// Length of the first synchronization pulse, in T-states.
+    pub const SYNC1_TSTATES: u32 = 667;
+    /// Length of the second synchronization pulse, in T-states.
+    pub const SYNC2_TSTATES: u32 = 735;
+    /// Length of each of the two pulses encoding a zero bit, in T-states.
+    pub const ZERO_TSTATES: u32 = 855;
+    /// Length of each of the two pulses encoding a one bit, in T-states.
+    pub const ONE_TSTATES: u32 = 1710;
+    /// Length of the gap after each block, including the last, in T-states.
+    pub const GAP_TSTATES: u32 = Self::CLOCK_HZ;
+
+    const fn pilot_pulses(flag: u8) -> u16 {
+        if flag < 128 { Self::PILOT_HEADER_PULSES } else { Self::PILOT_DATA_PULSES }
+    }
+
+    /// The duration of the encoded bits of these bytes alone, in T-states.
+    ///
+    /// Each bit has two pulses: 1710 T-states in total for zero and 3420 for one.
+    /// No pilot, synchronization, flag, checksum or gap is added implicitly.
+    /// Saturates at `u64::MAX`.
+    pub fn data_tstates(bytes: &[u8]) -> u64 {
+        bytes.iter().fold(0, |sum, byte| {
+            let cost = 2
+                * (byte.count_zeros() * Self::ZERO_TSTATES + byte.count_ones() * Self::ONE_TSTATES);
+            sum.saturating_add(u64::from(cost))
+        })
+    }
+
+    /// The mean bit rate in bits per second at the nominal clock frequency.
+    ///
+    /// Counts only the bits of the supplied bytes, excluding all block overhead.
+    /// Returns None for an empty slice. The rate varies with the proportion of
+    /// one bits: about 2047 bit/s for all zeros, 1023 bit/s for all ones,
+    /// or 1365 bit/s when zeros and ones are equally common.
+    pub fn data_bit_rate(bytes: &[u8]) -> Option<f64> {
+        if bytes.is_empty() {
+            None
+        } else {
+            Some(
+                bytes.len() as f64 * 8.0 * f64::from(Self::CLOCK_HZ)
+                    / Self::data_tstates(bytes) as f64,
+            )
+        }
+    }
+
+    /// The total nominal duration of the mounted image, in T-states.
+    ///
+    /// Includes every block's pilot, synchronization, flag, data, checksum,
+    /// and the gap after each block. Does not count TAP length prefixes,
+    /// transport pauses or host execution overhead. Independent of the current
+    /// playback position; saturates at `u64::MAX`.
+    pub fn duration_tstates(&self) -> u64 {
+        let (mut rest, mut total) = (self.image, 0u64);
+        while let Some((block, tail)) = Self::split(rest) {
+            let overhead = u64::from(
+                u32::from(Self::pilot_pulses(block[0])) * Self::PILOT_TSTATES
+                    + Self::SYNC1_TSTATES
+                    + Self::SYNC2_TSTATES
+                    + Self::GAP_TSTATES,
+            );
+            total = total.saturating_add(overhead).saturating_add(Self::data_tstates(block));
+            rest = tail;
+        }
+        total
+    }
+
+    /// The total nominal playback duration at 3.5 MHz, rounded down to nanoseconds.
+    ///
+    /// See [`Self::duration_tstates`]. This is not a measurement of wall-clock loading time.
+    pub fn duration(&self) -> Duration {
+        let tstates = self.duration_tstates();
+        let hz = u64::from(Self::CLOCK_HZ);
+        Duration::new(tstates / hz, (tstates % hz * 1_000_000_000 / hz) as u32)
+    }
+
     /// Validates framing and mounts a stopped tape at its beginning.
     ///
     /// An empty image, incomplete length or block, or block without room
@@ -198,8 +282,8 @@ impl<'a> SpectrumTape<'a> {
             self.block = block;
             self.rest = rest;
             // Small flag values use the header-length pilot.
-            self.phase = Phase::Pilot(if block[0] < 128 { 8063 } else { 3223 });
-            self.remaining = 2168;
+            self.phase = Phase::Pilot(Self::pilot_pulses(block[0]));
+            self.remaining = Self::PILOT_TSTATES;
         } else {
             self.block = &[];
             self.phase = Phase::End;
@@ -210,7 +294,11 @@ impl<'a> SpectrumTape<'a> {
 
     fn data_duration(&self, pulse: u32) -> u32 {
         let byte = self.block[(pulse / 16) as usize];
-        if byte & (0x80 >> (pulse / 2 % 8)) == 0 { 855 } else { 1710 }
+        if byte & (0x80 >> (pulse / 2 % 8)) == 0 {
+            Self::ZERO_TSTATES
+        } else {
+            Self::ONE_TSTATES
+        }
     }
 
     fn next_pulse(&mut self) {
@@ -220,15 +308,15 @@ impl<'a> SpectrumTape<'a> {
         match self.phase {
             Phase::Pilot(n) if n > 1 => {
                 self.phase = Phase::Pilot(n - 1);
-                self.remaining = 2168;
+                self.remaining = Self::PILOT_TSTATES;
             }
             Phase::Pilot(_) => {
                 self.phase = Phase::Sync1;
-                self.remaining = 667;
+                self.remaining = Self::SYNC1_TSTATES;
             }
             Phase::Sync1 => {
                 self.phase = Phase::Sync2;
-                self.remaining = 735;
+                self.remaining = Self::SYNC2_TSTATES;
             }
             Phase::Sync2 => {
                 self.phase = Phase::Data(0);
@@ -240,7 +328,7 @@ impl<'a> SpectrumTape<'a> {
             }
             Phase::Data(_) => {
                 self.phase = Phase::Gap;
-                self.remaining = 3_500_000;
+                self.remaining = Self::GAP_TSTATES;
             }
             Phase::Gap => self.next_block(),
             Phase::End => {}
@@ -276,6 +364,37 @@ impl<'a> SpectrumTape<'a> {
 #[cfg(test)]
 mod _test {
     use super::*;
+
+    #[test]
+    fn data_timing() {
+        assert_eq!(SpectrumTape::data_tstates(&[]), 0);
+        assert_eq!(SpectrumTape::data_bit_rate(&[]), None);
+        assert_eq!(SpectrumTape::data_tstates(&[0]), 8 * 1710);
+        assert_eq!(SpectrumTape::data_tstates(&[0xFF]), 8 * 3420);
+        assert_eq!(SpectrumTape::data_tstates(&[0x55]), 4 * (1710 + 3420));
+        assert_eq!(SpectrumTape::data_bit_rate(&[0]), Some(3_500_000.0 / 1710.0));
+        assert_eq!(SpectrumTape::data_bit_rate(&[0xFF]), Some(3_500_000.0 / 3420.0));
+        assert_eq!(SpectrumTape::data_bit_rate(&[0x55]), Some(3_500_000.0 / 2565.0));
+    }
+
+    #[test]
+    fn tape_duration_matches_playback() {
+        // A header-length pilot, then a data-length pilot.
+        // The length prefixes themselves are not transmitted.
+        let mut tape = SpectrumTape::new(&[2, 0, 0, 0, 3, 0, 0xFF, 0x55, 0xAA]).unwrap();
+        let header = 8063 * 2168 + 667 + 735 + 16 * 1710 + 3_500_000;
+        let data = 3223 * 2168 + 667 + 735 + 16 * 3420 + 8 * 1710 + 3_500_000;
+        let total: u32 = header + data;
+        assert_eq!(tape.duration_tstates(), u64::from(total));
+        assert_eq!(tape.duration().as_nanos(), u128::from(total) * 1_000_000_000 / 3_500_000);
+        tape.play();
+        tape.advance(total - 1);
+        assert!(!tape.is_finished());
+        assert_eq!(tape.duration_tstates(), u64::from(total));
+        tape.advance(1);
+        assert!(tape.is_finished());
+        assert_eq!(tape.duration_tstates(), u64::from(total));
+    }
 
     #[test]
     fn framing() {

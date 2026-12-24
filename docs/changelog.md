@@ -648,6 +648,8 @@ This release…
 - add allocation-free `Spectrum48Machine::boot` for cold ROM boot across frontends.
 - add borrowed `SpectrumTape` and `SpectrumTapError` for standard TAP pulse playback through EAR.
 - make TAP playback shared across Spectrum models via the `spectrum_tape` feature.
+- add standard pulse constants and `SpectrumTape` methods for bit rate and tape duration;
+  display the nominal duration when mounting a TAP image.
 - add documentation metadata to the Spectrum and Z80 emulator types.
 - add automatic Spectrum tape transport based on sustained EAR port polling.
 - add optional allocation-free `Spectrum48Border` and `Spectrum48BorderFrame` capture.

@@ -40,6 +40,7 @@ fn boot_command(
     let mut guest = Spectrum48Machine::boot(rom, &mut ram);
     if let Some(data) = tape_data.as_deref() {
         let mut tape = SpectrumTape::new(data).map_err(|e| e.to_string())?;
+        eprintln!("TAP duration at normal speed: {:.1}s", tape.duration().as_secs_f64());
         // Preserve the deterministic, complete-tape headless fast-load mode.
         tape.set_auto_play(!manual_tape && !(fast_load && frames.is_some()));
         guest.bus.tape = Some(tape);
