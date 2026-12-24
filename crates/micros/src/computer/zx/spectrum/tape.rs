@@ -4,7 +4,17 @@
 
 use core::fmt;
 
+#[doc = crate::_tags!(error)]
 /// A malformed TAP block stream.
+#[doc = crate::_doc_meta!{
+    location("computer/zx/spectrum", struct SpectrumTapError),
+    #[cfg(target_pointer_width = "16")]
+    test_size_of(SpectrumTapError = 2),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(SpectrumTapError = 4),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(SpectrumTapError = 8),
+}]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SpectrumTapError {
     /// Byte offset of the invalid block's length prefix.
@@ -16,14 +26,14 @@ impl fmt::Display for SpectrumTapError {
         write!(f, "invalid TAP block at byte {}", self.offset)
     }
 }
-impl core::error::Error for SpectrumTapError {}
+impl devela::Error for SpectrumTapError {}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Phase {
     Pilot(u16),
     Sync1,
     Sync2,
-    Data(usize),
+    Data(u32), // Up to 16 pulses per byte in a 65535-byte block.
     Gap,
     End,
 }
@@ -62,11 +72,20 @@ impl LoaderActivity {
     }
 }
 
+#[doc = crate::_tags!(hw io time state)]
 /// A borrowed Spectrum TAP tape with a virtual playback head.
+#[doc = crate::_doc_meta!{
+    location("computer/zx/spectrum", struct SpectrumTape),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(SpectrumTape<'_> = 56),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(SpectrumTape<'_> = 80),
+}]
 ///
 /// Each block has a little-endian 16-bit length, followed by its flag,
 /// data and checksum bytes. Playback emits standard ROM-speed pulses in
-/// guest T-states, MSB first, with a one-second gap between blocks.
+/// guest T-states at the nominal 3.5 MHz clock, MSB first, with a
+/// one-second gap after each block.
 /// The guest ROM, not this transport, verifies the checksum.
 pub struct SpectrumTape<'a> {
     image: &'a [u8],
@@ -152,7 +171,7 @@ impl<'a> SpectrumTape<'a> {
     }
     /// Samples EAR and observes a guest port read for automatic transport.
     /// Host inspection should use [`Self::level`] instead.
-    pub(super) fn read_ear(&mut self) -> bool {
+    pub fn read_ear(&mut self) -> bool {
         if let Some(auto) = &mut self.auto
             && auto.read()
         {
@@ -189,8 +208,8 @@ impl<'a> SpectrumTape<'a> {
         }
     }
 
-    fn data_duration(&self, pulse: usize) -> u32 {
-        let byte = self.block[pulse / 16];
+    fn data_duration(&self, pulse: u32) -> u32 {
+        let byte = self.block[(pulse / 16) as usize];
         if byte & (0x80 >> (pulse / 2 % 8)) == 0 { 855 } else { 1710 }
     }
 
@@ -215,7 +234,7 @@ impl<'a> SpectrumTape<'a> {
                 self.phase = Phase::Data(0);
                 self.remaining = self.data_duration(0);
             }
-            Phase::Data(n) if n + 1 < self.block.len() * 16 => {
+            Phase::Data(n) if n + 1 < self.block.len() as u32 * 16 => {
                 self.phase = Phase::Data(n + 1);
                 self.remaining = self.data_duration(n + 1);
             }

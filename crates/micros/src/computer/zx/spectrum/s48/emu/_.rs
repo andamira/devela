@@ -4,14 +4,22 @@
 
 mod border;
 mod machine;
-mod tape;
 pub use border::{Spectrum48Border, Spectrum48BorderFrame};
 pub use machine::Spectrum48Machine;
-pub use tape::{SpectrumTapError, SpectrumTape};
 
-use crate::{ComputerSpectrum48 as S, SpectrumColor, SpectrumKeys, SpectrumUlaOut, Z80Bus};
+use crate::{
+    ComputerSpectrum48 as S, SpectrumColor, SpectrumKeys, SpectrumTape, SpectrumUlaOut, Z80Bus,
+};
 
+#[doc = crate::_tags!(hw io state)]
 /// A flat 48K machine bus. No memory or I/O contention yet.
+#[doc = crate::_doc_meta!{
+    location("computer/zx/spectrum", struct Spectrum48Bus),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(Spectrum48Bus<'_> = 76),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(Spectrum48Bus<'_> = 112),
+}]
 pub struct Spectrum48Bus<'a> {
     /// Read-only lower 16 KiB.
     pub rom: &'a [u8; S::ROM_LEN as usize],

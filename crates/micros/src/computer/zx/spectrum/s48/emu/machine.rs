@@ -5,7 +5,15 @@
 use super::{S, Spectrum48Border, Spectrum48Bus};
 use crate::{SpectrumKeys, SpectrumUlaOut, Z80Cpu, Z80Unsupported};
 
+#[doc = crate::_tags!(hw state)]
 /// CPU and borrowed bus, paced entirely in nominal guest T-states.
+#[doc = crate::_doc_meta!{
+    location("computer/zx/spectrum", struct Spectrum48Machine),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(Spectrum48Machine<'_> = 112),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(Spectrum48Machine<'_> = 152),
+}]
 /// A frame starts with a 32-T-state INT pulse. No memory contention yet.
 pub struct Spectrum48Machine<'a> {
     /// Guest registers.
@@ -113,7 +121,6 @@ mod _test {
         assert!(!machine.step().unwrap());
         assert_eq!((machine.cpu.a, machine.cpu.pc, machine.phase()), (0x42, 2, 7));
     }
-
     #[test]
     fn border_output_timing() {
         use crate::SpectrumColor::{Black, Blue, Yellow};
@@ -132,7 +139,6 @@ mod _test {
         assert_eq!(frame.color_at(8, 0), Some(Yellow));
         assert_eq!(frame.color_at(-32, 1), Some(Yellow));
     }
-
     #[test]
     fn pulse_and_carry() {
         let mut rom = [0; 16384];

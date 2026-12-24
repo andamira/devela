@@ -5,8 +5,12 @@
 use super::S;
 use crate::SpectrumColor;
 
+#[doc = crate::_tags!(hw display)]
 /// A completed 48K border raster, sampled in eight-pixel (four-T-state) groups.
-///
+#[doc = crate::_doc_meta!{
+    location("computer/zx/spectrum", struct Spectrum48BorderFrame),
+    test_size_of(Spectrum48BorderFrame = 17472),
+}]
 /// Coordinates are relative to the 256×192 bitmap origin. The conventional
 /// visible border extends 48 pixels around the bitmap; a frontend can crop it.
 /// Samples under the bitmap also contain the border latch, not display pixels.
@@ -42,7 +46,15 @@ impl Spectrum48BorderFrame {
     }
 }
 
+#[doc = crate::_tags!(hw display state)]
 /// Optional allocation-free capture of the current and last completed border frames.
+#[doc = crate::_doc_meta!{
+    location("computer/zx/spectrum", struct Spectrum48Border),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(Spectrum48Border = 34948),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(Spectrum48Border = 34952),
+}]
 ///
 /// Use with `Spectrum48Machine::step_with_border` or `frame_with_border`.
 /// The capture is separate from the machine so headless emulation need not

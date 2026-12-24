@@ -7,7 +7,9 @@ mod execute;
 mod indexed;
 mod interrupt;
 
+#[doc = crate::_tags!(hw io)]
 /// Memory and I/O operations used by the current instruction subset.
+#[doc = crate::_doc_meta!{location("processor/z80", trait Z80Bus)}]
 pub trait Z80Bus {
     /// Reads a byte, including opcode and operand fetches.
     fn read(&mut self, address: u16) -> u8;
@@ -21,7 +23,12 @@ pub trait Z80Bus {
     fn output(&mut self, port: u16, value: u8);
 }
 
+#[doc = crate::_tags!(error)]
 /// An unimplemented instruction, with the original fetch address.
+#[doc = crate::_doc_meta!{
+    location("processor/z80", struct Z80Unsupported),
+    test_size_of(Z80Unsupported = 6),
+}]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Z80Unsupported {
     /// Address of the first byte.
@@ -41,9 +48,14 @@ impl core::fmt::Display for Z80Unsupported {
         write!(f, " at PC={:04X}", self.pc)
     }
 }
-impl core::error::Error for Z80Unsupported {}
+impl devela::Error for Z80Unsupported {}
 
+#[doc = crate::_tags!(hw state)]
 /// Main registers for the implemented Z80 subset. Default zeroes all registers.
+#[doc = crate::_doc_meta!{
+    location("processor/z80", struct Z80Cpu),
+    test_size_of(Z80Cpu = 32),
+}]
 /// Undocumented flag behaviour and some prefixed operations remain incomplete.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[allow(missing_docs)]

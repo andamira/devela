@@ -8,6 +8,8 @@
 //! attributes, its classic 40-key matrix, and the ULA output byte controlling
 //! border colour, MIC, and EAR. [`spectrum_main!`] provides the current
 //! bare-metal program entry contract.
+//! The `spectrum_tape` feature adds standard TAP playback independent of the
+//! machine model, with the nominal 3.5 MHz timing of the 48K Spectrum.
 //!
 //! # ZX Spectrum 48K
 //!
@@ -47,16 +49,14 @@ crate::mods_in! {
     mod key;
     #[cfg(feature = "spectrum")]
     mod main;
+    #[cfg(feature = "spectrum_tape")]
+    mod tape;
     #[cfg(feature = "spectrum")]
     mod ula;
 
-    // #[cfg(feature = "spectrum16")]
     // mod_ s16;
-    #[cfg(feature = "spectrum48")]
     mod_ s48;
-    // #[cfg_attr(not(nightly_doc), cfg(feature = "spectrum128"))]
     // mod_ s128;
-    // #[cfg_attr(not(nightly_doc), cfg(feature = "spectrum_next"))]
     // mod_ next;
 }
 crate::mods_out! { // _mods
@@ -71,9 +71,10 @@ crate::mods_out! { // _mods
         };
         #[cfg(all(feature = "spectrum", feature = "draw"))]
         pub use super::canvas::SpectrumAttrCanvas;
+        #[cfg(feature = "spectrum_tape")]
+        pub use super::tape::{SpectrumTapError, SpectrumTape};
         // #[cfg(feature = "spectrum16")]
         // pub use super::s16::_all::*;
-        #[cfg(feature = "spectrum48")]
         pub use super::s48::_all::*;
         // #[cfg_attr(not(nightly_doc), cfg(feature = "spectrum128"))]
         // pub use super::s128::_all::*;

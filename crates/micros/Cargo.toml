@@ -34,14 +34,14 @@ include = [
 no-default-features = true
 features = ["_docs", "__publish"]
 rustc-args = [
-    "--cfg", "nightly_doc",
-    "--cfg", "nightly",
+	"--cfg", "nightly_doc",
+	"--cfg", "nightly",
 ]
 rustdoc-args = [
-    "--cfg", "nightly_doc",
-    "--cfg", "nightly",
-    "--generate-link-to-definition",
-    "--html-in-header", "./src/_doc/header.html",
+	"--cfg", "nightly_doc",
+	"--cfg", "nightly",
+	"--generate-link-to-definition",
+	"--html-in-header", "./src/_doc/header.html",
 ]
 
 
@@ -67,6 +67,8 @@ alloc = ["devela/alloc"]
 # ------------------------------------------------------------------------------
 
 all = ["board_all", "computer_all", "device_all", "mcu_all", "processor_all"]
+# aller # TODO
+# allest # TODO
 
 # boards
 
@@ -121,24 +123,26 @@ computer_all = [
 ]
 	# nintendo = []
 
-    atari = ["computer", "mos6502"]
-    atari_all = ["atari800xl"]
-        atari800xl = ["atari"]
+	atari = ["computer", "mos6502"]
+	atari_all = ["atari800xl"]
+		atari800xl = ["atari"]
 
-    zx = ["computer", "z80"]
-    zx_all = [
-        "spectrum_all",
-        # "zx80",
-        # "zx81",
-    ]
-        spectrum = ["zx"]
-        spectrum_all = [
-            "spectrum48",
-        ]
-            spectrum48 = ["spectrum"]
-            spectrum48_emu = ["spectrum48", "z80_emu"]
-            spectrum_cli = ["spectrum48_emu", "devela/pnm"]
-            spectrum_x11 = ["spectrum_cli", "devela/x11", "devela/std", "devela/time"]
+	zx = ["computer", "z80"]
+	zx_all = [
+		"spectrum_all",
+		# "zx80",
+		# "zx81",
+	]
+		spectrum = ["zx"]
+		spectrum_all = [
+			"spectrum48_emu",
+		]
+			spectrum_tape = ["spectrum"]
+			spectrum48 = ["spectrum"]
+			spectrum48_emu = ["spectrum48", "spectrum_tape", "z80_emu"]
+			# frontends
+			spectrum_cli = ["spectrum48_emu", "devela/pnm"]
+			spectrum_x11 = ["spectrum_cli", "devela/x11", "devela/std", "devela/time"]
 
 # devices
 
@@ -217,13 +221,13 @@ mcu_all = [
 
 processor = []
 processor_all = [
-    "mos6502", "z80",
+	"mos6502", "z80",
 ]
-    mos6502 = ["processor"]
-    z80 = ["processor"]
-    z80_emu = ["z80"]
-    # sm83 = ["processor"]
-    # m68k = ["processor"]
+	mos6502 = ["processor"]
+	z80 = ["processor"]
+	z80_emu = ["z80"]
+	# sm83 = ["processor"]
+	# m68k = ["processor"]
 
 
 #* Safety features *#
