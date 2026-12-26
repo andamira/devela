@@ -19,11 +19,11 @@ Click on the `▽` symbol to switch to hierarchical view, and `◉` to switch ba
     _DOC_BOARD_NRF   = "Nordic nRF-based development boards.";
     _DOC_BOARD_SAM   = "Microchip SAM-based development boards.";
 
-    _DOC_COMPUTER             = "Microcomputer systems, and machine-specific hardware.";
-    _DOC_COMPUTER_ATARI       = "Atari 8-bit family microcomputers.";
-    _DOC_COMPUTER_ATARI_800XL = "Atari 800XL computer hardware.";
-    _DOC_COMPUTER_ZX          = "Sinclair ZX-family microcomputers.";
-    _DOC_COMPUTER_ZX_SPECTRUM = "Sinclair ZX Spectrum computers.";
+    _DOC_COMPUTER                   = "Microcomputer systems, and machine-specific hardware.";
+    _DOC_COMPUTER_ATARI             = "Atari 8-bit family microcomputers.";
+    _DOC_COMPUTER_ATARI_800XL       = "Atari 800XL computer hardware.";
+    _DOC_COMPUTER_SINCLAIR          = "Sinclair microcomputers.";
+    _DOC_COMPUTER_SINCLAIR_SPECTRUM = "Sinclair ZX Spectrum computers.";
 
     _DOC_DEVICE         = "Reusable drivers for discrete hardware devices.";
     _DOC_DEVICE_AUDIO   = "Audio conversion, amplification, and interfacing.";

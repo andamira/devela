@@ -1,7 +1,7 @@
 //
 //!
-#![doc = crate::_DOC_COMPUTER_ZX!()] // public
-#![doc = crate::_doc!(modules: crate::computer; zx: spectrum)] //
+#![doc = crate::_DOC_COMPUTER_SINCLAIR!()] // public
+#![doc = crate::_doc!(modules: crate::computer; sinclair: spectrum)] //
 #![doc = crate::_doc!(flat:"computer")]
 #![doc = crate::_doc!(hr)]
 //!

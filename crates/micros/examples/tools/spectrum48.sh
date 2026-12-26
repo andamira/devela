@@ -122,12 +122,12 @@ build() {
     case "$ORIGIN_HEX" in
         0x8000) export SPECTRUM_LINKER=spectrum48.x ;;
         0x7400)
-            SPECTRUM_LINKER="$TOOLS_DIR/../../src/computer/zx/spectrum/s48/spectrum48-cold.x"
+            SPECTRUM_LINKER="$TOOLS_DIR/../../src/computer/sinclair/spectrum/s48/spectrum48-cold.x"
             require_file "$SPECTRUM_LINKER"
             export SPECTRUM_LINKER
             ;;
         0x7800)
-            template="$TOOLS_DIR/../../src/computer/zx/spectrum/s48/spectrum48.x"
+            template="$TOOLS_DIR/../../src/computer/sinclair/spectrum/s48/spectrum48.x"
             require_file "$template"
             mkdir -p "$TARGET_DIR/$TARGET"
             SPECTRUM_LINKER="$TARGET_DIR/$TARGET/spectrum48-7800.x"
