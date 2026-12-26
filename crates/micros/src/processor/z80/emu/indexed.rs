@@ -26,10 +26,12 @@ impl Z80Cpu {
             }
             0x23 => {
                 index = index.wrapping_add(1);
+                self.idle_refresh(bus, 2);
                 10
             }
             0x2B => {
                 index = index.wrapping_sub(1);
+                self.idle_refresh(bus, 2);
                 10
             }
             0x09 | 0x19 | 0x29 | 0x39 => {
@@ -40,6 +42,7 @@ impl Z80Cpu {
                     | carry as u8
                     | (((index ^ rhs ^ sum) >> 8) as u8 & 0x10);
                 index = sum;
+                self.idle_refresh(bus, 7);
                 15
             }
             0xE1 => {
@@ -47,6 +50,7 @@ impl Z80Cpu {
                 14
             }
             0xE5 => {
+                self.idle_refresh(bus, 1);
                 self.push(bus, index);
                 15
             }
@@ -60,6 +64,7 @@ impl Z80Cpu {
             }
             0xF9 => {
                 self.sp = index;
+                self.idle_refresh(bus, 2);
                 10
             }
             0x76 => {
@@ -69,7 +74,9 @@ impl Z80Cpu {
             0xCB => {
                 let addr = index.wrapping_add_signed(self.fetch(bus) as i8 as i16);
                 let sub = self.fetch(bus);
+                self.idle_operand(bus, 2);
                 let value = bus.read(addr);
+                bus.idle(addr, 1);
                 if let Some(result) = self.bit_op(sub, value, (addr >> 8) as u8) {
                     bus.write(addr, result);
                     if sub & 7 != 6 {
@@ -117,28 +124,34 @@ impl Z80Cpu {
                 let addr = index.wrapping_add_signed(self.fetch(bus) as i8 as i16);
                 if op == 0x36 {
                     let value = self.fetch(bus);
+                    self.idle_operand(bus, 2);
                     bus.write(addr, value);
                     19
                 } else {
+                    self.idle_operand(bus, 5);
                     let value = self.inc_dec(bus.read(addr), op == 0x35);
+                    bus.idle(addr, 1);
                     bus.write(addr, value);
                     23
                 }
             }
             _ if op & 0xC7 == 0x46 => {
                 let addr = index.wrapping_add_signed(self.fetch(bus) as i8 as i16);
+                self.idle_operand(bus, 5);
                 let value = bus.read(addr);
                 self.put(bus, (op >> 3) & 7, value);
                 19
             }
             0x70..=0x77 => {
                 let addr = index.wrapping_add_signed(self.fetch(bus) as i8 as i16);
+                self.idle_operand(bus, 5);
                 let value = self.get(bus, op & 7);
                 bus.write(addr, value);
                 19
             }
             _ if op & 0xC7 == 0x86 => {
                 let addr = index.wrapping_add_signed(self.fetch(bus) as i8 as i16);
+                self.idle_operand(bus, 5);
                 self.alu((op >> 3) & 7, bus.read(addr));
                 19
             }

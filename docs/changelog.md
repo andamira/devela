@@ -652,6 +652,8 @@ This release…
 - add `ComputerSpectrum48::screen_line_rgb8` to decode a scanline from display memory.
 - add `Spectrum48Bus` for borrowed ROM, RAM and ULA output.
 - add `Spectrum48Machine` for frame timing and keyboard matrix reads.
+- delay the accesses to the ULA port and to the RAM it shares in `Spectrum48Machine`,
+  at each machine cycle, as the ULA does while it draws the bitmap.
 - add allocation-free `Spectrum48Machine::boot` for cold ROM boot across frontends.
 - add borrowed `SpectrumTape` and `SpectrumTapError` for standard TAP pulse playback through EAR.
 - make TAP playback shared across Spectrum models via the `spectrum_tape` feature.
@@ -677,6 +679,9 @@ This release…
 - add alternate registers, refresh, decimal adjustment, block transfers, and more indexed instructions.
 - support maskable interrupts, port reads, CB operations and selected indexed instructions.
 - emulate undocumented IX/IY byte operations and the OUT (C),r family.
+- emulate `NEG`, and the block instructions that search and use ports.
+- add `Z80Bus` methods `fetch` and `idle`, so that a bus can time every machine cycle
+  and insert wait states.
 - add `ProcessorMos6502`.
 
 ---

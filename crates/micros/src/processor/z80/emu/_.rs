@@ -9,17 +9,28 @@ mod interrupt;
 
 #[doc = crate::_tags!(hw io)]
 /// Memory and I/O operations used by the current instruction subset.
+///
+/// The calls follow the machine cycles of the processor, in order and with the address
+/// it has on the bus, so an implementation can keep time and insert wait states.
+/// Without them the T-states of the calls always add up to the ones the CPU returns.
 #[doc = crate::_doc_meta!{location("processor/z80", trait Z80Bus)}]
 pub trait Z80Bus {
-    /// Reads a byte, including opcode and operand fetches.
+    /// Reads a byte, including instruction operands, in 3 T-states.
     fn read(&mut self, address: u16) -> u8;
-    /// Writes a byte.
+    /// Reads an opcode byte, in 4 T-states. By default the same as `read`.
+    fn fetch(&mut self, address: u16) -> u8 {
+        self.read(address)
+    }
+    /// Keeps the address on the bus for some T-states, without accessing it.
+    /// Does nothing by default.
+    fn idle(&mut self, _address: u16, _tstates: u8) {}
+    /// Writes a byte, in 3 T-states.
     fn write(&mut self, address: u16, value: u8);
-    /// Reads an I/O port. An undriven bus defaults to all bits high.
+    /// Reads an I/O port, in 4 T-states. An undriven bus defaults to all bits high.
     fn input(&mut self, _port: u16) -> u8 {
         0xFF
     }
-    /// Writes to the full 16-bit I/O address.
+    /// Writes to the full 16-bit I/O address, in 4 T-states.
     fn output(&mut self, port: u16, value: u8);
 }
 
@@ -321,6 +332,87 @@ mod _basic_test {
         assert_eq!((cpu.a, cpu.f), (0, 0x55)); // 45+55 in packed decimal
         assert_eq!(cpu.step(&mut bus), Ok(15));
         assert_eq!((cpu.h, cpu.l, cpu.f), (0x7F, 0xFE, 0x3E));
+    }
+
+    /// Adds up the T-states of the bus calls.
+    struct TimedBus(Bus, u32);
+    #[rustfmt::skip]
+    impl Z80Bus for TimedBus {
+        fn read(&mut self, a: u16) -> u8 { self.1 += 3; self.0.read(a) }
+        fn fetch(&mut self, a: u16) -> u8 { self.1 += 4; self.0.read(a) }
+        fn idle(&mut self, _: u16, n: u8) { self.1 += u32::from(n); }
+        fn write(&mut self, a: u16, v: u8) { self.1 += 3; self.0.write(a, v); }
+        fn input(&mut self, _: u16) -> u8 { self.1 += 4; 0xFF }
+        fn output(&mut self, _: u16, _: u8) { self.1 += 4; }
+    }
+    #[test]
+    fn bus_calls_add_up_to_the_cost() {
+        let mut bus = TimedBus(Bus([0; 65536]), 0);
+        let mut check = |code: [u8; 4]| {
+            for f in [0, 0xFF] {
+                bus.0.0[0x100..0x104].copy_from_slice(&code);
+                bus.1 = 0;
+                let mut cpu = Z80Cpu {
+                    pc: 0x100,
+                    sp: 0x8000,
+                    h: 0x90,
+                    b: 2,
+                    f,
+                    ..Default::default()
+                };
+                (cpu.ix, cpu.iy) = (0x9000, 0x9000);
+                if let Ok(cost) = cpu.step(&mut bus) {
+                    assert_eq!(bus.1, u32::from(cost), "{code:02X?}");
+                }
+            }
+        };
+        for op in 0..=255 {
+            check([op, 1, 0x90, 0]);
+            for prefix in [0xCB, 0xDD, 0xED, 0xFD] {
+                check([prefix, op, 1, 0x90]);
+            }
+            check([0xDD, 0xCB, 1, op]);
+        }
+        let mut cpu = Z80Cpu {
+            iff1: true,
+            im: 2,
+            sp: 0x8000,
+            ..Default::default()
+        };
+        bus.1 = 0;
+        assert_eq!((cpu.interrupt(&mut bus, 0xFF), bus.1), (19, 19));
+    }
+
+    #[test]
+    fn negate_and_block_search() {
+        let mut bus = Bus([0; 65536]);
+        // NEG; CPIR; CPD
+        bus.0[..6].copy_from_slice(&[0xED, 0x44, 0xED, 0xB1, 0xED, 0xA9]);
+        bus.0[0x9000..0x9003].copy_from_slice(&[1, 2, 0xFB]);
+        let mut cpu = Z80Cpu { a: 5, h: 0x90, c: 9, ..Default::default() };
+        assert_eq!(cpu.step(&mut bus), Ok(8));
+        assert_eq!((cpu.a, cpu.f & 0xD7), (0xFB, 0x93));
+        for (cost, pc) in [(21, 2), (21, 2), (16, 4)] {
+            assert_eq!(cpu.step(&mut bus), Ok(cost));
+            assert_eq!(cpu.pc, pc);
+        }
+        assert_eq!((cpu.h, cpu.l, cpu.c), (0x90, 3, 6));
+        assert_eq!(cpu.f & 0xD7, 0x47); // found, more left, and the carry is kept
+        assert_eq!(cpu.step(&mut bus), Ok(16));
+        assert_eq!((cpu.l, cpu.c, cpu.f & 0x40), (2, 5, 0));
+    }
+
+    #[test]
+    fn block_ports() {
+        let mut bus = Bus([0; 65536]);
+        // INI; INIR, from an undriven port
+        bus.0[..4].copy_from_slice(&[0xED, 0xA2, 0xED, 0xB2]);
+        let mut cpu = Z80Cpu { b: 3, c: 0xFF, h: 0x90, ..Default::default() };
+        for cost in [16, 21, 16] {
+            assert_eq!(cpu.step(&mut bus), Ok(cost));
+        }
+        assert_eq!(bus.0[0x9000..0x9004], [0xFF, 0xFF, 0xFF, 0]);
+        assert_eq!((cpu.pc, cpu.b, cpu.l, cpu.f & 0x42), (4, 0, 3, 0x42));
     }
 
     #[test]

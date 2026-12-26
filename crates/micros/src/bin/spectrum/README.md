@@ -54,7 +54,9 @@ Autoload still assumes the original 48K keyword-entry keyboard.
 The live X11 display captures border changes across the raster, including
 the original tape loading stripes. Screen memory is still rendered as a
 snapshot, and border writes are timed at instruction boundaries rather
-than individual ULA bus cycles. Memory and I/O contention are not modeled.
+than individual ULA bus cycles. The ULA delays the accesses to its port and
+to the memory between `0x4000` and `0x7FFF`, as in the real machine, except
+in programs run directly, without `--frames` or `--live`.
 
 ## ROMs
 

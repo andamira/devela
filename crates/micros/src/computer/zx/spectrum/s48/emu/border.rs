@@ -59,7 +59,7 @@ impl Spectrum48BorderFrame {
 /// Use with `Spectrum48Machine::step_with_border` or `frame_with_border`.
 /// The capture is separate from the machine so headless emulation need not
 /// allocate raster storage. Border changes are timed at instruction boundaries;
-/// this does not model ULA I/O contention or individual Z80 bus cycles.
+/// the color changes at the end of the instruction, not at its bus cycle.
 pub struct Spectrum48Border {
     frames: [Spectrum48BorderFrame; 2],
     writing: usize,

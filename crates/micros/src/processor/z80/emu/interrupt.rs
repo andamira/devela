@@ -22,6 +22,7 @@ impl Z80Cpu {
         self.halted = false;
         self.iff1 = false;
         self.iff2 = false;
+        bus.idle(self.pc, 7);
         self.push(bus, self.pc);
         if self.im == 2 {
             self.pc = Self::read_word(bus, target);
