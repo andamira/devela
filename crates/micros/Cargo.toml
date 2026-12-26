@@ -140,6 +140,8 @@ computer_all = [
 			spectrum_tape = ["spectrum"]
 			spectrum48 = ["spectrum"]
 			spectrum48_emu = ["spectrum48", "spectrum_tape", "z80_emu"]
+			# embedded ROMs, with their own licenses. Only from the repository.
+			spectrum48_rom = ["spectrum48"] # see assets/spectrum/README.md
 			# frontends
 			spectrum_cli = ["spectrum48_emu", "devela/pnm"]
 			spectrum_x11 = ["spectrum_cli", "devela/x11", "devela/std", "devela/time"]

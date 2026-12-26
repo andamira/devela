@@ -1,12 +1,18 @@
 # Spectrum emulator
 
-From the workspace root, with an external 16 KiB 48K ROM:
+From the workspace root, with the original 48K ROM embedded:
 
 ```sh
-cargo run --release --bin spectrum -p devela_micros --features spectrum_x11 -- --boot --rom 48.rom
+cargo run --release --bin spectrum -p devela_micros --features spectrum_x11,spectrum48_rom
 # alternatively:
-./x rrb spectrum -p devela_micros -F spectrum_x11 -- --boot --rom 48.rom
+./x rrb spectrum -p devela_micros -F spectrum_x11,spectrum48_rom
 ```
+
+It boots into BASIC. Give it a tape to load and run it: `-- --turbo-tape program.tap`.
+The same as `--boot --autoload --turbo-tape --tape program.tap`.
+
+Another 16 KiB ROM can be used with `--rom 48.rom`, which is
+needed without the feature `spectrum48_rom`.
 
 Append `--tape program.tap` to mount a tape. It starts automatically when
 the guest polls EAR like a loader, and pauses when polling ceases.
@@ -60,7 +66,13 @@ in programs run directly, without `--frames` or `--live`.
 
 ## ROMs
 
-The emulator does not include firmware. Pass a ROM file with `--rom`.
+The emulator only includes the original 48K ROM, with the opt-in feature
+`spectrum48_rom`. It needs the repository, since the ROM is not part of the
+package in crates.io. See its [notice](../../../assets/spectrum/README.md).
+Amstrad has kindly given permission to redistribute its copyrighted material,
+but retains that copyright.
+
+Pass any other ROM file with `--rom`.
 ROMs have their own licensing terms, independent of devela's source code.
 
 | ROM | Sources | Licensing and compatibility |
@@ -100,8 +112,8 @@ the smaller RAM map; 128K needs RAM/ROM paging, screen selection and other
 machine-specific hardware, including AY sound. Extra ROM files alone do not
 provide support for these machines.
 
-A future bundled ROM should be a separately licensed asset, with its source,
-version, notices and checksum. The allocation-free machine should continue
+Any other bundled ROM should also be a separately licensed asset, with its
+source, version, notices and checksum, and its own feature. The allocation-free machine should continue
 to accept borrowed ROM bytes so that desktop, browser and embedded hosts
 can select or supply firmware independently.
 

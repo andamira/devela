@@ -1,7 +1,9 @@
 //
 //! View a .scr file or run a .bin at 0x8000. By default stop at return or HALT.
 //! With spectrum_x11 on Linux, omit the output to view the display (Esc closes snapshots; F10 closes a live machine).
-//! Usage: spectrum --boot --rom 48.rom [--tape FILE.tap [--autoload | --fast-load] [--manual-tape] [--turbo-tape]] [--frames N OUTPUT.scr|OUTPUT.ppm]
+//! With spectrum48_rom the original ROM is embedded, and --rom is optional.
+//! Usage: spectrum [--rom 48.rom] [--turbo-tape] FILE.tap
+//!        spectrum --boot [--rom 48.rom] [--tape FILE.tap [--autoload | --fast-load] [--manual-tape] [--turbo-tape]] [--frames N OUTPUT.scr|OUTPUT.ppm]
 //!        spectrum [--live | --frames N] [--rom 48.rom] INPUT.bin|INPUT.scr [OUTPUT.ppm|OUTPUT.scr]
 //
 

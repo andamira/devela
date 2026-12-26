@@ -132,6 +132,16 @@ impl ComputerSpectrum48 {
     /// The system variable where the ROM counts frames, least significant byte first.
     pub const ROM_FRAMES_ADDR: u16 = 0x5C78;
 
+    /// The original ROM, to use it with an emulator.
+    ///
+    /// It's not covered by the license of devela. Amstrad has kindly given permission
+    /// to redistribute its copyrighted material, but retains that copyright.
+    /// See `assets/spectrum/README.md` in the repository for the conditions.
+    #[cfg(feature = "spectrum48_rom")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "spectrum48_rom")))]
+    pub const ROM: &'static [u8; Self::ROM_LEN as usize] =
+        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/spectrum/48.rom"));
+
     /// Returns the character set, from space to `©`.
     ///
     /// They follow ASCII except for `↑`, `£` and `©`, in place of `^`, `` ` `` and `DEL`.

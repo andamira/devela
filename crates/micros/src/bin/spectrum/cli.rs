@@ -5,15 +5,23 @@
 #[cfg(all(feature = "spectrum_x11", target_os = "linux"))]
 use super::x11;
 use super::{
-    basic, program,
+    basic,
+    program::{self, BUILTIN, Rom},
     screen::{Screen, ppm},
 };
 use devela::is;
 use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumTape, SpectrumUlaOut};
 use std::{env, fs, path::PathBuf};
 
+/// Reads a ROM file, or without a path returns the embedded ROM, if any.
+fn read_rom(path: Option<&PathBuf>) -> Result<Option<Box<Rom>>, String> {
+    let Some(path) = path else { return Ok(BUILTIN.map(|rom| Box::new(*rom))) };
+    let data = fs::read(path).map_err(|e| format!("ROM: {e}"))?;
+    data.try_into().map(Some).map_err(|_| "expected a 16384-byte ROM".into())
+}
+
 fn boot_command(
-    path: &PathBuf,
+    path: Option<&PathBuf>,
     tape_path: Option<&PathBuf>,
     autoload: bool,
     fast_load: bool,
@@ -33,11 +41,11 @@ fn boot_command(
     if tape_path.is_some() && frames.is_some() && !autoload {
         return Err("--frames with --tape requires --autoload".into());
     }
-    let data = fs::read(path).map_err(|e| format!("ROM: {e}"))?;
-    let rom = data.as_slice().try_into().map_err(|_| "expected a 16384-byte ROM")?;
+    let rom = read_rom(path)?
+        .ok_or("this build has no ROM: use --rom FILE or the feature spectrum48_rom")?;
     let mut ram = [0; S::RAM_LEN as usize];
     let tape_data = tape_path.map(fs::read).transpose().map_err(|e| format!("TAP: {e}"))?;
-    let mut guest = Spectrum48Machine::boot(rom, &mut ram);
+    let mut guest = Spectrum48Machine::boot(&rom, &mut ram);
     if let Some(data) = tape_data.as_deref() {
         let mut tape = SpectrumTape::new(data).map_err(|e| e.to_string())?;
         eprintln!("TAP duration at normal speed: {:.1}s", tape.duration().as_secs_f64());
@@ -63,9 +71,10 @@ fn boot_command(
         let [output] = paths else {
             return Err("--boot --frames requires one output path".into());
         };
-        if output == path
-            || (output.exists() && fs::canonicalize(output).ok() == fs::canonicalize(path).ok())
-        {
+        if path.is_some_and(|path| {
+            output == path
+                || (output.exists() && fs::canonicalize(output).ok() == fs::canonicalize(path).ok())
+        }) {
             return Err("choose an output separate from the ROM".into());
         }
         if tape_path.is_some_and(|tape| {
@@ -86,7 +95,7 @@ fn boot_command(
         .map_err(|e| e.to_string())
     } else {
         if !paths.is_empty() {
-            return Err("--boot takes only --rom FILE, or --frames N OUTPUT".into());
+            return Err("--boot takes only a tape, or --frames N OUTPUT".into());
         }
         #[cfg(all(feature = "spectrum_x11", target_os = "linux"))]
         {
@@ -165,12 +174,23 @@ pub(super) fn run() -> Result<(), String> {
             _ => break,
         }
     }
+    // A tape file alone boots and loads it, and nothing boots into BASIC.
+    if let [file, rest @ ..] = paths
+        && file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("tap"))
+    {
+        if tape_path.replace(file).is_some() {
+            return Err("expected a single tape".into());
+        }
+        (cold, autoload, paths) = (true, true, rest);
+    } else if env::args_os().len() == 1 && BUILTIN.is_some() {
+        cold = true;
+    }
     if cold {
         if live && frames.is_some() {
             return Err("--live and --frames are exclusive".into());
         }
         return boot_command(
-            rom_path.ok_or("--boot requires --rom FILE")?,
+            rom_path,
             tape_path,
             autoload,
             fast_load,
@@ -183,7 +203,7 @@ pub(super) fn run() -> Result<(), String> {
     if tape_path.is_some() || autoload || manual_tape || turbo_tape {
         return Err("tape options require --boot".into());
     }
-    if (live || frames.is_some()) && rom_path.is_none() {
+    if (live || frames.is_some()) && rom_path.is_none() && BUILTIN.is_none() {
         return Err("continuous execution requires --rom 48.rom".into());
     }
     let (input, output) = match paths {
@@ -191,9 +211,13 @@ pub(super) fn run() -> Result<(), String> {
         [input, output] => (input, Some(output)),
         [input] => (input, None),
         _ => {
-            return Err(
-                "usage: spectrum [--live | --frames N] [--rom 48.rom] INPUT.bin|INPUT.scr [OUTPUT.ppm|OUTPUT.scr]".into(),
-            );
+            let name = env!("CARGO_BIN_NAME");
+            return Err(format!(
+                "usage: {name} [--rom 48.rom] [--turbo-tape] FILE.tap\n       \
+                {name} --boot [--rom 48.rom] [--tape FILE.tap]\n       \
+                {name} [--live | --frames N] [--rom 48.rom] INPUT.bin|INPUT.scr \
+                [OUTPUT.ppm|OUTPUT.scr]"
+            ));
         }
     };
     if live && (frames.is_some() || output.is_some()) {
@@ -220,11 +244,8 @@ pub(super) fn run() -> Result<(), String> {
             SpectrumUlaOut::default(), // .scr omits the border
         ),
         Some("bin") => {
-            let data = rom_path.map(fs::read).transpose().map_err(|e| format!("ROM: {e}"))?;
-            let rom = match data.as_deref() {
-                Some(bytes) => bytes.try_into().map_err(|_| "expected a 16384-byte ROM")?,
-                None => program::BLANK,
-            };
+            let data = read_rom(rom_path)?;
+            let rom = data.as_deref().unwrap_or(program::BLANK);
             if live {
                 #[cfg(all(feature = "spectrum_x11", target_os = "linux"))]
                 {
@@ -257,7 +278,7 @@ pub(super) fn run() -> Result<(), String> {
                     ula.border(),
                     cpu.pc
                 );
-                if cpu.halted && rom_path.is_none() {
+                if cpu.halted && data.is_none() {
                     eprintln!("ROM reads returned zero. Use --rom 48.rom for ROM glyphs.");
                 }
                 (ram.first_chunk().unwrap(), ula)
