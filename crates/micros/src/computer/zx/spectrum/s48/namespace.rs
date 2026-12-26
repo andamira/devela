@@ -132,15 +132,23 @@ impl ComputerSpectrum48 {
     /// The system variable where the ROM counts frames, least significant byte first.
     pub const ROM_FRAMES_ADDR: u16 = 0x5C78;
 
-    /// The original ROM, to use it with an emulator.
+    /// The original ROM, to use it with an emulator, if it was found when compiling.
+    ///
+    /// It's looked for in `assets/spectrum/48.rom`. The package in crates.io doesn't have it.
     ///
     /// It's not covered by the license of devela. Amstrad has kindly given permission
     /// to redistribute its copyrighted material, but retains that copyright.
     /// See `assets/spectrum/README.md` in the repository for the conditions.
-    #[cfg(feature = "spectrum48_rom")]
-    #[cfg_attr(nightly_doc, doc(cfg(feature = "spectrum48_rom")))]
-    pub const ROM: &'static [u8; Self::ROM_LEN as usize] =
-        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/spectrum/48.rom"));
+    #[cfg(feature = "spectrum_roms")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "spectrum_roms")))]
+    pub const ROM: Option<&'static [u8; Self::ROM_LEN as usize]> = {
+        #[cfg(rom_spectrum48··)]
+        const ROM: Option<&[u8; ComputerSpectrum48::ROM_LEN as usize]> =
+            Some(include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/spectrum/48.rom")));
+        #[cfg(not(rom_spectrum48··))]
+        const ROM: Option<&[u8; ComputerSpectrum48::ROM_LEN as usize]> = None;
+        ROM
+    };
 
     /// Returns the character set, from space to `©`.
     ///

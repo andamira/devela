@@ -13,9 +13,9 @@ use devela_micros::{
 pub(super) type Rom = [u8; S::ROM_LEN as usize];
 pub(super) const BLANK: &Rom = &[0; S::ROM_LEN as usize];
 /// The ROM inside the executable, if any.
-#[cfg(feature = "spectrum48_rom")]
-pub(super) const BUILTIN: Option<&Rom> = Some(S::ROM);
-#[cfg(not(feature = "spectrum48_rom"))]
+#[cfg(feature = "spectrum_roms")]
+pub(super) const BUILTIN: Option<&Rom> = S::ROM;
+#[cfg(not(feature = "spectrum_roms"))]
 pub(super) const BUILTIN: Option<&Rom> = None;
 
 #[derive(Debug)]

@@ -3,16 +3,16 @@
 From the workspace root, with the original 48K ROM embedded:
 
 ```sh
-cargo run --release --bin spectrum -p devela_micros --features spectrum_x11,spectrum48_rom
+cargo run --release --bin spectrum -p devela_micros --features spectrum_x11,spectrum_roms
 # alternatively:
-./x rrb spectrum -p devela_micros -F spectrum_x11,spectrum48_rom
+./x rrb spectrum -p devela_micros -F spectrum_x11,spectrum_roms
 ```
 
 It boots into BASIC. Give it a tape to load and run it: `-- --turbo-tape program.tap`.
 The same as `--boot --autoload --turbo-tape --tape program.tap`.
 
 Another 16 KiB ROM can be used with `--rom 48.rom`, which is
-needed without the feature `spectrum48_rom`.
+needed when there isn't any embedded.
 
 Append `--tape program.tap` to mount a tape. It starts automatically when
 the guest polls EAR like a loader, and pauses when polling ceases.
@@ -55,7 +55,8 @@ auto leaves playback unchanged. The final tape gap plays to completion.
 
 Turbo runs full guest CPU instructions and EAR pulses without wall-clock
 pacing, then resumes normal speed. It is not a ROM trap.
-Autoload still assumes the original 48K keyword-entry keyboard.
+Autoload enters `LOAD` as a keyword, like in the original ROM, or by letters in
+the ROMs that expect them, like OpenSE BASIC.
 
 The live X11 display captures border changes across the raster, including
 the original tape loading stripes. Screen memory is still rendered as a
@@ -66,9 +67,9 @@ in programs run directly, without `--frames` or `--live`.
 
 ## ROMs
 
-The emulator only includes the original 48K ROM, with the opt-in feature
-`spectrum48_rom`. It needs the repository, since the ROM is not part of the
-package in crates.io. See its [notice](../../../assets/spectrum/README.md).
+The opt-in feature `spectrum_roms` embeds the known ROMs that it finds in
+`assets/spectrum/`, and compiles without the missing ones. The repository
+has the original 48K ROM. The package in crates.io doesn't. See its [notice](../../../assets/spectrum/README.md).
 Amstrad has kindly given permission to redistribute its copyrighted material,
 but retains that copyright.
 
@@ -113,7 +114,7 @@ machine-specific hardware, including AY sound. Extra ROM files alone do not
 provide support for these machines.
 
 Any other bundled ROM should also be a separately licensed asset, with its
-source, version, notices and checksum, and its own feature. The allocation-free machine should continue
+source, version, notices and checksum. The allocation-free machine should continue
 to accept borrowed ROM bytes so that desktop, browser and embedded hosts
 can select or supply firmware independently.
 

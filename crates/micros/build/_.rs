@@ -37,6 +37,9 @@ mod environment; // SYMLINK to ../../devela/build/environment.rs
 #[path = "linking/_.rs"]
 mod linking; // target linker support
 
+#[cfg(feature = "spectrum_roms")]
+mod roms; // embedded ROMs
+
 fn main() {
     if let Err(err) = try_main() {
         panic!("{}", err);
@@ -49,6 +52,8 @@ fn try_main() -> Result<(), Box<dyn core::error::Error>> {
 
     environment::main()?;
     linking::main()?;
+    #[cfg(feature = "spectrum_roms")]
+    roms::main()?;
 
     #[cfg(feature = "__dbg")]
     Build::println_start_end("devela_micros build script", false);

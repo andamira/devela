@@ -91,10 +91,10 @@ fn paint_with_rom() {
 }
 
 #[test]
-#[cfg_attr(not(feature = "spectrum48_rom"), ignore = "requires the feature spectrum48_rom")]
+#[cfg_attr(not(feature = "spectrum_roms"), ignore = "requires the feature spectrum_roms")]
 fn basic_with_rom() {
     use devela_micros::SpectrumKey as K;
-    let rom = BUILTIN.unwrap();
+    let Some(rom) = BUILTIN else { return }; // the package in crates.io has none
     let mut ram = [0; 49152];
     let mut guest = Spectrum48Machine::boot(rom, &mut ram);
     // FNV-1a fingerprints of independent SkoolKit screen snapshots (standard 48K ROM).
@@ -121,13 +121,13 @@ fn basic_with_rom() {
 }
 
 #[test]
-#[cfg_attr(not(feature = "spectrum48_rom"), ignore = "requires the feature spectrum48_rom")]
+#[cfg_attr(not(feature = "spectrum_roms"), ignore = "requires the feature spectrum_roms")]
 fn tape_with_rom() {
     check_tape_with_rom(false, false);
 }
 
 #[test]
-#[cfg_attr(not(feature = "spectrum48_rom"), ignore = "requires the feature spectrum48_rom")]
+#[cfg_attr(not(feature = "spectrum_roms"), ignore = "requires the feature spectrum_roms")]
 fn auto_tape_with_rom() {
     check_tape_with_rom(true, false);
     check_tape_with_rom(true, true);
@@ -160,7 +160,7 @@ fn check_tape_with_rom(auto: bool, trailing: bool) {
     block(&mut image, 0xFF, basic);
     header(&mut image, 3, code.len() as u16, 0x8000, 0x8000);
     block(&mut image, 0xFF, &code);
-    let rom = BUILTIN.unwrap();
+    let Some(rom) = BUILTIN else { return }; // the package in crates.io has none
     // Verify that the ROM rejects the very same tape if the checksum is corrupted.
     for corrupt in [false, true] {
         let mut image = image.clone();

@@ -631,9 +631,11 @@ This release…
 - document the Spectrum emulator, ROM sources and licensing, and future machine variants.
 - enable automatic tape transport by default; add live tape acceleration and F7/F8 toggles.
 - render timed Spectrum border colors across the live X11 raster, including tape loading stripes.
-- embed the original 48K ROM in `spectrum` with the `spectrum48_rom` feature, making `--rom` optional,
-  and boot into BASIC without arguments.
+- embed in `spectrum` the ROMs found in `assets/spectrum/`, with the `spectrum_roms` feature.
+  With the original 48K ROM `--rom` is optional, and it boots into BASIC without arguments.
 - boot, load and run a tape given alone to `spectrum`.
+- enter the command that loads the tape as the ROM expects it, by keyword or by letters,
+  supporting OpenSE BASIC.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.

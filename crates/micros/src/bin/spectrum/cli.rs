@@ -41,8 +41,7 @@ fn boot_command(
     if tape_path.is_some() && frames.is_some() && !autoload {
         return Err("--frames with --tape requires --autoload".into());
     }
-    let rom = read_rom(path)?
-        .ok_or("this build has no ROM: use --rom FILE or the feature spectrum48_rom")?;
+    let rom = read_rom(path)?.ok_or("this build has no ROM: use --rom FILE")?;
     let mut ram = [0; S::RAM_LEN as usize];
     let tape_data = tape_path.map(fs::read).transpose().map_err(|e| format!("TAP: {e}"))?;
     let mut guest = Spectrum48Machine::boot(&rom, &mut ram);

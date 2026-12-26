@@ -81,7 +81,7 @@ Programs run in Fuse by default. `RUNNER` chooses another emulator, with any arg
 For example devela's own, installed from the root of the repository:
 
 ```sh
-cargo install --path crates/micros --bin spectrum --features spectrum_x11,spectrum48_rom
+cargo install --path crates/micros --bin spectrum --features spectrum_x11,spectrum_roms
 ```
 ```sh
 RUNNER="spectrum --turbo-tape" ./example.sh run plasma_pixels

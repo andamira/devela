@@ -1,7 +1,7 @@
 # ZX Spectrum ROMs
 
 These files are **not** covered by the license of devela.
-They are only embedded with their own opt-in feature,
+They are only embedded with the opt-in feature `spectrum_roms`, when they are found here,
 and they aren't included in the package published in crates.io.
 
 ## `48.rom`
@@ -9,7 +9,6 @@ and they aren't included in the package published in crates.io.
 The original ROM of the ZX Spectrum 16K and 48K, unmodified.
 
 - Copyright © 1982 Sinclair Research Ltd. The rights passed to Amstrad plc.
-- Feature: `spectrum48_rom`.
 - Size: 16384 bytes.
 - SHA-1: `5ea7c2b824672e914525d1d5c419d71b84a426a2`
 
