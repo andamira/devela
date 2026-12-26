@@ -29,9 +29,13 @@ impl TermBackend for TermLinux {
     fn term_capabilities(&self) -> TermCaps {
         TermLinux::term_capabilities(self)
     }
-    #[cfg(all(feature = "event", feature = "time"))]
+    #[cfg(feature = "time")]
     fn probe_term_capabilities(&mut self) -> LinuxResult<TermCaps> {
         TermLinux::probe_term_capabilities(self)
+    }
+    #[cfg(feature = "time")]
+    fn probe_image_capabilities(&mut self) -> LinuxResult<TermCaps> {
+        TermLinux::probe_image_capabilities(self)
     }
     #[cfg(feature = "event")]
     fn listen_resize(&mut self) {

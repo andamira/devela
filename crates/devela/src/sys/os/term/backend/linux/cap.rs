@@ -30,13 +30,14 @@ impl TermLinux {
     /// It adds the replies of a [`TermProbe`][crate::TermProbe]
     /// to [`TermCaps::ANSI_BASE`].
     /// It's as fast as the terminal in replying, or takes half a second if it doesn't.
-    /// What the user types in the meantime is queued as events.
+    /// With `event`, what the user types in the meantime is queued as events.
     ///
     /// # Features
     /// Available with the `time` feature,
     /// because probing uses bounded waits for terminal replies.
     // IMPROVE: add more queries
-    #[cfg(all(feature = "event", feature = "time"))]
+    #[cfg(feature = "time")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "time")))]
     pub fn probe_term_capabilities(&mut self) -> LinuxResult<TermCaps> {
         let _guard = Linux::scoped_event_mode()?;
         self.run_probe(TermProbe::new(TermCaps::ANSI_BASE))

@@ -112,7 +112,7 @@ cpal = ["std", "dep:cpal", "devela/pcm"]
 	cpal_pipewire = ["cpal", "cpal/pipewire"] # libspa 0.10.1 needs PipeWire >= 0.3.65 headers.
 
 crossterm = [
-	"std", "dep:crossterm", "devela/term", "devela/event", "devela/time", "devela/run", "devela/io",
+	"std", "dep:crossterm", "dep:libc", "devela/term", "devela/event", "devela/time", "devela/run", "devela/io",
 ]
 
 gilrs = ["std", "dep:gilrs", "devela/event", "devela/run", "devela/time", "devela/io"]
@@ -161,6 +161,8 @@ sdl3 = { workspace = true, optional = true }
 symphonia = { workspace = true, optional = true }
 symphonia-adapter-libopus = { workspace = true, optional = true }
 
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true, optional = true }
 
 [dev-dependencies]
 devela = { workspace = true, features = ["pnm"] }

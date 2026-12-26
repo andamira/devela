@@ -5,11 +5,13 @@
 mod input;
 
 use ::crossterm::{cursor, event, execute, style, terminal as tty};
-use devela::{Cell, Duration, EventKind, Rc, RunWait, SystemInstant, TimeDeadline, is};
+use devela::{Cell, Duration, EventKind, Rc, RunWait, SystemInstant, TimeDeadline, VecDeque, is};
 use devela::{Io, IoError, IoErrorKind, IoResult, IoWrite};
 use devela::{
     TermBackend, TermCap, TermCaps, TermLineMode, TermMode, TermPollPolicy, TermSession, TermSize,
 };
+#[cfg(unix)]
+use devela::{TermInputParser, TermProbe};
 
 #[doc = crate::_tags!(term platform)]
 /// Terminal host for a single synchronous reader on one thread.
@@ -21,10 +23,20 @@ use devela::{
 ///
 /// Use one session at a time. Mouse capture uses cell coordinates.
 /// Crossterm decodes Escape before delivery, so all immediate policies coincide.
+///
+/// # Probing
+/// On Unix, with stdin and stdout on a terminal, probing reads the replies
+/// with a [`TermProbe`][devela::TermProbe] before Crossterm can see them,
+/// and queues what the user types in the meantime.
+/// Modes that a session can't enable are left out.
+/// Elsewhere it returns the current capabilities.
 #[derive(Debug)]
 pub struct TermCrossterm {
     size: Option<TermSize>,
     mode: Rc<Cell<TermMode>>,
+    caps: TermCaps,
+    // events typed while probing
+    typed: VecDeque<EventKind>,
 }
 
 #[doc = crate::_tags!(term guard)]
@@ -74,6 +86,8 @@ impl TermBackend for TermCrossterm {
         Ok(Self {
             size: Some(Self::cell_size(tty::size()?)),
             mode: Rc::new(Cell::new(TermMode::new())),
+            caps: Self::default_caps(),
+            typed: VecDeque::new(),
         })
     }
     fn session(&mut self, mode: TermMode) -> IoResult<Self::Session> {
@@ -140,11 +154,15 @@ impl TermBackend for TermCrossterm {
         Ok(self.size)
     }
     fn term_capabilities(&self) -> TermCaps {
-        let mut caps = TermCaps::new();
-        for c in [TermCap::Keyboard, TermCap::Mouse, TermCap::MouseDrag, TermCap::MouseMotion] {
-            caps.set_cap(c);
-        }
-        caps
+        self.caps
+    }
+    #[cfg(unix)]
+    fn probe_term_capabilities(&mut self) -> IoResult<TermCaps> {
+        self.run_probe(TermProbe::new(TermCaps::ANSI_BASE))
+    }
+    #[cfg(unix)]
+    fn probe_image_capabilities(&mut self) -> IoResult<TermCaps> {
+        self.run_probe(TermProbe::images(self.caps))
     }
     fn listen_resize(&mut self) {}
     fn wait_event(&mut self) -> IoResult<EventKind> {
@@ -157,6 +175,9 @@ impl TermBackend for TermCrossterm {
     fn poll_event_with(&mut self, policy: TermPollPolicy) -> IoResult<Option<EventKind>> {
         if matches!(policy, TermPollPolicy::Blocking) {
             return self.wait_event().map(Some);
+        }
+        if let Some(e) = self.typed.pop_front() {
+            return Ok(Some(e));
         }
         // Drain filtered reports before declaring the input queue empty.
         while event::poll(Duration::ZERO)? {
@@ -172,7 +193,42 @@ impl TermCrossterm {
         TermSize { cols, rows, x: 0, y: 0 }
     }
 
+    fn default_caps() -> TermCaps {
+        let mut caps = TermCaps::new();
+        for c in [TermCap::Keyboard, TermCap::Mouse, TermCap::MouseDrag, TermCap::MouseMotion] {
+            caps.set_cap(c);
+        }
+        caps
+    }
+
+    /// Does the I/O of a `probe` in raw mode, and keeps the resulting capabilities.
+    #[cfg(unix)]
+    fn run_probe(&mut self, mut probe: TermProbe) -> IoResult<TermCaps> {
+        if !super::probe::is_terminal() {
+            return Ok(self.caps);
+        }
+        let raw = tty::is_raw_mode_enabled()?;
+        is! { !raw, tty::enable_raw_mode()? }
+        let mut typed = Vec::new();
+        let result = super::probe::exchange(&mut probe, &mut typed);
+        is! { !raw, tty::disable_raw_mode()? }
+
+        let mut parser = TermInputParser::new();
+        self.typed.extend(typed.into_iter().filter_map(|byte| parser.feed(byte)));
+        self.typed.extend(parser.flush_escape());
+        result?;
+
+        self.caps = probe.caps();
+        for cap in [TermCap::MouseSgrPixels, TermCap::BracketedPaste, TermCap::SyncUpdate] {
+            self.caps.unset_cap(cap);
+        }
+        Ok(self.caps)
+    }
+
     fn next_event(&mut self, timeout: Option<Duration>) -> IoResult<Option<EventKind>> {
+        if let Some(e) = self.typed.pop_front() {
+            return Ok(Some(e));
+        }
         let read = || {
             if let Some(dt) = timeout
                 && !event::poll(dt)?

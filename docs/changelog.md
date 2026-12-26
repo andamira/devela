@@ -458,6 +458,9 @@ This release…
   and gives back the bytes typed meanwhile.
   - use it in `TermLinux`, which now keeps typed arrows and the ANSI baseline capabilities,
     and no longer waits for silent terminals.
+- add `TermBackend::probe_image_capabilities`.
+- `TermLinux::probe_term_capabilities` no longer needs the `event` feature.
+- stop counting permanently reset modes as supported.
 
 ### text::draw
 - new module `text::draw`.
@@ -605,6 +608,7 @@ This release…
 ##### sys::os::term
 
 - add types: `TermCrossterm` and `TermCrosstermRestore`.
+  - probes terminal capabilities on Unix with `TermProbe`.
 
 ---
 

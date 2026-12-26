@@ -144,6 +144,10 @@ features = ["wgi"] # IMPROVE: new windows feature
 version = "0.25.10" # ✓ https://github.com/image-rs/image/blob/main/CHANGES.md
 default-features = false # 22 https://docs.rs/crate/image/latest/features
 
+[workspace.dependencies.libc] # https://crates.io/crates/libc (unsafe)
+version = "0.2" # ✓ https://github.com/rust-lang/libc/blob/libc-0.2/CHANGELOG.md
+default-features = false
+
 [workspace.dependencies.midir]
 version = "0.11.2" # ✓ https://github.com/Boddlnagg/midir/blob/master/CHANGELOG.md
 default-features = false # 8 https://docs.rs/crate/midir/latest/features

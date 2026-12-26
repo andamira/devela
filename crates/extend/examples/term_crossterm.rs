@@ -10,6 +10,8 @@ fn main() -> IoResult<()> {
     term.listen_resize();
 
     let _session = term.session(TermMode::raw().fullscreen().mouse_motion())?;
+    let caps = term.probe_term_capabilities()?;
+    term.print(format!("{caps:?}\r\n").as_bytes())?;
     term.print(b"Press keys, move the mouse or resize. Esc exits.\r\n")?;
 
     let mut next = term.deadline_after(Duration::from_secs(1)).unwrap();

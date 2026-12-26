@@ -252,7 +252,8 @@ impl TermProbe {
     }
     /// Reads `ESC [ ? mode ; status $`, before the final `y`.
     ///
-    /// A status of 0 means the mode isn't recognized.
+    /// Counts as supported the modes that can be set: a status of 0 means unrecognized,
+    /// and 4 permanently reset.
     const fn dec_mode(&mut self) {
         let (mut mode, mut status, mut second) = (0u32, 0u8, false);
         whilst! { i in 3..self.len as usize - 1; {
@@ -263,7 +264,7 @@ impl TermProbe {
                 _ => return,
             }
         }}
-        is! { status == 0 || status > 4, return }
+        is! { status == 0 || status > 3, return }
         let cap = match mode {
             1000 => TermCap::Mouse,
             1002 => TermCap::MouseDrag,
@@ -331,7 +332,7 @@ mod _test {
         let mut p = probe();
         let out = run(
             &mut p,
-            b"\x1b[?1000;2$y\x1b[?1002;1$y\x1b[?1003;0$y\x1b[?1006;4$y\x1b[?1016;2$y\x1b[?1004;2$y\
+            b"\x1b[?1000;2$y\x1b[?1002;1$y\x1b[?1003;0$y\x1b[?1006;3$y\x1b[?1016;2$y\x1b[?1004;2$y\
 \x1b[?2004;2$y\x1b[?1049;2$y\x1b[?2026;2$y\x1b_Gi=31;OK\x1b\\\x1b[?62;4;22c",
         );
         assert!(out.is_empty());
@@ -354,6 +355,13 @@ mod _test {
             assert!(c.has(cap), "{cap:?}");
         }
         assert!(!c.has(TermCap::MouseMotion));
+    }
+    #[test]
+    fn permanently_reset_modes() {
+        let mut p = probe();
+        assert!(run(&mut p, b"\x1b[?1016;4$y\x1b[?2026;0$y\x1b[?62c").is_empty());
+        assert!(!p.caps().has(TermCap::MouseSgrPixels));
+        assert!(!p.caps().has(TermCap::SyncUpdate));
     }
     #[test]
     fn refusals() {
