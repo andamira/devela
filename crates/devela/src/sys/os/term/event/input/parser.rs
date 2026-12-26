@@ -2,7 +2,7 @@
 //! Defines [`TermInputParser`].
 //
 
-use crate::{_impl_init, EventKind, Key, TermInputState, TermParsed};
+use crate::{_impl_init, EventKind, Key, KeyMods, TermInputState, TermParsed};
 
 #[doc = crate::_tags!(term event parser)]
 /// Parses terminal input bytes into normalized events.
@@ -24,10 +24,29 @@ use crate::{_impl_init, EventKind, Key, TermInputState, TermParsed};
 /// Terminal replies used for probing capabilities are parsed internally
 /// and are exposed only inside the crate.
 ///
-/// # Escape handling
+/// # Pending input
+/// The parser does no I/O and keeps no time, so the host decides when input is over.
+///
 /// A lone `ESC` byte is ambiguous: it may be the Escape key, or it may begin a
-/// longer escape sequence. Backends should call [`flush_escape`][Self::flush_escape]
-/// after their escape timeout expires.
+/// longer escape sequence. A host can resolve it with
+/// [`flush_escape`][Self::flush_escape] as soon as no more bytes are ready.
+///
+/// Longer sequences can arrive split, and some are also typed, like Alt+`[`.
+/// While [`is_pending`][Self::is_pending] a host should wait longer for the next byte,
+/// and then call [`flush`][Self::flush].
+///
+/// ```
+/// # use devela::{Key, TermInputParser};
+/// let mut parser = TermInputParser::new();
+/// assert!(parser.feed(0x1B).is_none() && parser.feed(b'[').is_none());
+/// assert!(parser.is_pending() && !parser.is_pending_escape());
+///
+/// // nothing else arrives in time
+/// let event = parser.flush().unwrap();
+/// let key = event.some_key().unwrap();
+/// assert_eq!(key.semantic, Key::Char('['));
+/// assert!(!parser.is_pending());
+/// ```
 ///
 /// # Supported seed grammar
 /// The first parser layer recognizes:
@@ -71,8 +90,7 @@ impl TermInputParser {
     /// Returns `None` while a multi-byte sequence is still pending, or when the
     /// completed sequence is an internal terminal reply.
     ///
-    /// Use [`flush_escape`][Self::flush_escape] to resolve a pending lone `ESC`
-    /// after the backend's escape timeout expires.
+    /// An `ESC` ends an incomplete sequence and starts a new one.
     //
     // NOTE: not const because it discards `TermParsed`,
     // whose event path may carry non-const-drop event payloads.
@@ -93,6 +111,40 @@ impl TermInputParser {
         match self.feed_parsed(byte) {
             TermParsed::Event(ev) => Some(ev),
             _ => None,
+        }
+    }
+
+    /// Returns whether the parser is waiting for the rest of a sequence.
+    #[must_use]
+    pub const fn is_pending(&self) -> bool {
+        !matches!(self.state, TermInputState::Ground)
+    }
+    /// Returns whether the parser is holding a lone `ESC`.
+    #[must_use]
+    pub const fn is_pending_escape(&self) -> bool {
+        matches!(self.state, TermInputState::Esc)
+    }
+
+    /// Ends any pending sequence, after the host has waited for it long enough.
+    ///
+    /// Returns the Escape key for a lone `ESC`, and Alt+`[` or Alt+`O`
+    /// for the two introducers on their own.
+    /// Anything else that is incomplete gets discarded, returning `None`.
+    pub const fn flush(&mut self) -> Option<EventKind> {
+        let alt = match self.state {
+            TermInputState::Esc => return self.flush_escape(),
+            TermInputState::Csi { len: 0, .. } => Some('['),
+            TermInputState::Ss3 => Some('O'),
+            _ => None,
+        };
+        self.state = TermInputState::Ground;
+        match alt {
+            Some(c) => {
+                let mut mods = KeyMods::new();
+                mods.set_alt();
+                Some(Self::modified_key(Key::Char(c), mods))
+            }
+            None => None,
         }
     }
 

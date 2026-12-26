@@ -4,6 +4,11 @@ use crate::{Char, CharIter, Key, TermInputParser, TermInputState, TermParsed, sl
 impl TermInputParser {
     /// Advances the parser by one byte and returns the internal parse result.
     pub(crate) const fn feed_parsed(&mut self, byte: u8) -> TermParsed {
+        // an ESC can't be part of a sequence, so it starts a new one
+        if byte == 0x1B && !matches!(self.state, TermInputState::Ground | TermInputState::Esc) {
+            self.state = TermInputState::Esc;
+            return TermParsed::Pending;
+        }
         match self.state {
             TermInputState::Ground => self.feed_ground(byte),
             TermInputState::Esc => self.feed_esc(byte),

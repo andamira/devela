@@ -8,6 +8,7 @@
 // - mod focus WIP
 // - mod mouse
 // - mod wheel
+// - mod pending
 // - mod _helper
 
 use crate::assert_matches;
@@ -453,6 +454,58 @@ mod wheel {
 }
 
 use _helper::*;
+mod pending {
+    use super::*;
+
+    fn flushed(bytes: &[u8]) -> Option<EventKind> {
+        let mut p = TermInputParser::new();
+        for &byte in bytes {
+            assert_eq!(p.feed(byte), None);
+        }
+        assert!(p.is_pending());
+        let event = p.flush();
+        assert!(!p.is_pending());
+        event
+    }
+    fn key(event: Option<EventKind>) -> (Key, KeyMods) {
+        let event = event.unwrap();
+        let key = event.some_key().unwrap();
+        (key.semantic, key.mods)
+    }
+
+    #[test]
+    fn flush_resolves_the_typed_ones() {
+        let mut alt = KM;
+        alt.set_alt();
+        assert_eq!(key(flushed(b"\x1b")), (Key::Escape, KM));
+        assert_eq!(key(flushed(b"\x1b[")), (Key::Char('['), alt));
+        assert_eq!(key(flushed(b"\x1bO")), (Key::Char('O'), alt));
+    }
+    #[test]
+    fn flush_discards_the_rest() {
+        assert_eq!(flushed(b"\x1b[1;"), None);
+        assert_eq!(flushed(&[0xC3]), None);
+    }
+    #[test]
+    fn flush_escape_keeps_longer_sequences() {
+        let mut p = TermInputParser::new();
+        p.feed(0x1B);
+        p.feed(b'[');
+        assert_eq!(p.flush_escape(), None);
+        assert_eq!(key(p.feed(b'A')), (Key::Up, KM));
+    }
+    #[test]
+    fn escape_restarts_a_sequence() {
+        for start in [&b"\x1b["[..], b"\x1b[1;", b"\x1bO", &[0xC3]] {
+            let mut p = TermInputParser::new();
+            for &byte in start.iter().chain(b"\x1b[") {
+                assert_eq!(p.feed(byte), None);
+            }
+            assert_eq!(key(p.feed(b'B')), (Key::Down, KM));
+        }
+    }
+}
+
 mod _helper {
     use super::*;
     pub(super) fn feed_seq(parser: &mut TermInputParser, bytes: &[u8]) -> Option<EventKind> {

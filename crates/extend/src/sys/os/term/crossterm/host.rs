@@ -215,7 +215,7 @@ impl TermCrossterm {
 
         let mut parser = TermInputParser::new();
         self.typed.extend(typed.into_iter().filter_map(|byte| parser.feed(byte)));
-        self.typed.extend(parser.flush_escape());
+        self.typed.extend(parser.flush());
         result?;
 
         self.caps = probe.caps();

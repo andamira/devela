@@ -10,6 +10,9 @@ use crate::{ext, is};
 
 #[cfg(feature = "time")]
 const TERM_ESC_BLOCKING_TIMEOUT: Duration = Duration::from_millis(10);
+// longer sequences can arrive split, over slow links
+#[cfg(feature = "time")]
+const TERM_SEQUENCE_TIMEOUT: Duration = Duration::from_millis(100);
 
 /// # Event polling
 impl TermLinux {
@@ -41,10 +44,12 @@ impl TermLinux {
         }
     }
     /// Non-blocking. Resolves pending lone Escape after ready bytes are drained.
+    ///
+    /// With `time`, it also ends other sequences that have been pending for too long.
     fn poll_event_immediate_impl(&mut self) -> LinuxResult<Option<EventKind>> {
         loop {
             is! { let Some(ev) = self.poll_buffered_event(), return Ok(Some(ev)) }
-            is! { self.input_buf.refill_from_stdin()? == 0, return Ok(self.parser.flush_escape()) }
+            is! { self.input_buf.refill_from_stdin()? == 0, return Ok(self.flush_idle_input()) }
         }
     }
     /// Non-blocking. Resolves pending lone Escape after `timeout`.
@@ -57,7 +62,7 @@ impl TermLinux {
             is! { self.input_buf.refill_from_stdin()? != 0, continue }
 
             // No ready bytes. If there is no pending ESC, return immediately.
-            is! { !self.parser.is_pending_escape(), return Ok(None) }
+            is! { !self.parser.is_pending_escape(), return Ok(self.flush_idle_input()) }
 
             // Pending ESC: give a real escape sequence a short chance to arrive.
             Linux::sleep(timeout)?;
@@ -138,15 +143,16 @@ impl TermLinux {
                 continue;
             }
             let mut delay = remaining_ns();
-            if self.parser.is_pending_escape() {
+            if self.parser.is_pending() {
                 let escape = TimeDeadline::At(self.escape_ns);
                 let left = escape.remaining::<LinuxInstant>().expect("finite Escape deadline");
                 if left == 0 {
-                    if let Some(ev) = self.parser.flush_escape() {
+                    if let Some(ev) = self.parser.flush() {
                         let queued = self.queue_event(ev);
                         debug_assert!(queued);
                         return Ok(self.pop_event_kind());
                     }
+                    continue; // discarded
                 }
                 delay = Some(delay.map_or(left, |ns| ns.min(left)));
             }
@@ -174,11 +180,29 @@ impl TermLinux {
     pub(super) fn feed_byte_to_event_queue(&mut self, byte: u8) -> bool {
         let event = self.parser.feed(byte);
         #[cfg(feature = "time")]
-        if self.parser.is_pending_escape() {
+        if self.parser.is_pending() {
+            let timeout = if self.parser.is_pending_escape() {
+                TERM_ESC_BLOCKING_TIMEOUT
+            } else {
+                TERM_SEQUENCE_TIMEOUT
+            };
             self.escape_ns = <LinuxInstant as TimeSource<u64>>::time_now()
-                .saturating_add(TERM_ESC_BLOCKING_TIMEOUT.as_nanos() as u64);
+                .saturating_add(timeout.as_nanos() as u64);
         }
         is! { let Some(ev) = event, self.queue_event(ev), false }
+    }
+    /// Resolves what the parser holds, when there are no bytes ready.
+    ///
+    /// A lone Escape is resolved at once, other sequences only after their timeout.
+    fn flush_idle_input(&mut self) -> Option<EventKind> {
+        is! { self.parser.is_pending_escape(), return self.parser.flush_escape() }
+        #[cfg(feature = "time")]
+        if self.parser.is_pending()
+            && <LinuxInstant as TimeSource<u64>>::time_now() >= self.escape_ns
+        {
+            return self.parser.flush();
+        }
+        None
     }
     /// Feeds buffered bytes into the parser
     /// until the semantic event queue is full or the byte buffer is empty.

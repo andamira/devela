@@ -461,6 +461,9 @@ This release…
 - add `TermBackend::probe_image_capabilities`.
 - `TermLinux::probe_term_capabilities` no longer needs the `event` feature.
 - stop counting permanently reset modes as supported.
+- add `TermInputParser` methods `is_pending` and `flush`, and make `is_pending_escape` public.
+  - `TermLinux` uses them to stop incomplete sequences from swallowing later input.
+- fix `TermInputParser` to start a new sequence on an `ESC` inside an incomplete one.
 
 ### text::draw
 - new module `text::draw`.
