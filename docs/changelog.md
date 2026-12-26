@@ -676,6 +676,12 @@ This release…
 - add documentation metadata to the Spectrum and Z80 emulator types.
 - add automatic Spectrum tape transport based on sustained EAR port polling.
 - add optional allocation-free `Spectrum48Border` and `Spectrum48BorderFrame` capture.
+- add the `spectrum48_host` feature, with what the frontends of the emulator share:
+  - new type `Spectrum48Host`: runs a machine at its pace, or accelerated while it loads a tape.
+  - new type `Spectrum48Picture`: the screen and its border, in the 16 colors.
+  - new type `SpectrumKeyboard`: maps key events, also from hosts that don't report releases.
+  - add methods `Spectrum48Machine::{type_keys, type_load}`.
+- add const `SpectrumColor::PALETTE_RGB8`.
 - add `ComputerAtari800XL`.
 - add methods: `SpectrumColor::{to_rgb8, nearest_rgb8}`, `SpectrumAttribute::nearest_rgb8`
   and `SpectrumKeys::{just_pressed_ascii, with}`.

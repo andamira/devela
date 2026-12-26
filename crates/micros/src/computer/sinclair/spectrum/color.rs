@@ -27,6 +27,15 @@ pub enum SpectrumColor {
 }
 
 impl SpectrumColor {
+    /// The RGB values of the 8 colors, followed by the bright ones.
+    pub const PALETTE_RGB8: [[u8; 3]; 16] = {
+        let mut palette = [[0; 3]; 16];
+        whilst! { i in 0..16; {
+            palette[i] = Self::from_u8(i as u8).to_rgb8(i >= 8);
+        }}
+        palette
+    };
+
     /// Returns the Spectrum color encoded by the low 3 bits of `value`.
     ///
     /// Defaults to `White` for any `value` >=7.

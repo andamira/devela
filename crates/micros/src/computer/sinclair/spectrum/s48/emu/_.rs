@@ -2,10 +2,17 @@
 //! Spectrum 48K memory and output ports.
 //
 
+mod basic;
 mod border;
+#[cfg(feature = "spectrum48_host")]
+mod host;
 mod machine;
+mod picture;
 pub use border::{Spectrum48Border, Spectrum48BorderFrame};
+#[cfg(feature = "spectrum48_host")]
+pub use host::Spectrum48Host;
 pub use machine::Spectrum48Machine;
+pub use picture::Spectrum48Picture;
 
 use crate::{
     ComputerSpectrum48 as S, SpectrumColor, SpectrumKeys, SpectrumTape, SpectrumUlaOut, Z80Bus,

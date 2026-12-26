@@ -49,6 +49,8 @@ crate::mods_in! {
     mod color;
     #[cfg(feature = "spectrum")]
     mod key;
+    #[cfg(feature = "spectrum48_host")]
+    mod keyboard;
     #[cfg(feature = "spectrum")]
     mod main;
     #[cfg(feature = "spectrum_tape")]
@@ -73,6 +75,8 @@ crate::mods_out! { // _mods
         };
         #[cfg(all(feature = "spectrum", feature = "draw"))]
         pub use super::{canvas::SpectrumAttrCanvas, canvas_pixels::SpectrumPixelCanvas};
+        #[cfg(feature = "spectrum48_host")]
+        pub use super::keyboard::SpectrumKeyboard;
         #[cfg(feature = "spectrum_tape")]
         pub use super::tape::{SpectrumTapError, SpectrumTape};
         // #[cfg(feature = "spectrum16")]
