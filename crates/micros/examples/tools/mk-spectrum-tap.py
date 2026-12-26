@@ -62,9 +62,12 @@ LOAD = 0xEF
 RANDOMIZE = 0xF9
 CLEAR = 0xFD
 
-ramtop = origin - 1
+# CLEAR also places the stack, below the address given. Programs in the upper 32 KiB
+# have it at the end of the memory, since the ULA slows down accesses below 0x8000.
+# The linker script keeps that space free.
+ramtop = 0xFFFF if origin == 0x8000 else origin - 1
 
-# 10 CLEAR VAL "32767":LOAD "" CODE:RANDOMIZE USR VAL "32768"
+# 10 CLEAR VAL "65535":LOAD "" CODE:RANDOMIZE USR VAL "32768"
 line = (
     bytes([CLEAR, VAL])
     + f'"{ramtop}"'.encode()

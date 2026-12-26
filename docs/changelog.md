@@ -638,6 +638,8 @@ This release…
 - add the Spectrum 48K `bench` example, measuring ways of painting them in T-states per cell.
 - add the Spectrum 48K `plasma` example, from a shader over `GlslFloat` with Q8.8 numbers.
 - add the Spectrum 48K `plasma_pixels` example, dithered pixel by pixel and animated by its colors.
+- place the stack of the Spectrum 48K examples at the end of the memory, out of contended RAM,
+  and check at link time that at least 512 bytes are left for it.
 
 ## Modules
 

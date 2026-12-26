@@ -39,3 +39,6 @@ SECTIONS
         *(.comment*)
     }
 }
+
+/* The loader places the stack at the end of the memory. */
+ASSERT(__bss_end <= 0xFE00, "the program leaves less than 512 bytes for the stack")
