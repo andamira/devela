@@ -54,6 +54,7 @@ use crate::{_impl_init, EventKind, Key, KeyMods, TermInputState, TermParsed};
 /// - UTF-8 scalar values
 /// - Enter, Tab, Backspace, Escape
 /// - basic Control-letter combinations
+/// - keys pressed with Alt, received as `ESC` followed by the key
 /// - common CSI navigation and editing keys
 /// - cursor-position and device-attribute replies, internally
 ///

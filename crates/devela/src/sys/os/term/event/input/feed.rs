@@ -1,4 +1,6 @@
-use crate::{Char, CharIter, Key, TermInputParser, TermInputState, TermParsed, slice, unwrap};
+use crate::{
+    Char, CharIter, Key, KeyMods, TermInputParser, TermInputState, TermParsed, slice, unwrap,
+};
 
 // internal feed_* methods
 impl TermInputParser {
@@ -36,15 +38,15 @@ impl TermInputParser {
             0x20..=0x7E => TermParsed::Event(Self::key(Key::Char(Char(byte).as_char()))),
             // UTF-8 leading bytes.
             0xC2..=0xDF => {
-                self.state = TermInputState::Utf8 { buf: [byte, 0, 0, 0], len: 1, need: 2 };
+                self.state = TermInputState::utf8(byte, 2);
                 TermParsed::Pending
             }
             0xE0..=0xEF => {
-                self.state = TermInputState::Utf8 { buf: [byte, 0, 0, 0], len: 1, need: 3 };
+                self.state = TermInputState::utf8(byte, 3);
                 TermParsed::Pending
             }
             0xF0..=0xF4 => {
-                self.state = TermInputState::Utf8 { buf: [byte, 0, 0, 0], len: 1, need: 4 };
+                self.state = TermInputState::utf8(byte, 4);
                 TermParsed::Pending
             }
             // Continuation bytes, overlong leading bytes, and invalid UTF-8 heads.
@@ -62,11 +64,36 @@ impl TermInputParser {
                 self.state = TermInputState::Ss3;
                 TermParsed::Pending
             }
+            // Escape followed by Escape: the first one was the key.
+            0x1B => TermParsed::Event(Self::key(Key::Escape)),
+            // Anything else is a key pressed with Alt, sent as `ESC` and the key.
+            0x00..=0x1F | 0x7F => {
+                self.state = TermInputState::Ground;
+                let (key, control) = Self::control_key(byte);
+                let mods = if control { Self::mods_control() } else { KeyMods::new() };
+                Self::alt_key(key, mods)
+            }
+            0x20..=0x7E => {
+                self.state = TermInputState::Ground;
+                let key = if byte == b' ' { Key::Space } else { Key::Char(Char(byte).as_char()) };
+                Self::alt_key(key, KeyMods::new())
+            }
+            0xC2..=0xF4 => {
+                let parsed = self.feed_ground(byte);
+                if let TermInputState::Utf8 { ref mut alt, .. } = self.state {
+                    *alt = true;
+                }
+                parsed
+            }
             _ => {
                 self.state = TermInputState::Ground;
                 TermParsed::Unknown
             }
         }
+    }
+    const fn alt_key(key: Key, mut mods: KeyMods) -> TermParsed {
+        mods.set_alt();
+        TermParsed::Event(Self::modified_key(key, mods))
     }
     /// Parses one byte of an SS3 (`ESC O`) key sequence.
     const fn feed_ss3(&mut self, byte: u8) -> TermParsed {
@@ -109,7 +136,7 @@ impl TermInputParser {
     }
     /// Collects and validates the continuation bytes of one UTF-8 scalar.
     const fn feed_utf8(&mut self, byte: u8) -> TermParsed {
-        let TermInputState::Utf8 { mut buf, mut len, need } = self.state else {
+        let TermInputState::Utf8 { mut buf, mut len, need, alt } = self.state else {
             return TermParsed::Unknown;
         };
         if byte & 0b1100_0000 != 0b1000_0000 {
@@ -124,12 +151,16 @@ impl TermInputParser {
                 Ok(s) => {
                     let c = unwrap![some_or CharIter::<&str>::new(s).next_char(),
                         char::REPLACEMENT_CHARACTER];
-                    TermParsed::Event(Self::key(Key::Char(c)))
+                    if alt {
+                        Self::alt_key(Key::Char(c), KeyMods::new())
+                    } else {
+                        TermParsed::Event(Self::key(Key::Char(c)))
+                    }
                 }
                 Err(_) => TermParsed::Unknown,
             }
         } else {
-            self.state = TermInputState::Utf8 { buf, len, need };
+            self.state = TermInputState::Utf8 { buf, len, need, alt };
             TermParsed::Pending
         }
     }

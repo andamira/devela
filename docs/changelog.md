@@ -463,6 +463,7 @@ This release…
 - stop counting permanently reset modes as supported.
 - add `TermInputParser` methods `is_pending` and `flush`, and make `is_pending_escape` public.
   - `TermLinux` uses them to stop incomplete sequences from swallowing later input.
+- fix `TermInputParser` dropping keys pressed with Alt, and a second Escape.
 - fix `TermInputParser` to start a new sequence on an `ESC` inside an incomplete one.
 
 ### text::draw
@@ -563,6 +564,7 @@ This release…
 
 - add optional dependencies: `arboard`, `cosmic-text`, `cpal`, `crossterm`, `gilrs`, `image`, `midir`,
   `sdl3`, `symphonia` and `symphonia-adapter-libopus`.
+- add `linux` feature, for devela's own terminal backend.
 
 ### examples
 
@@ -571,7 +573,7 @@ This release…
 - add `display_sdl3`, `gamepad_gilrs`.
 - add `font_cosmic`.
 - add `midi_monitor`.
-- add `image_png` and `term_crossterm`.
+- add `image_png`, `term_backends` and `term_crossterm`.
 
 ## Modules
 

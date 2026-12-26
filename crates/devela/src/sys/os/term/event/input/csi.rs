@@ -10,24 +10,28 @@ impl TermInputParser {
 
     /// Maps C0 control bytes and DEL to normalized key events.
     pub(super) const fn parse_control(&self, byte: u8) -> TermParsed {
+        match Self::control_key(byte) {
+            (key, true) => TermParsed::Event(Self::modified_key(key, Self::mods_control())),
+            (key, false) => TermParsed::Event(Self::key(key)),
+        }
+    }
+    /// Returns the key for a C0 control byte or DEL, and whether it takes Control.
+    ///
+    /// `ESC` belongs to `feed_ground`, because it changes parser state.
+    pub(super) const fn control_key(byte: u8) -> (Key, bool) {
         match byte {
             // Practical terminal/editor meanings.
-            b'\t' => TermParsed::Event(Self::key(Key::Tab)),
-            b'\n' | b'\r' => TermParsed::Event(Self::key(Key::Enter)),
-            0x08 | 0x7F => TermParsed::Event(Self::key(Key::Backspace)),
-            // Ctrl-A..Ctrl-Z, except the named controls above.
-            0x01..=0x07 | 0x0B..=0x0C | 0x0E..=0x1A => {
-                let c = Char(b'a' + byte - 1).as_char();
-                TermParsed::Event(Self::modified_key(Key::Char(c), Self::mods_control()))
-            }
+            b'\t' => (Key::Tab, false),
+            b'\n' | b'\r' => (Key::Enter, false),
+            0x08 | 0x7F => (Key::Backspace, false),
             // Common punctuation controls.
-            0x00 => TermParsed::Event(Self::modified_key(Key::Space, Self::mods_control())),
-            0x1C => TermParsed::Event(Self::modified_key(Key::Char('\\'), Self::mods_control())),
-            0x1D => TermParsed::Event(Self::modified_key(Key::Char(']'), Self::mods_control())),
-            0x1E => TermParsed::Event(Self::modified_key(Key::Char('^'), Self::mods_control())),
-            0x1F => TermParsed::Event(Self::modified_key(Key::Char('_'), Self::mods_control())),
-            // ESC belongs to `feed_ground`, because it changes parser state.
-            _ => TermParsed::Unknown,
+            0x00 => (Key::Space, true),
+            0x1C => (Key::Char('\\'), true),
+            0x1D => (Key::Char(']'), true),
+            0x1E => (Key::Char('^'), true),
+            0x1F => (Key::Char('_'), true),
+            // Ctrl-A..Ctrl-Z, except the named controls above.
+            _ => (Key::Char(Char(b'a' + byte - 1).as_char()), true),
         }
     }
     pub(super) const fn mods_control() -> KeyMods {

@@ -19,8 +19,14 @@ pub(crate) enum TermInputState {
     Ss3,
     /// A CSI sequence introduced by `ESC [` is being collected.
     Csi { buf: [u8; 16], len: u8 },
-    /// A UTF-8 scalar is being collected.
-    Utf8 { buf: [u8; 4], len: u8, need: u8 },
+    /// A UTF-8 scalar is being collected, typed with Alt if `alt`.
+    Utf8 { buf: [u8; 4], len: u8, need: u8, alt: bool },
+}
+impl TermInputState {
+    /// Starts collecting a UTF-8 scalar of `need` bytes.
+    pub(super) const fn utf8(first: u8, need: u8) -> Self {
+        Self::Utf8 { buf: [first, 0, 0, 0], len: 1, need, alt: false }
+    }
 }
 _impl_init! { Self::Ground => TermInputState }
 

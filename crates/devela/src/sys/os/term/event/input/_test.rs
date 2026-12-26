@@ -495,6 +495,37 @@ mod pending {
         assert_eq!(key(p.feed(b'A')), (Key::Up, KM));
     }
     #[test]
+    fn alt_keys() {
+        let mut alt = KM;
+        alt.set_alt();
+        let mut alt_control = alt;
+        alt_control.set_control();
+        for (bytes, expected, mods) in [
+            (&b"\x1bx"[..], Key::Char('x'), alt),
+            (b"\x1bX", Key::Char('X'), alt),
+            (b"\x1b ", Key::Space, alt),
+            (b"\x1b\r", Key::Enter, alt),
+            (b"\x1b\x7f", Key::Backspace, alt),
+            (b"\x1b\x01", Key::Char('a'), alt_control),
+            ("\x1b\u{f1}".as_bytes(), Key::Char('\u{f1}'), alt),
+        ] {
+            let mut p = TermInputParser::new();
+            let (last, start) = bytes.split_last().unwrap();
+            for &byte in start {
+                assert_eq!(p.feed(byte), None);
+            }
+            assert_eq!(key(p.feed(*last)), (expected, mods));
+            assert!(!p.is_pending());
+        }
+    }
+    #[test]
+    fn two_escapes() {
+        let mut p = TermInputParser::new();
+        assert_eq!(p.feed(0x1B), None);
+        assert_eq!(key(p.feed(0x1B)), (Key::Escape, KM));
+        assert_eq!(key(p.flush_escape()), (Key::Escape, KM));
+    }
+    #[test]
     fn escape_restarts_a_sequence() {
         for start in [&b"\x1b["[..], b"\x1b[1;", b"\x1bO", &[0xC3]] {
             let mut p = TermInputParser::new();

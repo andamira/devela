@@ -29,6 +29,7 @@ include = [
 	"/examples/gamepad_gilrs.rs",
 	"/examples/image_png.rs",
 	"/examples/midi_monitor.rs",
+	"/examples/term_backends.rs",
 	"/examples/term_crossterm.rs",
 	## excluded
 	"!**/_wip/**",
@@ -114,6 +115,9 @@ cpal = ["std", "dep:cpal", "devela/pcm"]
 crossterm = [
 	"std", "dep:crossterm", "dep:libc", "devela/term", "devela/event", "devela/time", "devela/run", "devela/io",
 ]
+
+# devela's own terminal backend
+linux = ["devela/linux", "devela/term", "devela/event", "devela/time"]
 
 gilrs = ["std", "dep:gilrs", "devela/event", "devela/run", "devela/time", "devela/io"]
 
@@ -212,6 +216,10 @@ required-features = ["image_png"]
 [[example]]
 name = "midi_monitor"
 required-features = ["midir"]
+
+[[example]]
+name = "term_backends"
+required-features = ["devela/term"] # linux or crossterm
 
 [[example]]
 name = "term_crossterm"
