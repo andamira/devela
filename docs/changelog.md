@@ -678,6 +678,7 @@ This release…
 - add `ComputerSpectrum48` methods: `any_key_pressed`, `rom_font`, `rom_frames`, `screen_mut`
   and `write_screen`.
 - the `spectrum48.sh` example tool accepts `CARGO_ARGS`, and warns about early compilers.
+- the `spectrum48.sh` example tool accepts any emulator in `RUNNER`, with its arguments.
 - add `SpectrumAttrCanvas`, a devela `Canvas` over the 32×24 attribute cells,
   with methods `paint` and `paint_rows` for the Z80, over byte coordinates.
 - add `SpectrumAttribute::solid` and `solid_rgb8`, the latter through a 512-byte const table.

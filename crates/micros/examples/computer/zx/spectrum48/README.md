@@ -76,3 +76,13 @@ with an auto-starting BASIC loader. The generated `.elf`, `.bin`, and `.tap`
 files are under `target/z80-unknown-none-elf/release/`.
 
 If Fuse does not autoload the tape, enter `LOAD ""` in Spectrum BASIC.
+
+Programs run in Fuse by default. `RUNNER` chooses another emulator, with any arguments.
+For example devela's own, installed from the root of the repository:
+
+```sh
+cargo install --path crates/micros --bin spectrum --features spectrum_x11,spectrum48_rom
+```
+```sh
+RUNNER="spectrum --turbo-tape" ./example.sh run plasma_pixels
+```

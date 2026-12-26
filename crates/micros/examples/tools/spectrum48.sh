@@ -42,6 +42,8 @@ ORIGIN_HEX="${SPECTRUM_ORIGIN:-0x8000}"
 
 # Host tools
 PYTHON="${PYTHON:-python3}"
+# The emulator, with its arguments separated by spaces (none can contain them).
+# The tape goes last, except in Fuse, which has its own option for it.
 RUNNER="${RUNNER:-fuse}"
 
 # These are resolved from the Rust-Z80 installation by setup_toolchain().
@@ -179,13 +181,20 @@ build() {
 }
 
 run_action() {
-    require "$RUNNER"
+    set -f # split the words, without expanding patterns
+    # shellcheck disable=SC2086
+    set -- $RUNNER
+    set +f
+    require "$1"
+
+    case "${1##*/}" in
+        fuse*) set -- "$@" -m 48 -t "$TAP" ;;
+        *) set -- "$@" "$TAP" ;;
+    esac
 
     echo "running: $(display_path "$TAP")"
 
-    "$RUNNER" \
-        -m 48 \
-        -t "$TAP"
+    "$@"
 }
 
 dump_disassembly() {
