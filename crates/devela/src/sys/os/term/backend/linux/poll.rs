@@ -171,7 +171,7 @@ impl TermLinux {
     /// Feeds one byte into the parser and queues a completed event, if any.
     ///
     /// Returns `true` if an event was queued.
-    fn feed_byte_to_event_queue(&mut self, byte: u8) -> bool {
+    pub(super) fn feed_byte_to_event_queue(&mut self, byte: u8) -> bool {
         let event = self.parser.feed(byte);
         #[cfg(feature = "time")]
         if self.parser.is_pending_escape() {

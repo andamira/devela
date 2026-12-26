@@ -15,6 +15,7 @@ crate::mods_in! {
         mod_ line; // TermLineMode, TermStatusLine
         mod metric; // TermSize
         mod pen; // TermPen
+        mod probe; // TermProbe
         mod_ render; // TermRenderer
         mod session; // TermSession, TermPollPolicy, TermMode
         #[cfg(feature = "ui")]
@@ -29,6 +30,7 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals
             line::_all::*,
             metric::TermSize,
             pen::TermPen,
+            probe::TermProbe,
             render::_all::*,
             session::*,
             vterm::_all::*,

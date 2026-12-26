@@ -454,6 +454,10 @@ This release…
 - add method `TermLinux::probe_image_capabilities`, detecting sixel and Kitty images,
   and use it in `probe_term_capabilities`.
 - add `Ansi` codes `QUERY_DEVICE_ATTRS` and `QUERY_KITTY_IMAGE`.
+- new type `TermProbe`: detects terminal capabilities from the reply bytes, without doing I/O,
+  and gives back the bytes typed meanwhile.
+  - use it in `TermLinux`, which now keeps typed arrows and the ANSI baseline capabilities,
+    and no longer waits for silent terminals.
 
 ### text::draw
 - new module `text::draw`.

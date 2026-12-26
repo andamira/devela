@@ -126,12 +126,6 @@ impl TermDecModeStatus {
             _ => None,
         }
     }
-    #[cfg(feature = "time")]
-    #[crate::macro_apply(crate::_linux_syscall)]
-    // NOTE: used by TermLinux::query_dec_private_mode_supported()
-    pub(crate) const fn is_supported(self) -> bool {
-        !matches!(self, Self::NotRecognized)
-    }
     // pub(crate) const fn is_set(self) -> bool {
     //     matches!(self, Self::Set | Self::PermanentlySet)
     // }

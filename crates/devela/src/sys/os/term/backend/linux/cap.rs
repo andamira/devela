@@ -4,16 +4,14 @@
 
 #[allow(unused_imports, reason = "cap || (event && time)")]
 use crate::LinuxResult;
-#[cfg(feature = "time")]
-use crate::{Ansi, Duration, Linux, LinuxPollFd, TermCap, TermOutput, TermOutputParser, is};
 #[cfg(feature = "cap")]
 use crate::{
     ColorDepth, NonMaxU16, RunCap, RunCapColor, RunCapImage, RunCapInput, RunCapText, RunCapWindow,
     TermSize,
 };
+#[cfg(feature = "time")]
+use crate::{Duration, Linux, LinuxPollFd, TermProbe, is};
 use crate::{TermCaps, TermLinux};
-#[cfg(all(feature = "event", feature = "time"))]
-use crate::{TermDecModeStatus, TermParsed, TermReply};
 
 /// # Capabilities
 impl TermLinux {
@@ -29,8 +27,10 @@ impl TermLinux {
 
     /// Probes terminal protocol capabilities exposed by the current terminal endpoint.
     ///
-    /// When running inside a terminal multiplexer such as `tmux`, this probes the
-    /// multiplexer pseudo-terminal, not necessarily the outer terminal emulator.
+    /// It adds the replies of a [`TermProbe`][crate::TermProbe]
+    /// to [`TermCaps::ANSI_BASE`].
+    /// It's as fast as the terminal in replying, or takes half a second if it doesn't.
+    /// What the user types in the meantime is queued as events.
     ///
     /// # Features
     /// Available with the `time` feature,
@@ -39,47 +39,19 @@ impl TermLinux {
     #[cfg(all(feature = "event", feature = "time"))]
     pub fn probe_term_capabilities(&mut self) -> LinuxResult<TermCaps> {
         let _guard = Linux::scoped_event_mode()?;
-        let mut caps = TermCaps::new();
-        /* input */
-        // Keyboard
-        is! { self.query_dec_private_mode_supported(1000)?, caps.set_cap(TermCap::Mouse) }
-        is! { self.query_dec_private_mode_supported(1002)?, caps.set_cap(TermCap::MouseDrag) }
-        is! { self.query_dec_private_mode_supported(1003)?, caps.set_cap(TermCap::MouseMotion) }
-        is! { self.query_dec_private_mode_supported(1006)?, caps.set_cap(TermCap::MouseSgr); }
-        is! { self.query_dec_private_mode_supported(1016)?, caps.set_cap(TermCap::MouseSgrPixels) }
-        is! { self.query_dec_private_mode_supported(1004)?, caps.set_cap(TermCap::Focus) }
-        is! { self.query_dec_private_mode_supported(2004)?, caps.set_cap(TermCap::BracketedPaste) }
-        // resize
-        /* output */
-        // Ansi
-        // Cursor
-        // Style
-        // x scroll 1007
-        // x screen_only 1047
-        is! { self.query_dec_private_mode_supported(1049)?, caps.set_cap(TermCap::AltScreen) }
-        is! { self.query_dec_private_mode_supported(2026)?, caps.set_cap(TermCap::SyncUpdate) }
-        /* image */
-        self.query_images(&mut caps)?; // and QueryDeviceAttrs
-        // ItermImage
-        /* query */
-        // QueryCursorPos,
-        // QueryColor,
-        self.term_caps = caps;
-        Ok(caps)
+        self.run_probe(TermProbe::new(TermCaps::ANSI_BASE))
     }
 
     /// Probes just the image protocols supported by the current terminal endpoint.
     ///
-    /// It adds [`TermCap::Sixel`] and [`TermCap::KittyImage`] to the known capabilities.
+    /// It adds [`TermCap::Sixel`][crate::TermCap::Sixel] and
+    /// [`TermCap::KittyImage`][crate::TermCap::KittyImage] to the known capabilities.
     /// It's as fast as the terminal in replying, or takes half a second if it doesn't.
     #[cfg(feature = "time")]
     #[cfg_attr(nightly_doc, doc(cfg(feature = "time")))]
     pub fn probe_image_capabilities(&mut self) -> LinuxResult<TermCaps> {
         let _guard = Linux::scoped_event_mode()?;
-        let mut caps = self.term_caps;
-        self.query_images(&mut caps)?;
-        self.term_caps = caps;
-        Ok(caps)
+        self.run_probe(TermProbe::images(self.term_caps))
     }
 
     /// Probes terminal capabilities, refreshes size, and recomputes runtime capabilities.
@@ -103,108 +75,32 @@ impl TermLinux {
 
 // Private helpers
 impl TermLinux {
-    /// Queries the image protocols and the device attributes, adding them to `caps`.
+    /// Does the I/O of a `probe`, and keeps the resulting capabilities.
     #[cfg(feature = "time")]
-    fn query_images(&mut self, caps: &mut TermCaps) -> LinuxResult<()> {
+    fn run_probe(&mut self, mut probe: TermProbe) -> LinuxResult<TermCaps> {
         const TIMEOUT: Duration = Duration::from_millis(500);
-        // Terminals without Kitty images should ignore its query,
-        // but tmux takes it as a title, so the current one is saved and restored.
-        self.print(b"\x1b[22;2t")?;
-        self.print(&Ansi::QUERY_KITTY_IMAGE_B)?;
-        self.print(b"\x1b[23;2t")?;
-        // This one always has a reply, and it comes after the previous one.
-        self.print(&Ansi::QUERY_DEVICE_ATTRS_B)?;
-
-        // The replies follow the same grammar as the output of a program.
-        let mut parser = TermOutputParser::<64>::new();
+        self.print(probe.query())?;
         let (mut buf, mut fds) = ([0; 128], [LinuxPollFd::new(0, LinuxPollFd::IN)]);
-        while Linux::poll_fds(&mut fds, Some(TIMEOUT))? > 0 {
+        while !probe.is_done() && Linux::poll_fds(&mut fds, Some(TIMEOUT))? > 0 {
             let n = Linux::read_fd(0, &mut buf)?;
             is! { n == 0, break }
-            let mut bytes = &buf[..n];
-            while let Some(item) = parser.parse_next(&mut bytes) {
-                match item {
-                    TermOutput::Apc(reply) => {
-                        is! { reply == b"Gi=31;OK", caps.set_cap(TermCap::KittyImage) }
-                    }
-                    TermOutput::Csi(csi) if (csi.marker(), csi.action()) == (b'?', b'c') => {
-                        caps.set_cap(TermCap::QueryDeviceAttrs);
-                        let sixel = csi.params().iter().skip(1).any(|&feature| feature == 4);
-                        is! { sixel, caps.set_cap(TermCap::Sixel) }
-                        return Ok(());
-                    }
-                    // What the user types in the meantime.
-                    #[cfg(feature = "event")]
-                    TermOutput::Print(c) => {
-                        for byte in c.encode_utf8(&mut [0; 4]).bytes() {
-                            if let Some(event) = self.parser.feed(byte) {
-                                self.queue_event(event);
-                            }
-                        }
-                    }
-                    #[cfg(feature = "event")]
-                    TermOutput::Control(byte) => {
-                        if let Some(event) = self.parser.feed(byte) {
-                            self.queue_event(event);
-                        }
-                    }
-                    _ => {}
+            for &byte in &buf[..n] {
+                let _typed = probe.feed(byte);
+                #[cfg(feature = "event")]
+                for &byte in _typed {
+                    self.feed_byte_to_event_queue(byte);
                 }
             }
         }
-        Ok(())
-    }
-    /// Returns whether the terminal reports support for a DEC private mode.
-    #[cfg(all(feature = "event", feature = "time"))]
-    fn query_dec_private_mode_supported(&mut self, mode: u16) -> LinuxResult<bool> {
-        Ok(self.query_dec_private_mode(mode)?.is_some_and(|s| s.is_supported()))
-    }
-    /// Sends a DEC private mode status query and reads the matching reply.
-    #[cfg(all(feature = "event", feature = "time"))]
-    fn query_dec_private_mode(&mut self, mode: u16) -> LinuxResult<Option<TermDecModeStatus>> {
-        let mut query = [0u8; 10];
-        let query = Ansi::QUERY_DEC_PRIVATE_MODE_N_B(&mut query, mode);
-        self.print(query)?;
-        self.read_dec_private_mode_reply(mode)
-    }
-
-    /// Reads a DEC private mode reply for `mode`, if the terminal answers.
-    ///
-    /// Expects a DECRPM reply of the form:
-    /// `ESC [ ? mode ; status $ y`.
-    ///
-    /// Returns `Ok(None)` on timeout or when another reply is received.
-    #[cfg(all(feature = "event", feature = "time"))]
-    fn read_dec_private_mode_reply(&mut self, mode: u16) -> LinuxResult<Option<TermDecModeStatus>> {
-        // Conservative probe timeout:
-        // 40 × 1ms keeps startup responsive while giving terminal replies time to arrive.
-        //
-        // This avoids blocking forever on terminals that do not implement DECRQM.
-        const TRIES: usize = 40;
-        let mut tries = 0;
-        while tries < TRIES {
-            if let Some(byte) = Linux::try_get_byte() {
-                match self.parser.feed_parsed(byte) {
-                    TermParsed::Reply(TermReply::DecPrivateMode { mode: reply_mode, status })
-                        if reply_mode == mode =>
-                    {
-                        return Ok(Some(status));
-                    }
-                    // Other terminal replies may be from previous/proximate probes.
-                    // For now we ignore them.
-                    TermParsed::Reply(_) => {}
-                    // User-facing input during probing.
-                    TermParsed::Event(ev) => {
-                        let _ = self.queue_event(ev);
-                    }
-                    TermParsed::Pending | TermParsed::Unknown => {}
-                }
-            } else {
-                tries += 1;
-                Linux::sleep_ms(1)?;
+        if !probe.is_done() {
+            let _typed = probe.finish();
+            #[cfg(feature = "event")]
+            for &byte in _typed {
+                self.feed_byte_to_event_queue(byte);
             }
         }
-        Ok(None)
+        self.term_caps = probe.caps();
+        Ok(self.term_caps)
     }
 
     /// Projects terminal capabilities into runtime capabilities.
