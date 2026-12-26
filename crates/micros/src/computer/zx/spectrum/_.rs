@@ -43,6 +43,8 @@ crate::mods_in! {
     mod attribute;
     #[cfg(all(feature = "spectrum", feature = "draw"))]
     mod canvas;
+    #[cfg(all(feature = "spectrum", feature = "draw"))]
+    mod canvas_pixels;
     #[cfg(feature = "spectrum")]
     mod color;
     #[cfg(feature = "spectrum")]
@@ -70,7 +72,7 @@ crate::mods_out! { // _mods
             ula::SpectrumUlaOut,
         };
         #[cfg(all(feature = "spectrum", feature = "draw"))]
-        pub use super::canvas::SpectrumAttrCanvas;
+        pub use super::{canvas::SpectrumAttrCanvas, canvas_pixels::SpectrumPixelCanvas};
         #[cfg(feature = "spectrum_tape")]
         pub use super::tape::{SpectrumTapError, SpectrumTape};
         // #[cfg(feature = "spectrum16")]

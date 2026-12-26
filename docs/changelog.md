@@ -675,6 +675,9 @@ This release…
 - add `SpectrumAttrCanvas`, a devela `Canvas` over the 32×24 attribute cells,
   with methods `paint` and `paint_rows` for the Z80, over byte coordinates.
 - add `SpectrumAttribute::solid` and `solid_rgb8`, the latter through a 512-byte const table.
+- add `SpectrumPixelCanvas`, a devela `Canvas` over the 256×192 pixels, joined with the canvas
+  of their attributes, with methods `paint_cells`, and `paint_levels` for smooth dithered colors
+  interpolated from the corners of the cells.
 - add `ComputerSpectrum48::attributes_mut`.
 
 ### processor

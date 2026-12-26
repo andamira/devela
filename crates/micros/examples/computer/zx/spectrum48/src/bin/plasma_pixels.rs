@@ -2,11 +2,12 @@
 //! A plasma with the full resolution of 256×192 pixels, that flows by changing only the colors.
 //!
 //! It has the same shader as `plasma`, which moves its waves but only paints 32×24 cells.
-//! Here the waves are drawn once, pixel by pixel, in a few seconds. The bitmap takes too long
-//! to redraw it in each frame, but not the 768 attributes, where the colors turn.
+//! Here the waves are drawn once. The bitmap takes too long to redraw it in each frame,
+//! but not the 768 attributes, where the colors turn.
 //!
 //! Each cell of 8×8 pixels can only have two colors. They are two consecutive ones of the
-//! palette, and an ordered dithering mixes them.
+//! palette, and `SpectrumPixelCanvas::paint_levels` mixes them with an ordered dithering,
+//! interpolating the waves from the corners of the cells.
 //
 
 #![no_std]
@@ -14,7 +15,9 @@
 
 use devela::{GlslFloat, GlslVec3, fixed};
 use devela_micros::{ComputerSpectrum48 as Spectrum, ProcessorZ80 as Z80, devela, spectrum_main};
-use devela_micros::{SpectrumAttrCanvas, SpectrumAttribute as Attr, SpectrumColor as Color};
+use devela_micros::{
+    SpectrumAttrCanvas, SpectrumAttribute as Attr, SpectrumColor as Color, SpectrumPixelCanvas,
+};
 
 fixed! { struct Q8_8: (i16, 8) impl; ops(base, trig, glsl); }
 
@@ -66,74 +69,36 @@ fn prepare(waves: &mut [u8; 256], mixes: &mut [Attr; 16]) {
 
 /* the drawing */
 
-/// The thresholds of a 4×4 ordered dithering (Bayer), from 0 to 15.
-static BAYER: [[u8; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-
-/// Returns the sums of 4 waves in the pixels of a cell, by rows.
-fn heights(column: u8, row: u8, waves: &[u8; 256]) -> [[u8; 8]; 8] {
+/// Returns the sum of 4 waves in the corner of a cell.
+fn height(column: u8, row: u8, waves: &[u8; 256]) -> u8 {
     let wave = |i: u8| waves[i as usize];
-    let (left, mut y) = (column << 3, row << 3);
-    let mut heights = [[0; 8]; 8];
-    for line in &mut heights {
-        // One wave only depends on the row, and bends another. The other two are diagonal.
-        let (mut a, mut b) = (left.wrapping_add(y), left.wrapping_mul(2).wrapping_sub(y));
-        let bend = wave(y.wrapping_mul(2));
-        let mut c = left.wrapping_add(bend);
-        for height in line {
-            *height = bend + wave(a) + wave(b) + wave(c);
-            (a, b, c) = (a.wrapping_add(1), b.wrapping_add(2), c.wrapping_add(1));
-        }
-        y += 1;
-    }
-    heights
-}
-
-/// Draws the pixels of a cell, and returns the color of its paper.
-fn draw_cell(column: u8, row: u8, waves: &[u8; 256]) -> u8 {
-    let heights = heights(column, row, waves);
-    let (mut low, mut high) = (255, 0);
-    for &height in heights.as_flattened() {
-        low = height.min(low);
-        high = height.max(high);
-    }
-    // Each color takes 16 heights. The two that leave the middle of the cell between them.
-    let middle = low + ((high - low) >> 1);
-    let paper = middle.wrapping_sub(8) & 0xF0;
-    let mut y = row << 3;
-    for line in &heights {
-        let thresholds = &BAYER[(y & 3) as usize];
-        let (mut byte, mut x) = (0, 0_u8);
-        for height in line {
-            let over = height.wrapping_sub(paper) as i8;
-            byte = byte << 1 | u8::from(over > thresholds[(x & 3) as usize] as i8);
-            x += 1;
-        }
-        unsafe { Spectrum::write_bitmap_byte(column, y, byte) };
-        y += 1;
-    }
-    paper >> 4
+    let (x, y) = (column.wrapping_mul(8), row << 3);
+    // One wave only depends on the row, and bends another. The other two are diagonal.
+    let bend = wave(y.wrapping_mul(2));
+    bend + wave(x.wrapping_add(y))
+        + wave(x.wrapping_mul(2).wrapping_sub(y))
+        + wave(x.wrapping_add(bend))
 }
 
 spectrum_main! {
-    unsafe { Spectrum::set_border(Color::Black) };
-    let mut canvas = SpectrumAttrCanvas::new(unsafe { Spectrum::attributes_mut() });
-    canvas.fill(Attr::solid(Color::Black, false));
-
-    // SAFETY: nothing else accesses them
+    // SAFETY: nothing else accesses the display, nor the tables
+    let mut canvas = SpectrumPixelCanvas::new(unsafe { Spectrum::screen_mut() });
     let (waves, mixes, levels) =
         unsafe { (&mut *&raw mut WAVE, &mut *&raw mut MIXES, &mut *&raw mut LEVELS) };
+    unsafe { Spectrum::set_border(Color::Black) };
+    canvas.attrs().fill(Attr::solid(Color::Black, false));
     prepare(waves, mixes);
 
-    let (mut column, mut row) = (0_u8, 0_u8);
-    for level in levels.iter_mut() {
-        *level = draw_cell(column, row, waves);
-        canvas.set(column, row, mixes[*level as usize]);
-        column += 1;
-        if column == 32 {
-            column = 0;
-            row += 1;
-        }
-    }
+    let mut cells = levels.iter_mut();
+    canvas.paint_levels(
+        |column, row| height(column, row, waves),
+        |_, _, color| {
+            if let Some(level) = cells.next() {
+                *level = color;
+            }
+            mixes[(color & 15) as usize]
+        },
+    );
 
     let mut t = 0_u8;
     loop {
@@ -141,7 +106,7 @@ spectrum_main! {
             Z80::halt(); // waits for the next frame
         }
         t = t.wrapping_add(1);
-        turn_colors(&mut canvas, levels, mixes, t);
+        turn_colors(&mut canvas.attrs(), levels, mixes, t);
     }
 }
 
