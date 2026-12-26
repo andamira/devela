@@ -8,7 +8,7 @@ use crate::SpectrumColor;
 #[doc = crate::_tags!(hw display)]
 /// A completed 48K border raster, sampled in eight-pixel (four-T-state) groups.
 #[doc = crate::_doc_meta!{
-    location("computer/zx/spectrum", struct Spectrum48BorderFrame),
+    location("computer/sinclair/spectrum", struct Spectrum48BorderFrame),
     test_size_of(Spectrum48BorderFrame = 17472),
 }]
 /// Coordinates are relative to the 256×192 bitmap origin. The conventional
@@ -49,7 +49,7 @@ impl Spectrum48BorderFrame {
 #[doc = crate::_tags!(hw display state)]
 /// Optional allocation-free capture of the current and last completed border frames.
 #[doc = crate::_doc_meta!{
-    location("computer/zx/spectrum", struct Spectrum48Border),
+    location("computer/sinclair/spectrum", struct Spectrum48Border),
     #[cfg(target_pointer_width = "32")]
     test_size_of(Spectrum48Border = 34948),
     #[cfg(target_pointer_width = "64")]

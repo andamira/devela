@@ -120,7 +120,7 @@ board_all = [
 computer = []
 computer_all = [
 	"atari_all",
-	"zx_all",
+	"sinclair_all",
 ]
 	# nintendo = []
 
@@ -128,13 +128,13 @@ computer_all = [
 	atari_all = ["atari800xl"]
 		atari800xl = ["atari"]
 
-	zx = ["computer", "z80"]
-	zx_all = [
+	sinclair = ["computer", "z80"]
+	sinclair_all = [
 		"spectrum_all",
 		# "zx80",
 		# "zx81",
 	]
-		spectrum = ["zx"]
+		spectrum = ["sinclair"]
 		spectrum_all = [
 			"spectrum48_emu",
 		]

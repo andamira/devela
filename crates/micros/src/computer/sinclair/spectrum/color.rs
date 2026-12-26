@@ -8,7 +8,7 @@ use crate::{is, whilst};
 #[doc = crate::_tags!(hw color)]
 /// The 3-bit base colors used by the Sinclair ZX Spectrum.
 #[doc = crate::_doc_meta!{
-    location("computer/zx", enum ComputerSpectrum48),
+    location("computer/sinclair/spectrum", enum ComputerSpectrum48),
     test_size_of(SpectrumColor = 1|8; niche Option),
 }]
 /// These values encode ink, paper, and border colors.

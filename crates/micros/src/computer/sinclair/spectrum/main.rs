@@ -5,7 +5,7 @@
 #[doc = crate::_tags!(hw code)]
 /// Defines the entry point of a ZX Spectrum program.
 #[doc = crate::_doc_meta!{
-    location("computer/zx/spectrum", macro spectrum_main),
+    location("computer/sinclair/spectrum", macro spectrum_main),
 }]
 /// This macro centralizes the Spectrum startup and entry contract,
 /// keeping application code independent from its low-level details.

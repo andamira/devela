@@ -1,6 +1,6 @@
 //
 #![doc = crate::_DOC_COMPUTER!()] // public
-#![doc = crate::_doc!(modules: crate; computer: atari, zx)] // amstrad, msx, nintendo, sega
+#![doc = crate::_doc!(modules: crate; computer: atari, sinclair)] // amstrad, msx, nintendo, sega
 #![doc = crate::_doc!(flat:"computer")]
 #![doc = crate::_doc!(hr)]
 //!
@@ -22,8 +22,8 @@ crate::mods_in! {
     // pub mod_ nintendo;
     // #[cfg_attr(not(nightly_doc), cfg(feature = "sega"))]
     // pub mod_ sega;
-    #[cfg_attr(not(nightly_doc), cfg(feature = "zx"))]
-    pub mod_ zx;
+    #[cfg_attr(not(nightly_doc), cfg(feature = "sinclair"))]
+    pub mod_ sinclair;
 }
 crate::mods_out! { // _pub_mods, _reexports
     _pub_mods {
@@ -37,8 +37,8 @@ crate::mods_out! { // _pub_mods, _reexports
         // pub use super::nintendo::_all::*;
         // #[cfg_attr(not(nightly_doc), cfg(feature = "sega"))]
         // pub use super::sega::_all::*;
-        #[cfg_attr(not(nightly_doc), cfg(feature = "zx"))]
-        pub use super::zx::_all::*;
+        #[cfg_attr(not(nightly_doc), cfg(feature = "sinclair"))]
+        pub use super::sinclair::_all::*;
     }
     _reexports {
         #[doc(inline)]
@@ -46,6 +46,6 @@ crate::mods_out! { // _pub_mods, _reexports
         pub use super::atari::ComputerAtari800XL;
         #[doc(inline)]
         #[cfg(feature = "spectrum48")]
-        pub use super::zx::ComputerSpectrum48;
+        pub use super::sinclair::ComputerSpectrum48;
     }
 }

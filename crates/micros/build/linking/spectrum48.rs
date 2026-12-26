@@ -4,12 +4,13 @@
 
 use super::super::Build;
 
-const LINKER_SCRIPT: &[u8] = include_bytes!("../../src/computer/zx/spectrum/s48/spectrum48.x");
+const LINKER_SCRIPT: &[u8] =
+    include_bytes!("../../src/computer/sinclair/spectrum/s48/spectrum48.x");
 const FILE: &str = "spectrum48.x";
 const TARGET: &str = "z80-unknown-none-elf";
 
 pub(super) fn main() -> Result<(), Box<dyn core::error::Error>> {
-    Build::rerun_if_changed("src/computer/zx/spectrum/s48/spectrum48.x");
+    Build::rerun_if_changed("src/computer/sinclair/spectrum/s48/spectrum48.x");
 
     if std::env::var("TARGET").as_deref() != Ok(TARGET) {
         return Ok(());

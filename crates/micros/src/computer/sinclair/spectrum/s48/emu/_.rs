@@ -14,7 +14,7 @@ use crate::{
 #[doc = crate::_tags!(hw io state)]
 /// A flat 48K machine bus. The delays of the ULA are added by [`Spectrum48Machine`].
 #[doc = crate::_doc_meta!{
-    location("computer/zx/spectrum", struct Spectrum48Bus),
+    location("computer/sinclair/spectrum", struct Spectrum48Bus),
     #[cfg(target_pointer_width = "32")]
     test_size_of(Spectrum48Bus<'_> = 76),
     #[cfg(target_pointer_width = "64")]

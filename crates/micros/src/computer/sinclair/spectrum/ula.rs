@@ -7,7 +7,7 @@ use crate::{SpectrumColor, is};
 #[doc = crate::_tags!(hw io state)]
 /// Output state written to the ZX Spectrum ULA port.
 #[doc = crate::_doc_meta! {
-    location("computer/zx", struct SpectrumUlaOut),
+    location("computer/sinclair/spectrum", struct SpectrumUlaOut),
     test_size_of(SpectrumUlaOut = 1|8; niche !Option),
 }]
 #[repr(transparent)]

@@ -10,7 +10,7 @@ use crate::{SpectrumAttrCanvas, SpectrumAttribute};
 #[doc = crate::_tags!(hw image)]
 /// A [`Canvas`] over the 256×192 pixels of a ZX Spectrum display, and its attributes.
 #[doc = crate::_doc_meta!{
-    location("computer/zx", struct SpectrumPixelCanvas),
+    location("computer/sinclair/spectrum", struct SpectrumPixelCanvas),
     #[cfg(target_pointer_width = "16")]
     test_size_of(SpectrumPixelCanvas<'_> = 4|32; niche Option),
     #[cfg(target_pointer_width = "32")]

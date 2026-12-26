@@ -16,7 +16,7 @@ use crate::{is, unwrap, whilst};
 #[doc = crate::_tags!(hw namespace)]
 /// Sinclair ZX Spectrum 48K computer namespace.
 #[doc = crate::_doc_meta!{
-    location("computer/zx/spectrum", struct ComputerSpectrum48),
+    location("computer/sinclair/spectrum", struct ComputerSpectrum48),
     test_size_of(ComputerSpectrum48 = 0),
 }]
 /// The machine uses a [`ProcessorZ80`][crate::ProcessorZ80] running nominally

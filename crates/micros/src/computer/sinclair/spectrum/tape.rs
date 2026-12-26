@@ -8,7 +8,7 @@ use devela::Duration;
 #[doc = crate::_tags!(error)]
 /// A malformed TAP block stream.
 #[doc = crate::_doc_meta!{
-    location("computer/zx/spectrum", struct SpectrumTapError),
+    location("computer/sinclair/spectrum", struct SpectrumTapError),
     #[cfg(target_pointer_width = "16")]
     test_size_of(SpectrumTapError = 2),
     #[cfg(target_pointer_width = "32")]
@@ -76,7 +76,7 @@ impl LoaderActivity {
 #[doc = crate::_tags!(hw io time state)]
 /// A borrowed Spectrum TAP tape with a virtual playback head.
 #[doc = crate::_doc_meta!{
-    location("computer/zx/spectrum", struct SpectrumTape),
+    location("computer/sinclair/spectrum", struct SpectrumTape),
     #[cfg(target_pointer_width = "32")]
     test_size_of(SpectrumTape<'_> = 56),
     #[cfg(target_pointer_width = "64")]
