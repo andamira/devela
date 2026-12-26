@@ -170,6 +170,11 @@ macro_rules! __fixed_impl_base· {
             /// # Panics
             /// Panics if `rhs` is zero.
             $vis const fn div_wrapping(self, rhs: Self) -> Self {
+                if cfg!(target_pointer_width = "16")
+                    && <$C>::BITS == 16 && <$C>::MIN != 0 && $F == 8 && rhs.0 != 0
+                {
+                    return self.div_wrapping_q8_8(rhs);
+                }
                 Self::narrow_wrapping(self.div_wide(rhs))
             }
             /// Returns the quotient, rounded towards zero, saturating on overflow.
@@ -199,6 +204,14 @@ macro_rules! __fixed_impl_base· {
                     return self.div_wide_by_bytes(rhs);
                 }
                 ((self.0 as $U) << $F) / rhs.0 as $U
+            }
+            /// The same quotient, wrapping, for signed Q8.8 in CPUs without a division instruction.
+            const fn div_wrapping_q8_8(self, rhs: Self) -> Self {
+                let quotient = $crate::__FixedMath::div_q8_8(
+                    $crate::__fixed!(%abs $S self.0) as u16,
+                    $crate::__fixed!(%abs $S rhs.0) as u16) as $C;
+                Self($crate::is![self.is_negative() != rhs.is_negative(),
+                    (0 as $C).wrapping_sub(quotient), quotient])
             }
             /// The same quotient, for CPUs without a division instruction.
             const fn div_wide_by_bytes(self, rhs: Self) -> $U {

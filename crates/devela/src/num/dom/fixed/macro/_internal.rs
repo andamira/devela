@@ -61,6 +61,49 @@ impl __FixedMath {
     pub const fn mul_16(a: i16, b: i16) -> i32 {
         a as i32 * b as i32
     }
+    /// Shifts a wide product to the right by 8 to 15 places, moving its halves
+    /// to do only a few of them.
+    #[inline]
+    pub const fn shr_product(product: i32, places: u32) -> i32 {
+        ((product >> 16) << (16 - places)) | (product as u16 >> places) as i32
+    }
+    /// Returns the quotient of two Q8.8 magnitudes, wrapping. The divisor can't be zero.
+    ///
+    /// The dividend is `a << 8`, divided byte by byte.
+    pub const fn div_q8_8(a: u16, divisor: u16) -> u16 {
+        let [low, high] = a.to_le_bytes();
+        // The quotient of the first byte would overflow: only its rest matters.
+        let mut rest = high as u16;
+        if rest >= divisor {
+            rest = 0;
+            let _ = Self::div_byte_by_15(&mut rest, high, divisor);
+        }
+        let high = if rest == 0 && (low as u16) < divisor {
+            rest = low as u16;
+            0
+        } else {
+            Self::div_byte_by_15(&mut rest, low, divisor)
+        };
+        u16::from_le_bytes([Self::div_byte_by_15(&mut rest, 0, divisor), high])
+    }
+    /// Divides one more byte by a divisor up to 2^15, updating the rest.
+    const fn div_byte_by_15(rest: &mut u16, mut byte: u8, divisor: u16) -> u8 {
+        let (mut r, mut i) = (*rest, 0_u8);
+        while i < 8 {
+            r <<= 1;
+            if byte & 0x80 != 0 {
+                r |= 1;
+            }
+            byte <<= 1;
+            if r >= divisor {
+                r -= divisor;
+                byte |= 1;
+            }
+            i += 1;
+        }
+        *rest = r;
+        byte
+    }
     /// Returns the position of the highest bit of a non-zero number,
     /// and the bits after it, moved to the top.
     pub const fn normalize_16(mut n: u16) -> (u8, u16) {

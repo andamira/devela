@@ -412,3 +412,22 @@ fn narrow_roots_and_logarithms() {
         assert_eq![Q32::sqrt_by_digits(wide), wide.isqrt()];
     }
 }
+
+#[test]
+fn narrow_exponential_and_quotient() {
+    fixed! { struct Q11_5: (i16, 5) impl; ops(base, trig); }
+    let step = if cfg!(miri) { 997 } else { 1 };
+    for x in (-70_000..70_000_i32).step_by(step) {
+        assert_eq![Q8::exp2_narrow(x), Q8::exp2_wide(x), "{x}"];
+        assert_eq![Q11_5::exp2_narrow(x), Q11_5::exp2_wide(x), "{x}"];
+        let product = x * 23_637;
+        assert_eq![crate::__FixedMath::shr_product(product, 14), product >> 14];
+        assert_eq![crate::__FixedMath::shr_product(product, 9), product >> 9];
+    }
+    for a in (i16::MIN..=i16::MAX).step_by(step * 7) {
+        for b in [i16::MIN, -32_767, -300, -256, -1, 1, 2, 255, 256, 257, 4_001, i16::MAX] {
+            let (a, b) = (Q8::from_bits(a), Q8::from_bits(b));
+            assert_eq![a.div_wrapping_q8_8(b), Q8::narrow_wrapping(a.div_wide(b)), "{a:?} / {b:?}"];
+        }
+    }
+}

@@ -65,7 +65,11 @@ macro_rules! __fixed_impl_trig· {
             const K_LN_2: ($U, u32) = Self::konst(core::f64::consts::LN_2);
             /// Multiplies the bits `x` by a constant, keeping the fraction bits.
             const fn mul_konst(x: $C, k: ($U, u32)) -> $U {
-                Self::mul_bits(x, k.0 as $C) >> k.1
+                let product = Self::mul_bits(x, k.0 as $C);
+                if cfg!(target_pointer_width = "16") && <$C>::BITS == 16 && k.1 >= 8 && k.1 < 16 {
+                    return $crate::__FixedMath::shr_product(product as i32, k.1) as $U;
+                }
+                product >> k.1
             }
 
             /* trigonometric */
@@ -116,6 +120,9 @@ macro_rules! __fixed_impl_trig· {
             }
             /// Returns `2^x` for the bits `x`, saturating.
             const fn exp2_wide(x: $U) -> Self {
+                if cfg!(target_pointer_width = "16") && Self::NARROW_EXP {
+                    return Self::exp2_narrow(x);
+                }
                 let int = x >> $F;
                 let frac = x & Self::FRAC_MASK as $U;
                 // 2^frac in [1, 2), with FRAC_BITS fraction bits
@@ -128,6 +135,23 @@ macro_rules! __fixed_impl_trig· {
                     $crate::is![-int > $F + 1, Self::ZERO, Self((m >> -int) as $C)]
                 }
             }
+
+            /// Whether the exponential fits in 16 bits, and needs no interpolation.
+            const NARROW_EXP: bool = <$C>::BITS == 16 && $F <= 8;
+            /// The same bits, only with 16-bit shifts.
+            const fn exp2_narrow(x: $U) -> Self {
+                if x > <$C>::MAX as $U { return Self::MAX; }
+                if x < <$C>::MIN as $U { return Self::ZERO; }
+                let x = x as i16;
+                let int = x >> ($F % 16); // (the `%` only matters in wider carriers)
+                if int >= 15 - $F { return Self::MAX; }
+                if int < -$F - 1 { return Self::ZERO; }
+                // each fraction is exactly an entry of the table
+                let i = (x as u16 & Self::FRAC_MASK as u16) << (8 - $crate::is![$F < 8, $F, 8]);
+                let m = (1_u16 << ($F % 16)) + Self::TABLE_EXP2_REF[i as usize] as u16;
+                Self($crate::is![int >= 0, m << int as u8, m >> int.unsigned_abs() as u8] as $C)
+            }
+            const TABLE_EXP2_REF: &[$C; 257] = &Self::TABLE_EXP2;
 
             /// Returns the base 2 logarithm, saturating. Zero and below give `MIN`.
             $vis const fn log2(self) -> Self {
