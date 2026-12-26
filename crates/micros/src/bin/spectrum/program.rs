@@ -4,8 +4,7 @@
 
 use devela::is;
 use devela_micros::{
-    ComputerSpectrum48 as S, Spectrum48Border, Spectrum48Bus, Spectrum48Machine, SpectrumKeys,
-    SpectrumUlaOut, Z80Cpu,
+    ComputerSpectrum48 as S, Spectrum48Bus, Spectrum48Machine, SpectrumKeys, SpectrumUlaOut, Z80Cpu,
 };
 
 // Simulate a caller just below the image, with a zero return address.
@@ -27,6 +26,8 @@ pub(super) struct Run {
 }
 
 const ENTRY: u16 = S::UNCONTENDED_RAM_ADDR;
+/// The program counter and stack pointer when the program returns.
+pub(super) const EXIT: (u16, u16) = (0, ENTRY);
 
 fn load(image: &[u8], ram: &mut [u8; S::RAM_LEN as usize]) -> Result<(), String> {
     if image.is_empty() || image.len() > S::UNCONTENDED_RAM_LEN as usize {
@@ -72,28 +73,9 @@ pub(super) fn machine<'a>(
 
 // Stop when the synthetic caller regains control, even partway through a frame.
 pub(super) fn advance(machine: &mut Spectrum48Machine<'_>) -> Result<bool, String> {
-    advance_inner(machine, None)
-}
-
-#[cfg(all(feature = "spectrum_x11", target_os = "linux"))]
-pub(super) fn advance_with_border(
-    machine: &mut Spectrum48Machine<'_>,
-    border: &mut Spectrum48Border,
-) -> Result<bool, String> {
-    advance_inner(machine, Some(border))
-}
-
-fn advance_inner(
-    machine: &mut Spectrum48Machine<'_>,
-    mut border: Option<&mut Spectrum48Border>,
-) -> Result<bool, String> {
     loop {
-        let end = match border.as_deref_mut() {
-            Some(border) => machine.step_with_border(border),
-            None => machine.step(),
-        }
-        .map_err(|e| e.to_string())?;
-        is! { machine.cpu.pc == 0 && machine.cpu.sp == ENTRY, return Ok(false) }
+        let end = machine.step().map_err(|e| e.to_string())?;
+        is! { (machine.cpu.pc, machine.cpu.sp) == EXIT, return Ok(false) }
         is! { end, return Ok(true) }
     }
 }
@@ -119,7 +101,7 @@ pub(super) fn run(
         }
         let cost = cpu.step(&mut bus).map_err(|e| e.to_string())?;
         cycles += u64::from(cost);
-        if cpu.halted || (cpu.pc == 0 && cpu.sp == ENTRY) {
+        if cpu.halted || (cpu.pc, cpu.sp) == EXIT {
             return Ok(Run { instructions: count, cycles, ula: bus.ula, cpu });
         }
     }

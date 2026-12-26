@@ -3,8 +3,8 @@
 //
 
 use super::{
+    export::{Screen, ppm},
     program::{BLANK, BUILTIN, Run, advance, machine, run},
-    screen::{Screen, ppm},
 };
 use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumColor, SpectrumKeys};
 use std::{env, fs};
@@ -103,7 +103,6 @@ fn basic_with_rom() {
             .iter()
             .fold(0xCBF29CE484222325, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x100000001B3))
     }
-    use super::basic::type_keys;
     for _ in 0..200 {
         guest.frame().unwrap();
     }
@@ -111,12 +110,12 @@ fn basic_with_rom() {
     let key = |k| SpectrumKeys::NONE.with(k);
     let print =
         [key(K::P), key(K::Num2), key(K::SymbolShift).with(K::K), key(K::Num3), key(K::Enter)];
-    type_keys(&mut guest, &print).unwrap();
+    guest.type_keys(&print).unwrap();
     assert_eq!(fingerprint(guest.bus.screen()), 0x2C3437B5F5E73A37);
     // Store line 10, then execute it using RUN.
-    type_keys(&mut guest, &[key(K::Num1), key(K::Num0)]).unwrap();
-    type_keys(&mut guest, &print).unwrap();
-    type_keys(&mut guest, &[key(K::R), key(K::Enter)]).unwrap();
+    guest.type_keys(&[key(K::Num1), key(K::Num0)]).unwrap();
+    guest.type_keys(&print).unwrap();
+    guest.type_keys(&[key(K::R), key(K::Enter)]).unwrap();
     assert_eq!(fingerprint(guest.bus.screen()), 0x4DD982C13E3AA6C9);
 }
 
@@ -134,7 +133,6 @@ fn auto_tape_with_rom() {
 }
 
 fn check_tape_with_rom(auto: bool, trailing: bool) {
-    use super::basic::load_command;
     use devela_micros::{Spectrum48Border, SpectrumTape};
 
     // Same BASIC loader as mk-spectrum-tap.py, with a tiny observable payload.
@@ -182,7 +180,7 @@ fn check_tape_with_rom(auto: bool, trailing: bool) {
                 assert!(!guest.bus.tape.as_ref().unwrap().is_playing());
             }
         }
-        load_command(&mut guest).unwrap();
+        guest.type_load().unwrap();
         if !auto {
             guest.bus.tape.as_mut().unwrap().play();
         }

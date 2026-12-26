@@ -145,8 +145,14 @@ computer_all = [
 			# embeds the ROMs found in assets/spectrum/, which have their own licenses
 			spectrum_roms = ["spectrum"]
 			# frontends
-			spectrum_cli = ["spectrum48_emu", "devela/pnm"]
-			spectrum_x11 = ["spectrum_cli", "devela/x11", "devela/std", "devela/time"]
+			spectrum_cli = ["spectrum48_host", "devela/std", "devela/pnm", "devela/time"]
+			spectrum_tui = ["spectrum_cli",
+				"devela/base64", "devela/braille", "devela/unitile", # data
+				"devela/color", "devela/image", # media
+				"devela/control", # run
+				"devela/linux", "devela/term", # sys
+			]
+			spectrum_x11 = ["spectrum_cli", "devela/x11"]
 
 # devices
 
@@ -282,9 +288,14 @@ workspace = true
 
 
 [[bin]]
-name = "spectrum"
-path = "src/bin/spectrum/main.rs"
-required-features = ["spectrum_cli"]
+name = "devela-spectrum-tui"
+path = "src/bin/spectrum/tui.rs"
+required-features = ["spectrum_tui"]
+
+[[bin]]
+name = "devela-spectrum-x11"
+path = "src/bin/spectrum/x11.rs"
+required-features = ["spectrum_x11"]
 
 # examples inside /examples/*
 # ==============================================================================

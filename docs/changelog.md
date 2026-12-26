@@ -638,6 +638,11 @@ This release…
 - boot, load and run a tape given alone to `spectrum`.
 - enter the command that loads the tape as the ROM expects it, by keyword or by letters,
   supporting OpenSE BASIC.
+- rename `spectrum` to `devela-spectrum-x11`.
+- add `devela-spectrum-tui`, the same emulator in a Linux terminal, with the `spectrum_tui` feature.
+  - draws with Kitty images, sixels, octants, sextants, quadrants or half blocks,
+    changing between them with F9.
+  - F4 shows or hides the border.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.

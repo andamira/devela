@@ -1,0 +1,232 @@
+//
+//! The emulator inside a terminal.
+//
+
+mod fit;
+mod style;
+mod view;
+
+use self::{style::Style, view::View};
+use super::{cli::Frontend, export::Screen};
+use devela::{AppControlSet, Error, EventKey, EventKind, EventWindow, Key, KeyState, RunWait};
+use devela::{Duration, SystemInstant, TermCaps, TermLinux, TermMode, TimeDeadline, is};
+use devela_micros::{Spectrum48BorderFrame, Spectrum48Host, Spectrum48Picture, SpectrumColor};
+
+/// How long a message is shown.
+const MESSAGE: Duration = Duration::from_secs(3);
+/// The frames it can be late. A picture can take long to reach the terminal.
+const LATE_FRAMES: u32 = 12;
+
+/// The terminal frontend, with its options.
+pub(super) struct Terminal {
+    style: Option<Style>,
+    border: bool,
+}
+impl Default for Terminal {
+    fn default() -> Self {
+        Self { style: None, border: true }
+    }
+}
+
+impl Frontend for Terminal {
+    const OPTIONS: &str = "\n\
+        options: --style kitty|sixel|octant|sextant|quadrant|half, --no-border";
+
+    fn option(&mut self, flag: &str, value: Option<&str>) -> Result<usize, String> {
+        match flag {
+            "--style" => {
+                let style = value.and_then(Style::from_name);
+                self.style = Some(style.ok_or_else(|| {
+                    let names = Style::ALL.map(Style::name).join(", ");
+                    format!("expected --style with one of: {names}")
+                })?);
+                Ok(2)
+            }
+            "--no-border" => {
+                self.border = false;
+                Ok(1)
+            }
+            _ => Ok(0),
+        }
+    }
+    fn live(&mut self, host: Spectrum48Host<'_>, name: &str) -> Result<(), String> {
+        let mut guest = Live(host.with_late_frames(LATE_FRAMES));
+        self.run(&mut guest, name).map_err(|e| e.to_string())
+    }
+    fn view(&mut self, screen: &Screen, border: SpectrumColor, name: &str) -> Result<(), String> {
+        let mut guest = Still {
+            screen,
+            border: Spectrum48BorderFrame::new(border),
+            picture: Spectrum48Picture::new(),
+            time: Duration::ZERO,
+        };
+        self.run(&mut guest, name).map_err(|e| e.to_string())
+    }
+}
+
+/// What is shown in the terminal.
+trait Guest {
+    /// Advances in time, returning whether the picture has changed.
+    fn advance(&mut self, elapsed: Duration) -> Result<bool, Box<dyn Error>>;
+    fn picture(&self) -> &Spectrum48Picture;
+    /// The keys that it handles.
+    fn help(&self) -> &'static str {
+        ""
+    }
+    /// How long until it has to advance.
+    fn wait(&self) -> Duration;
+    /// Handles a key, returning a message for the user or whether to finish.
+    fn key(&mut self, key: EventKey) -> Response;
+}
+enum Response {
+    None,
+    Message(&'static str),
+    Quit,
+}
+
+struct Live<'a>(Spectrum48Host<'a>);
+impl Guest for Live<'_> {
+    fn advance(&mut self, elapsed: Duration) -> Result<bool, Box<dyn Error>> {
+        self.0.advance(elapsed).map_err(|e| e.to_string())?;
+        Ok(self.0.refresh())
+    }
+    fn picture(&self) -> &Spectrum48Picture {
+        self.0.picture()
+    }
+    fn help(&self) -> &'static str {
+        is![self.0.machine.bus.tape.is_some(), "F5-F8 tape · ", ""]
+    }
+    fn wait(&self) -> Duration {
+        self.0.wait().unwrap_or(MESSAGE)
+    }
+    fn key(&mut self, key: EventKey) -> Response {
+        if let Some(message) = self.0.tape_key(key.semantic) {
+            return Response::Message(message);
+        }
+        // Terminals don't tell when a key is released.
+        self.0.keyboard.tap(key);
+        Response::None
+    }
+}
+
+struct Still<'a> {
+    screen: &'a Screen,
+    border: Spectrum48BorderFrame,
+    picture: Spectrum48Picture,
+    time: Duration,
+}
+impl Still<'_> {
+    /// Half of the FLASH cycle.
+    const HALF: Duration = Duration::from_nanos(Spectrum48Host::FRAME.as_nanos() as u64 * 16);
+}
+impl Guest for Still<'_> {
+    fn advance(&mut self, elapsed: Duration) -> Result<bool, Box<dyn Error>> {
+        self.time += elapsed;
+        let halves = self.time.as_nanos() / Self::HALF.as_nanos();
+        let flash = !halves.is_multiple_of(2);
+        Ok(self.picture.draw(self.screen, &self.border, flash))
+    }
+    fn picture(&self) -> &Spectrum48Picture {
+        &self.picture
+    }
+    fn wait(&self) -> Duration {
+        let past = self.time.as_nanos() % Self::HALF.as_nanos();
+        Self::HALF - Duration::from_nanos(past as u64)
+    }
+    fn key(&mut self, key: EventKey) -> Response {
+        let quit = matches!(key.semantic, Key::Escape | Key::Char('q'));
+        is![quit, Response::Quit, Response::None]
+    }
+}
+
+impl Terminal {
+    fn run(&mut self, guest: &mut impl Guest, name: &str) -> Result<(), Box<dyn Error>> {
+        let mut term = TermLinux::open()?;
+        let mut size = term.size().ok_or("this isn't a terminal")?;
+        term.listen_resize();
+        // Leaves the terminal as it was also when it's asked to finish.
+        term.listen_app_controls(AppControlSet::Terminate | AppControlSet::Hangup);
+        let session = term.session(TermMode::raw().fullscreen())?;
+        let caps: TermCaps = term.probe_image_capabilities()?;
+        let mut style = self.style.unwrap_or_else(|| Style::best(caps));
+
+        let mut view = View::new(size, style, self.border)?;
+        let help = guest.help();
+        let status = |style: Style| {
+            format!("{name} · {} · F9 style · F4 border · {help}F10 quit", style.name())
+        };
+        view.set_status(&status(style));
+        let mut message_end = None;
+        let mut last = SystemInstant::now();
+        let mut next_draw = last;
+        let mut dirty = true;
+        let result = 'live: loop {
+            let now = SystemInstant::now();
+            dirty |= guest.advance(now - last)?;
+            last = now;
+            if message_end.is_some_and(|end| now >= end) {
+                message_end = None;
+                view.set_status(&status(style));
+                dirty = true;
+            }
+            if dirty && now >= next_draw {
+                let start = SystemInstant::now();
+                if let Err(e) = term.print(view.draw(guest.picture())?) {
+                    break Err(e.into());
+                }
+                // Leaves at least as much time for the rest, however slow the terminal is,
+                // and doesn't draw more often than the machine does.
+                let end = SystemInstant::now();
+                next_draw = end + (end - start).max(Spectrum48Host::FRAME / 2);
+                dirty = false;
+            }
+            let mut wait = guest.wait();
+            if dirty {
+                wait = wait.min(next_draw.saturating_duration_since(SystemInstant::now()));
+            }
+            wait = wait.clamp(Duration::from_millis(1), MESSAGE);
+            let deadline: TimeDeadline<SystemInstant> =
+                TimeDeadline::after::<SystemInstant>(wait).ok_or("time overflow")?;
+            while let Some(event) = RunWait::wait_event_until(&mut term, deadline)? {
+                match event {
+                    EventKind::Control(_) => break 'live Ok(()),
+                    EventKind::Window(EventWindow::Resized(_)) => {
+                        size = term.refresh_size()?.unwrap_or(size);
+                        view.change(size, style, self.border)?;
+                        dirty = true;
+                    }
+                    EventKind::Key(key) if key.state != KeyState::Release => {
+                        let control = key.mods.has_control();
+                        match key.semantic {
+                            Key::Fn(10) => break 'live Ok(()),
+                            // Some terminals keep F10 for their menu.
+                            Key::Char('\\') if control => break 'live Ok(()),
+                            Key::Fn(4) => self.border = !self.border,
+                            Key::Fn(9) => style = style.next(caps),
+                            _ => {
+                                match guest.key(key) {
+                                    Response::None => {}
+                                    Response::Quit => break 'live Ok(()),
+                                    Response::Message(message) => {
+                                        view.set_status(message);
+                                        message_end = Some(SystemInstant::now() + MESSAGE);
+                                        dirty = true;
+                                    }
+                                }
+                                continue;
+                            }
+                        }
+                        view.change(size, style, self.border)?;
+                        view.set_status(&status(style));
+                        message_end = None;
+                        dirty = true;
+                    }
+                    _ => {}
+                }
+            }
+        };
+        let _ = term.print(&view.forget_images()?);
+        drop(session);
+        result
+    }
+}

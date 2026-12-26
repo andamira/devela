@@ -1,14 +1,22 @@
 # Spectrum emulator
 
+The same emulator in two executables:
+
+| Executable | Feature | Where |
+| --- | --- | --- |
+| `devela-spectrum-tui` | `spectrum_tui` | In a terminal, on Linux. It doesn't need any library. |
+| `devela-spectrum-x11` | `spectrum_x11` | In an X11 window, on Linux. |
+
 From the workspace root, with the original 48K ROM embedded:
 
 ```sh
-cargo run --release --bin spectrum -p devela_micros --features spectrum_x11,spectrum_roms
+./x rrb devela-spectrum-tui -p devela_micros -F spectrum_tui,spectrum_roms
+./x rrb devela-spectrum-x11 -p devela_micros -F spectrum_x11,spectrum_roms
 # alternatively:
-./x rrb spectrum -p devela_micros -F spectrum_x11,spectrum_roms
+cargo run --release --bin devela-spectrum-tui -p devela_micros --features spectrum_tui,spectrum_roms
 ```
 
-It boots into BASIC. Give it a tape to load and run it: `-- --turbo-tape program.tap`.
+They boot into BASIC. Give them a tape to load and run it: `-- --turbo-tape program.tap`.
 The same as `--boot --autoload --turbo-tape --tape program.tap`.
 
 Another 16 KiB ROM can be used with `--rom 48.rom`, which is
@@ -20,15 +28,40 @@ The CLI reports the total nominal tape duration, including pilots, data and gaps
 Actual loading time may differ because of pauses, guest code or turbo mode.
 Enter `LOAD ""` yourself, or add `--autoload` to enter it on startup.
 Add `--turbo-tape` to accelerate only while the tape is playing.
-`--fast-load` combines autoload and turbo in a live window.
+`--fast-load` combines autoload and turbo in a live machine.
 
 ```sh
-cargo run -p devela_micros --release --features spectrum_x11 --bin spectrum -- \
+cargo run -p devela_micros --release --features spectrum_x11 --bin devela-spectrum-x11 -- \
     --boot --rom 48.rom --tape program.tap --turbo-tape
 ```
 
 For manual transport, add `--manual-tape`. Headless `--frames` with
 `--fast-load` still consumes the complete tape before counting output frames.
+
+Both can also export the display without showing it, with `--frames N OUTPUT.ppm`.
+
+## In the terminal
+
+`F9` changes how the picture is drawn, among the ways that the terminal supports:
+
+| `--style` | Size of the picture, in cells | |
+| --- | --- | --- |
+| `kitty` | Any | Images, with the Kitty graphics protocol. |
+| `sixel` | Any | Images, enlarged a whole number of times. |
+| `octant` | 128×48 | Exact. The font needs the octants of Unicode 16. |
+| `sextant` | 128×48 | It loses some lines. |
+| `quadrant` | 128×48 | It loses half of the lines. Exact in 256×96. |
+| `half` | 256×96 | Exact. |
+
+The border adds 32×12 cells to the ones of 128×48. `F4` or `--no-border` removes it.
+The picture is reduced if it doesn't fit, so with characters it's better to use a small font.
+
+By default it uses images if the terminal says that it has them, and otherwise quadrants,
+which practically every font has.
+
+Terminals don't tell when a key is released, so each key is held for 8 frames, and for
+as long as the terminal repeats it. Only one key can be held at a time.
+Ctrl+C is BREAK, and Ctrl+\ closes it like F10, which some terminals use for their menu.
 
 ## Keyboard and tape
 
@@ -41,7 +74,8 @@ For manual transport, add `--manual-tape`. Headless `--frames` with
 | Tab / Pause | Extended mode / BREAK |
 | Keypad | Digits and arithmetic |
 | F5 / F6 | Play or pause / rewind tape |
-| F10 | Close live X11 window |
+| F7 / F8 | Automatic transport / turbo |
+| F10 | Close a live machine |
 
 Letters and top-row digits retain their physical mapping, including Shift
 combinations. Other punctuation keys use the character reported by the host;
@@ -58,18 +92,25 @@ pacing, then resumes normal speed. It is not a ROM trap.
 Autoload enters `LOAD` as a keyword, like in the original ROM, or by letters in
 the ROMs that expect them, like OpenSE BASIC.
 
-The live X11 display captures border changes across the raster, including
+A live machine captures border changes across the raster, including
 the original tape loading stripes. Screen memory is still rendered as a
 snapshot, and border writes are timed at instruction boundaries rather
 than individual ULA bus cycles. The ULA delays the accesses to its port and
 to the memory between `0x4000` and `0x7FFF`, as in the real machine, except
 in programs run directly, without `--frames` or `--live`.
 
+## Other frontends
+
+`devela_micros` has everything but the presentation, with the feature `spectrum48_host`.
+`Spectrum48Host` runs a machine at its pace, and gives its picture in 16 colors.
+It takes the events of devela for the keys, and doesn't need `std` or allocate.
+
 ## ROMs
 
 The opt-in feature `spectrum_roms` embeds the known ROMs that it finds in
 `assets/spectrum/`, and compiles without the missing ones. The repository
-has the original 48K ROM. The package in crates.io doesn't. See its [notice](../../../assets/spectrum/README.md).
+has the original 48K ROM. The package in crates.io doesn't.
+See its [notice](../../../assets/spectrum/README.md).
 Amstrad has kindly given permission to redistribute its copyrighted material,
 but retains that copyright.
 
