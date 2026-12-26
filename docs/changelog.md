@@ -258,6 +258,7 @@ This release…
 - gate `prime_number_theorem` with the `int` feature.
 - correct digit counts and digital roots for signed minima; define radices below 2 as zero.
 - extract carrier-level digit and digital-root algorithms from `Int` for reuse by generated integer types.
+- share division algorithms with `Int` and correct overflow-prone nearest rounding.
 
 ### num::fin
 - add `bitwise!` macro.

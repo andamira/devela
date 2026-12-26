@@ -11,6 +11,7 @@ crate::mods_in! {
     mod define; // int!
     mod _internal; // __int!
     mod base_alg; // __int_base_alg!
+    mod div_alg; // __int_div_alg!
     mod_ impls; // operation-family helpers
 }
 crate::mods_out! { // _mods, _hidden
@@ -24,6 +25,7 @@ crate::mods_out! { // _mods, _hidden
         pub use super::{
             _internal::__int,
             base_alg::__int_base_alg,
+            div_alg::__int_div_alg,
             impls::_hidden::__int_impl_base,
         };
     }

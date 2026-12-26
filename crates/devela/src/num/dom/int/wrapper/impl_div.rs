@@ -15,7 +15,7 @@
 // TODO: change return for div_rem to tuple
 
 use super::super::_docs::*;
-use crate::{Int, is, paste};
+use crate::{Int, paste};
 
 /// Implements division-related methods for [`Int`].
 ///
@@ -63,7 +63,8 @@ macro_rules! __impl_int_div {
         impl Int<$t> {
             /// Returns the truncated quotient and the remainder.
             pub const fn div_rem(self, b: $t) -> [Int<$t>; 2] {
-                let a = self.0; [Int(a / b), Int(a % b)]
+                let [q, r] = crate::__int_div_alg!(signed div_rem $t; self.0, b);
+                [Int(q), Int(r)]
             }
 
             /// Returns the quotient, rounding the result towards positive infinity.
@@ -92,8 +93,7 @@ macro_rules! __impl_int_div {
             // unstable rust implementation for signed integers:
             // WAIT: [int_roundings](https://github.com/rust-lang/rust/issues/88581)
             pub const fn div_ceil(self, b: $t) -> Int<$t> {
-                let a = self.0; let (d, r) = (a / b, a % b);
-                is![(r > 0 && b > 0) || (r < 0 && b < 0), Int(d + 1), Int(d)]
+                Int(crate::__int_div_alg!(signed div_ceil $t; self.0, b))
             }
             // alternative implementation:
             // pub const fn div_ceil(self, b: $t) -> $t {
@@ -123,8 +123,7 @@ macro_rules! __impl_int_div {
             // unstable rust implementation for signed integers:
             // WAIT: [int_roundings](https://github.com/rust-lang/rust/issues/88581)
             pub const fn div_floor(self, b: $t) -> Int<$t> {
-                let a = self.0; let (d, r) = (a / b, a % b);
-                is![(r > 0 && b < 0) || (r < 0 && b > 0), Int(d - 1), Int(d)]
+                Int(crate::__int_div_alg!(signed div_floor $t; self.0, b))
             }
 
             /// Returns the quotient, rounding ties away from zero.
@@ -147,9 +146,7 @@ macro_rules! __impl_int_div {
             #[doc = "assert_eq![Int(-5_" $t ").div_ties_away(2), Int(-3)]; // == -2.5"]
             /// ```
             pub const fn div_ties_away(self, b: $t) -> Int<$t> {
-                let a = self.0; let (d, r) = (a / b, a % b);
-                is![2 * r.abs() >= b.abs(),
-                    is![(a > 0) == (b > 0), Int(d + 1), Int(d - 1)], Int(d)]
+                Int(crate::__int_div_alg!(signed div_ties_away $t; self.0, b))
             }
 
             /// Returns the quotient, rounding ties towards zero.
@@ -172,9 +169,7 @@ macro_rules! __impl_int_div {
             #[doc = "assert_eq![Int(-5_" $t ").div_ties_towards(2), Int(-2)]; // == -2.5"]
             /// ```
             pub const fn div_ties_towards(self, b: $t) -> Int<$t> {
-                let a = self.0; let (d, r) = (a / b, a % b);
-                is![2 * r.abs() > b.abs(),
-                    is![(a > 0) == (b > 0), Int(d + 1), Int(d - 1)], Int(d)]
+                Int(crate::__int_div_alg!(signed div_ties_towards $t; self.0, b))
             }
 
             /// Returns the quotient, rounding ties to the nearest even number.
@@ -197,16 +192,7 @@ macro_rules! __impl_int_div {
             #[doc = "assert_eq![Int(-5_" $t ").div_ties_even(2), Int(-2)]; // == -2.5"]
             /// ```
             pub const fn div_ties_even(self, b: $t) -> Int<$t> {
-                let a = self.0; let (d, r) = (a / b, a % b);
-                // If the remainder is zero or the |remainder| is less than half of
-                // |b|, return the quotient.
-                is![r == 0 || 2 * r.abs() < b.abs(), Int(d),
-                    // If the |remainder| is greater than half of b,
-                    // return the quotient + the sign of a × the sign of b.
-                    is![2 * r.abs() > b.abs(), Int(d + a.signum() * b.signum()),
-                        // If the quotient is even return it, otherwise return
-                        // the quotient + the sign of a × the sign of b.
-                        is![d % 2 == 0, Int(d), Int(d + a.signum() * b.signum())] ] ]
+                Int(crate::__int_div_alg!(signed div_ties_even $t; self.0, b))
             }
 
             /// Returns the quotient, rounding ties to the nearest odd number.
@@ -229,16 +215,7 @@ macro_rules! __impl_int_div {
             #[doc = "assert_eq![Int(-5_" $t ").div_ties_odd(2), Int(-3)]; // == -2.5"]
             /// ```
             pub const fn div_ties_odd(self, b: $t) -> Int<$t> {
-                let a = self.0; let (d, r) = (a / b, a % b);
-                // If the remainder is zero or the |remainder| is less than half of
-                // |b|, return the quotient.
-                is![r == 0 || 2 * r.abs() < b.abs(), Int(d),
-                    // If the |remainder| is greater than half of b,
-                    // return the quotient + the sign of a × the sign of b.
-                    is![2 * r.abs() > b.abs(), Int(d + a.signum() * b.signum()),
-                        // If the quotient is odd return it, otherwise return
-                        // the quotient + the sign of a × the sign of b.
-                        is![d % 2 != 0, Int(d), Int(d + a.signum() * b.signum())] ] ]
+                Int(crate::__int_div_alg!(signed div_ties_odd $t; self.0, b))
             }
         }
     }};
@@ -260,7 +237,8 @@ macro_rules! __impl_int_div {
 
             /// Returns the truncated quotient and the remainder.
             pub const fn div_rem(self, b: $t) -> [Int<$t>; 2] {
-                let a = self.0; [Int(a / b), Int(a % b)]
+                let [q, r] = crate::__int_div_alg!(unsigned div_rem $t; self.0, b);
+                [Int(q), Int(r)]
             }
 
             /// Returns the quotient, rounding the result towards positive infinity.
@@ -279,8 +257,7 @@ macro_rules! __impl_int_div {
             // unstable rust implementation for signed integers:
             // WAIT: [int_roundings](https://github.com/rust-lang/rust/issues/88581)
             pub const fn div_ceil(self, b: $t) -> Int<$t> {
-                let a = self.0; let (d, r) = (a / b, a % b);
-                is![r > 0 && b > 0, Int(d + 1), Int(d)]
+                Int(crate::__int_div_alg!(unsigned div_ceil $t; self.0, b))
             }
             // alternative implementation:
             // pub const fn div_ceil(self, b: $t) -> $t {
@@ -303,7 +280,7 @@ macro_rules! __impl_int_div {
             // unstable rust implementation for signed integers:
             // WAIT: [int_roundings](https://github.com/rust-lang/rust/issues/88581)
             pub const fn div_floor(self, b: $t) -> Int<$t> {
-                Int(self.0 / b)
+                Int(crate::__int_div_alg!(unsigned div_floor $t; self.0, b))
             }
 
             /// Returns the quotient, rounding ties away from zero.
@@ -319,8 +296,7 @@ macro_rules! __impl_int_div {
             #[doc = "assert_eq![Int(5_" $t ").div_ties_away(2), Int(3)]; // == 2.5"]
             /// ```
             pub const fn div_ties_away(self, b: $t) -> Int<$t> {
-                let a = self.0; let (d, r) = (a / b, a % b);
-                is![2 * r >= b, is![a > b, Int(d + 1), Int(d - 1)], Int(d)]
+                Int(crate::__int_div_alg!(unsigned div_ties_away $t; self.0, b))
             }
 
             /// Returns the quotient, rounding ties towards zero.
@@ -336,8 +312,7 @@ macro_rules! __impl_int_div {
             #[doc = "assert_eq![Int(5_" $t ").div_ties_towards(2), Int(2)]; // == 2.5"]
             /// ```
             pub const fn div_ties_towards(self, b: $t) -> Int<$t> {
-                let a = self.0; let (d, r) = (a / b, a % b);
-                is![2 * r > b, Int(d + 1), Int(d)]
+                Int(crate::__int_div_alg!(unsigned div_ties_towards $t; self.0, b))
             }
 
             /// Returns the quotient, rounding ties to the nearest even number.
@@ -353,16 +328,10 @@ macro_rules! __impl_int_div {
             #[doc = "assert_eq![Int(5_" $t ").div_ties_even(2), Int(2)]; // == 2.5"]
             /// ```
             pub const fn div_ties_even(self, b: $t) -> Int<$t> {
-                let a = self.0; let (d, r) = (a / b, a % b);
-                // 1. If the remainder is zero or less than half of b, return the quotient.
-                // 2. If the remainder is greater than half of b, return the quotient + 1.
-                // 3. If the quotient is _EVEN_ return it, otherwise return the quotient + 1.
-                is![r == 0 || 2 * r < b, Int(d),
-                    is![2 * r > b, Int(d + 1),
-                        is![d % 2 == 0, Int(d), Int(d + 1)]]]
+                Int(crate::__int_div_alg!(unsigned div_ties_even $t; self.0, b))
             }
 
-            /// Returns the quotient, rounding ties to the nearest even number.
+            /// Returns the quotient, rounding ties to the nearest odd number.
             /// # Examples
             /// ```
             /// use devela::Int;
@@ -375,13 +344,7 @@ macro_rules! __impl_int_div {
             #[doc = "assert_eq![Int(5_" $t ").div_ties_odd(2), Int(3)]; // == 2.5"]
             /// ```
             pub const fn div_ties_odd(self, b: $t) -> Int<$t> {
-                let a = self.0; let (d, r) = (a / b, a % b);
-                // 1. If the remainder is zero or less than half of b, return the quotient.
-                // 2. If the remainder is greater than half of b, return the quotient + 1.
-                // 3. If the quotient is _ODD_ return it, otherwise return the quotient + 1.
-                is![r == 0 || 2 * r < b, Int(d),
-                    is![2 * r > b, Int(d + 1),
-                        is![d % 2 != 0, Int(d), Int(d + 1)]]]
+                Int(crate::__int_div_alg!(unsigned div_ties_odd $t; self.0, b))
             }
         }
     }};
