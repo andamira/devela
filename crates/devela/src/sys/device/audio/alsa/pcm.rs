@@ -9,12 +9,15 @@
 //   - internal impls
 //   - struct HwParams
 
-use super::_raw;
-#[cfg(ffi_alsa··)]
-use crate::c_void;
+use super::{_raw, order::AlsaChannelOrder};
 use crate::{AlsaError, AudioChannels, PcmBuf, PcmLayout, PcmSampleType, PcmSpec};
+#[cfg(ffi_alsa··)]
+use crate::{Libc, Slice, c_void};
 use crate::{Ptr, c_int, c_uint, is, whilst};
 
+/// Samples copied per write when the device orders the channels differently.
+#[cfg(ffi_alsa··)]
+const REORDER_SAMPLES: usize = 1024;
 /// Times an interrupted transfer is retried after recovering the stream.
 #[cfg(ffi_alsa··)]
 const MAX_RECOVERIES: usize = 3;
@@ -22,20 +25,25 @@ const MAX_RECOVERIES: usize = 3;
 #[doc = crate::_tags!(audio linux guard)]
 /// Owned ALSA PCM stream handle.
 ///
+/// Multichannel buffers follow [`AudioChannels::channels_expanded`].
+/// They are reordered for the device according to its channel map,
+/// or else to ALSA's conventional order, which exists for 4, 5, 6 and 8 channels.
+///
 /// Transfers recover from underruns, overruns and suspends, and are then retried.
 /// The frames a capture stream lost meanwhile are not reported.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio", struct AlsaPcmHandle),
     #[cfg(target_pointer_width = "32")]
-    test_size_of(AlsaPcmHandle = 16|128),
-    #[cfg(target_pointer_width = "64")]
     test_size_of(AlsaPcmHandle = 24|192),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(AlsaPcmHandle = 32|256),
 }]
 #[derive(Debug)]
 pub struct AlsaPcmHandle {
     raw: *mut _raw::snd_pcm_t,
     layout: Option<PcmLayout>,
     spec: Option<PcmSpec>,
+    order: AlsaChannelOrder,
 }
 
 unsafe impl Send for AlsaPcmHandle {}
@@ -260,7 +268,12 @@ crate::items! {
 #[cfg(ffi_alsa··)]
 impl AlsaPcmHandle {
     pub(super) const unsafe fn from_raw(raw: *mut _raw::snd_pcm_t) -> Self {
-        Self { raw, layout: None, spec: None }
+        Self {
+            raw,
+            layout: None,
+            spec: None,
+            order: AlsaChannelOrder::IDENTITY,
+        }
     }
 
     /* configuration and validation*/
@@ -301,9 +314,22 @@ impl AlsaPcmHandle {
             ))?;
             AlsaError::result(_raw::snd_pcm_hw_params(self.raw, hw.raw))?;
             self.prepare()?;
+            self.order = self.device_order(spec.channels);
             self.spec = Some(spec);
             self.layout = Some(layout);
             Ok(spec)
+        }
+    }
+    /// Returns how the configured device orders the channels.
+    fn device_order(&self, channels: AudioChannels) -> AlsaChannelOrder {
+        unsafe {
+            let map = _raw::snd_pcm_get_chmap(self.raw);
+            is![map.is_null(), return AlsaChannelOrder::new(channels, None)];
+            let positions = (&raw const (*map).pos).cast::<c_uint>();
+            let positions = Slice::from_raw_parts(positions, (*map).channels as usize);
+            let order = AlsaChannelOrder::new(channels, Some(positions));
+            Libc::free(map.cast());
+            order
         }
     }
     /// Validates that `pcm` matches the Rust sample type and configured stream.
@@ -356,14 +382,39 @@ impl AlsaPcmHandle {
     /* interleaved playback */
 
     /// Writes interleaved frames. Returns the number of frames written.
-    fn write_pcm<T>(&mut self, pcm: PcmBuf<T, &[T]>) -> Result<usize, AlsaError> {
+    fn write_pcm<T: PcmSampleType>(&mut self, pcm: PcmBuf<T, &[T]>) -> Result<usize, AlsaError> {
+        let channels = pcm.channel_count();
         let frames = pcm.frames().ok_or_else(AlsaError::incomplete_frames)?;
+        is![self.order.is_identity(), return self.writei(pcm.data, frames)];
+
+        let mut reordered = [T::SILENCE; REORDER_SAMPLES];
+        let mut done = 0;
+        for chunk in pcm.data.chunks(REORDER_SAMPLES / channels * channels) {
+            let reordered = &mut reordered[..chunk.len()];
+            self.order.to_device(chunk, reordered, channels);
+            let frames = chunk.len() / channels;
+            match self.writei(reordered, frames) {
+                Ok(written) => {
+                    done += written;
+                    is![written < frames, break];
+                }
+                // report the progress; a lasting error will show up in the next call
+                Err(error) => {
+                    is![done == 0, return Err(error)];
+                    break;
+                }
+            }
+        }
+        Ok(done)
+    }
+    /// Writes `frames` interleaved frames from `data`, already in device order.
+    fn writei<T>(&mut self, data: &[T], frames: usize) -> Result<usize, AlsaError> {
+        let (raw, data) = (self.raw, data.as_ptr().cast::<c_void>());
         let frames = frames as _raw::snd_pcm_uframes_t;
-        let (raw, data) = (self.raw, pcm.data.as_ptr().cast::<c_void>());
         self.transfer(|| unsafe { _raw::snd_pcm_writei(raw, data, frames) })
     }
     /// Writes all requested interleaved frames.
-    fn write_all_pcm<T>(&mut self, pcm: PcmBuf<T, &[T]>) -> Result<(), AlsaError> {
+    fn write_all_pcm<T: PcmSampleType>(&mut self, pcm: PcmBuf<T, &[T]>) -> Result<(), AlsaError> {
         let channels = pcm.channel_count();
         let frames = pcm.frames().ok_or_else(AlsaError::incomplete_frames)?;
         let mut done = 0;
@@ -390,7 +441,9 @@ impl AlsaPcmHandle {
         let planes = pcm.planes_len();
         let mut ptrs = [Ptr::null_mut(); AudioChannels::MAX_COUNT];
         is![planes > ptrs.len(), return Err(AlsaError::too_many_channels(planes, ptrs.len()))];
-        whilst! { i in 0..planes; { ptrs[i] = pcm.data[i].as_ptr().cast_mut().cast(); }}
+        whilst! { i in 0..planes; {
+            ptrs[i] = pcm.data[self.order.source(i)].as_ptr().cast_mut().cast();
+        }}
         let raw = self.raw;
         self.transfer(|| unsafe { _raw::snd_pcm_writen(raw, ptrs.as_mut_ptr(), frames) })
     }
@@ -420,14 +473,24 @@ impl AlsaPcmHandle {
     /* interleaved capture */
 
     /// Reads interleaved frames. Returns the number of frames read.
-    fn read_pcm<T>(&mut self, mut pcm: PcmBuf<T, &mut [T]>) -> Result<usize, AlsaError> {
+    fn read_pcm<T: PcmSampleType>(
+        &mut self,
+        mut pcm: PcmBuf<T, &mut [T]>,
+    ) -> Result<usize, AlsaError> {
+        let channels = pcm.channel_count();
         let frames = pcm.frames().ok_or_else(AlsaError::incomplete_frames)?;
         let frames = frames as _raw::snd_pcm_uframes_t;
-        let (raw, buffer) = (self.raw, pcm.data_mut().as_mut_ptr().cast::<c_void>());
-        self.transfer(|| unsafe { _raw::snd_pcm_readi(raw, buffer, frames) })
+        let (raw, data) = (self.raw, pcm.data_mut());
+        let buffer = data.as_mut_ptr().cast::<c_void>();
+        let read = self.transfer(|| unsafe { _raw::snd_pcm_readi(raw, buffer, frames) })?;
+        self.order.to_buffer(&mut data[..read * channels], channels);
+        Ok(read)
     }
     /// Reads all requested interleaved frames.
-    fn read_all_pcm<T>(&mut self, pcm: PcmBuf<T, &mut [T]>) -> Result<(), AlsaError> {
+    fn read_all_pcm<T: PcmSampleType>(
+        &mut self,
+        pcm: PcmBuf<T, &mut [T]>,
+    ) -> Result<(), AlsaError> {
         let channel_count = pcm.channel_count();
         let frames = pcm.frames().ok_or_else(AlsaError::incomplete_frames)?;
         let mut done = 0;
@@ -455,7 +518,7 @@ impl AlsaPcmHandle {
         let mut ptrs = [Ptr::null_mut(); AudioChannels::MAX_COUNT];
         is![planes > ptrs.len(), return Err(AlsaError::too_many_channels(planes, ptrs.len()))];
         let data = pcm.planes_mut();
-        whilst! { i in 0..planes; { ptrs[i] = data[i].as_mut_ptr().cast(); }}
+        whilst! { i in 0..planes; { ptrs[i] = data[self.order.source(i)].as_mut_ptr().cast(); }}
         let raw = self.raw;
         self.transfer(|| unsafe { _raw::snd_pcm_readn(raw, ptrs.as_mut_ptr(), frames) })
     }
@@ -472,7 +535,9 @@ impl AlsaPcmHandle {
             let remaining = frames - done;
             let mut ptrs = [Ptr::null_mut(); AudioChannels::MAX_COUNT];
             is![planes > ptrs.len(), return Err(AlsaError::too_many_channels(planes, ptrs.len()))];
-            whilst! { i in 0..planes; { ptrs[i] = data[i][done..].as_mut_ptr().cast(); }}
+            whilst! { i in 0..planes; {
+                ptrs[i] = data[self.order.source(i)][done..].as_mut_ptr().cast();
+            }}
             let (raw, frames) = (self.raw, remaining as _raw::snd_pcm_uframes_t);
             let n =
                 self.transfer(|| unsafe { _raw::snd_pcm_readn(raw, ptrs.as_mut_ptr(), frames) })?;

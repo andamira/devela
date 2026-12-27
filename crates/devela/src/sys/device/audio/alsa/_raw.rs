@@ -122,6 +122,27 @@ pub(crate) const SND_PCM_FORMAT_S24_3LE: snd_pcm_format_t = 32;
 // pub(crate) const SND_PCM_FORMAT_U20: snd_pcm_format_t = 27;
 pub(crate) type snd_pcm_format_t = c_int;
 
+pub(crate) const SND_CHMAP_FL: c_uint = 3;
+pub(crate) const SND_CHMAP_FR: c_uint = 4;
+pub(crate) const SND_CHMAP_RL: c_uint = 5;
+pub(crate) const SND_CHMAP_RR: c_uint = 6;
+pub(crate) const SND_CHMAP_FC: c_uint = 7;
+pub(crate) const SND_CHMAP_LFE: c_uint = 8;
+pub(crate) const SND_CHMAP_SL: c_uint = 9;
+pub(crate) const SND_CHMAP_SR: c_uint = 10;
+pub(crate) const SND_CHMAP_RLC: c_uint = 14;
+pub(crate) const SND_CHMAP_RRC: c_uint = 15;
+/// The bits of a channel map entry that hold the position, without flags.
+pub(crate) const SND_CHMAP_POSITION_MASK: c_uint = 0xFFFF;
+
+/// The header of a channel map, followed by one position per channel.
+#[repr(C)]
+#[derive(Debug)]
+pub(crate) struct snd_pcm_chmap_t {
+    pub(crate) channels: c_uint,
+    pub(crate) pos: [c_uint; 0],
+}
+
 #[rustfmt::skip]
 #[cfg(ffi_alsa··)]
 #[link(name = "asound")]
@@ -155,6 +176,8 @@ unsafe extern "C" {
     /// Read non-interleaved frames into one buffer per channel.
     pub(crate) fn snd_pcm_readn(pcm: *mut snd_pcm_t, bufs: *mut *mut c_void,
         size: snd_pcm_uframes_t) -> snd_pcm_sframes_t;
+    /// Return the channel map of a configured PCM, to be freed with `free`, or null.
+    pub(crate) fn snd_pcm_get_chmap(pcm: *mut snd_pcm_t) -> *mut snd_pcm_chmap_t;
     /// Prepare a PCM handle.
     pub(crate) fn snd_pcm_prepare(pcm: *mut snd_pcm_t) -> c_int;
     /// Recover from a PCM error.

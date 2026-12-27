@@ -1,3 +1,4 @@
+use super::{_raw, order::AlsaChannelOrder};
 use crate::{Alsa, AlsaError, AlsaPcmHandle, AudioChannels, AudioStreamDir, PcmSample, PcmSpec};
 
 #[test]
@@ -32,4 +33,44 @@ fn alsa_list_pcm_devices() -> Result<(), AlsaError> {
     })?;
     assert!(count > 0);
     Ok(())
+}
+
+/// Returns the buffer channel indices in the order the device receives them.
+fn device_frame<const N: usize>(order: AlsaChannelOrder) -> [i16; N] {
+    let buffer: [i16; N] = core::array::from_fn(|i| i as i16);
+    let mut device = [0; N];
+    order.to_device(&buffer, &mut device, N);
+    let mut back = device;
+    order.to_buffer(&mut back, N);
+    assert_eq!(back, buffer);
+    device
+}
+#[test]
+fn alsa_channel_order_conventional() {
+    let stereo = AlsaChannelOrder::new(AudioChannels::Stereo, None);
+    assert!(stereo.is_identity());
+    let quad = AlsaChannelOrder::new(AudioChannels::Surround4_0, None);
+    assert!(quad.is_identity());
+
+    // from L C R Ls Rs LFE to FL FR RL RR FC LFE
+    let order = AlsaChannelOrder::new(AudioChannels::Surround5_1, None);
+    assert_eq!(device_frame::<6>(order), [0, 2, 3, 4, 1, 5]);
+
+    // from L C R Ls Rs Lb Rb LFE to FL FR RL RR FC LFE SL SR
+    let order = AlsaChannelOrder::new(AudioChannels::Surround7_1, None);
+    assert_eq!(device_frame::<8>(order), [0, 2, 5, 6, 1, 7, 3, 4]);
+}
+#[test]
+fn alsa_channel_order_from_device_map() {
+    use _raw::{SND_CHMAP_FC as FC, SND_CHMAP_FL as FL, SND_CHMAP_FR as FR};
+    use _raw::{SND_CHMAP_LFE as LFE, SND_CHMAP_SL as SL, SND_CHMAP_SR as SR};
+
+    // a 5.1 device with side speakers
+    let map = [FL, FR, FC, LFE, SL, SR];
+    let order = AlsaChannelOrder::new(AudioChannels::Surround5_1, Some(&map));
+    assert_eq!(device_frame::<6>(order), [0, 2, 1, 5, 3, 4]);
+
+    // a map that doesn't name the positions falls back to the conventional one
+    let order = AlsaChannelOrder::new(AudioChannels::Surround5_1, Some(&[0; 6]));
+    assert_eq!(order, AlsaChannelOrder::new(AudioChannels::Surround5_1, None));
 }

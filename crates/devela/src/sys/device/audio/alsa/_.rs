@@ -22,6 +22,7 @@ crate::mods_in! {
 
     mod error; // AlsaError
     mod namespace; // Alsa
+    mod order; // AlsaChannelOrder
     mod pcm; // AlsaPcmHandle
 }
 crate::mods_out! { // _mods, _crate_internals

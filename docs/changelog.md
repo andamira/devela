@@ -334,6 +334,8 @@ This release…
 - move the ALSA conversions of the shared audio types into the `alsa` module.
 - fix ALSA `write_all` and `read_all` failing with `NoProgress` after an underrun or overrun,
   by retrying each transfer after recovering the stream.
+- fix the ALSA channel order of multichannel audio, which now follows
+  `AudioChannels::channels_expanded`, reordered to the device's channel map.
 
 ##### sys::device::display::android
 - add `AndroidSurfaceUi` to render UI draw lists with the software renderer shared with X11.
