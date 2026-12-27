@@ -3,7 +3,7 @@
 //
 
 use super::{
-    fit::resize,
+    fit::{Scale, resize},
     layout::{Border, Layout},
     style::Style,
 };
@@ -24,10 +24,17 @@ pub(super) const SEPARATOR: &str = " · ";
 /// The most rows for the status.
 const STATUS_ROWS: usize = 3;
 
+/// How the picture is shown.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Shape {
+    pub(super) style: Style,
+    pub(super) border: Border,
+    pub(super) scale: Scale,
+}
+
 pub(super) struct View {
     size: TermSize,
-    style: Style,
-    border: Border,
+    shape: Shape,
     layout: Layout,
     /// What the terminal shows, and what it should show.
     shown: Grid,
@@ -45,18 +52,13 @@ pub(super) struct View {
 }
 
 impl View {
-    pub(super) fn new(
-        size: TermSize,
-        style: Style,
-        border: Border,
-    ) -> Result<Self, Box<dyn Error>> {
+    pub(super) fn new(size: TermSize, shape: Shape) -> Result<Self, Box<dyn Error>> {
         let grid = Self::grid(size)?;
         let cells = usize::from(size.cols) * usize::from(size.rows);
-        let layout = Self::layout(size, style, border, 1);
+        let layout = Self::layout(size, shape, 1);
         Ok(Self {
             size,
-            style,
-            border,
+            shape,
             layout,
             shown: grid.clone(),
             frame: grid,
@@ -78,14 +80,9 @@ impl View {
     }
 
     /// Changes everything that affects how it looks, starting again from a clean screen.
-    pub(super) fn change(
-        &mut self,
-        size: TermSize,
-        style: Style,
-        border: Border,
-    ) -> Result<(), Box<dyn Error>> {
+    pub(super) fn change(&mut self, size: TermSize, shape: Shape) -> Result<(), Box<dyn Error>> {
         let mut output = self.forget_images()?;
-        *self = Self::new(size, style, border)?;
+        *self = Self::new(size, shape)?;
         output.append(&mut self.output);
         self.output = output;
         Ok(())
@@ -93,7 +90,7 @@ impl View {
     /// Returns the bytes that remove the images.
     pub(super) fn forget_images(&self) -> Result<Vec<u8>, Box<dyn Error>> {
         let (mut output, mut buf) = (vec![], [0; 64]);
-        if self.style == Style::Kitty {
+        if self.shape.style == Style::Kitty {
             for image in IMAGES {
                 let len = image.delete(&mut buf)?;
                 output.extend(&buf[..len]);
@@ -110,7 +107,7 @@ impl View {
         let mut rows = divide(status, self.frame.width().saturating_sub(2));
         while rows.len() > 1 {
             if rows.len() <= STATUS_ROWS && rows.len() < self.frame.height() {
-                let layout = Self::layout(self.size, self.style, self.border, rows.len());
+                let layout = Self::layout(self.size, self.shape, rows.len());
                 if layout.screen == self.layout.screen {
                     self.layout = layout;
                     break;
@@ -146,7 +143,7 @@ impl View {
                 *cell = Cell::from_value_meta(c, TermStyle::DIM, TermColors::default(), meta);
             }
         }
-        match self.style {
+        match self.shape.style {
             Style::Tile(tile) => self.draw_tiles(picture, tile)?,
             Style::Kitty => self.draw_kitty(picture)?,
             Style::Sixel => self.draw_sixel(picture)?,
@@ -166,16 +163,17 @@ impl View {
     }
 
     /// Decides the size of the picture, leaving some rows for the status.
-    fn layout(size: TermSize, style: Style, border: Border, status: usize) -> Layout {
+    fn layout(size: TermSize, shape: Shape, status: usize) -> Layout {
+        let Shape { style, border, scale } = shape;
         let room = [size.cols.into(), usize::from(size.rows).saturating_sub(status).max(1)];
         match style {
             Style::Tile(tile) => {
                 let dots = tile.pixels().dim.map(|n| n as usize);
-                Layout::dots(border, room, dots, Self::aspect(dots))
+                Layout::dots(border, room, dots, Self::aspect(dots), scale)
             }
-            Style::Sixel => Layout::dots(border, room, Self::cell(size), [1, 1]),
-            // The terminal enlarges it, to any size.
-            Style::Kitty => Layout::scaled(border, room, Self::cell(size)),
+            Style::Sixel => Layout::dots(border, room, Self::cell(size), [1, 1], scale),
+            // The terminal enlarges it.
+            Style::Kitty => Layout::scaled(border, room, Self::cell(size), scale),
         }
     }
     /// The aspect of the dots of a tile, counting the cells twice as tall as wide.
@@ -193,12 +191,13 @@ impl View {
     /// Describes how the picture is shown: the size of a pixel, the size of the terminal
     /// compared with the one that shows every pixel, both in cells, and the size of a cell.
     pub(super) fn describe(&self) -> String {
-        let exact = match self.style {
+        let Shape { style, border, scale } = self.shape;
+        let exact = match style {
             Style::Tile(tile) => {
                 let dots = tile.pixels().dim.map(|n| n as usize);
-                Layout::exact_cells(self.border, dots, Self::aspect(dots))
+                Layout::exact_cells(border, dots, Self::aspect(dots), scale)
             }
-            _ => Layout::exact_cells(self.border, Self::cell(self.size), [1, 1]),
+            _ => Layout::exact_cells(border, Self::cell(self.size), [1, 1], scale),
         };
         let ([cols, rows], exact) = ([self.size.cols, self.size.rows], [exact[0], exact[1] + 1]);
         let sign = is![usize::from(cols) >= exact[0] && usize::from(rows) >= exact[1], '≥', '<'];
@@ -208,7 +207,7 @@ impl View {
         let dot = is![decimals.is_empty(), "", "."];
         let mut text = format!(
             "{} {}{dot}{decimals}x{SEPARATOR}{cols}×{rows} {sign} {}×{}",
-            self.style.name(),
+            style.name(),
             percent / 100,
             exact[0],
             exact[1],
@@ -320,7 +319,9 @@ mod _test {
         {
             let size = TermSize { cols, rows, x: 0, y: 0 };
             for style in [Style::Tile(TermTile::Octant), Style::Kitty, Style::Sixel] {
-                let mut view = View::new(size, style, Border::Auto).unwrap();
+                let mut view =
+                    View::new(size, Shape { style, border: Border::Auto, scale: Scale::Fill })
+                        .unwrap();
                 let screen = view.layout.screen;
                 view.set_status(status);
                 assert_eq!((view.status.len(), view.layout.screen), (expected, screen), "{cols}");

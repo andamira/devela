@@ -57,15 +57,17 @@ Both can also export the display without showing it, with `--frames N OUTPUT.ppm
 
 | `--border` | Cells | |
 | --- | --- | --- |
-| `auto` | 2×2, or more if there's room | The screen is as big as possible, and the border takes the rest. |
+| `auto` | 4×2, or more if there's room | The screen is as big as possible, and the border takes the rest. |
 | `full` | 32×12, or 64×24 for 256×96 | The border of a television, even if the screen has to be smaller. |
-| `thin` | 2×2 | A cell at each side. |
+| `thin` | 4×2 | Two cells at each side and one above and below. |
 | `none` | 0 | |
 
-The picture is enlarged a whole number of times, except by `kitty`, and reduced if it
-doesn't fit. With characters it's better to use a small font.
+`F3` or `--scale` changes how it's enlarged. With `integer` it's a whole number of times,
+so that every pixel is equal, and with `fill` it uses all the space. In both cases
+it's reduced if it doesn't fit. With characters it's better to use a small font.
+Sextants never have equal pixels, but with `fill` they need fewer cells to show them all.
 
-The status tells how it's shown: `octant 0.56x · 100×30 < 130×51 · 8×16px`
+The status tells how it's shown: `octant 0.56x · 100×30 < 132×51 · 8×16px`
 - How many dots there are for each pixel. Under 1 some pixels are lost.
 - The size of the terminal, and the one needed to see every pixel, in cells.
   Images need the fewest, because every pixel of the cell counts.

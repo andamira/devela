@@ -8,9 +8,10 @@ mod style;
 mod view;
 
 use self::{
+    fit::Scale,
     layout::Border,
     style::Style,
-    view::{SEPARATOR, View},
+    view::{SEPARATOR, Shape, View},
 };
 use super::{cli::Frontend, export::Screen};
 use devela::{AppControlSet, Error, EventKey, EventKind, EventWindow, Key, KeyState, RunWait};
@@ -26,17 +27,22 @@ const LATE_FRAMES: u32 = 12;
 pub(super) struct Terminal {
     style: Option<Style>,
     border: Border,
+    scale: Scale,
 }
 impl Default for Terminal {
     fn default() -> Self {
-        Self { style: None, border: Border::Auto }
+        Self {
+            style: None,
+            border: Border::Auto,
+            scale: Scale::Integer,
+        }
     }
 }
 
 impl Frontend for Terminal {
     const OPTIONS: &str = "\n\
         options: --style kitty|sixel|octant|sextant|quadrant|half, \
-        --border auto|full|thin|none";
+        --border auto|full|thin|none, --scale integer|fill";
 
     fn option(&mut self, flag: &str, value: Option<&str>) -> Result<usize, String> {
         match flag {
@@ -53,6 +59,14 @@ impl Frontend for Terminal {
                 self.border = border.ok_or_else(|| {
                     let names = Border::ALL.map(Border::name).join(", ");
                     format!("expected --border with one of: {names}")
+                })?;
+                Ok(2)
+            }
+            "--scale" => {
+                let scale = value.and_then(Scale::from_name);
+                self.scale = scale.ok_or_else(|| {
+                    let names = Scale::ALL.map(Scale::name).join(", ");
+                    format!("expected --scale with one of: {names}")
                 })?;
                 Ok(2)
             }
@@ -185,20 +199,22 @@ impl Terminal {
         let keyboard = is![releases, TermMode::new().kitty_keyboard_all(), TermMode::new()];
         let keyboard = term.session(keyboard)?;
         guest.set_releases(releases);
-        let mut style = self.style.unwrap_or_else(|| Style::best(caps));
+        let style = self.style.unwrap_or_else(|| Style::best(caps));
+        let mut shape = Shape { style, border: self.border, scale: self.scale };
 
-        let mut view = View::new(size, style, self.border)?;
+        let mut view = View::new(size, shape)?;
         let help = guest.help();
-        let status = |view: &View, border: Border| {
-            let border = format!("F4 border {}", border.name());
+        let status = |view: &View, shape: Shape| {
+            let border = format!("F4 border {}", shape.border.name());
+            let scale = format!("F3 scale {}", shape.scale.name());
             // What matters most goes first, as it can be cut.
-            let mut parts = vec![name, "F10 quit", "F9 style", &border, help];
+            let mut parts = vec![name, "F10 quit", "F9 style", &border, &scale, help];
             let picture = view.describe();
             parts.insert(1, &picture);
             parts.retain(|part| !part.is_empty());
             parts.join(SEPARATOR)
         };
-        view.set_status(&status(&view, self.border));
+        view.set_status(&status(&view, shape));
         let mut message_end = None;
         let mut last = SystemInstant::now();
         let mut next_draw = last;
@@ -235,8 +251,8 @@ impl Terminal {
                     EventKind::Control(_) => break 'live Ok(()),
                     EventKind::Window(EventWindow::Resized(_)) => {
                         size = term.refresh_size()?.unwrap_or(size);
-                        view.change(size, style, self.border)?;
-                        view.set_status(&status(&view, self.border));
+                        view.change(size, shape)?;
+                        view.set_status(&status(&view, shape));
                         message_end = None;
                         dirty = true;
                     }
@@ -248,8 +264,9 @@ impl Terminal {
                             Key::Fn(10) if pressed => break 'live Ok(()),
                             // Some terminals keep F10 for their menu.
                             Key::Char('\\') if control && pressed => break 'live Ok(()),
-                            Key::Fn(4) if pressed => self.border = self.border.next(),
-                            Key::Fn(9) if pressed => style = style.next(caps),
+                            Key::Fn(3) if pressed => shape.scale = shape.scale.next(),
+                            Key::Fn(4) if pressed => shape.border = shape.border.next(),
+                            Key::Fn(9) if pressed => shape.style = shape.style.next(caps),
                             _ => {
                                 match guest.key(key) {
                                     Response::None => {}
@@ -263,8 +280,8 @@ impl Terminal {
                                 continue;
                             }
                         }
-                        view.change(size, style, self.border)?;
-                        view.set_status(&status(&view, self.border));
+                        view.change(size, shape)?;
+                        view.set_status(&status(&view, shape));
                         message_end = None;
                         dirty = true;
                     }
