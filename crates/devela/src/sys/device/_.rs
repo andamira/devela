@@ -13,7 +13,7 @@
 //
 
 crate::mods_in! {
-    pub mod_ audio; // {alsa}
+    pub mod_ audio; // {alsa, pulse}
     pub mod_ display; // {x11}
     // pub mod_ gpu; //
     #[cfg(feature = "midi")]

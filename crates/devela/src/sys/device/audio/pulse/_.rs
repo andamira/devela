@@ -1,0 +1,36 @@
+//
+//! PulseAudio, also served by PipeWire through `pipewire-pulse`.
+#![doc = crate::_doc!(modules: crate::sys::device; audio)]
+#![doc = crate::_doc!(flat:"sys")]
+#![doc = crate::_doc!(hr)]
+//!
+//! Streams use the blocking "simple" client API of the native library.
+//! Their spec is given when opening them, and their frames are interleaved.
+//!
+//! # Features
+//! The `pulse` feature automatically enables: `device`, `pcm` and `unsafe_ffi`.
+//
+#![cfg_attr(any(miri, not(ffi_pulse··)), allow(dead_code, unused_imports))]
+
+crate::mods_in! {
+    #[cfg(all(test, not(miri)))]
+    mod _test;
+
+    mod _raw; //
+
+    mod config; // PulseConfig
+    mod convert; // shared audio types to their PulseAudio values
+    mod error; // PulseError
+    mod namespace; // Pulse
+    mod pcm; // PulsePcmHandle
+}
+crate::mods_out! { // _mods
+    _mods {
+        pub use super::{
+            config::*,
+            error::*,
+            namespace::*,
+            pcm::*,
+        };
+    }
+}

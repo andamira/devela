@@ -69,7 +69,8 @@ This release…
 - add num-related features: `bitten`, `bitwise`, `cast`, `float`, `niche`, `prob`, `ratio`,
   `scale`, `signal`.
 - add run-related features: `cap`, `control`.
-- add sys-related features: `device`, `device_all`, `mem_all`, `os_all`, `midi`, `replica`, `slice_eq`.
+- add sys-related features: `device`, `device_all`, `mem_all`, `os_all`, `midi`, `pulse`, `replica`,
+  `slice_eq`.
 - add text-related features: `parse`, `text_layout`.
 - add work-related features: `coro`, `future`.
 - remove features: `net`, `service`, `windows`.
@@ -326,6 +327,8 @@ This release…
   with exact speed ratios, pause, requested steps, a catch-up limit and an interpolation fraction.
 
 ##### sys::device::audio
+- add native PulseAudio playback and capture: `Pulse`, `PulsePcmHandle`, `PulseConfig`
+  and `PulseError`, also usable with PipeWire through `pipewire-pulse`.
 - fix compiling `alsa` together with `safe_sys`.
 - move the ALSA conversions of the shared audio types into the `alsa` module.
 

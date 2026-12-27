@@ -16,7 +16,7 @@ crate::mods_in! {
     pub mod_ arch; // Architecture-specific intrinsics
         // #[cfg(feature = "std")]
         // mod bench; // WIP
-    pub mod_ device; // Live system device interfaces {alsa, x11}
+    pub mod_ device; // Live system device interfaces {alsa, pulse, x11}
     pub mod_ env; // Process environment inspection and manipulation
     pub mod_ fs; // Filesystem abstractions
     pub mod_ io; // I/O primitives and stream interfaces

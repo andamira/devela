@@ -37,7 +37,7 @@ Scenario options:
   --no-baseline         Omit the reference scenario (included by default)
   --env base|alloc|std|all  Environment feature variations (default: base)
   --unsafe off|on|both  Add the aggregate unsafe feature (default: off)
-  --sys-leaves CSV      Separate sys probes: linux,term,hw,x11,alsa,web,android
+  --sys-leaves CSV      Separate sys probes: linux,term,hw,x11,alsa,pulse,web,android
   --docs none|min|nodep|full|max|all  Documentation scopes (default: none)
 
 Build options:
@@ -144,7 +144,7 @@ cd "$ROOT"
 [[ -x ./x ]] || die "expected executable ./x at workspace root: $ROOT"
 
 ROOT_MODULES=(code data geom lang media num org phys run sys text ui work)
-SYS_CHOICES=(linux term hw x11 alsa web android)
+SYS_CHOICES=(linux term hw x11 alsa pulse web android)
 
 module_valid() {
     local m=$1 candidate

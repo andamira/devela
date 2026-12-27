@@ -25,6 +25,14 @@ pub(crate) fn main() -> Result<(), IoError> {
         Build::emit_check_cfg("ffi_alsa··");
     }
 
+    #[cfg(feature = "pulse")]
+    if _native_target {
+        // it depends on `libpulse`, which is also linked
+        let _ = Build::emit_flag_if_lib("ffi_pulse··", "libpulse-simple");
+    } else {
+        Build::emit_check_cfg("ffi_pulse··");
+    }
+
     #[cfg(feature = "x11")]
     if _native_target {
         let _ = Build::emit_flag_if_lib("ffi_xcb_shm··", "xcb-shm");

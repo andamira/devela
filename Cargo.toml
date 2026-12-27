@@ -430,8 +430,9 @@ check-cfg = [ # Allowed configuration flags:
 	# work: (1)
 	'cfg(work··)',
 	#
-	# Auto-enabled native availability flags from build/main/native.rs (2)
+	# Auto-enabled native availability flags from build/main/native.rs (3)
 	# --------------------------------------------------------------------------
 	'cfg(ffi_alsa··)',     # alsa
+	'cfg(ffi_pulse··)',    # pulse
 	'cfg(ffi_xcb_shm··)',  # x11
 ]

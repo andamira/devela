@@ -105,7 +105,7 @@ targets = [ ## +std:
 ]
 
 
-[features] # 210/300 (90 remaining), 182 visible, 28 hidden
+[features] # 211/300 (89 remaining), 183 visible, 28 hidden
 # ==============================================================================
 # https://doc.rust-lang.org/cargo/reference/features.html
 
@@ -398,9 +398,10 @@ sys_all = [
 ]
 	# arch
 	device = ["sys"]
-	device_all = ["alsa", "midi", "x11"]
+	device_all = ["alsa", "midi", "pulse", "x11"]
 		# audio
 			alsa = ["device", "lang", "pcm", "unsafe_ffi"]
+			pulse = ["device", "lang", "pcm", "unsafe_ffi"]
 		# display
 			# cocoa = []
 			# gdi = []
@@ -779,6 +780,10 @@ required-features = ["std", "smf"]
 name = "alsa"
 path = "examples/sys/device/audio/alsa.rs"
 required-features = ["alsa", "io", "std", "wav", "work"]
+[[example]]
+name = "pulse"
+path = "examples/sys/device/audio/pulse.rs"
+required-features = ["pulse", "io", "std", "wav", "work"]
 # [[example]]
 # name = "alsa_linux"
 # path = "examples/sys/device/audio/alsa.rs"
