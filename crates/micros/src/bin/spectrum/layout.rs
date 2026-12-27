@@ -3,7 +3,7 @@
 //
 
 use super::fit::{Scale, exact, fit};
-use devela::is;
+use devela::{Key, is};
 use devela_micros::Spectrum48Picture;
 use std::{iter, ops::Range};
 
@@ -14,6 +14,54 @@ const FULL: [usize; 2] = [32, 24];
 /// All the border that the picture has, in pixels.
 const MOST: usize = Spectrum48Picture::BORDER as usize;
 
+/// The least border in a window, in dots.
+const LEAST: usize = 8;
+
+/// What can be changed of how the picture is framed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Framing {
+    pub(super) border: Border,
+    pub(super) scale: Scale,
+}
+impl Default for Framing {
+    fn default() -> Self {
+        Self { border: Border::Auto, scale: Scale::Integer }
+    }
+}
+impl Framing {
+    /// Reads one of its options, like in [`Frontend::option`][super::cli::Frontend::option].
+    pub(super) fn option(&mut self, flag: &str, value: Option<&str>) -> Result<usize, String> {
+        match flag {
+            "--border" => {
+                let border = value.and_then(Border::from_name);
+                self.border = border.ok_or_else(|| {
+                    let names = Border::ALL.map(Border::name).join(", ");
+                    format!("expected --border with one of: {names}")
+                })?;
+                Ok(2)
+            }
+            "--scale" => {
+                let scale = value.and_then(Scale::from_name);
+                self.scale = scale.ok_or_else(|| {
+                    let names = Scale::ALL.map(Scale::name).join(", ");
+                    format!("expected --scale with one of: {names}")
+                })?;
+                Ok(2)
+            }
+            _ => Ok(0),
+        }
+    }
+    /// Changes the scale with F3 and the border with F4, returning whether it was one of them.
+    pub(super) fn key(&mut self, key: Key) -> bool {
+        match key {
+            Key::Fn(3) => self.scale = self.scale.next(),
+            Key::Fn(4) => self.border = self.border.next(),
+            _ => return false,
+        }
+        true
+    }
+}
+
 /// How much border there is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Border {
@@ -21,7 +69,7 @@ pub(super) enum Border {
     Auto,
     /// The same as in a television, although the screen has to be smaller.
     Full,
-    /// Two cells at each side and one above and below, which look the same.
+    /// The least one that is well visible, equally thick at every side.
     Thin,
     None,
 }
@@ -49,18 +97,24 @@ impl Border {
     }
 
     /// The cells at each side, and above and below, that can't be used for the screen.
+    ///
+    /// Cells are around twice as tall as wide.
     fn reserved(self) -> [usize; 2] {
         is![self == Self::None, [0; 2], [2, 1]]
     }
+    /// The size of the thin one, for cells of some size.
+    fn thin(self, cell: [usize; 2]) -> [usize; 2] {
+        [0, 1].map(|i| self.reserved()[i] * cell[i])
+    }
     /// The size of the border for a screen of the given size, if there's room for it.
     ///
-    /// `cell` is the size of a cell, in the same units.
-    fn wanted(self, screen: [usize; 2], cell: [usize; 2]) -> [usize; 2] {
+    /// `thin` is the size of the thin one, in the same units.
+    fn wanted(self, screen: [usize; 2], thin: [usize; 2]) -> [usize; 2] {
         let scaled = |pixels: [usize; 2]| [0, 1].map(|i| pixels[i] * screen[i] / SCREEN[i]);
         match self {
             Self::Auto => scaled([MOST; 2]),
             Self::Full => scaled(FULL),
-            Self::Thin => [0, 1].map(|i| cell[i] * self.reserved()[i]),
+            Self::Thin => thin,
             Self::None => [0; 2],
         }
     }
@@ -79,6 +133,7 @@ pub(super) struct Layout {
 }
 impl Layout {
     /// Fits the picture in a `room` of cells that have some `dots`, of any `aspect`.
+    #[allow(dead_code, reason = "only for terminals")]
     pub(super) fn dots(
         border: Border,
         room: [usize; 2],
@@ -86,7 +141,23 @@ impl Layout {
         aspect: [usize; 2],
         scale: Scale,
     ) -> Self {
-        let reserved = border.reserved();
+        Self::with_reserved(border, room, dots, aspect, scale, border.reserved())
+    }
+    /// Fits the picture in a window with a `room` of square dots.
+    #[allow(dead_code, reason = "only for windows")]
+    pub(super) fn window(framing: Framing, room: [usize; 2]) -> Self {
+        let Framing { border, scale } = framing;
+        let reserved = is![border == Border::None, [0; 2], [LEAST; 2]];
+        Self::with_reserved(border, room, [1, 1], [1, 1], scale, reserved)
+    }
+    fn with_reserved(
+        border: Border,
+        room: [usize; 2],
+        dots: [usize; 2],
+        aspect: [usize; 2],
+        scale: Scale,
+        reserved: [usize; 2],
+    ) -> Self {
         let screen = if border == Border::Full {
             let whole = [0, 1].map(|i| SCREEN[i] + FULL[i] * 2);
             let size = fit(whole, [0, 1].map(|i| room[i] * dots[i]), aspect, scale);
@@ -95,16 +166,18 @@ impl Layout {
             let free = [0, 1].map(|i| room[i].saturating_sub(reserved[i] * 2).max(1));
             fit(SCREEN, [0, 1].map(|i| free[i] * dots[i]), aspect, scale)
         };
-        let wanted = border.wanted(screen, dots);
+        let wanted = border.wanted(screen, [0, 1].map(|i| reserved[i] * dots[i]));
         let mut cells = [0, 1].map(|i| screen[i].div_ceil(dots[i]));
         let [columns, rows] = [0, 1].map(|i| {
             // Whole cells, so that the attributes of the screen stay aligned with them.
-            let most = room[i].saturating_sub(cells[i]) / 2;
-            let side = (wanted[i] + dots[i] / 2) / dots[i];
-            let side = side.max(reserved[i]).min(most);
-            // The border also completes the last cell of the screen.
-            let after = is![side > 0, (cells[i] + side) * dots[i] - screen[i], 0];
-            cells[i] += side * 2;
+            let free = room[i].saturating_sub(cells[i]);
+            let wanted = ((wanted[i] + dots[i] / 2) / dots[i]).max(reserved[i]);
+            let side = wanted.min(free / 2);
+            // The other side can have the cell that is left when they are odd.
+            let other = wanted.min(free - side);
+            // It also completes the last cell of the screen.
+            let after = is![other > 0, (cells[i] + other) * dots[i] - screen[i], 0];
+            cells[i] += side + other;
             spans(side * dots[i], screen[i], after, SCREEN[i])
         });
         Self { columns, rows, cells, screen }
@@ -113,6 +186,7 @@ impl Layout {
     /// Fits the picture in a `room` of cells of some size, for a terminal that scales it.
     ///
     /// There's a dot per pixel.
+    #[allow(dead_code, reason = "only for terminals")]
     pub(super) fn scaled(border: Border, room: [usize; 2], cell: [usize; 2], scale: Scale) -> Self {
         let total = [0, 1].map(|i| room[i] * cell[i]);
         let widest = |[w, h]: [usize; 2], free: [usize; 2]| free[0].min(free[1] * w / h).max(1);
@@ -120,14 +194,14 @@ impl Layout {
             let whole = [0, 1].map(|i| SCREEN[i] + FULL[i] * 2);
             widest(whole, total) * SCREEN[0] / whole[0]
         } else {
-            let reserved = [0, 1].map(|i| border.reserved()[i] * 2 * cell[i]);
-            widest(SCREEN, [0, 1].map(|i| total[i].saturating_sub(reserved[i]).max(1)))
+            let thin = border.thin(cell);
+            widest(SCREEN, [0, 1].map(|i| total[i].saturating_sub(thin[i] * 2).max(1)))
         };
         if scale == Scale::Integer && width >= SCREEN[0] {
             return Self::scaled_times(border, total, cell, width / SCREEN[0]);
         }
         let screen = [width.max(1), (width * SCREEN[1] / SCREEN[0]).max(1)];
-        let wanted = border.wanted(screen, cell);
+        let wanted = border.wanted(screen, border.thin(cell));
         let mut cells = [0; 2];
         let [columns, rows] = [0, 1].map(|i| {
             let side = wanted[i].min(total[i].saturating_sub(screen[i]) / 2);
@@ -148,7 +222,7 @@ impl Layout {
     /// The terminal can only give it whole cells, so it's completed with transparent pixels.
     fn scaled_times(border: Border, total: [usize; 2], cell: [usize; 2], times: usize) -> Self {
         let screen = SCREEN.map(|pixels| pixels * times);
-        let wanted = border.wanted(screen, cell);
+        let wanted = border.wanted(screen, border.thin(cell));
         let mut cells = [0; 2];
         let [columns, rows] = [0, 1].map(|i| {
             let wanted = wanted[i].min((total[i] - screen[i]) / 2) / times;
@@ -172,6 +246,7 @@ impl Layout {
     }
 
     /// Returns the fewest cells that show every pixel, if they have some `dots` of any `aspect`.
+    #[allow(dead_code, reason = "only for terminals")]
     pub(super) fn exact_cells(
         border: Border,
         dots: [usize; 2],
@@ -179,7 +254,7 @@ impl Layout {
         scale: Scale,
     ) -> [usize; 2] {
         let screen = exact(SCREEN, aspect, scale);
-        let wanted = is![border == Border::Full, border.wanted(screen, dots), [0; 2]];
+        let wanted = is![border == Border::Full, border.wanted(screen, [0; 2]), [0; 2]];
         [0, 1].map(|i| {
             let side = wanted[i].div_ceil(dots[i]).max(border.reserved()[i]);
             screen[i].div_ceil(dots[i]) + side * 2
@@ -189,6 +264,7 @@ impl Layout {
     /// How many hundredths of a dot there are for each pixel. Under 100 some are lost.
     ///
     /// It's the one of the dimension that has fewer.
+    #[allow(dead_code, reason = "only for terminals")]
     pub(super) fn percent(&self) -> usize {
         [0, 1].map(|i| self.screen[i] * 100 / SCREEN[i]).into_iter().min().unwrap()
     }
@@ -221,6 +297,43 @@ mod _test {
     fn cells(border: Border, room: [usize; 2], scale: Scale) -> ([usize; 2], usize) {
         let layout = Layout::dots(border, room, OCTANT.0, OCTANT.1, scale);
         (layout.cells, layout.percent())
+    }
+
+    #[test]
+    fn windows() {
+        for (border, scale, room, cells, percent) in [
+            // the whole window, also when what is left is odd
+            (Border::Auto, Scale::Integer, [960, 720], [960, 720], 300),
+            (Border::Auto, Scale::Integer, [801, 601], [801, 601], 300),
+            (Border::Auto, Scale::Fill, [801, 601], [801, 601], 304),
+            (Border::Full, Scale::Integer, [801, 601], [640, 480], 200),
+            (Border::Thin, Scale::Integer, [801, 601], [784, 592], 300),
+            (Border::None, Scale::Integer, [801, 601], [768, 576], 300),
+            (Border::None, Scale::Fill, [801, 601], [801, 600], 312),
+            // the border isn't bigger than what the machine draws
+            (Border::Auto, Scale::Integer, [2000, 400], [704, 400], 200),
+            // reduced
+            (Border::Auto, Scale::Integer, [200, 200], [200, 200], 71),
+            (Border::Auto, Scale::Integer, [1, 1], [1, 1], 0),
+        ] {
+            let layout = Layout::window(Framing { border, scale }, room);
+            assert_eq!((layout.cells, layout.percent()), (cells, percent), "{border:?} {room:?}");
+            assert_eq!([layout.columns.len(), layout.rows.len()], cells);
+        }
+    }
+    #[test]
+    fn framing_options_and_keys() {
+        let mut framing = Framing::default();
+        assert_eq!(framing.option("--border", Some("thin")), Ok(2));
+        assert_eq!(framing.option("--scale", Some("fill")), Ok(2));
+        assert_eq!(framing.option("--other", None), Ok(0));
+        assert!(
+            framing.option("--scale", Some("2")).is_err()
+                && framing.option("--border", None).is_err()
+        );
+        assert_eq!(framing, Framing { border: Border::Thin, scale: Scale::Fill });
+        assert!(framing.key(Key::Fn(3)) && framing.key(Key::Fn(4)) && !framing.key(Key::Fn(5)));
+        assert_eq!(framing, Framing { border: Border::None, scale: Scale::Integer });
     }
 
     #[test]

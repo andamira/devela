@@ -6,13 +6,17 @@
 
 mod cli;
 mod export;
+#[cfg(target_os = "linux")]
+mod fit;
+#[cfg(target_os = "linux")]
+mod layout;
 mod program;
 #[cfg(target_os = "linux")]
 mod window;
 
 fn main() -> std::process::ExitCode {
     #[cfg(target_os = "linux")]
-    return cli::run(window::Window);
+    return cli::run(window::Window::default());
     #[cfg(not(target_os = "linux"))]
     cli::run(cli::Headless)
 }

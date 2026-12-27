@@ -40,6 +40,21 @@ For manual transport, add `--manual-tape`. Headless `--frames` with
 
 Both can also export the display without showing it, with `--frames N OUTPUT.ppm`.
 
+## The picture
+
+`F4` or `--border` changes the border:
+
+| `--border` | |
+| --- | --- |
+| `auto` | The screen is as big as possible, and the border takes the rest. |
+| `full` | The border of a television, even if the screen has to be smaller. |
+| `thin` | The least one that is well visible: 8 dots in a window. In a terminal, two cells at each side and one above and below. |
+| `none` | |
+
+`F3` or `--scale` changes how it's enlarged. With `integer` it's a whole number of times,
+so that every pixel is equal, and with `fill` it uses all the space. In both cases
+it's reduced if it doesn't fit.
+
 ## In the terminal
 
 `F9` changes how the picture is drawn, among the ways that the terminal supports:
@@ -53,19 +68,9 @@ Both can also export the display without showing it, with `--frames N OUTPUT.ppm
 | `quadrant` | 128×48 | It loses half of the lines. Exact in 256×96. |
 | `half` | 256×96 | Exact. |
 
-`F4` or `--border` changes the border. The cells it adds are for the sizes of the table:
-
-| `--border` | Cells | |
-| --- | --- | --- |
-| `auto` | 4×2, or more if there's room | The screen is as big as possible, and the border takes the rest. |
-| `full` | 32×12, or 64×24 for 256×96 | The border of a television, even if the screen has to be smaller. |
-| `thin` | 4×2 | Two cells at each side and one above and below. |
-| `none` | 0 | |
-
-`F3` or `--scale` changes how it's enlarged. With `integer` it's a whole number of times,
-so that every pixel is equal, and with `fill` it uses all the space. In both cases
-it's reduced if it doesn't fit. With characters it's better to use a small font.
-Sextants never have equal pixels, but with `fill` they need fewer cells to show them all.
+The border adds 4×2 cells to these sizes, or 32×12 if it's `full` (64×24 for 256×96).
+With characters it's better to use a small font. Sextants never have equal pixels,
+but with `--scale fill` they need fewer cells to show them all.
 
 The status tells how it's shown: `octant 0.56x · 100×30 < 132×51 · 8×16px`
 - How many dots there are for each pixel. Under 1 some pixels are lost.

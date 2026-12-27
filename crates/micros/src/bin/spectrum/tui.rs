@@ -6,6 +6,10 @@
 
 mod cli;
 mod export;
+#[cfg(target_os = "linux")]
+mod fit;
+#[cfg(target_os = "linux")]
+mod layout;
 mod program;
 #[cfg(target_os = "linux")]
 mod terminal;

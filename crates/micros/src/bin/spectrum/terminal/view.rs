@@ -3,8 +3,10 @@
 //
 
 use super::{
-    fit::{Scale, resize},
-    layout::{Border, Layout},
+    super::{
+        fit::resize,
+        layout::{Framing, Layout},
+    },
     style::Style,
 };
 use devela::{Error, KittyImage, Palette, RasterIndexed8, SixelColor, SixelEncoder, ext, is, pos};
@@ -28,8 +30,7 @@ const STATUS_ROWS: usize = 3;
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Shape {
     pub(super) style: Style,
-    pub(super) border: Border,
-    pub(super) scale: Scale,
+    pub(super) framing: Framing,
 }
 
 pub(super) struct View {
@@ -164,7 +165,7 @@ impl View {
 
     /// Decides the size of the picture, leaving some rows for the status.
     fn layout(size: TermSize, shape: Shape, status: usize) -> Layout {
-        let Shape { style, border, scale } = shape;
+        let Shape { style, framing: Framing { border, scale } } = shape;
         let room = [size.cols.into(), usize::from(size.rows).saturating_sub(status).max(1)];
         match style {
             Style::Tile(tile) => {
@@ -191,7 +192,7 @@ impl View {
     /// Describes how the picture is shown: the size of a pixel, the size of the terminal
     /// compared with the one that shows every pixel, both in cells, and the size of a cell.
     pub(super) fn describe(&self) -> String {
-        let Shape { style, border, scale } = self.shape;
+        let Shape { style, framing: Framing { border, scale } } = self.shape;
         let exact = match style {
             Style::Tile(tile) => {
                 let dots = tile.pixels().dim.map(|n| n as usize);
@@ -320,8 +321,7 @@ mod _test {
             let size = TermSize { cols, rows, x: 0, y: 0 };
             for style in [Style::Tile(TermTile::Octant), Style::Kitty, Style::Sixel] {
                 let mut view =
-                    View::new(size, Shape { style, border: Border::Auto, scale: Scale::Fill })
-                        .unwrap();
+                    View::new(size, Shape { style, framing: Framing::default() }).unwrap();
                 let screen = view.layout.screen;
                 view.set_status(status);
                 assert_eq!((view.status.len(), view.layout.screen), (expected, screen), "{cols}");

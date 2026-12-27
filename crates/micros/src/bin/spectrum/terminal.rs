@@ -2,20 +2,17 @@
 //! The emulator inside a terminal.
 //
 
-mod fit;
-mod layout;
 mod style;
 mod view;
 
 use self::{
-    fit::Scale,
-    layout::Border,
     style::Style,
     view::{SEPARATOR, Shape, View},
 };
 use super::{
     cli::{Frontend, QUIT_QUESTION, quit_answer},
     export::Screen,
+    layout::Framing,
 };
 use devela::{AppControlSet, Error, EventKey, EventKind, EventWindow, Key, KeyState, RunWait};
 use devela::{Duration, SystemInstant, TermCap, TermCaps, TermLinux, TermMode, TimeDeadline, is};
@@ -27,19 +24,10 @@ const MESSAGE: Duration = Duration::from_secs(3);
 const LATE_FRAMES: u32 = 12;
 
 /// The terminal frontend, with its options.
+#[derive(Default)]
 pub(super) struct Terminal {
     style: Option<Style>,
-    border: Border,
-    scale: Scale,
-}
-impl Default for Terminal {
-    fn default() -> Self {
-        Self {
-            style: None,
-            border: Border::Auto,
-            scale: Scale::Integer,
-        }
-    }
+    framing: Framing,
 }
 
 impl Frontend for Terminal {
@@ -57,23 +45,7 @@ impl Frontend for Terminal {
                 })?);
                 Ok(2)
             }
-            "--border" => {
-                let border = value.and_then(Border::from_name);
-                self.border = border.ok_or_else(|| {
-                    let names = Border::ALL.map(Border::name).join(", ");
-                    format!("expected --border with one of: {names}")
-                })?;
-                Ok(2)
-            }
-            "--scale" => {
-                let scale = value.and_then(Scale::from_name);
-                self.scale = scale.ok_or_else(|| {
-                    let names = Scale::ALL.map(Scale::name).join(", ");
-                    format!("expected --scale with one of: {names}")
-                })?;
-                Ok(2)
-            }
-            _ => Ok(0),
+            _ => self.framing.option(flag, value),
         }
     }
     fn live(&mut self, host: Spectrum48Host<'_>, name: &str) -> Result<(), String> {
@@ -210,13 +182,13 @@ impl Terminal {
         let keyboard = term.session(keyboard)?;
         guest.set_releases(releases);
         let style = self.style.unwrap_or_else(|| Style::best(caps));
-        let mut shape = Shape { style, border: self.border, scale: self.scale };
+        let mut shape = Shape { style, framing: self.framing };
 
         let mut view = View::new(size, shape)?;
         let help = guest.help();
         let status = |view: &View, shape: Shape| {
-            let border = format!("F4 border {}", shape.border.name());
-            let scale = format!("F3 scale {}", shape.scale.name());
+            let border = format!("F4 border {}", shape.framing.border.name());
+            let scale = format!("F3 scale {}", shape.framing.scale.name());
             // What matters most goes first, as it can be cut.
             let mut parts = vec![name, "F10 quit", "F9 style", &border, &scale, help];
             let picture = view.describe();
@@ -295,8 +267,7 @@ impl Terminal {
                                 (asking, message_end, dirty) = (true, None, true);
                                 continue 'live;
                             }
-                            Key::Fn(3) if pressed => shape.scale = shape.scale.next(),
-                            Key::Fn(4) if pressed => shape.border = shape.border.next(),
+                            key if pressed && shape.framing.key(key) => {}
                             Key::Fn(9) if pressed => shape.style = shape.style.next(caps),
                             _ => {
                                 match guest.key(key) {

@@ -653,8 +653,9 @@ This release…
 - add `devela-spectrum-tui`, the same emulator in a Linux terminal, with the `spectrum_tui` feature.
   - draws with Kitty images, sixels, octants, sextants, quadrants or half blocks,
     changing between them with F9.
-  - F4 changes the border: the space left by the screen, complete, thin or none.
-  - F3 changes the scale: a whole number of times, or filling the space.
+- choose how the picture is shown, in both emulators:
+  - F4 or `--border` changes the border: the space left by the screen, complete, thin or none.
+  - F3 or `--scale` changes the scale: a whole number of times, or filling the space.
   - the status tells the scale of the picture, and compares the size of the terminal
     with the one that shows every pixel. It takes several rows if they are needed.
   - holds several keys at once in terminals with the Kitty keyboard protocol.
