@@ -50,14 +50,14 @@ TOOLCHAIN=rust-z80-next ./example.sh build
 - [`plasma_pixels`][s6] — plasma of 256×192 dithered pixels, that flows by turning its colors.
 - [`bench`][s4] — measures ways of painting the attribute cells, in T-states per cell.
 
-[s1]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/zx/spectrum48/src/bin/screen.rs
+[s1]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/sinclair/spectrum48/src/bin/screen.rs
 [r1]: https://andamira.github.io/play/spectrum48/?demo=screen.tap
-[s2]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/zx/spectrum48/src/bin/paint.rs
+[s2]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/sinclair/spectrum48/src/bin/paint.rs
 [r2]: https://andamira.github.io/play/spectrum48/?demo=paint.tap
-[s3]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/zx/spectrum48/src/bin/gradient.rs
-[s4]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/zx/spectrum48/src/bin/bench.rs
-[s5]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/zx/spectrum48/src/bin/plasma.rs
-[s6]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/zx/spectrum48/src/bin/plasma_pixels.rs
+[s3]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/sinclair/spectrum48/src/bin/gradient.rs
+[s4]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/sinclair/spectrum48/src/bin/bench.rs
+[s5]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/sinclair/spectrum48/src/bin/plasma.rs
+[s6]: https://github.com/andamira/devela/blob/main/crates/micros/examples/computer/sinclair/spectrum48/src/bin/plasma_pixels.rs
 
 
 ## Build and run

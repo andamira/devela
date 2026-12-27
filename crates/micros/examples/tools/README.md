@@ -11,7 +11,7 @@ For example:
         → tools/esp32.sh
     board/nrf/nice_nano/example.sh
         → tools/nrf.sh
-    computer/zx/spectrum48/example.sh
+    computer/sinclair/spectrum48/example.sh
         → tools/spectrum48.sh
     computer/atari/atari800xl/example.sh
         → tools/atari8.sh

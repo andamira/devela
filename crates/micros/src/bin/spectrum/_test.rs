@@ -9,7 +9,7 @@ use super::{
 use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumColor, SpectrumKeys};
 use std::{env, fs};
 
-// CODE block from examples/computer/zx/spectrum48/demo/screen.tap.
+// CODE block from examples/computer/sinclair/spectrum48/demo/screen.tap.
 // Keep the program fixed across compiler changes and packaged builds.
 #[rustfmt::skip]
 const SCREEN_BIN: &[u8] = &[
