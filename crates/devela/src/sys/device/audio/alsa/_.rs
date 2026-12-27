@@ -16,6 +16,7 @@ crate::mods_in! {
 
     pub(crate) mod _raw; //
 
+    mod convert; // shared audio types to their ALSA values
     #[cfg(ffi_alsa··)]
     mod hint;
 

@@ -2,8 +2,6 @@
 //! Defines [`PcmLayout`].
 //
 
-#[cfg(feature = "alsa")]
-use crate::_alsa_raw;
 use crate::{_impl_init, impl_trait};
 
 #[doc = crate::_tags!(audio layout)]
@@ -58,16 +56,6 @@ impl PcmLayout {
     #[must_use]
     pub const fn is_planar(self) -> bool {
         matches!(self, Self::Planar)
-    }
-
-    // Converts the sample to ALSA access.
-    #[cfg(feature = "alsa")]
-    #[cfg_attr(not(ffi_alsa··), allow(dead_code))]
-    pub(crate) const fn to_alsa(self) -> _alsa_raw::snd_pcm_access_t {
-        match self {
-            Self::Interleaved => _alsa_raw::SND_PCM_ACCESS_RW_INTERLEAVED,
-            Self::Planar => _alsa_raw::SND_PCM_ACCESS_RW_NONINTERLEAVED,
-        }
     }
 }
 

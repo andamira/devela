@@ -4,8 +4,6 @@
 
 #[cfg(feature = "alloc")]
 use crate::Cow;
-#[cfg(feature = "alsa")]
-use crate::{_alsa_raw, CStr};
 use crate::{_impl_init, ConstInit, impl_trait};
 
 #[doc = crate::_tags!(audio io)]
@@ -128,19 +126,6 @@ impl AudioDeviceDir {
             Self::Duplex | Self::Unknown => None,
         }
     }
-    // Returns the direction from ALSA format.
-    #[cfg(feature = "alsa")]
-    #[cfg_attr(any(miri, not(ffi_alsa··)), allow(dead_code))]
-    pub(crate) const fn from_alsa_ioid(ioid: Option<&CStr>) -> Self {
-        match ioid {
-            Some(cstr) => match cstr.to_bytes() {
-                b"Output" => Self::Playback,
-                b"Input" => Self::Capture,
-                _ => Self::Unknown,
-            },
-            None => Self::Duplex,
-        }
-    }
 }
 
 #[doc = crate::_tags!(audio dir)]
@@ -190,14 +175,5 @@ impl AudioStreamDir {
     /// Returns whether this is [`Capture`](Self::Capture).
     pub const fn is_capture(self) -> bool {
         matches!(self, Self::Capture)
-    }
-    // Converts the direction to ALSA format.
-    #[cfg(feature = "alsa")]
-    #[cfg_attr(any(miri, not(ffi_alsa··)), allow(dead_code))]
-    pub(crate) const fn to_alsa(self) -> _alsa_raw::snd_pcm_stream_t {
-        match self {
-            Self::Playback => _alsa_raw::SND_PCM_STREAM_PLAYBACK,
-            Self::Capture => _alsa_raw::SND_PCM_STREAM_CAPTURE,
-        }
     }
 }

@@ -325,6 +325,10 @@ This release…
 - new type `RunClock`: fixed simulation steps apart from presentation,
   with exact speed ratios, pause, requested steps, a catch-up limit and an interpolation fraction.
 
+##### sys::device::audio
+- fix compiling `alsa` together with `safe_sys`.
+- move the ALSA conversions of the shared audio types into the `alsa` module.
+
 ##### sys::device::display::android
 - add `AndroidSurfaceUi` to render UI draw lists with the software renderer shared with X11.
 - add `AndroidWindow`, `AndroidSurfaceFrame` and `AndroidWindowError` for software rendering
