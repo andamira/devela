@@ -564,7 +564,7 @@ This release…
 
 - add optional dependencies: `arboard`, `cosmic-text`, `cpal`, `crossterm`, `gilrs`, `image`, `midir`,
   `sdl3`, `symphonia` and `symphonia-adapter-libopus`.
-- add `linux` feature, for devela's own terminal backend.
+- add `term_linux` feature, for devela's own terminal backend.
 
 ### examples
 
@@ -573,7 +573,7 @@ This release…
 - add `display_sdl3`, `gamepad_gilrs`.
 - add `font_cosmic`.
 - add `midi_monitor`.
-- add `image_png`, `term_backends` and `term_crossterm`.
+- add `image_png`, `term_backends_*` and `term_crossterm`.
 
 ## Modules
 

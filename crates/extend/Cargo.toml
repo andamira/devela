@@ -29,7 +29,7 @@ include = [
 	"/examples/gamepad_gilrs.rs",
 	"/examples/image_png.rs",
 	"/examples/midi_monitor.rs",
-	"/examples/term_backends.rs",
+	"/examples/term_backends/*.rs",
 	"/examples/term_crossterm.rs",
 	## excluded
 	"!**/_wip/**",
@@ -116,9 +116,6 @@ crossterm = [
 	"std", "dep:crossterm", "dep:libc", "devela/term", "devela/event", "devela/time", "devela/run", "devela/io",
 ]
 
-# devela's own terminal backend
-linux = ["devela/linux", "devela/term", "devela/event", "devela/time"]
-
 gilrs = ["std", "dep:gilrs", "devela/event", "devela/run", "devela/time", "devela/io"]
 
 image = ["std", "dep:image", "devela/image"]
@@ -146,6 +143,11 @@ symphonia_all = [
 	symphonia_ogg = ["symphonia", "symphonia/ogg", "symphonia/vorbis"]
 	symphonia_m4a = ["symphonia", "symphonia/isomp4", "symphonia/aac", "symphonia/alac"]
 	symphonia_opus = ["symphonia", "symphonia/ogg", "dep:symphonia-adapter-libopus"]
+
+
+# devela's own backends, named `<domain>_<platform>`,
+# with the devela features that each one needs
+term_linux = ["devela/linux", "devela/term", "devela/event", "devela/time"]
 
 
 [dependencies]
@@ -218,8 +220,14 @@ name = "midi_monitor"
 required-features = ["midir"]
 
 [[example]]
-name = "term_backends"
-required-features = ["devela/term"] # linux or crossterm
+name = "term_backends_linux"
+path = "examples/term_backends/linux.rs"
+required-features = ["term_linux"]
+
+[[example]]
+name = "term_backends_crossterm"
+path = "examples/term_backends/crossterm.rs"
+required-features = ["crossterm"]
 
 [[example]]
 name = "term_crossterm"

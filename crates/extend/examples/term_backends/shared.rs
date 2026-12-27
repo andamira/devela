@@ -1,55 +1,7 @@
-//! Compares terminal backends: what each one reports, accepts and delivers.
-//!
-//! The same program runs on:
-//! - devela's Linux backend without `std`, which needs its own link settings:
-//!   ```sh
-//!   cargo rustc --release -p devela_extend --features linux --example term_backends \
-//!     --config 'profile.release.panic="abort"' --config 'profile.release.lto=true' \
-//!     -- -Clink-arg=-nostartfiles
-//!   target/release/examples/term_backends
-//!   ```
-//! - devela's Linux backend with `std`:
-//!   `cargo run -p devela_extend --features linux,std --example term_backends`
-//! - Crossterm:
-//!   `cargo run -p devela_extend --features crossterm --example term_backends`
-//!
-//! Escape exits.
-
-#![cfg_attr(not(feature = "std"), no_std)]
-#![cfg_attr(not(feature = "std"), no_main)]
+//! What the `term_backends_*` examples share, written over [`TermBackend`].
 
 use core::fmt::{self, Write};
 use devela::{Key, TermBackend, TermCap, TermCaps, TermMode, is};
-
-#[cfg(not(feature = "crossterm"))]
-use devela::TermLinux as Term;
-#[cfg(feature = "crossterm")]
-use devela_extend::TermCrossterm as Term;
-
-const BACKEND: &str = if cfg!(feature = "crossterm") {
-    "crossterm"
-} else if cfg!(feature = "std") {
-    "linux, with std"
-} else {
-    "linux, without std"
-};
-
-#[cfg(feature = "std")]
-fn main() -> Result<(), <Term as TermBackend>::Error> {
-    run(Term::open()?)
-}
-
-#[cfg(not(feature = "std"))]
-mod no_std {
-    use devela::{LinuxResult, linux_entry, set_panic_handler};
-
-    linux_entry! { linux_result }
-    set_panic_handler! { loop }
-
-    fn main() -> LinuxResult<()> {
-        super::run(super::Term::open()?)
-    }
-}
 
 /// Writes to any backend's terminal.
 struct Out<'a, T: TermBackend>(&'a mut T);
@@ -64,9 +16,9 @@ macro_rules! say {
     };
 }
 
-fn run<T: TermBackend>(mut term: T) -> Result<(), T::Error> {
+pub fn run<T: TermBackend>(mut term: T, backend: &str) -> Result<(), T::Error> {
     let size = term.size();
-    say!(&mut term, "backend: {BACKEND}\r\nsize: {size:?}\r\n");
+    say!(&mut term, "backend: {backend}\r\nsize: {size:?}\r\n");
     report_capabilities(&mut term)?;
     let mode = report_modes(&mut term)?;
     report_events(&mut term, mode)
