@@ -18,6 +18,15 @@ pub(super) fn fit([w, h]: [usize; 2], room: [usize; 2], aspect: [usize; 2]) -> [
     [width, height(width).min(room[1])]
 }
 
+/// Returns the size in dots of the smallest picture that doesn't lose any pixel.
+///
+/// It's the smallest one that [`fit`] can return with the same `aspect`.
+pub(super) fn exact([w, h]: [usize; 2], [down, across]: [usize; 2]) -> [usize; 2] {
+    let height = |times: usize| times * h * down / across;
+    let times = (1..).find(|&times| height(times) >= h).unwrap_or(1);
+    [w * times, height(times)]
+}
+
 /// Changes the size of a picture of up to 16 colors, returned row by row.
 ///
 /// When it's reduced, a thin detail over a plain background is kept, even if it only
@@ -106,6 +115,18 @@ mod _test {
         }
     }
 
+    #[test]
+    fn exact_sizes() {
+        let display = [256, 192];
+        for (aspect, size) in [
+            ([1, 1], [256, 192]), // half blocks, octants
+            ([1, 2], [512, 192]), // quadrants
+            ([3, 4], [512, 288]), // sextants
+        ] {
+            assert_eq!(exact(display, aspect), size);
+            assert_eq!(fit(display, size, aspect), size);
+        }
+    }
     #[test]
     fn enlarge_and_reduce() {
         let mut out = vec![];

@@ -3,7 +3,7 @@
 //
 
 use super::{
-    fit::{fit, resize},
+    fit::{exact, fit, resize},
     style::Style,
 };
 use devela::{Error, KittyImage, Palette, RasterIndexed8, SixelColor, SixelEncoder, ext, is, pos};
@@ -134,16 +134,37 @@ impl View {
     fn source(&self) -> [usize; 2] {
         is![self.border, [320, 240], [256, 192]]
     }
+    /// The size of the terminal, in cells.
+    pub(super) fn size(&self) -> [usize; 2] {
+        [self.frame.width(), self.frame.height()]
+    }
+    /// The smallest size of the terminal that shows every pixel, in cells, with the status.
+    pub(super) fn exact_size(&self) -> [usize; 2] {
+        let (size, dots) = match self.style {
+            Style::Tile(tile) => {
+                let dots = tile.pixels().dim.map(|n| n as usize);
+                (exact(self.source(), Self::aspect(dots)), dots)
+            }
+            Style::Kitty | Style::Sixel => (self.source(), self.cell()),
+        };
+        [size[0].div_ceil(dots[0]), size[1].div_ceil(dots[1]) + 1]
+    }
+    /// The size of a cell in pixels, if the terminal tells it.
+    pub(super) fn cell_pixels(&self) -> Option<[u16; 2]> {
+        let (width, height) = self.size.pixels_per_cell();
+        (width > 0 && height > 0).then_some([width, height])
+    }
+    /// The aspect of the dots of a tile, counting the cells twice as tall as wide.
+    fn aspect([across, down]: [usize; 2]) -> [usize; 2] {
+        [down, across * 2]
+    }
     /// The cells for the picture. The last row is for the status.
     fn room(&self) -> [usize; 2] {
         [self.frame.width(), self.frame.height() - 1]
     }
     /// The size of a cell in pixels, or a common one if the terminal doesn't tell.
     fn cell(&self) -> [usize; 2] {
-        match self.size.pixels_per_cell() {
-            (0, _) | (_, 0) => [8, 16],
-            (width, height) => [width.into(), height.into()],
-        }
+        self.cell_pixels().unwrap_or([8, 16]).map(usize::from)
     }
     /// Returns where to put something to have it centred.
     fn centre(&self, cells: [usize; 2]) -> [usize; 2] {
@@ -156,10 +177,10 @@ impl View {
         picture: &Spectrum48Picture,
         tile: TermTile,
     ) -> Result<(), Box<dyn Error>> {
-        let [across, down] = tile.pixels().dim.map(|n| n as usize);
-        let room = self.room();
-        // Counting the cells twice as tall as wide.
-        let size = fit(self.source(), [room[0] * across, room[1] * down], [down, across * 2]);
+        let dots = tile.pixels().dim.map(|n| n as usize);
+        let ([across, down], room) = (dots, self.room());
+        let room = [room[0] * across, room[1] * down];
+        let size = fit(self.source(), room, Self::aspect(dots));
         self.resize(picture, size);
         let colors = SpectrumColor::PALETTE_RGB8.map(TermColor::rgb);
         let extent = ext!(size[0] as u32, size[1] as u32);

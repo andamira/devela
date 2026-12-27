@@ -53,6 +53,10 @@ Both can also export the display without showing it, with `--frames N OUTPUT.ppm
 | `quadrant` | 128×48 | It loses half of the lines. Exact in 256×96. |
 | `half` | 256×96 | Exact. |
 
+The status line compares the size of the terminal with the one that shows every pixel,
+both in cells, and then gives the size of a cell in pixels: `octant 100×30 < 160×61 · 8×16px`.
+Images need the fewest cells, because every pixel of the cell counts.
+
 The border adds 32×12 cells to the ones of 128×48. `F4` or `--no-border` removes it.
 The picture is reduced if it doesn't fit, so with characters it's better to use a small font.
 

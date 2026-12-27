@@ -654,6 +654,7 @@ This release…
   - draws with Kitty images, sixels, octants, sextants, quadrants or half blocks,
     changing between them with F9.
   - F4 shows or hides the border.
+  - the status line compares the size of the terminal with the one that shows every pixel.
   - holds several keys at once in terminals with the Kitty keyboard protocol.
 
 ### examples

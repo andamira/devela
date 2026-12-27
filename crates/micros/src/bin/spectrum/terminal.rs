@@ -105,7 +105,7 @@ impl Guest for Live<'_> {
         self.host.picture()
     }
     fn help(&self) -> &'static str {
-        is![self.host.machine.bus.tape.is_some(), "F5-F8 tape · ", ""]
+        is![self.host.machine.bus.tape.is_some(), " · F5-F8 tape", ""]
     }
     fn wait(&self) -> Duration {
         self.host.wait().unwrap_or(MESSAGE)
@@ -162,6 +162,15 @@ impl Guest for Still<'_> {
     }
 }
 
+/// Compares the size of the terminal with the one that shows every pixel, both in cells.
+/// Then the size of a cell in pixels, if it's known.
+fn sizes(view: &View) -> String {
+    let ([cols, rows], [exact_cols, exact_rows]) = (view.size(), view.exact_size());
+    let sign = is![cols >= exact_cols && rows >= exact_rows, '≥', '<'];
+    let cell = view.cell_pixels().map(|[w, h]| format!(" · {w}×{h}px")).unwrap_or_default();
+    format!("{cols}×{rows} {sign} {exact_cols}×{exact_rows}{cell}")
+}
+
 impl Terminal {
     fn run(&mut self, guest: &mut impl Guest, name: &str) -> Result<(), Box<dyn Error>> {
         let mut term = TermLinux::open()?;
@@ -179,10 +188,12 @@ impl Terminal {
 
         let mut view = View::new(size, style, self.border)?;
         let help = guest.help();
-        let status = |style: Style| {
-            format!("{name} · {} · F9 style · F4 border · {help}F10 quit", style.name())
+        let status = |view: &View, style: Style| {
+            let (sizes, style) = (sizes(view), style.name());
+            // What matters most goes first, as it can be cut.
+            format!("{name} · {style} {sizes} · F10 quit · F9 style · F4 border{help}")
         };
-        view.set_status(&status(style));
+        view.set_status(&status(&view, style));
         let mut message_end = None;
         let mut last = SystemInstant::now();
         let mut next_draw = last;
@@ -193,7 +204,7 @@ impl Terminal {
             last = now;
             if message_end.is_some_and(|end| now >= end) {
                 message_end = None;
-                view.set_status(&status(style));
+                view.set_status(&status(&view, style));
                 dirty = true;
             }
             if dirty && now >= next_draw {
@@ -220,6 +231,8 @@ impl Terminal {
                     EventKind::Window(EventWindow::Resized(_)) => {
                         size = term.refresh_size()?.unwrap_or(size);
                         view.change(size, style, self.border)?;
+                        view.set_status(&status(&view, style));
+                        message_end = None;
                         dirty = true;
                     }
                     EventKind::Window(EventWindow::FocusLost) => guest.release_all(),
@@ -246,7 +259,7 @@ impl Terminal {
                             }
                         }
                         view.change(size, style, self.border)?;
-                        view.set_status(&status(style));
+                        view.set_status(&status(&view, style));
                         message_end = None;
                         dirty = true;
                     }
