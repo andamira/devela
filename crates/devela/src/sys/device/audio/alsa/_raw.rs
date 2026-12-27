@@ -26,12 +26,12 @@ pub struct snd_pcm_t {
 pub(crate) struct snd_pcm_hw_params_t {
     _unused: [u8; 0],
 }
-// /// PCM software configuration container.
-// #[repr(C)]
-// #[derive(Debug, Copy, Clone)]
-// pub(crate) struct snd_pcm_sw_params_t {
-//     _unused: [u8; 0],
-// }
+/// PCM software configuration container.
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub(crate) struct snd_pcm_sw_params_t {
+    _unused: [u8; 0],
+}
 
 /// Unsigned frames quantity.
 pub(crate) type snd_pcm_uframes_t = c_ulong;
@@ -149,6 +149,10 @@ pub(crate) struct snd_pcm_chmap_t {
 pub(crate) type snd_pcm_state_t = c_uint;
 /// Configured, but not ready for I/O.
 pub(crate) const SND_PCM_STATE_SETUP: snd_pcm_state_t = 1;
+/// Ready for I/O, but not started.
+pub(crate) const SND_PCM_STATE_PREPARED: snd_pcm_state_t = 2;
+/// Stopped by an underrun or an overrun.
+pub(crate) const SND_PCM_STATE_XRUN: snd_pcm_state_t = 4;
 
 #[rustfmt::skip]
 #[cfg(ffi_alsa··)]
@@ -189,6 +193,15 @@ unsafe extern "C" {
     pub(crate) fn snd_pcm_prepare(pcm: *mut snd_pcm_t) -> c_int;
     /// Return the state of a PCM handle.
     pub(crate) fn snd_pcm_state(pcm: *mut snd_pcm_t) -> snd_pcm_state_t;
+    /// Return the direction of a PCM handle.
+    pub(crate) fn snd_pcm_stream(pcm: *mut snd_pcm_t) -> snd_pcm_stream_t;
+    /// Return the frames between the next one transferred and the speaker or microphone.
+    pub(crate) fn snd_pcm_delay(pcm: *mut snd_pcm_t, delayp: *mut snd_pcm_sframes_t) -> c_int;
+    /// Synchronize the stream, and return the frames that can be transferred without blocking.
+    pub(crate) fn snd_pcm_avail_update(pcm: *mut snd_pcm_t) -> snd_pcm_sframes_t;
+    /// Return the buffer and period sizes of a configured PCM.
+    pub(crate) fn snd_pcm_get_params(pcm: *mut snd_pcm_t,
+        buffer_size: *mut snd_pcm_uframes_t, period_size: *mut snd_pcm_uframes_t) -> c_int;
     /// Recover from a PCM error.
     pub(crate) fn snd_pcm_recover(pcm: *mut snd_pcm_t, err: c_int, silent: c_int) -> c_int;
     /// Allocate hardware parameters.
@@ -208,13 +221,30 @@ unsafe extern "C" {
     /// Set the channel count.
     pub(crate) fn snd_pcm_hw_params_set_channels(pcm: *mut snd_pcm_t,
         params: *mut snd_pcm_hw_params_t, val: c_uint) -> c_int;
-    // /// Set the nearest supported buffer size.
-    // pub(crate) fn snd_pcm_hw_params_set_buffer_size_near(pcm: *mut snd_pcm_t,
-    //     params: *mut snd_pcm_hw_params_t, val: *mut snd_pcm_uframes_t) -> c_int;
+    /// Set the nearest supported buffer duration, in microseconds.
+    pub(crate) fn snd_pcm_hw_params_set_buffer_time_near(pcm: *mut snd_pcm_t,
+        params: *mut snd_pcm_hw_params_t, val: *mut c_uint, dir: *mut c_int) -> c_int;
+    /// Set the nearest supported period duration, in microseconds.
+    pub(crate) fn snd_pcm_hw_params_set_period_time_near(pcm: *mut snd_pcm_t,
+        params: *mut snd_pcm_hw_params_t, val: *mut c_uint, dir: *mut c_int) -> c_int;
     /// Apply hardware parameters.
     pub(crate) fn snd_pcm_hw_params(pcm: *mut snd_pcm_t, params: *mut snd_pcm_hw_params_t) -> c_int;
     /// Free hardware parameters.
     pub(crate) fn snd_pcm_hw_params_free(obj: *mut snd_pcm_hw_params_t);
+
+    /// Allocate software parameters.
+    pub(crate) fn snd_pcm_sw_params_malloc(ptr: *mut *mut snd_pcm_sw_params_t) -> c_int;
+    /// Load the current software parameters.
+    pub(crate) fn snd_pcm_sw_params_current(pcm: *mut snd_pcm_t,
+        params: *mut snd_pcm_sw_params_t) -> c_int;
+    /// Set how many queued frames start the stream.
+    pub(crate) fn snd_pcm_sw_params_set_start_threshold(pcm: *mut snd_pcm_t,
+        params: *mut snd_pcm_sw_params_t, val: snd_pcm_uframes_t) -> c_int;
+    /// Apply software parameters.
+    pub(crate) fn snd_pcm_sw_params(pcm: *mut snd_pcm_t, params: *mut snd_pcm_sw_params_t)
+        -> c_int;
+    /// Free software parameters.
+    pub(crate) fn snd_pcm_sw_params_free(obj: *mut snd_pcm_sw_params_t);
 
     /// Return a string describing an ALSA error code.
     pub(crate) fn snd_strerror(errnum: c_int) -> *const c_char;

@@ -9,8 +9,9 @@
 //! ```
 
 use devela::{
-    Alsa, AlsaError, AudioChannels, Error, FloatConst, PcmBuf, PcmDrain, PcmRaw, PcmSample,
-    PcmSampleType, PcmSink, PcmSource, PcmSpec, PcmWav, PcmWavFmt, sleep4,
+    Alsa, AlsaConfig, AlsaError, AlsaPcmHandle, AudioChannels, AudioStreamDir, Error, FloatConst,
+    PcmBuf, PcmDrain, PcmRaw, PcmSample, PcmSampleType, PcmSink, PcmSource, PcmSpec, PcmWav,
+    PcmWavFmt, sleep4,
 };
 
 const RATE: u32 = 48_000;
@@ -61,14 +62,14 @@ fn list_devices() -> Result<(), AlsaError> {
 fn run_interleaved_roundtrip(save: bool, cue: bool) -> Result<(), Box<dyn Error>> {
     let requested = PcmSpec::new(PcmSample::I16, AudioChannels::Mono, RATE);
     cue_recording_start(cue)?;
-    let mut ain = Alsa::open_default_capture()?;
+    let mut ain = open(AudioStreamDir::Capture)?;
     let spec = ain.configure_interleaved(requested)?;
     report_recording("interleaved", spec);
     let samples = record_interleaved::<_, i16>(&mut ain, spec, SECONDS)?;
     drop(ain);
     cue_recording_stop(cue)?;
     report_captured_interleaved(spec, &samples);
-    let mut aout = Alsa::open_default_playback()?;
+    let mut aout = open(AudioStreamDir::Playback)?;
     aout.configure_interleaved(spec)?;
     report_playback("interleaved");
     play_interleaved::<_, i16>(&mut aout, spec, &samples)?;
@@ -81,7 +82,7 @@ fn run_interleaved_roundtrip(save: bool, cue: bool) -> Result<(), Box<dyn Error>
 fn run_planar_roundtrip(cue: bool) -> Result<(), Box<dyn Error>> {
     let requested = PcmSpec::new(PcmSample::I16, AudioChannels::Stereo, RATE);
     cue_recording_start(cue)?;
-    let mut ain = Alsa::open_default_capture()?;
+    let mut ain = open(AudioStreamDir::Capture)?;
     let spec = ain.configure_planar(requested)?;
     let frames = frames_for(spec);
     let (mut left, mut right) = (vec![0i16; frames], vec![0i16; frames]);
@@ -91,13 +92,19 @@ fn run_planar_roundtrip(cue: bool) -> Result<(), Box<dyn Error>> {
     drop(ain);
     cue_recording_stop(cue)?;
     report_captured_planar(spec, &[&left, &right]);
-    let mut aout = Alsa::open_default_playback()?;
+    let mut aout = open(AudioStreamDir::Playback)?;
     aout.configure_planar(spec)?;
     let playback_planes: &[&[i16]] = &[&left, &right];
     report_playback("planar");
     aout.write_all_planar(PcmBuf::from_planar(playback_planes, spec))?;
     aout.drain()?;
     Ok(())
+}
+
+/// Opens the default device, asking for a short latency.
+fn open(dir: AudioStreamDir) -> Result<AlsaPcmHandle, AlsaError> {
+    let config = AlsaConfig { latency_ms: Some(50) };
+    Alsa::open_pcm_with(None, dir, config)
 }
 
 /* generic interleaved path */
@@ -182,7 +189,7 @@ fn report_captured_planar(spec: PcmSpec, planes: &[&[i16]]) {
 
 fn play_beep(freq: f32, millis: usize) -> Result<(), AlsaError> {
     let requested = PcmSpec::new(PcmSample::I16, AudioChannels::Stereo, RATE);
-    let mut pcm = Alsa::open_default_playback()?;
+    let mut pcm = open(AudioStreamDir::Playback)?;
     let spec = pcm.configure_interleaved(requested)?;
     let channels = spec.channel_count();
     let total_frames = spec.sample_rate as usize * millis / 1000;

@@ -1,5 +1,6 @@
 use super::{_raw, order::AlsaChannelOrder};
-use crate::{Alsa, AlsaError, AlsaPcmHandle, AudioChannels, AudioStreamDir, PcmSample, PcmSpec};
+use crate::{Alsa, AlsaConfig, AlsaError, AlsaPcmHandle};
+use crate::{AudioChannels, AudioStreamDir, PcmSample, PcmSpec};
 
 #[test]
 #[cfg(ffi_alsa··)]
@@ -40,6 +41,20 @@ fn alsa_null_transfers_after_drain_and_discard() -> Result<(), AlsaError> {
     input.read_all_into(&mut [0i16; 64])?;
     input.drain()?;
     input.read_all_into(&mut [0i16; 64])
+}
+#[test]
+#[cfg(ffi_alsa··)]
+fn alsa_null_latency() -> Result<(), AlsaError> {
+    let config = AlsaConfig { latency_ms: Some(50) };
+    let mut out = Alsa::open_pcm_with(Some(c"null"), AudioStreamDir::Playback, config)?;
+    assert_eq!(out.latency_micros(), Err(AlsaError::Unconfigured));
+    out.configure_interleaved(PcmSpec::new(PcmSample::I16, AudioChannels::Stereo, 48_000))?;
+    assert_eq!(out.latency_micros()?, 0);
+    out.write_all_from(&[0i16; 64])?;
+    out.latency_micros()?;
+    out.drain()?;
+    assert_eq!(out.latency_micros()?, 0);
+    Ok(())
 }
 #[test]
 #[cfg(ffi_alsa··)]

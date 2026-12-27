@@ -327,6 +327,8 @@ This release…
   with exact speed ratios, pause, requested steps, a catch-up limit and an interpolation fraction.
 
 ##### sys::device::audio
+- add ALSA latency control and query: `AlsaConfig`, `Alsa::open_pcm_with`
+  and `AlsaPcmHandle::latency_micros`.
 - add native PulseAudio playback and capture: `Pulse`, `PulsePcmHandle`, `PulseConfig`
   and `PulseError`, also usable with PipeWire through `pipewire-pulse`.
 - add PulseAudio sink and source listing: `Pulse::{pcm_devices, for_each_pcm_device}`.

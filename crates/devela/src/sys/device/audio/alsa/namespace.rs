@@ -3,12 +3,12 @@
 //
 
 use super::_raw;
-use crate::{AlsaError, AlsaPcmHandle, AudioDevice, AudioDeviceDir, AudioStreamDir};
+use crate::{AlsaConfig, AlsaError, AlsaPcmHandle, AudioDevice, AudioDeviceDir, AudioStreamDir};
 #[cfg(ffi_alsa··)]
 use crate::{AlsaHintList, AlsaHintValue};
 #[cfg(feature = "alloc")]
 use crate::{AudioDeviceCow, Cow, ToString, Vec};
-use crate::{CStr, Ptr};
+use crate::{CStr, ConstInit, Ptr};
 
 #[doc = crate::_tags!(audio linux namespace)]
 /// ALSA operations.
@@ -37,10 +37,24 @@ impl Alsa {
 impl Alsa {
     /// Opens an ALSA PCM device.
     pub fn open_pcm(id: &CStr, dir: AudioStreamDir) -> Result<AlsaPcmHandle, AlsaError> {
+        Self::open_pcm_with(Some(id), dir, AlsaConfig::INIT)
+    }
+    /// Opens an ALSA PCM device with the given configuration.
+    ///
+    /// With `None` as `id` the default device is used.
+    ///
+    /// # Errors
+    /// Returns [`AlsaError`] if the device can't be opened.
+    pub fn open_pcm_with(
+        id: Option<&CStr>,
+        dir: AudioStreamDir,
+        config: AlsaConfig,
+    ) -> Result<AlsaPcmHandle, AlsaError> {
+        let id = id.unwrap_or(c"default");
         unsafe {
             let mut handle = Ptr::null_mut();
             AlsaError::result(_raw::snd_pcm_open(&mut handle, id.as_ptr(), dir.to_alsa() as _, 0))?;
-            Ok(AlsaPcmHandle::from_raw(handle))
+            Ok(AlsaPcmHandle::from_raw(handle, config))
         }
     }
     /// Opens the default playback device.
@@ -135,6 +149,8 @@ crate::items! {
     #[allow(missing_docs, unused_variables)]
     impl Alsa {
         pub fn open_pcm(id: &CStr, dir: AudioStreamDir)
+            -> Result<AlsaPcmHandle, AlsaError> { _unavailable!() }
+        pub fn open_pcm_with(id: Option<&CStr>, dir: AudioStreamDir, config: AlsaConfig)
             -> Result<AlsaPcmHandle, AlsaError> { _unavailable!() }
         pub fn open_default_playback() -> Result<AlsaPcmHandle, AlsaError> { _unavailable!() }
         pub fn open_default_capture() -> Result<AlsaPcmHandle, AlsaError> { _unavailable!() }

@@ -8,9 +8,10 @@
 // - internal helpers
 //   - internal impls
 //   - struct HwParams
+//   - struct SwParams
 
 use super::{_raw, order::AlsaChannelOrder};
-use crate::{AlsaError, AudioChannels, PcmBuf, PcmLayout, PcmSampleType, PcmSpec};
+use crate::{AlsaConfig, AlsaError, AudioChannels, PcmBuf, PcmLayout, PcmSampleType, PcmSpec};
 #[cfg(ffi_alsa··)]
 use crate::{Libc, Slice, c_void};
 use crate::{Ptr, c_int, c_uint, is, whilst};
@@ -21,6 +22,9 @@ const REORDER_SAMPLES: usize = 1024;
 /// Times an interrupted transfer is retried after recovering the stream.
 #[cfg(ffi_alsa··)]
 const MAX_RECOVERIES: usize = 3;
+/// Periods in a buffer of the requested latency.
+#[cfg(ffi_alsa··)]
+const PERIODS: c_uint = 4;
 
 #[doc = crate::_tags!(audio linux guard)]
 /// Owned ALSA PCM stream handle.
@@ -36,9 +40,9 @@ const MAX_RECOVERIES: usize = 3;
 #[doc = crate::_doc_meta!{
     location("sys/device/audio", struct AlsaPcmHandle),
     #[cfg(target_pointer_width = "32")]
-    test_size_of(AlsaPcmHandle = 24|192),
-    #[cfg(target_pointer_width = "64")]
     test_size_of(AlsaPcmHandle = 32|256),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(AlsaPcmHandle = 40|320),
 }]
 #[derive(Debug)]
 pub struct AlsaPcmHandle {
@@ -46,6 +50,7 @@ pub struct AlsaPcmHandle {
     layout: Option<PcmLayout>,
     spec: Option<PcmSpec>,
     order: AlsaChannelOrder,
+    config: AlsaConfig,
 }
 
 unsafe impl Send for AlsaPcmHandle {}
@@ -128,6 +133,21 @@ impl AlsaPcmHandle {
     /// Stops the stream and discards queued frames.
     pub fn discard(&mut self) -> Result<(), AlsaError> {
         unsafe { AlsaError::result(_raw::snd_pcm_drop(self.raw)) }
+    }
+
+    /// Returns the current latency of the stream in microseconds.
+    ///
+    /// For playback it is how long until a frame written now is heard.
+    /// For capture it is how long ago the oldest unread frame was recorded.
+    /// It is zero while the stream is stopped by an xrun, a drain or a discard.
+    ///
+    /// # Errors
+    /// Returns [`AlsaError`] if the stream is not configured, or the device fails.
+    #[allow(clippy::unnecessary_cast, reason = "frames are 32-bit on some targets")]
+    pub fn latency_micros(&mut self) -> Result<u64, AlsaError> {
+        let spec = self.spec.ok_or(AlsaError::Unconfigured)?;
+        let frames = self.delay_frames()?;
+        Ok(frames as u64 * 1_000_000 / u64::from(spec.sample_rate))
     }
 
     /* interleaved playback */
@@ -234,6 +254,7 @@ crate::items! {
         pub fn prepare(&mut self) -> Result<(), AlsaError> { _unavailable!() }
         pub fn drain(&mut self) -> Result<(), AlsaError> { _unavailable!() }
         pub fn discard(&mut self) -> Result<(), AlsaError> { _unavailable!() }
+        pub fn latency_micros(&mut self) -> Result<u64, AlsaError> { _unavailable!() }
         /* interleaved playback */
         pub fn write<T: PcmSampleType>(&mut self, pcm: PcmBuf<T, &[T]>)
             -> Result<usize, AlsaError> { _unavailable!() }
@@ -269,9 +290,10 @@ crate::items! {
 
 #[cfg(ffi_alsa··)]
 impl AlsaPcmHandle {
-    pub(super) const unsafe fn from_raw(raw: *mut _raw::snd_pcm_t) -> Self {
+    pub(super) const unsafe fn from_raw(raw: *mut _raw::snd_pcm_t, config: AlsaConfig) -> Self {
         Self {
             raw,
+            config,
             layout: None,
             spec: None,
             order: AlsaChannelOrder::IDENTITY,
@@ -314,12 +336,84 @@ impl AlsaPcmHandle {
                 hw.raw,
                 spec.channel_count() as c_uint,
             ))?;
+            if let Some(latency_ms) = self.config.latency_ms {
+                self.set_buffer_time(&hw, latency_ms)?;
+            }
             AlsaError::result(_raw::snd_pcm_hw_params(self.raw, hw.raw))?;
+            if self.config.latency_ms.is_some() {
+                self.start_when_full()?;
+            }
             self.prepare()?;
             self.order = self.device_order(spec.channels);
             self.spec = Some(spec);
             self.layout = Some(layout);
             Ok(spec)
+        }
+    }
+    /// Asks for a buffer of the given duration, divided in a few periods.
+    fn set_buffer_time(&mut self, hw: &HwParams, latency_ms: u32) -> Result<(), AlsaError> {
+        let mut buffer_us = latency_ms.saturating_mul(1000);
+        unsafe {
+            AlsaError::result(_raw::snd_pcm_hw_params_set_buffer_time_near(
+                self.raw,
+                hw.raw,
+                &mut buffer_us,
+                Ptr::null_mut(),
+            ))?;
+            let mut period_us = buffer_us / PERIODS;
+            AlsaError::result(_raw::snd_pcm_hw_params_set_period_time_near(
+                self.raw,
+                hw.raw,
+                &mut period_us,
+                Ptr::null_mut(),
+            ))
+        }
+    }
+    /// Makes a playback stream wait for a full buffer before starting.
+    ///
+    /// Otherwise it would start with the first frames, and underrun
+    /// whenever they are written as they are needed.
+    fn start_when_full(&mut self) -> Result<(), AlsaError> {
+        unsafe {
+            // a capture stream has to start with the first read
+            is![_raw::snd_pcm_stream(self.raw) != _raw::SND_PCM_STREAM_PLAYBACK, return Ok(())];
+            let (mut buffer, mut period) = (0, 0);
+            AlsaError::result(_raw::snd_pcm_get_params(self.raw, &mut buffer, &mut period))?;
+            is![period == 0, return Ok(())];
+            let sw = SwParams::new(self.raw)?;
+            let threshold = buffer / period * period;
+            AlsaError::result(_raw::snd_pcm_sw_params_set_start_threshold(
+                self.raw, sw.raw, threshold,
+            ))?;
+            AlsaError::result(_raw::snd_pcm_sw_params(self.raw, sw.raw))
+        }
+    }
+    /// Returns the frames between the next one transferred and the speaker or microphone.
+    fn delay_frames(&mut self) -> Result<_raw::snd_pcm_uframes_t, AlsaError> {
+        unsafe {
+            // updates the state, which some plugins only do when asked
+            let avail = _raw::snd_pcm_avail_update(self.raw);
+            let state = _raw::snd_pcm_state(self.raw);
+            let stopped = [_raw::SND_PCM_STATE_SETUP, _raw::SND_PCM_STATE_XRUN];
+            if _raw::snd_pcm_stream(self.raw) == _raw::SND_PCM_STREAM_PLAYBACK {
+                // nothing is queued, but some plugins report otherwise
+                is![stopped.contains(&state), return Ok(0)];
+                // not started yet: some plugins can't tell the delay, but all know the room left
+                if state == _raw::SND_PCM_STATE_PREPARED && avail >= 0 {
+                    let (mut buffer, mut period) = (0, 0);
+                    let status = _raw::snd_pcm_get_params(self.raw, &mut buffer, &mut period);
+                    AlsaError::result(status)?;
+                    return Ok(buffer.saturating_sub(avail as _raw::snd_pcm_uframes_t));
+                }
+            }
+            let mut delay = 0;
+            let status = _raw::snd_pcm_delay(self.raw, &mut delay);
+            if status < 0 {
+                // a capture stream that is stopped has nothing to read
+                is![stopped.contains(&state), return Ok(0)];
+                return Err(AlsaError::Code(status));
+            }
+            Ok(delay.max(0) as _raw::snd_pcm_uframes_t)
         }
     }
     /// Returns how the configured device orders the channels.
@@ -595,5 +689,29 @@ impl HwParams {
 impl Drop for HwParams {
     fn drop(&mut self) {
         unsafe { _raw::snd_pcm_hw_params_free(self.raw) }
+    }
+}
+
+#[cfg(ffi_alsa··)]
+struct SwParams {
+    raw: *mut _raw::snd_pcm_sw_params_t,
+}
+#[cfg(ffi_alsa··)]
+impl SwParams {
+    /// Loads the current software parameters of a configured stream.
+    fn new(pcm: *mut _raw::snd_pcm_t) -> Result<Self, AlsaError> {
+        unsafe {
+            let mut raw = Ptr::null_mut();
+            AlsaError::result(_raw::snd_pcm_sw_params_malloc(&mut raw))?;
+            let params = Self { raw }; // freed on drop from here on
+            AlsaError::result(_raw::snd_pcm_sw_params_current(pcm, raw))?;
+            Ok(params)
+        }
+    }
+}
+#[cfg(ffi_alsa··)]
+impl Drop for SwParams {
+    fn drop(&mut self) {
+        unsafe { _raw::snd_pcm_sw_params_free(self.raw) }
     }
 }
