@@ -3,34 +3,30 @@
 //
 
 use super::{
-    cli::{Frontend, QUIT_QUESTION, quit_answer},
+    cli::Frontend,
     export::Screen,
     fit,
-    layout::{Framing, Layout},
+    info::{SEPARATOR, divide_in, place_status},
+    layout::Layout,
+    session::{Change, Options, Session, deadline},
 };
-use devela::{Duration, FontBitmap, Fonts, Position2, SystemInstant, TimeDeadline, is};
-use devela::{EventWindow, Key, KeyState, XError, XFrontend, XImageMode, XSurfaceFrame};
-use devela_micros::{
-    ComputerSpectrum48 as S, Spectrum48BorderFrame, Spectrum48Host, Spectrum48Picture,
-    SpectrumAttribute, SpectrumColor,
-};
+use devela::{Duration, FontBitmap, Fonts, Position2, SystemInstant, is};
+use devela::{EventWindow, XError, XFrontend, XImageMode, XSurfaceFrame};
+use devela_micros::{ComputerSpectrum48 as S, Spectrum48Host, Spectrum48Picture, SpectrumColor};
 
 /// The initial size, with 32 pixels of border at each side and 24 above and below, at 3x.
 const SIZE: [u16; 2] = [(S::SCREEN_WIDTH + 64) * 3, (S::SCREEN_HEIGHT + 48) * 3];
-// Half of the FLASH cycle.
-const HALF: u64 = Spectrum48Host::FRAME.as_nanos() as u64 * 16;
-
-// Stay in phase across slow repaints, resizes and late wakeups.
-fn phase(elapsed: Duration) -> (bool, Duration) {
-    let ns = elapsed.as_nanos();
-    ((ns / HALF as u128) & 1 != 0, Duration::from_nanos(HALF - (ns % HALF as u128) as u64))
-}
+/// The colors of the texts, and of what is behind them in the middle of the picture.
+const TEXT: u8 = 15;
+const DIM: u8 = 7;
+const PAPER: u8 = 15;
 
 /// What the window shows, with the colors of the machine.
 struct View {
     size: [usize; 2],
-    framing: Framing,
     layout: Layout,
+    /// The rows of text for the status.
+    status: usize,
     /// The picture in its final size.
     picture: Vec<u8>,
     /// The whole window.
@@ -39,43 +35,85 @@ struct View {
 impl View {
     /// The space around a text, in its own dots.
     const MARGIN: usize = 8;
+    /// The height of a row of text, in its own dots.
+    const ROW: usize = 10;
 
-    fn new(size: [u16; 2], framing: Framing) -> Self {
-        let size = size.map(usize::from);
-        let layout = Layout::window(framing, size);
-        Self {
+    fn new([w, h]: [u16; 2], session: &Session<'_>) -> Self {
+        let size = [w, h].map(usize::from);
+        let layout = Layout::window(session.framing(), size);
+        let mut view = Self {
             size,
-            framing,
             layout,
+            status: 0,
             picture: vec![],
             frame: vec![],
-        }
+        };
+        let (row, status) = (Self::ROW * view.text_dot(), session.status(&view.describe()));
+        let without = |rows: usize| {
+            let room = size[1].checked_sub(rows * row).filter(|&room| room > 0 || rows == 0)?;
+            Some(Layout::window(session.framing(), [size[0], room]))
+        };
+        (view.status, view.layout) = place_status(&status, view.columns(), without);
+        view
     }
-    /// Changes the size of the window.
-    fn resize(&mut self, [w, h]: [u32; 2]) {
-        *self = Self::new([w as u16, h as u16], self.framing);
+    /// The characters that fit in a row.
+    fn columns(&self) -> usize {
+        let advance = usize::from(Fonts::BIT_5_6.advance_x());
+        (self.size[0] / self.text_dot() / advance).saturating_sub(2)
     }
-    /// Changes the framing with its keys, returning whether it was one of them.
-    fn key(&mut self, key: Key) -> bool {
-        let changed = self.framing.key(key);
-        is! { changed, self.layout = Layout::window(self.framing, self.size) }
-        changed
+    /// Describes how the picture is shown.
+    fn describe(&self) -> String {
+        format!("{}{SEPARATOR}{}×{}", self.layout.scale(), self.size[0], self.size[1])
     }
 
-    /// Draws the picture, and maybe a text over it.
-    fn draw(&mut self, picture: &Spectrum48Picture, text: Option<&str>) {
-        let (source, [w, h]) = (picture.rows(), self.size);
+    /// Draws the current state.
+    fn draw(&mut self, session: &Session<'_>) {
+        self.frame.clear();
+        self.frame.resize(self.size[0] * self.size[1], 0);
+        let picture = self.describe();
+        match session.help(&picture, None) {
+            Some(lines) => self.draw_page(&lines),
+            None => self.draw_picture(session.picture()),
+        }
+        is! { session.is_asking(), self.draw_box(Session::QUESTION) }
+        let (dot, advance) = (self.text_dot(), usize::from(Fonts::BIT_5_6.advance_x()));
+        let y = self.size[1] - self.status * Self::ROW * dot + 2 * dot;
+        if self.status > 0
+            && let Some(message) = session.message()
+        {
+            return self.draw_text(message, [advance * dot, y], dot, TEXT);
+        }
+        let lines = divide_in(&session.status(&picture), self.columns(), self.status);
+        for (i, line) in lines.iter().enumerate() {
+            self.draw_text(line, [advance * dot, y + i * Self::ROW * dot], dot, DIM);
+        }
+    }
+    fn draw_picture(&mut self, picture: &Spectrum48Picture) {
+        let source = picture.rows();
         let whole = [Spectrum48Picture::WIDTH, Spectrum48Picture::HEIGHT].map(usize::from);
         let Layout { columns, rows, cells, .. } = &self.layout;
         fit::resize(|x, y| source[y][x], whole, columns, rows, &mut self.picture);
-        self.frame.clear();
-        self.frame.resize(w * h, 0);
-        let [x, y] = [0, 1].map(|i| self.size[i].saturating_sub(cells[i]) / 2);
+        let [w, h] = self.size;
+        let room = [w, h - self.status * Self::ROW * self.text_dot()];
+        let [x, y] = [0, 1].map(|i| room[i].saturating_sub(cells[i]) / 2);
         let rows = self.frame.chunks_mut(w.max(1)).skip(y);
         for (to, from) in rows.zip(self.picture.chunks(cells[0])) {
             to[x..x + cells[0]].copy_from_slice(from);
         }
-        is! { let Some(text) = text, self.draw_box(text) }
+    }
+    /// Draws several lines in the middle, as big as they fit.
+    fn draw_page(&mut self, lines: &[String]) {
+        let advance = usize::from(Fonts::BIT_5_6.advance_x());
+        let widest = lines.iter().map(|line| line.chars().count()).max().unwrap_or(0) * advance;
+        let (size, high) =
+            ([widest, lines.len() * Self::ROW], self.status * Self::ROW * self.text_dot());
+        let room = [self.size[0], self.size[1] - high];
+        let fits = [0, 1].map(|i| room[i] / size[i].max(1)).into_iter().min().unwrap();
+        let dot = self.text_dot().min(fits).max(1);
+        let [x, y] = [0, 1].map(|i| room[i].saturating_sub(size[i] * dot) / 2);
+        for (i, line) in lines.iter().enumerate() {
+            self.draw_text(line, [x, y + i * Self::ROW * dot], dot, TEXT);
+        }
     }
     /// Draws a text in the middle, in black over bright white.
     fn draw_box(&mut self, text: &str) {
@@ -84,9 +122,9 @@ impl View {
         let size = size.map(|n| (n + Self::MARGIN * 2) * dot);
         let [x, y] = [0, 1].map(|i| self.size[i].saturating_sub(size[i]) / 2);
         for row in self.frame.chunks_mut(self.size[0].max(1)).skip(y).take(size[1]) {
-            row.iter_mut().skip(x).take(size[0]).for_each(|color| *color = 15);
+            row.iter_mut().skip(x).take(size[0]).for_each(|color| *color = PAPER);
         }
-        self.draw_text(text, [x, y].map(|n| n + Self::MARGIN * dot), 0);
+        self.draw_text(text, [x, y].map(|n| n + Self::MARGIN * dot), dot, 0);
     }
     /// The size of the dots of the text, for the size of the window.
     fn text_dot(&self) -> usize {
@@ -94,9 +132,15 @@ impl View {
         // rounded to the nearest
         (((w / 200).min(h / 150)) + 1).div_euclid(2).max(1)
     }
-    fn draw_text(&mut self, text: &str, [mut x, y]: [usize; 2], color: u8) {
-        let (font, dot, [w, h]) = (Fonts::BIT_5_6, self.text_dot(), self.size);
+    fn draw_text(&mut self, text: &str, [mut x, y]: [usize; 2], dot: usize, color: u8) {
+        let (font, [w, h]) = (Fonts::BIT_5_6, self.size);
         for c in text.chars() {
+            // the ones of the status that the font doesn't have
+            let c = match c {
+                '·' => '-',
+                '×' => 'x',
+                _ => c,
+            };
             font.glyph_pixels(c, &mut |dx, dy| {
                 let [x, y] = [x + dx as usize * dot, y + dy as usize * dot];
                 for y in y..(y + dot).min(h) {
@@ -132,147 +176,84 @@ impl View {
 /// The X11 frontend, with its options.
 #[derive(Default)]
 pub(super) struct Window {
-    framing: Framing,
+    options: Options,
 }
 
 impl Frontend for Window {
     const OPTIONS: &str = "\n\
-        options: --border auto|full|thin|none, --scale integer|fill";
+        options: --border auto|full|thin|none, --scale integer|fill, --no-status";
 
     fn option(&mut self, flag: &str, value: Option<&str>) -> Result<usize, String> {
-        self.framing.option(flag, value)
+        self.options.option(flag, value)
     }
     fn live(&mut self, host: Spectrum48Host<'_>, name: &str) -> Result<(), String> {
-        live(host, name, self.framing)
+        run(Session::live(host, name, self.options), name)
     }
     fn view(&mut self, screen: &Screen, border: SpectrumColor, name: &str) -> Result<(), String> {
-        view(screen, border, name, self.framing).map_err(|e| e.to_string())
+        run(Session::still(screen, border, name, self.options), name)
     }
 }
 
-fn open(name: &str, framing: Framing) -> Result<(XFrontend, View), XError> {
-    let mut front = XFrontend::open_with(XImageMode::Cpu, 40, 40, SIZE[0], SIZE[1])?;
+/// Shows a session until it's closed.
+///
+/// A slow host may skip presentations, but each guest frame runs in full.
+fn run(mut session: Session<'_>, name: &str) -> Result<(), String> {
+    let error = |e: XError| e.to_string();
+    let mut front =
+        XFrontend::open_with(XImageMode::Cpu, 40, 40, SIZE[0], SIZE[1]).map_err(error)?;
     front.set_title(&format!("ZX Spectrum 48K - {name}"));
-    Ok((front, View::new(SIZE, framing)))
-}
-
-fn show(front: &mut XFrontend, view: &View) -> Result<(), XError> {
-    let ([w, h], depth) = (view.size.map(|n| n as u16), front.display().depth());
-    front.with_surface_frame(w, h, depth, true, |surface| view.paint(surface))
-}
-
-fn after(wait: Duration) -> TimeDeadline<SystemInstant> {
-    TimeDeadline::after::<SystemInstant>(wait).unwrap()
-}
-
-fn view(
-    screen: &Screen,
-    border: SpectrumColor,
-    name: &str,
-    framing: Framing,
-) -> Result<(), XError> {
-    let (mut front, mut view) = open(name, framing)?;
-    let flashes = screen[S::SCREEN_BITMAP_LEN as usize..]
-        .iter()
-        .any(|&a| SpectrumAttribute::from_u8(a).is_flash());
-    let border = Spectrum48BorderFrame::new(border);
-    let mut picture = Spectrum48Picture::new();
-    let start = SystemInstant::now();
-    let mut dirty = true;
+    let depth = front.display().depth();
+    let mut size = SIZE;
+    let mut view = View::new(size, &session);
+    let mut next_draw = SystemInstant::now();
+    let mut pending = Change::Picture;
     loop {
-        let (flash, remaining) = phase(start.elapsed());
-        let deadline = is![flashes, after(remaining), TimeDeadline::Never];
-        if picture.draw(screen, &border, flash) || dirty {
-            view.draw(&picture, None);
-            show(&mut front, &view)?;
-            dirty = false;
+        pending = pending.max(session.advance()?);
+        is! { pending == Change::Quit, return Ok(()) }
+        if pending == Change::Layout {
+            view = View::new(size, &session);
+            pending = Change::Picture;
         }
-        // A single drag can queue many configure and expose events. Keep the
-        // latest size, with a fixed deadline so a continuous drag still paints.
-        let mut until = deadline;
-        while let Some(event) = front.wait_event_until(until)? {
-            let key = event.some_key().filter(|key| key.state == KeyState::Press);
-            is! { key.is_some_and(|key| key.physical == Key::Escape), return Ok(()) }
-            match event.some_window() {
-                _ if key.is_some_and(|key| view.key(key.physical)) => {}
-                Some(EventWindow::CloseRequested) => return Ok(()),
-                Some(EventWindow::RedrawRequested) => {}
-                Some(EventWindow::Resized(Some(size))) => view.resize([size.w(), size.h()]),
-                _ => continue,
-            }
-            if !dirty {
-                until = deadline.earliest(after(Duration::from_millis(2)));
-                dirty = true;
-            }
-        }
-    }
-}
-
-// A slow host may skip presentations, but each guest frame runs in full.
-fn live(mut host: Spectrum48Host<'_>, name: &str, framing: Framing) -> Result<(), String> {
-    if let Some(tape) = &host.machine.bus.tape {
-        let mode = is![tape.is_auto_play(), "auto", "manual"];
-        eprintln!("TAP mounted ({mode}). F5 play/pause, F6 rewind, F7 auto, F8 turbo.");
-    }
-    let (mut front, mut view) = open(name, framing).map_err(|e| e.to_string())?;
-    let mut last = SystemInstant::now();
-    let mut last_paint = last;
-    let mut dirty = true;
-    // It waits for an answer, with the machine stopped.
-    let mut asking = false;
-    loop {
         let now = SystemInstant::now();
-        if !asking {
-            host.advance(now - last).map_err(|e| e.to_string())?;
+        if pending == Change::Picture && now >= next_draw {
+            view.draw(&session);
+            front
+                .with_surface_frame(size[0], size[1], depth, true, |surface| view.paint(surface))
+                .map_err(error)?;
+            // It doesn't draw more often than the machine does.
+            next_draw = now + Spectrum48Host::FRAME / 2;
+            pending = Change::None;
         }
-        last = now;
-        // While accelerated the frames still run in full, but aren't all presented.
-        if asking || !host.is_accelerated() || last_paint.elapsed() >= Spectrum48Host::FRAME {
-            if host.refresh() || dirty {
-                view.draw(host.picture(), asking.then_some(QUIT_QUESTION));
-                show(&mut front, &view).map_err(|e| e.to_string())?;
-                dirty = false;
+        // A single drag can queue many events. The last size is drawn, but without
+        // waiting until it ends.
+        let mut wait = session.wait();
+        loop {
+            if pending != Change::None {
+                let left = next_draw.saturating_duration_since(SystemInstant::now());
+                is! { left == Duration::ZERO, break }
+                wait = Some(wait.map_or(left, |wait| wait.min(left)));
             }
-            last_paint = SystemInstant::now();
-        }
-        let wait = is![asking, None, host.wait()];
-        let deadline = wait.map_or(TimeDeadline::Never, after);
-        while let Some(event) = front.wait_event_until(deadline).map_err(|e| e.to_string())? {
-            if let Some(&key) = event.some_key() {
-                let pressed = key.state == KeyState::Press;
-                match key.physical {
-                    _ if asking => match quit_answer(&key) {
-                        Some(true) => return Ok(()),
-                        Some(false) => {
-                            // The time that has passed doesn't count.
-                            (asking, last, dirty) = (false, SystemInstant::now(), true);
-                        }
-                        None => {}
-                    },
-                    Key::Fn(10) if pressed => {
-                        host.keyboard.release_all();
-                        (asking, dirty) = (true, true);
-                    }
-                    key if pressed && view.key(key) => dirty = true,
-                    Key::Fn(5..=8) => {
-                        if pressed && let Some(message) = host.tape_key(key.physical) {
-                            eprintln!("{message}");
-                        }
-                    }
-                    _ => host.keyboard.update(key),
+            let deadline = deadline(wait);
+            let Some(event) = front.wait_event_until(deadline).map_err(error)? else {
+                break;
+            };
+            let change = match (event.some_key(), event.some_window()) {
+                (Some(&key), _) => session.key(key),
+                (_, Some(EventWindow::CloseRequested)) => Change::Quit,
+                (_, Some(EventWindow::RedrawRequested)) => Change::Picture,
+                (_, Some(EventWindow::Resized(Some(new)))) => {
+                    size = [new.w() as u16, new.h() as u16];
+                    Change::Layout
                 }
-            }
-            match event.some_window() {
-                Some(EventWindow::CloseRequested) => return Ok(()),
-                Some(EventWindow::FocusLost) => host.keyboard.release_all(),
-                Some(EventWindow::RedrawRequested) => dirty = true,
-                Some(EventWindow::Resized(Some(size))) => {
-                    view.resize([size.w(), size.h()]);
-                    dirty = true;
+                (_, Some(EventWindow::FocusLost)) => {
+                    session.focus_lost();
+                    Change::None
                 }
-                _ => {}
-            }
-            is! { dirty && wait.is_none(), break }
+                _ => Change::None,
+            };
+            pending = pending.max(change);
+            is! { pending == Change::Quit, break }
+            wait = session.wait();
         }
     }
 }
@@ -280,37 +261,38 @@ fn live(mut host: Spectrum48Host<'_>, name: &str, framing: Framing) -> Result<()
 #[cfg(test)]
 mod _test {
     use super::*;
+    use devela::{EventKey, Key};
 
     #[test]
     fn drawn_window() {
-        let mut picture = Spectrum48Picture::new();
-        let border = Spectrum48BorderFrame::new(SpectrumColor::Red);
-        picture.draw(&[0; S::SCREEN_LEN as usize], &border, false);
-        // the screen is black, and there's room for a border around but not for all the window
-        let mut view = View::new([700, 420], Framing::default());
-        view.draw(&picture, None);
+        let screen = [0; S::SCREEN_LEN as usize]; // black
+        let mut options = Options::default();
+        options.option("--no-status", None).unwrap();
+        let mut session = Session::still(&screen, SpectrumColor::Red, "a", options);
         let count = |view: &View, color| view.frame.iter().filter(|&&c| c == color).count();
+        // there's room for a border around
+        let mut view = View::new([700, 420], &session);
+        view.draw(&session);
         assert_eq!((view.frame.len(), view.layout.cells), (700 * 420, [700, 420]));
         assert_eq!(count(&view, 2), 700 * 420 - 512 * 384);
-        // the text has its own size, in the middle
-        view.draw(&picture, Some("I"));
         assert_eq!(view.text_dot(), 1);
-        assert_eq!(count(&view, 15) + count(&view, 0) - 512 * 384, 0);
-        assert!(count(&view, 15) > 20 * 20);
-        assert_eq!(view.frame[210 * 700 + 350 - 10], 15);
-        // any size is possible
-        for size in [[1, 1], [3, 200], [200, 3], [256, 192], [1920, 1080]] {
-            view.resize(size);
-            view.draw(&picture, Some("Quit? y/n"));
-            assert_eq!(view.frame.len(), (size[0] * size[1]) as usize);
+        view.draw_box("I");
+        assert_eq!((count(&view, PAPER) > 20 * 20, view.frame[210 * 700 + 340]), (true, PAPER));
+        // the status takes some space
+        session.key(EventKey::press(Key::Fn(2)));
+        view = View::new([700, 420], &session);
+        view.draw(&session);
+        assert_eq!((view.status, view.layout.cells), (1, [700, 410]));
+        assert!(count(&view, DIM) > 100);
+        // any size is possible, with everything
+        for key in [Key::Fn(2), Key::Fn(1)] {
+            session.key(EventKey::press(key));
+            for size in [[1, 1], [3, 200], [200, 3], [200, 11], [256, 192], [1920, 1080]] {
+                let mut view = View::new(size, &session);
+                view.draw(&session);
+                view.draw_box(Session::QUESTION);
+                assert_eq!(view.frame.len(), usize::from(size[0]) * usize::from(size[1]));
+            }
         }
-    }
-    #[test]
-    fn flash_deadlines() {
-        let half = Duration::from_micros(319_488);
-        let tick = Duration::from_nanos(1);
-        assert_eq!(phase(half - tick), (false, tick));
-        assert_eq!(phase(half), (true, half));
-        assert_eq!(phase(half * 10 + tick), (false, half - tick));
     }
 }

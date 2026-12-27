@@ -160,27 +160,90 @@ impl<'a> SpectrumTape<'a> {
     /// transport pauses or host execution overhead. Independent of the current
     /// playback position; saturates at `u64::MAX`.
     pub fn duration_tstates(&self) -> u64 {
-        let (mut rest, mut total) = (self.image, 0u64);
+        Self::blocks_tstates(self.image)
+    }
+    /// The duration of these blocks, with everything.
+    fn blocks_tstates(mut rest: &[u8]) -> u64 {
+        let mut total = 0u64;
         while let Some((block, tail)) = Self::split(rest) {
-            let overhead = u64::from(
-                u32::from(Self::pilot_pulses(block[0])) * Self::PILOT_TSTATES
-                    + Self::SYNC1_TSTATES
-                    + Self::SYNC2_TSTATES
-                    + Self::GAP_TSTATES,
-            );
-            total = total.saturating_add(overhead).saturating_add(Self::data_tstates(block));
+            total = total
+                .saturating_add(Self::lead_tstates(block))
+                .saturating_add(Self::data_tstates(block))
+                .saturating_add(u64::from(Self::GAP_TSTATES));
             rest = tail;
         }
         total
+    }
+    /// The duration of what goes before the data of a block.
+    fn lead_tstates(block: &[u8]) -> u64 {
+        let pilot = u32::from(Self::pilot_pulses(block[0])) * Self::PILOT_TSTATES;
+        u64::from(pilot + Self::SYNC1_TSTATES + Self::SYNC2_TSTATES)
     }
 
     /// The total nominal playback duration at 3.5 MHz, rounded down to nanoseconds.
     ///
     /// See [`Self::duration_tstates`]. This is not a measurement of wall-clock loading time.
     pub fn duration(&self) -> Duration {
-        let tstates = self.duration_tstates();
+        Self::nominal(self.duration_tstates())
+    }
+    fn nominal(tstates: u64) -> Duration {
         let hz = u64::from(Self::CLOCK_HZ);
         Duration::new(tstates / hz, (tstates % hz * 1_000_000_000 / hz) as u32)
+    }
+
+    /// How much of [`Self::duration_tstates`] is before the playback position.
+    ///
+    /// It goes through the whole image, so it isn't meant to be called for each pulse.
+    pub fn position_tstates(&self) -> u64 {
+        let left = |total: u32| u64::from(total.saturating_sub(self.remaining));
+        let within = match self.phase {
+            // the last block has already been counted
+            Phase::End => return self.duration_tstates(),
+            Phase::Pilot(n) => {
+                let done = Self::pilot_pulses(self.block[0]) - n;
+                u64::from(u32::from(done) * Self::PILOT_TSTATES) + left(Self::PILOT_TSTATES)
+            }
+            Phase::Sync1 => {
+                Self::lead_tstates(self.block)
+                    - u64::from(Self::SYNC2_TSTATES)
+                    - u64::from(self.remaining)
+            }
+            Phase::Sync2 => Self::lead_tstates(self.block) - u64::from(self.remaining),
+            Phase::Data(n) => {
+                let byte = n / 16;
+                let pulses = (byte * 16..n).map(|pulse| self.data_duration(pulse)).sum::<u32>();
+                Self::lead_tstates(self.block)
+                    + Self::data_tstates(&self.block[..byte as usize])
+                    + u64::from(pulses)
+                    + left(self.data_duration(n))
+            }
+            Phase::Gap => {
+                Self::lead_tstates(self.block)
+                    + Self::data_tstates(self.block)
+                    + left(Self::GAP_TSTATES)
+            }
+        };
+        let before = self.image.len() - self.rest.len() - self.block.len() - 2;
+        Self::blocks_tstates(&self.image[..before]).saturating_add(within)
+    }
+
+    /// The playback position at 3.5 MHz, from zero to [`Self::duration`].
+    ///
+    /// See [`Self::position_tstates`].
+    pub fn position(&self) -> Duration {
+        Self::nominal(self.position_tstates())
+    }
+
+    /// The bytes of the mounted TAP image.
+    pub const fn image(&self) -> &'a [u8] {
+        self.image
+    }
+
+    /// The number of blocks in the mounted image.
+    pub fn block_count(&self) -> usize {
+        let split = |rest: &&'a [u8]| Self::split(rest).map(|(_, tail)| tail);
+        // the last one is the empty rest
+        core::iter::successors(Some(self.image), split).count() - 1
     }
 
     /// Validates framing and mounts a stopped tape at its beginning.
@@ -364,6 +427,7 @@ impl<'a> SpectrumTape<'a> {
 #[cfg(test)]
 mod _test {
     use super::*;
+    use devela::is;
 
     #[test]
     fn data_timing() {
@@ -394,6 +458,27 @@ mod _test {
         tape.advance(1);
         assert!(tape.is_finished());
         assert_eq!(tape.duration_tstates(), u64::from(total));
+    }
+
+    #[test]
+    fn position_follows_playback() {
+        let image = [2, 0, 0, 0xA5, 3, 0, 0xFF, 0x55, 0xAA];
+        let mut tape = SpectrumTape::new(&image).unwrap();
+        assert_eq!((tape.image().len(), tape.block_count()), (9, 2));
+        assert_eq!((tape.position_tstates(), tape.position()), (0, Duration::ZERO));
+        tape.play();
+        let (mut at, total) = (0, tape.duration_tstates());
+        // steps shorter than a pulse, except in the pilots and the gaps
+        while !tape.is_finished() {
+            assert_eq!(tape.position_tstates(), at);
+            let step = is![matches!(tape.phase, Phase::Pilot(_) | Phase::Gap), 9973, 211];
+            tape.advance(step);
+            at += u64::from(step);
+        }
+        assert!(at >= total && at < total + 9973);
+        assert_eq!((tape.position_tstates(), tape.position()), (total, tape.duration()));
+        tape.rewind();
+        assert_eq!(tape.position_tstates(), 0);
     }
 
     #[test]

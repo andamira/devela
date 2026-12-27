@@ -108,6 +108,13 @@ impl<'a> Spectrum48Host<'a> {
     pub const fn is_stopped(&self) -> bool {
         self.stopped
     }
+    /// Returns whether it runs at full speed while the tape plays.
+    ///
+    /// See also [`is_accelerated`][Self::is_accelerated].
+    #[must_use]
+    pub const fn is_tape_turbo(&self) -> bool {
+        self.turbo
+    }
     /// Returns whether it's running at full speed because of the tape.
     ///
     /// In that case it's better to present one picture each [`FRAME`][Self::FRAME] at most.

@@ -6,7 +6,7 @@ use super::{
     export::{Screen, save},
     program::{self, BUILTIN, Rom},
 };
-use devela::{EventKey, Key, KeyState, is};
+use devela::is;
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48Host, Spectrum48Machine, SpectrumColor, SpectrumTape,
     SpectrumUlaOut,
@@ -31,21 +31,6 @@ pub(super) trait Frontend {
 
     /// Shows a still display until the user closes it.
     fn view(&mut self, screen: &Screen, border: SpectrumColor, name: &str) -> Result<(), String>;
-}
-
-/// What is asked before closing a machine that is running, which waits for the answer.
-#[allow(dead_code, reason = "unused without a frontend")]
-pub(super) const QUIT_QUESTION: &str = "Quit? y/n";
-
-/// Returns the answer to [`QUIT_QUESTION`], if the key is one.
-#[allow(dead_code, reason = "unused without a frontend")]
-pub(super) fn quit_answer(key: &EventKey) -> Option<bool> {
-    is! { key.state != KeyState::Press, return None }
-    match key.semantic {
-        Key::Char('y' | 'Y') => Some(true),
-        Key::Char('n' | 'N') | Key::Escape => Some(false),
-        _ => None,
-    }
 }
 
 /// Only exports files, for the platforms without a frontend.
@@ -186,7 +171,10 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     let mut machine = Spectrum48Machine::boot(&rom, &mut ram);
     if let Some(data) = tape_data.as_deref() {
         let mut tape = SpectrumTape::new(data).map_err(|e| e.to_string())?;
-        eprintln!("TAP duration at normal speed: {:.1}s", tape.duration().as_secs_f64());
+        // The frontends show it in their status.
+        if o.frames.is_some() {
+            eprintln!("TAP duration at normal speed: {:.1}s", tape.duration().as_secs_f64());
+        }
         // Preserve the deterministic, complete-tape headless fast-load mode.
         tape.set_auto_play(!o.manual_tape && !headless_load);
         machine.bus.tape = Some(tape);

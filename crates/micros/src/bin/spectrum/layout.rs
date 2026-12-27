@@ -261,10 +261,15 @@ impl Layout {
         })
     }
 
+    /// Describes the size of a pixel, like `0.56x`.
+    pub(super) fn scale(&self) -> String {
+        let percent = self.percent();
+        let text = format!("{}.{:02}", percent / 100, percent % 100);
+        format!("{}x", text.trim_end_matches('0').trim_end_matches('.'))
+    }
     /// How many hundredths of a dot there are for each pixel. Under 100 some are lost.
     ///
     /// It's the one of the dimension that has fewer.
-    #[allow(dead_code, reason = "only for terminals")]
     pub(super) fn percent(&self) -> usize {
         [0, 1].map(|i| self.screen[i] * 100 / SCREEN[i]).into_iter().min().unwrap()
     }
@@ -336,6 +341,19 @@ mod _test {
         assert_eq!(framing, Framing { border: Border::None, scale: Scale::Integer });
     }
 
+    #[test]
+    fn described_scale() {
+        for (room, expected) in [
+            ([2560, 1920], "10x"),
+            ([256, 192], "1x"),
+            ([384, 300], "1.5x"),
+            ([64, 48], "0.25x"),
+            ([1, 1], "0x"),
+        ] {
+            let framing = Framing { border: Border::None, scale: Scale::Fill };
+            assert_eq!(Layout::window(framing, room).scale(), expected);
+        }
+    }
     #[test]
     fn borders() {
         for (border, room, expected, percent) in [

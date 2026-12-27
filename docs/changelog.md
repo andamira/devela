@@ -653,12 +653,12 @@ This release…
 - add `devela-spectrum-tui`, the same emulator in a Linux terminal, with the `spectrum_tui` feature.
   - draws with Kitty images, sixels, octants, sextants, quadrants or half blocks,
     changing between them with F9.
-- choose how the picture is shown, in both emulators:
-  - F4 or `--border` changes the border: the space left by the screen, complete, thin or none.
-  - F3 or `--scale` changes the scale: a whole number of times, or filling the space.
   - the status tells the scale of the picture, and compares the size of the terminal
     with the one that shows every pixel. It takes several rows if they are needed.
   - holds several keys at once in terminals with the Kitty keyboard protocol.
+- choose how the picture is shown, in both emulators:
+  - F4 or `--border` changes the border: the space left by the screen, complete, thin or none.
+  - F3 or `--scale` changes the scale: a whole number of times, or filling the space.
 - ask before closing a running machine with F10, in both emulators.
 
 ### examples
@@ -695,6 +695,7 @@ This release…
 - make TAP playback shared across Spectrum models via the `spectrum_tape` feature.
 - add standard pulse constants and `SpectrumTape` methods for bit rate and tape duration;
   display the nominal duration when mounting a TAP image.
+- add `SpectrumTape` methods `position`, `position_tstates`, `image` and `block_count`.
 - add documentation metadata to the Spectrum and Z80 emulator types.
 - add automatic Spectrum tape transport based on sustained EAR port polling.
 - add optional allocation-free `Spectrum48Border` and `Spectrum48BorderFrame` capture.

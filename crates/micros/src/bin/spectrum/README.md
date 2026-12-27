@@ -24,8 +24,8 @@ needed when there isn't any embedded.
 
 Append `--tape program.tap` to mount a tape. It starts automatically when
 the guest polls EAR like a loader, and pauses when polling ceases.
-The CLI reports the total nominal tape duration, including pilots, data and gaps.
-Actual loading time may differ because of pauses, guest code or turbo mode.
+The status shows where it is and its duration, including pilots, data and gaps.
+The actual loading time may differ because of pauses, guest code or turbo mode.
 Enter `LOAD ""` yourself, or add `--autoload` to enter it on startup.
 Add `--turbo-tape` to accelerate only while the tape is playing.
 `--fast-load` combines autoload and turbo in a live machine.
@@ -39,6 +39,19 @@ For manual transport, add `--manual-tape`. Headless `--frames` with
 `--fast-load` still consumes the complete tape before counting output frames.
 
 Both can also export the display without showing it, with `--frames N OUTPUT.ppm`.
+
+## While it runs
+
+`F1` shows the keys with their current state, and the size of the tape.
+The machine is stopped until any key is pressed.
+
+`F2` or `--no-status` hides the status, which still appears for a while when something changes:
+`game.tap · F1 help · tape 0:12/4:38 playing turbo · 3x · 960×720`
+- What is running, and where the tape is.
+- How many dots there are for each pixel. Under 1 some pixels are lost.
+- The size of the window. Terminals [tell more](#in-the-terminal).
+
+It takes up to 3 rows in narrow places, if that doesn't make the screen smaller.
 
 ## The picture
 
@@ -72,18 +85,15 @@ The border adds 4×2 cells to these sizes, or 32×12 if it's `full` (64×24 for 
 With characters it's better to use a small font. Sextants never have equal pixels,
 but with `--scale fill` they need fewer cells to show them all.
 
-The status tells how it's shown: `octant 0.56x · 100×30 < 132×51 · 8×16px`
-- How many dots there are for each pixel. Under 1 some pixels are lost.
+The status also tells how it's shown: `octant 0.56x · 100×30 < 132×51 · 8×16px`
+- The style, before the scale.
 - The size of the terminal, and the one needed to see every pixel, in cells.
   Images need the fewest, because every pixel of the cell counts.
 - The size of a cell in pixels, if the terminal tells it.
 
-It takes up to 3 rows in narrow terminals, if that doesn't make the screen smaller.
-
 By default it uses images if the terminal says that it has them, and otherwise quadrants,
 which practically every font has.
 
-Shift with the digits types the symbols of the host keyboard, like `"`.
 Ctrl+\ is like F10, which some terminals use for their menu.
 
 In terminals with the Kitty keyboard protocol, like kitty, Alacritty, foot, Ghostty or
@@ -103,13 +113,16 @@ as long as the terminal repeats it. Only one key can be held at a time, and Ctrl
 | Escape / Caps Lock | EDIT / CAPS LOCK |
 | Tab / Pause | Extended mode / BREAK |
 | Keypad | Digits and arithmetic |
+| F1 / F2 | Help / show or hide the status |
+| F3 / F4 | Scale / border |
 | F5 / F6 | Play or pause / rewind tape |
 | F7 / F8 | Automatic transport / turbo |
+| F9 | Style, in the terminal |
 | F10 | Close a live machine, after asking |
 
-Letters and top-row digits retain their physical mapping, including Shift
-combinations. Other punctuation keys use the character reported by the host;
-the two Spectrum shifts remain available for entering native key chords.
+Letters and digits are the ones of the Spectrum. The symbols are typed like in the
+host, also those of Shift with a digit, like `"`. The rest of the native
+combinations are entered with the two Spectrum shifts.
 
 Automatic transport detects sustained reads of ULA input ports, not a
 particular ROM address. It may miss unusual loaders or mistake other dense

@@ -5,7 +5,9 @@
 use super::{
     super::{
         fit::resize,
+        info::{SEPARATOR, divide_in, place_status},
         layout::{Framing, Layout},
+        session::Session,
     },
     style::Style,
 };
@@ -20,11 +22,6 @@ type Grid = TermGrid<Cell, Vec<Cell>>;
 
 /// The numbers of the images in the terminal. They alternate, to not see how one is replaced.
 const IMAGES: [KittyImage; 2] = [KittyImage::new(0x5A58_4801), KittyImage::new(0x5A58_4802)];
-
-/// What separates the parts of the status. It can be divided there.
-pub(super) const SEPARATOR: &str = " · ";
-/// The most rows for the status.
-const STATUS_ROWS: usize = 3;
 
 /// How the picture is shown.
 #[derive(Clone, Copy, Debug)]
@@ -46,9 +43,8 @@ pub(super) struct View {
     encoded: Vec<u8>,
     /// Which of the images is shown.
     image: usize,
-    /// The rows of the status, and what is shown instead for a while.
-    status: Vec<String>,
-    message: Option<String>,
+    /// The rows for the status.
+    status: usize,
     output: Vec<u8>,
 }
 
@@ -56,7 +52,7 @@ impl View {
     pub(super) fn new(size: TermSize, shape: Shape) -> Result<Self, Box<dyn Error>> {
         let grid = Self::grid(size)?;
         let cells = usize::from(size.cols) * usize::from(size.rows);
-        let layout = Self::layout(size, shape, 1);
+        let layout = Self::layout(size, shape, 0);
         Ok(Self {
             size,
             shape,
@@ -68,8 +64,7 @@ impl View {
             pixels: vec![],
             encoded: vec![],
             image: 0,
-            status: vec![String::new()],
-            message: None,
+            status: 0,
             // It starts from a clean screen.
             output: b"\x1b[0m\x1b[2J".into(),
         })
@@ -81,12 +76,32 @@ impl View {
     }
 
     /// Changes everything that affects how it looks, starting again from a clean screen.
-    pub(super) fn change(&mut self, size: TermSize, shape: Shape) -> Result<(), Box<dyn Error>> {
+    pub(super) fn change(
+        &mut self,
+        size: TermSize,
+        shape: Shape,
+        session: &Session<'_>,
+    ) -> Result<(), Box<dyn Error>> {
         let mut output = self.forget_images()?;
         *self = Self::new(size, shape)?;
         output.append(&mut self.output);
         self.output = output;
+        // The question needs a row, even if the status is hidden.
+        let status = is![session.is_asking(), "?".into(), session.status(&self.describe())];
+        self.place_status(&status);
         Ok(())
+    }
+    /// Decides the rows of the status, that affects the place of the picture.
+    fn place_status(&mut self, status: &str) {
+        let layout = |rows| {
+            let fits = rows < self.frame.height();
+            fits.then(|| Self::layout(self.size, self.shape, rows))
+        };
+        (self.status, self.layout) = place_status(status, self.width(), layout);
+    }
+    /// The width for the texts.
+    fn width(&self) -> usize {
+        self.frame.width().saturating_sub(2)
     }
     /// Returns the bytes that remove the images.
     pub(super) fn forget_images(&self) -> Result<Vec<u8>, Box<dyn Error>> {
@@ -100,54 +115,34 @@ impl View {
         Ok(output)
     }
 
-    /// Changes the status, that takes several rows if it's too long and they don't make
-    /// the screen smaller.
-    ///
-    /// The picture can move, so it's better to call it only after changing the view.
-    pub(super) fn set_status(&mut self, status: &str) {
-        let mut rows = divide(status, self.frame.width().saturating_sub(2));
-        while rows.len() > 1 {
-            if rows.len() <= STATUS_ROWS && rows.len() < self.frame.height() {
-                let layout = Self::layout(self.size, self.shape, rows.len());
-                if layout.screen == self.layout.screen {
-                    self.layout = layout;
-                    break;
-                }
-            }
-            let last = rows.pop().unwrap();
-            let row = rows.last_mut().unwrap();
-            *row = [row, last.as_str()].join(SEPARATOR);
-        }
-        self.status = rows;
-    }
-    /// Shows a message instead of the status, or shows it again.
-    pub(super) fn set_message(&mut self, message: Option<&str>) {
-        self.message = message.map(Into::into);
-    }
-
-    /// Returns the bytes that show the current picture and status.
-    pub(super) fn draw(&mut self, picture: &Spectrum48Picture) -> Result<&[u8], Box<dyn Error>> {
+    /// Returns the bytes that show the current state.
+    pub(super) fn draw(&mut self, session: &Session<'_>) -> Result<&[u8], Box<dyn Error>> {
         self.render.clear_buffer();
         self.render.try_push_str("\x1b[?2026h")?; // everything at once
-        let first = self.frame.height() - self.status.len();
-        for (i, status) in self.status.iter().enumerate() {
-            let line = match &self.message {
-                Some(message) => is![i == 0, message, ""],
-                None => status,
-            };
-            let row = self.frame.row_mut(first + i).unwrap();
-            row.fill(Cell::BLANK);
-            for (cell, c) in row.iter_mut().skip(1).zip(line.chars()) {
-                // The name of a file can have anything.
-                let c = is![c.is_control(), '?', c];
-                let meta = *cell.meta();
-                *cell = Cell::from_value_meta(c, TermStyle::DIM, TermColors::default(), meta);
+        let (picture, style) = (self.describe(), self.shape.style.name());
+        if let Some(lines) = session.help(&picture, Some(style)) {
+            let widest = lines.iter().map(|line| line.chars().count()).max().unwrap_or(0);
+            let x = self.width().saturating_sub(widest) / 2;
+            let y = (self.frame.height() - self.status).saturating_sub(lines.len()) / 2;
+            for (i, line) in lines.iter().enumerate() {
+                self.draw_text(line, x, y + i, TermStyle::default());
             }
+        } else {
+            self.draw_picture(session.picture())?;
         }
-        match self.shape.style {
-            Style::Tile(tile) => self.draw_tiles(picture, tile)?,
-            Style::Kitty => self.draw_kitty(picture)?,
-            Style::Sixel => self.draw_sixel(picture)?,
+        let first = self.frame.height() - self.status;
+        let question = session.is_asking().then_some(Session::QUESTION);
+        match question.or(session.message()) {
+            Some(message) => {
+                self.draw_text(message, 0, first, TermStyle::default());
+                (1..self.status).for_each(|i| self.draw_text("", 0, first + i, TermStyle::DIM));
+            }
+            None => {
+                let status = session.status(&picture);
+                for (i, line) in divide_in(&status, self.width(), self.status).iter().enumerate() {
+                    self.draw_text(line, 0, first + i, TermStyle::DIM);
+                }
+            }
         }
         // Only the rows that have changed.
         for y in 0..self.frame.height() {
@@ -161,6 +156,24 @@ impl View {
         self.encoded.clear();
         mem::swap(&mut self.encoded, &mut self.output);
         Ok(&self.encoded)
+    }
+
+    fn draw_picture(&mut self, picture: &Spectrum48Picture) -> Result<(), Box<dyn Error>> {
+        match self.shape.style {
+            Style::Tile(tile) => self.draw_tiles(picture, tile),
+            Style::Kitty => self.draw_kitty(picture),
+            Style::Sixel => self.draw_sixel(picture),
+        }
+    }
+    /// Draws a text in a row, that is left without anything else.
+    fn draw_text(&mut self, text: &str, x: usize, y: usize, style: TermStyle) {
+        let Some(row) = self.frame.row_mut(y) else { return };
+        row.fill(Cell::BLANK);
+        for (cell, c) in row.iter_mut().skip(1 + x).zip(text.chars()) {
+            // The name of a file can have anything.
+            let c = is![c.is_control(), '?', c];
+            *cell = Cell::from_value_meta(c, style, TermColors::default(), *cell.meta());
+        }
     }
 
     /// Decides the size of the picture, leaving some rows for the status.
@@ -202,17 +215,10 @@ impl View {
         };
         let ([cols, rows], exact) = ([self.size.cols, self.size.rows], [exact[0], exact[1] + 1]);
         let sign = is![usize::from(cols) >= exact[0] && usize::from(rows) >= exact[1], '≥', '<'];
-        let percent = self.layout.percent();
-        let decimals = format!("{:02}", percent % 100);
-        let decimals = decimals.trim_end_matches('0');
-        let dot = is![decimals.is_empty(), "", "."];
-        let mut text = format!(
-            "{} {}{dot}{decimals}x{SEPARATOR}{cols}×{rows} {sign} {}×{}",
-            style.name(),
-            percent / 100,
-            exact[0],
-            exact[1],
-        );
+        let (style, scale) = (style.name(), self.layout.scale());
+        let [exact_cols, exact_rows] = exact;
+        let mut text =
+            format!("{style} {scale}{SEPARATOR}{cols}×{rows} {sign} {exact_cols}×{exact_rows}");
         if let (width @ 1.., height @ 1..) = self.size.pixels_per_cell() {
             text += &format!("{SEPARATOR}{width}×{height}px");
         }
@@ -229,7 +235,7 @@ impl View {
     }
     /// Returns the first cell of the picture, to have it centred.
     fn origin(&self) -> [usize; 2] {
-        let room = [self.frame.width(), self.frame.height() - self.status.len()];
+        let room = [self.frame.width(), self.frame.height() - self.status];
         [0, 1].map(|i| room[i].saturating_sub(self.layout.cells[i]) / 2)
     }
 
@@ -285,34 +291,11 @@ impl View {
     }
 }
 
-/// Divides a status in rows of some `width`, by its separators.
-fn divide(status: &str, width: usize) -> Vec<String> {
-    let mut rows: Vec<String> = vec![];
-    for part in status.split(SEPARATOR) {
-        let len = |text: &str| text.chars().count();
-        match rows.last_mut() {
-            Some(row) if len(row) + len(SEPARATOR) + len(part) <= width => {
-                row.push_str(SEPARATOR);
-                row.push_str(part);
-            }
-            _ => rows.push(part.into()),
-        }
-    }
-    rows
-}
-
 #[cfg(test)]
 mod _test {
     use super::*;
     use devela::TermTile;
 
-    #[test]
-    fn divided_status() {
-        assert_eq!(divide("ab · cd · ef", 20), ["ab · cd · ef"]);
-        assert_eq!(divide("ab · cd · ef", 7), ["ab · cd", "ef"]);
-        assert_eq!(divide("ab · cd · ef", 6), ["ab", "cd", "ef"]);
-        assert_eq!(divide("long name · b", 4), ["long name", "b"]);
-    }
     #[test]
     fn status_rows_never_reduce_the_screen() {
         let status = "a name that is long · 1x · 100×30 < 130×51 · F10 quit · F9 style · F4 border";
@@ -322,10 +305,11 @@ mod _test {
             for style in [Style::Tile(TermTile::Octant), Style::Kitty, Style::Sixel] {
                 let mut view =
                     View::new(size, Shape { style, framing: Framing::default() }).unwrap();
+                view.place_status("1x");
                 let screen = view.layout.screen;
-                view.set_status(status);
-                assert_eq!((view.status.len(), view.layout.screen), (expected, screen), "{cols}");
-                view.draw(&Spectrum48Picture::new()).unwrap();
+                view.place_status(status);
+                assert_eq!((view.status, view.layout.screen), (expected, screen), "{cols}");
+                view.draw_picture(&Spectrum48Picture::new()).unwrap();
             }
         }
     }
