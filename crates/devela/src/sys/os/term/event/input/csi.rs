@@ -44,10 +44,6 @@ impl TermInputParser {
 
     /// Maps a complete CSI sequence to an event, parser state change, or terminal reply.
     pub(super) const fn parse_csi(&mut self, args: &[u8], final_byte: u8) -> TermParsed {
-        match Self::parse_csi_modified_key(args, final_byte) {
-            TermParsedCsi::Continue => {}
-            parsed => return parsed.to_term_parsed(),
-        }
         // Back-tab is the ordinary Tab key with Shift held.
         if let (b"", b'Z') = (args, final_byte) {
             let mut mods = KeyMods::new();
@@ -109,79 +105,6 @@ impl TermInputParser {
             return TermParsedCsi::Continue;
         };
         Self::sgr_pointer_event(cb, cx, cy, released)
-    }
-    /// Maps CSI keyboard sequences to keys.
-    const fn parse_csi_key(args: &[u8], final_byte: u8) -> TermParsedCsi {
-        use Key as K;
-        let key = match (args, final_byte) {
-            (b"", b'A') => K::Up,
-            (b"", b'B') => K::Down,
-            (b"", b'C') => K::Right,
-            (b"", b'D') => K::Left,
-            (b"", b'H') => K::Home,
-            (b"", b'F') => K::End,
-
-            (b"1" | b"7", b'~') => K::Home,
-            (b"4" | b"8", b'~') => K::End,
-            (b"2", b'~') => K::Insert,
-            (b"3", b'~') => K::Delete,
-            (b"5", b'~') => K::PageUp,
-            (b"6", b'~') => K::PageDown,
-
-            (b"11", b'~') => K::Fn(1),
-            (b"12", b'~') => K::Fn(2),
-            (b"13", b'~') => K::Fn(3),
-            (b"14", b'~') => K::Fn(4),
-            (b"15", b'~') => K::Fn(5),
-            (b"17", b'~') => K::Fn(6),
-            (b"18", b'~') => K::Fn(7),
-            (b"19", b'~') => K::Fn(8),
-            (b"20", b'~') => K::Fn(9),
-            (b"21", b'~') => K::Fn(10),
-            (b"23", b'~') => K::Fn(11),
-            (b"24", b'~') => K::Fn(12),
-
-            _ => return TermParsedCsi::Continue,
-        };
-        TermParsedCsi::Key(key)
-    }
-    /// Maps the xterm form of a key pressed with modifiers: `ESC [ code ; mod final`.
-    ///
-    /// The code is 1 for keys that are otherwise sent without it, and `mod`
-    /// is one more than the sum of Shift (1), Alt (2), Control (4) and Super (8).
-    ///
-    /// `ESC [ 1 ; 2 R` can also be a cursor position report for the first row.
-    /// It's read as F3, as the parser doesn't ask for that report.
-    const fn parse_csi_modified_key(args: &[u8], final_byte: u8) -> TermParsedCsi {
-        let mut split = None;
-        whilst! { i in 0..args.len(); {
-            is! { args[i] == b';', { split = Some(i); break; }}
-        }}
-        let split = unwrap![some_or? split, TermParsedCsi::Continue];
-        let code = slice!(args, ..split);
-        let modifier = Self::parse_u16(slice!(args, split + 1, ..));
-        let modifier = unwrap![some_or? modifier, TermParsedCsi::Continue];
-        is! { modifier == 0 || modifier > 16, return TermParsedCsi::Continue }
-
-        let key = match (code, final_byte) {
-            (b"1", b'A' | b'B' | b'C' | b'D' | b'H' | b'F') => Self::parse_csi_key(b"", final_byte),
-            (b"1", b'P') => TermParsedCsi::Key(Key::Fn(1)),
-            (b"1", b'Q') => TermParsedCsi::Key(Key::Fn(2)),
-            (b"1", b'R') if modifier > 1 => TermParsedCsi::Key(Key::Fn(3)),
-            (b"1", b'S') => TermParsedCsi::Key(Key::Fn(4)),
-            (_, b'~') => Self::parse_csi_key(code, final_byte),
-            _ => TermParsedCsi::Continue,
-        };
-        let TermParsedCsi::Key(key) = key else {
-            return TermParsedCsi::Continue;
-        };
-        let bits = modifier - 1;
-        let mut mods = KeyMods::new();
-        is! { bits & 1 != 0, mods.set_shift() }
-        is! { bits & 2 != 0, mods.set_alt() }
-        is! { bits & 4 != 0, mods.set_control() }
-        is! { bits & 8 != 0, mods.set_super() }
-        TermParsedCsi::ModifiedKey(key, mods)
     }
     /// Maps a complete CSI terminal response to an internal reply.
     const fn parse_csi_reply(&self, args: &[u8], final_byte: u8) -> TermParsedCsi {

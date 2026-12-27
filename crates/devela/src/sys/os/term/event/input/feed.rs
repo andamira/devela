@@ -1,5 +1,5 @@
 use crate::{
-    Char, CharIter, Key, KeyMods, TermInputParser, TermInputState, TermParsed, slice, unwrap,
+    Char, CharIter, Key, KeyMods, TermInputParser, TermInputState, TermParsed, is, slice, unwrap,
 };
 
 // internal feed_* methods
@@ -57,7 +57,7 @@ impl TermInputParser {
     const fn feed_esc(&mut self, byte: u8) -> TermParsed {
         match byte {
             b'[' => {
-                self.state = TermInputState::Csi { buf: [0; 16], len: 0 };
+                self.state = TermInputState::Csi { buf: [0; 32], len: 0 };
                 TermParsed::Pending
             }
             b'O' => {
@@ -120,15 +120,16 @@ impl TermInputParser {
         };
         if Self::is_csi_final(byte) {
             self.state = TermInputState::Ground;
+            is! { len as usize > buf.len(), return TermParsed::Unknown }
             self.parse_csi(slice!(&buf, ..len as usize), byte)
-        } else if (len as usize) < buf.len() {
-            buf[len as usize] = byte;
-            len += 1;
+        } else {
+            // the rest of a sequence that is too long isn't input
+            if (len as usize) < buf.len() {
+                buf[len as usize] = byte;
+            }
+            is! { len as usize <= buf.len(), len += 1 }
             self.state = TermInputState::Csi { buf, len };
             TermParsed::Pending
-        } else {
-            self.state = TermInputState::Ground;
-            TermParsed::Unknown
         }
     }
     const fn is_csi_final(byte: u8) -> bool {

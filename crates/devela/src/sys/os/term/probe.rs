@@ -14,9 +14,9 @@ const CAP: usize = 128;
 /// but tmux takes it as a title, so the current one is saved and restored.
 const QUERY_IMAGES: &[u8] = b"\x1b[22;2t\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\\x1b[23;2t\x1b[c";
 
-/// The DEC private mode queries, followed by [`QUERY_IMAGES`].
+/// The DEC private mode queries and the one for the Kitty keyboard, followed by [`QUERY_IMAGES`].
 const QUERY_ALL: &[u8] = b"\x1b[?1000$p\x1b[?1002$p\x1b[?1003$p\x1b[?1006$p\x1b[?1016$p\
-\x1b[?1004$p\x1b[?2004$p\x1b[?1049$p\x1b[?2026$p\
+\x1b[?1004$p\x1b[?2004$p\x1b[?1049$p\x1b[?2026$p\x1b[?u\
 \x1b[22;2t\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\\x1b[23;2t\x1b[c";
 
 #[doc = crate::_tags!(term runtime parser)]
@@ -165,6 +165,11 @@ impl TermProbe {
                 }
                 b'y' if self.buf[self.len as usize - 1] == b'$' => {
                     self.dec_mode();
+                    self.consume()
+                }
+                // `ESC [ ? flags`, before the final `u`
+                b'u' => {
+                    self.caps.set_cap(TermCap::KittyKeyboard);
                     self.consume()
                 }
                 _ => self.release_with(byte),
@@ -333,7 +338,7 @@ mod _test {
         let out = run(
             &mut p,
             b"\x1b[?1000;2$y\x1b[?1002;1$y\x1b[?1003;0$y\x1b[?1006;3$y\x1b[?1016;2$y\x1b[?1004;2$y\
-\x1b[?2004;2$y\x1b[?1049;2$y\x1b[?2026;2$y\x1b_Gi=31;OK\x1b\\\x1b[?62;4;22c",
+\x1b[?2004;2$y\x1b[?1049;2$y\x1b[?2026;2$y\x1b[?0u\x1b_Gi=31;OK\x1b\\\x1b[?62;4;22c",
         );
         assert!(out.is_empty());
         let c = p.caps();
@@ -347,6 +352,7 @@ mod _test {
             TermCap::AltScreen,
             TermCap::SyncUpdate,
             TermCap::Sixel,
+            TermCap::KittyKeyboard,
             TermCap::KittyImage,
             TermCap::QueryDeviceAttrs,
             TermCap::Keyboard,
@@ -362,6 +368,7 @@ mod _test {
         assert!(run(&mut p, b"\x1b[?1016;4$y\x1b[?2026;0$y\x1b[?62c").is_empty());
         assert!(!p.caps().has(TermCap::MouseSgrPixels));
         assert!(!p.caps().has(TermCap::SyncUpdate));
+        assert!(!p.caps().has(TermCap::KittyKeyboard));
     }
     #[test]
     fn refusals() {
@@ -379,6 +386,7 @@ mod _test {
             b"\r",
             b"\x1b[A",
             b"\x1b[1;5C",
+            b"\x1b[97;5u",
             b"\x1bOP",
             b"\x1bx",
             b"\x1b[<0;10;5M",

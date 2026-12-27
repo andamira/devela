@@ -2,6 +2,7 @@
 // TOC
 // - mod control
 // - mod csi_keys
+// - mod csi_kitty
 // - mod csi_replies
 // - mod ascii_utf8
 // - mod paste
@@ -157,6 +158,123 @@ mod csi_keys {
         assert_key(b"\x1b[3~", Key::Delete);
     }
 }
+mod csi_kitty {
+    use super::*;
+    use crate::{KeyMedia, KeyMod, KeyPad};
+
+    fn parse(bytes: &[u8]) -> EventKey {
+        let mut p = TermInputParser::new();
+        let (last, start) = bytes.split_last().unwrap();
+        for &byte in start {
+            assert_eq!(p.feed(byte), None);
+        }
+        let key = key_from(p.feed(*last).expect("expected event"));
+        assert!(!p.is_pending());
+        key
+    }
+    fn mods(names: &str) -> KeyMods {
+        let mut mods = KM;
+        for name in names.chars() {
+            match name {
+                's' => mods.set_shift(),
+                'a' => mods.set_alt(),
+                'c' => mods.set_control(),
+                'u' => mods.set_super(),
+                'l' => mods.set_caps_lock(),
+                'n' => mods.set_num_lock(),
+                _ => unreachable!(),
+            }
+        }
+        mods
+    }
+
+    #[test]
+    fn text_keys() {
+        use {Key as K, Key::Char as C, KeyState as S};
+        for (bytes, semantic, physical, m, state) in [
+            (&b"\x1b[97u"[..], C('a'), K::A, "", S::Press),
+            (b"\x1b[97;;97u", C('a'), K::A, "", S::Press),
+            (b"\x1b[97;1:2;97u", C('a'), K::A, "", S::Repeat),
+            (b"\x1b[97;1:3u", C('a'), K::A, "", S::Release),
+            (b"\x1b[97:65;2;65u", C('A'), K::A, "s", S::Press),
+            (b"\x1b[97:65;2:3u", C('A'), K::A, "s", S::Release),
+            (b"\x1b[97;65;65u", C('A'), K::A, "l", S::Press),
+            (b"\x1b[105;5u", C('i'), K::I, "c", S::Press),
+            (b"\x1b[91;3u", C('['), K::BracketLeft, "a", S::Press),
+            (b"\x1b[32;;32u", K::Space, K::Space, "", S::Press),
+            // other layouts
+            (b"\x1b[241::59;;241u", C('ñ'), K::Semicolon, "", S::Press),
+            (b"\x1b[241:209:59;2;209u", C('Ñ'), K::Semicolon, "s", S::Press),
+            (b"\x1b[1089::99;5u", C('с'), K::C, "c", S::Press),
+            (b"\x1b[1092:1060:97;2:1;1060u", C('Ф'), K::A, "s", S::Press),
+            (b"\x1b[50;;64u", C('@'), K::Digit2, "", S::Press), // AltGr
+            // composed, without a key
+            (b"\x1b[0;;233u", C('é'), K::Unknown, "", S::Press),
+        ] {
+            let expected = EventKey::new(semantic, physical, mods(m), state);
+            assert_eq!(parse(bytes), expected, "{:?}", bytes.escape_ascii());
+        }
+    }
+    #[test]
+    fn named_keys() {
+        use {Key as K, KeyState as S};
+        for (bytes, key, m, state) in [
+            (&b"\x1b[27u"[..], K::Escape, "", S::Press),
+            (b"\x1b[27;1:3u", K::Escape, "", S::Release),
+            (b"\x1b[13;2u", K::Enter, "s", S::Press),
+            (b"\x1b[9;1:3u", K::Tab, "", S::Release),
+            (b"\x1b[127;5u", K::Backspace, "c", S::Press),
+            (b"\x1b[1;1:3A", K::Up, "", S::Release),
+            (b"\x1b[1;129D", K::Left, "n", S::Press),
+            (b"\x1b[1;10H", K::Home, "su", S::Press),
+            (b"\x1b[P", K::Fn(1), "", S::Press),
+            (b"\x1b[1;1:3S", K::Fn(4), "", S::Release),
+            (b"\x1b[13~", K::Fn(3), "", S::Press),
+            (b"\x1b[15;1:3~", K::Fn(5), "", S::Release),
+            (b"\x1b[21;6~", K::Fn(10), "sc", S::Press),
+            (b"\x1b[24;1:2~", K::Fn(12), "", S::Repeat),
+            (b"\x1b[3;5~", K::Delete, "c", S::Press),
+            (b"\x1b[57376u", K::Fn(13), "", S::Press),
+            (b"\x1b[57398u", K::Fn(35), "", S::Press),
+            (b"\x1b[57358;65u", K::CapsLock, "l", S::Press),
+            (b"\x1b[57441;2u", K::Mod(KeyMod::LeftShift), "s", S::Press),
+            (b"\x1b[57448;1:3u", K::Mod(KeyMod::RightControl), "", S::Release),
+            (b"\x1b[57453u", K::Mod(KeyMod::AltGr), "", S::Press),
+            (b"\x1b[57404;129;53u", K::Pad(KeyPad::Num5), "n", S::Press),
+            (b"\x1b[57414u", K::Pad(KeyPad::Enter), "", S::Press),
+            (b"\x1b[57440u", K::Media(KeyMedia::MuteVolume), "", S::Press),
+        ] {
+            let expected = EventKey::new(key, key, mods(m), state);
+            assert_eq!(parse(bytes), expected, "{:?}", bytes.escape_ascii());
+        }
+        let left = parse(b"\x1b[57417u");
+        assert_eq!([left.semantic, left.physical], [K::Left, K::Pad(KeyPad::Num4)]);
+    }
+    #[test]
+    fn not_keys() {
+        for bytes in [
+            &b"\x1b[u"[..],
+            b"\x1b[?0u",
+            b"\x1b[>1u",
+            b"\x1b[97;1:4u",
+            b"\x1b[1114112u",
+            b"\x1b[0;;128105:8205:128187u",
+            // too long, also after its first 32 bytes
+            b"\x1b[97;1;1:2:3:4:5:6:7:8:9:10:11:12:13:14:15:16u",
+        ] {
+            let mut p = TermInputParser::new();
+            for &byte in bytes {
+                assert_eq!(p.feed(byte), None, "{:?}", bytes.escape_ascii());
+            }
+            assert!(!p.is_pending());
+            assert_eq!(key_from(p.feed(b'x').unwrap()), EventKey::press(Key::Char('x')));
+        }
+        // the longest ones fit
+        let long = parse(b"\x1b[65345:65313:97;256:3;65313u");
+        assert_eq!((long.physical, long.state), (Key::A, KeyState::Release));
+    }
+}
+
 mod csi_replies {
     use super::*;
 
@@ -600,7 +718,7 @@ mod modified {
             b"\x1b[12;40R",
             b"\x1b[1;80R",
             b"\x1b[1;0A",
-            b"\x1b[1;17A",
+            b"\x1b[1;17R",
             b"\x1b[2;2A",
             b"\x1b[99;2~",
             b"\x1b[1;2;3A",

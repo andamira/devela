@@ -35,37 +35,39 @@ crate::bitfield! {
         BRACKETED_PASTE = 7;
         /// Terminal resize.
         RESIZE = 8;
+        /// Kitty keyboard protocol.
+        KITTY_KEYBOARD = 9;
 
         /* output */
         /// ANSI/VT escape sequences.
-        ANSI = 9;
+        ANSI = 10;
         /// Cursor movement and visibility control.
-        CURSOR = 10;
+        CURSOR = 11;
         /// SGR styling, such as bold, reset, and colors.
-        STYLE = 11;
+        STYLE = 12;
         /// Alternate screen buffer.
-        ALT_SCREEN = 12;
+        ALT_SCREEN = 13;
         /// Synchronized output updates.
-        SYNC_UPDATE = 13;
+        SYNC_UPDATE = 14;
 
         /* image */
         /// Sixel image output.
-        SIXEL = 14;
+        SIXEL = 15;
         /// Kitty graphics protocol image output.
-        KITTY_IMAGE = 15;
+        KITTY_IMAGE = 16;
         /// iTerm2 inline image output.
-        ITERM_IMAGE = 16;
+        ITERM_IMAGE = 17;
 
         /* query replies */
         /// Device-attributes query replies.
-        QUERY_DEVICE_ATTRS = 17;
+        QUERY_DEVICE_ATTRS = 18;
         /// Cursor-position query replies.
-        QUERY_CURSOR_POS = 18;
+        QUERY_CURSOR_POS = 19;
         /// Color query replies.
-        QUERY_COLOR = 19;
+        QUERY_COLOR = 20;
 
         /// Terminal color depth.
-        COLOR_DEPTH = 20..=22; // 3-bit
+        COLOR_DEPTH = 21..=23; // 3-bit
     }
     impl {
         /// Returns an empty terminal capability set.

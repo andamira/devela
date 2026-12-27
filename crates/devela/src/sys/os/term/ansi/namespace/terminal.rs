@@ -27,6 +27,20 @@ impl Ansi {
         pub const ENABLE_SYNC_UPDATE: [u8; 8] = "\x1b[?2026h", *b"\x1b[?2026h";
         /// Code to disable synchronized update mode.
         pub const DISABLE_SYNC_UPDATE: [u8; 8] = "\x1b[?2026l", *b"\x1b[?2026l";
+
+        /// Code to enable the Kitty keyboard protocol for the ambiguous keys,
+        /// with their alternate codes.
+        ///
+        /// It's kept in a stack, separate for the main and the alternate screen,
+        /// so it has to be disabled from the same screen.
+        pub const ENABLE_KITTY_KEYBOARD: [u8; 5] = "\x1b[>5u", *b"\x1b[>5u";
+        /// Code to enable the Kitty keyboard protocol for every key,
+        /// also with their repetitions, releases and text.
+        ///
+        /// It's kept in the same stack as [`ENABLE_KITTY_KEYBOARD`][Self::ENABLE_KITTY_KEYBOARD].
+        pub const ENABLE_KITTY_KEYBOARD_ALL: [u8; 6] = "\x1b[>31u", *b"\x1b[>31u";
+        /// Code to undo the last enabling of the Kitty keyboard protocol.
+        pub const DISABLE_KITTY_KEYBOARD: [u8; 4] = "\x1b[<u", *b"\x1b[<u";
     }
 }
 
@@ -105,5 +119,12 @@ impl Ansi {
         pub const QUERY_KITTY_IMAGE: [u8; 35] =
             "\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\",
             *b"\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\";
+
+        /// Query support for the Kitty keyboard protocol.
+        ///
+        /// Terminals that support it reply with `CSI ? flags u`. The others don't reply,
+        /// so it's better to query afterwards something that they always do,
+        /// like [`QUERY_DEVICE_ATTRS`][Self::QUERY_DEVICE_ATTRS].
+        pub const QUERY_KITTY_KEYBOARD: [u8; 4] = "\x1b[?u", *b"\x1b[?u";
     }
 }

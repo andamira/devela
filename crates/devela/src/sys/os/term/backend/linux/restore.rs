@@ -25,6 +25,7 @@ crate::set! {
 
         DISABLE_SYNC_UPDATE      = 10;
         CLEAR_ON_DROP            = 11;
+        DISABLE_KITTY_KEYBOARD   = 12;
     }
 }
 
@@ -93,6 +94,14 @@ impl TermLinuxRestore {
             Linux::print_bytes(&Ansi::ENABLE_FOCUS_EVENTS_B)?;
             restore.flags = restore.flags.with_disable_focus_events();
         }
+        // after changing the screen, because each one has its own stack
+        if mode.has_kitty_keyboard_all() {
+            Linux::print_bytes(&Ansi::ENABLE_KITTY_KEYBOARD_ALL_B)?;
+            restore.flags = restore.flags.with_disable_kitty_keyboard();
+        } else if mode.has_kitty_keyboard() {
+            Linux::print_bytes(&Ansi::ENABLE_KITTY_KEYBOARD_B)?;
+            restore.flags = restore.flags.with_disable_kitty_keyboard();
+        }
 
         /* mouse: enable encoding before reporting */
         // with fallback:
@@ -142,6 +151,9 @@ impl Drop for TermLinuxRestore {
         }
 
         /* input reporting */
+        if self.flags.has_disable_kitty_keyboard() {
+            let _ = Linux::print_bytes(&Ansi::DISABLE_KITTY_KEYBOARD_B);
+        }
         if self.flags.has_disable_bracketed_paste() {
             let _ = Linux::print_bytes(&Ansi::DISABLE_BRACKETED_PASTE_B);
         }

@@ -42,6 +42,9 @@ pub enum TermCap {
     /// Terminal resize.
     Resize,
 
+    /// Kitty keyboard protocol.
+    KittyKeyboard,
+
     /* output */
     /// ANSI/VT escape sequences.
     Ansi,

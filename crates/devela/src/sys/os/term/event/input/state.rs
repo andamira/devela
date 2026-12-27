@@ -3,9 +3,9 @@
 //! [`TermInputState`], [`TermParsed`], [`TermParsedCsi`], [`TermReply`], [`TermDecModeStatus`].
 //
 
-use crate::{_impl_init, EventKind, EventMouse, EventWheel, EventWindow, Key, KeyMods, Position2};
+use crate::{_impl_init, EventKey, EventKind, EventMouse, EventWheel, EventWindow, Position2};
 
-crate::test_size_of!(TermInputState = 18 | 144);
+crate::test_size_of!(TermInputState = 34 | 272);
 /// Internal parser state.
 #[derive(Clone, Debug, Default)]
 pub(crate) enum TermInputState {
@@ -18,7 +18,9 @@ pub(crate) enum TermInputState {
     /// An SS3 sequence introduced by `ESC O` is waiting for its final byte.
     Ss3,
     /// A CSI sequence introduced by `ESC [` is being collected.
-    Csi { buf: [u8; 16], len: u8 },
+    ///
+    /// It's too long to be known if `len` is greater than the capacity.
+    Csi { buf: [u8; 32], len: u8 },
     /// A UTF-8 scalar is being collected, typed with Alt if `alt`.
     Utf8 { buf: [u8; 4], len: u8, need: u8, alt: bool },
 }
@@ -47,7 +49,7 @@ pub(crate) enum TermParsed {
     Unknown,
 }
 
-crate::test_size_of!(TermParsedCsi = 20 | 160);
+crate::test_size_of!(TermParsedCsi = 24 | 192);
 /// Const-safe CSI parser result.
 ///
 /// Keeps CSI dispatch free of drop-bearing event types
@@ -60,9 +62,7 @@ pub(crate) enum TermParsedCsi {
     /// The sequence was handled, but produced no user-facing event.
     Pending,
     /// A keyboard event.
-    Key(Key),
-    /// A keyboard event with modifiers.
-    ModifiedKey(Key, KeyMods),
+    Key(EventKey),
     /// A mouse event.
     Mouse(EventMouse),
     /// A wheel event.
@@ -84,10 +84,7 @@ impl TermParsedCsi {
         match self {
             TermParsedCsi::Continue => TermParsed::Unknown,
             TermParsedCsi::Pending => TermParsed::Pending,
-            TermParsedCsi::Key(key) => TermParsed::Event(super::TermInputParser::key(key)),
-            TermParsedCsi::ModifiedKey(key, mods) => {
-                TermParsed::Event(super::TermInputParser::modified_key(key, mods))
-            }
+            TermParsedCsi::Key(key) => TermParsed::Event(EventKind::Key(key)),
             TermParsedCsi::Mouse(mouse) => TermParsed::Event(EventKind::Mouse(mouse)),
             TermParsedCsi::Wheel(wheel) => TermParsed::Event(EventKind::Wheel(wheel)),
             TermParsedCsi::FocusGained => {

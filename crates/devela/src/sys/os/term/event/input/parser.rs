@@ -8,7 +8,7 @@ use crate::{_impl_init, EventKind, Key, KeyMods, TermInputState, TermParsed};
 /// Parses terminal input bytes into normalized events.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct TermInputParser),
-    test_size_of(TermInputParser = 19|152; niche Option),
+    test_size_of(TermInputParser = 35|280; niche Option),
 }]
 /// `TermInputParser` is a byte-fed state machine. It accepts ordinary bytes,
 /// UTF-8 text, and terminal escape sequences, returning an [`EventKind`] when
@@ -55,9 +55,34 @@ use crate::{_impl_init, EventKind, Key, KeyMods, TermInputState, TermParsed};
 /// - Enter, Tab, Backspace, Escape
 /// - basic Control-letter combinations
 /// - keys pressed with Alt, received as `ESC` followed by the key
-/// - navigation and function keys pressed with modifiers, in the xterm form
-/// - common CSI navigation and editing keys
+/// - common CSI navigation, editing and function keys, with their modifiers
+/// - keys in the Kitty keyboard protocol
 /// - cursor-position and device-attribute replies, internally
+///
+/// # Kitty keyboard protocol
+/// Terminals only use it when asked, like with [`TermMode::KITTY_KEYBOARD_ALL`],
+/// and then the events also have:
+/// - releases and repetitions, in [`EventKey::state`][crate::EventKey::state].
+/// - modifiers pressed on their own, and keypad and media keys.
+/// - the physical key, when the terminal reports it.
+///
+/// Releases don't include the text, so their semantic key can differ
+/// from the one of the press. Compare the physical keys instead.
+///
+/// [`TermMode::KITTY_KEYBOARD_ALL`]: crate::TermMode::KITTY_KEYBOARD_ALL
+///
+/// ```
+/// # use devela::{Key, KeyState, TermInputParser};
+/// let mut parser = TermInputParser::new();
+/// // Shift+7 in a Spanish keyboard, and its release
+/// let events: Vec<_> = b"\x1b[55:47;2;47u\x1b[55:47;2:3u"
+///     .iter().filter_map(|&byte| parser.feed(byte)).collect();
+/// let [press, release] = [&events[0], &events[1]].map(|e| *e.some_key().unwrap());
+/// assert_eq!([press.semantic, press.physical], [Key::Char('/'), Key::Digit7]);
+/// assert!(press.mods.has_shift() && press.state == KeyState::Press);
+/// assert_eq!([release.physical, press.physical], [Key::Digit7; 2]);
+/// assert_eq!(release.state, KeyState::Release);
+/// ```
 ///
 /// # Terminal limits
 ///

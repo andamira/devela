@@ -467,6 +467,14 @@ This release…
 - fix `TermInputParser` dropping navigation and function keys pressed with modifiers,
   other than Control with the arrows.
 - fix `TermInputParser` to start a new sequence on an `ESC` inside an incomplete one.
+- support the Kitty keyboard protocol, with key releases, repetitions, modifiers pressed on their own
+  and physical keys.
+  - add `TermMode` flags `KITTY_KEYBOARD` and `KITTY_KEYBOARD_ALL`,
+    and methods `kitty_keyboard` and `kitty_keyboard_all`.
+  - add `TermCap::KittyKeyboard`, detected by `TermProbe`.
+  - add `Ansi` codes `ENABLE_KITTY_KEYBOARD`, `ENABLE_KITTY_KEYBOARD_ALL`,
+    `DISABLE_KITTY_KEYBOARD` and `QUERY_KITTY_KEYBOARD`.
+- fix `TermInputParser` giving as typed input the end of the sequences that are too long.
 
 ### text::draw
 - new module `text::draw`.

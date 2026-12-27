@@ -139,12 +139,26 @@ crate::set! {
         /// Preserve terminal output post-processing.
         PROCESSED_OUTPUT = 15;
 
-        /* future/protocol possible extensions */
+        /* protocol extensions */
 
-        // /// Kitty progressive keyboard protocol.
-        // KITTY_KEYBOARD      = 16;
+        /// Kitty keyboard protocol, only for the keys that are otherwise ambiguous.
+        ///
+        /// It tells apart keys like Escape and Alt+`[`, or Tab and Control+I.
+        /// The keys that produce text, Enter, Tab and Backspace arrive as usual.
+        ///
+        /// Terminals without the protocol ignore it.
+        /// They can be known with [`TermCap::KittyKeyboard`][crate::TermCap::KittyKeyboard].
+        KITTY_KEYBOARD      = 16;
+        /// Kitty keyboard protocol, for every key, with everything that it can report.
+        ///
+        /// It includes repetitions, releases, and modifiers pressed on their own.
+        /// While it's enabled, keys like Control+C can't be handled by the terminal
+        /// as signals. Combine it with `FOCUS_EVENTS`, because the releases that happen
+        /// without the focus aren't reported.
+        KITTY_KEYBOARD_ALL  = 17;
+
         // /// Kitty drag-and-drop protocol support.
-        // KITTY_DND           = 17;
+        // KITTY_DND           = 18;
     }
     /// # Line mode accessors
     impl {
@@ -226,6 +240,19 @@ crate::set! {
                 .with(Self::HIDE_CURSOR)
                 .with(Self::CLEAR_ON_ENTER)
                 .with(Self::RESET_STYLE_ON_DROP)
+        }
+
+        /// Returns `self` with the Kitty keyboard protocol for the ambiguous keys.
+        #[must_use]
+        pub const fn kitty_keyboard(self) -> Self {
+            self.with(Self::KITTY_KEYBOARD)
+        }
+        /// Returns `self` with the Kitty keyboard protocol for every key, and focus reporting.
+        ///
+        /// Best for games, which need to know when keys are released.
+        #[must_use]
+        pub const fn kitty_keyboard_all(self) -> Self {
+            self.with(Self::KITTY_KEYBOARD_ALL).with(Self::FOCUS_EVENTS)
         }
 
         /// Returns `self` with normal mouse press/release reporting.
