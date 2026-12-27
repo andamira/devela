@@ -2,13 +2,13 @@
 //! The queue between the machine and the output.
 //
 
-use super::{super::volume::Volume, RATE, pulse};
+use super::{super::volume::Volume, RATE};
 use devela::is;
 use std::{
     collections::VecDeque,
     mem,
+    string::String,
     sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError},
-    thread,
 };
 
 /// The milliseconds of a number of samples.
@@ -25,25 +25,23 @@ const EXCESS: usize = 100 * MS;
 
 /// Gives samples to an output, that takes them from another thread.
 pub(crate) struct Output {
-    queue: Arc<Queue>,
+    queue: SpectrumSoundQueue,
     /// The gain of the last sample. It changes little by little.
     gain: Option<i32>,
     /// How many samples there usually are, over 2^6.
     usual: Option<i32>,
 }
 impl Output {
-    /// Starts an output, without waiting to know if it works.
-    ///
-    /// The tests don't make noise.
-    pub(crate) fn open() -> Option<Self> {
-        is! { cfg!(test), return None }
-        let output = Self::new();
-        let queue = output.queue.clone();
-        thread::Builder::new().name("sound".into()).spawn(move || pulse::play(&queue)).ok()?;
-        Some(output)
+    pub(crate) fn new() -> Self {
+        Self {
+            queue: SpectrumSoundQueue(Arc::default()),
+            gain: None,
+            usual: None,
+        }
     }
-    fn new() -> Self {
-        Self { queue: Arc::default(), gain: None, usual: None }
+    /// Returns the queue, for who plays it.
+    pub(crate) fn queue(&self) -> SpectrumSoundQueue {
+        self.queue.clone()
     }
 
     /// Adds some samples with a volume.
@@ -72,7 +70,7 @@ impl Output {
         let (len, target) = (state.samples.len() as i32, target as i32);
         is! { !state.playing, self.usual = None }
         drop(state);
-        self.queue.added.notify_one();
+        self.queue.0.added.notify_one();
 
         // While it starts it can't be known.
         let usual = self.usual.unwrap_or(target << 6);
@@ -90,12 +88,24 @@ impl Drop for Output {
     fn drop(&mut self) {
         // It doesn't wait for the thread, that could be waiting for a server.
         self.queue.lock().closed = true;
-        self.queue.added.notify_one();
+        self.queue.0.added.notify_one();
     }
 }
 
+#[doc = crate::_tags!(audio concurrency)]
+/// The sound of a machine, for the output that plays it in another thread.
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", struct SpectrumSoundQueue) }]
+///
+/// The output [takes][Self::take] the samples at its own pace. The machine follows it,
+/// changing their rate very little so that there are always as many waiting.
+///
+/// The samples have a single channel, at [`RATE`][Self::RATE], with the volume already applied.
+/// See [`Spectrum48Frontend::play`][crate::Spectrum48Frontend::play].
+#[derive(Clone)]
+pub struct SpectrumSoundQueue(Arc<Shared>);
+
 #[derive(Default)]
-pub(super) struct Queue {
+struct Shared {
     state: Mutex<State>,
     added: Condvar,
 }
@@ -115,20 +125,20 @@ struct State {
     closed: bool,
     failure: Option<String>,
 }
-impl Queue {
+impl SpectrumSoundQueue {
+    /// The samples per second.
+    pub const RATE: u32 = RATE;
+
     fn lock(&self) -> MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        self.0.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
-    /// Takes as many samples as asked for, without waiting for them: when there aren't
-    /// enough the rest is silence. Returns `false` when there's nothing else to play.
+    /// Takes as many samples as asked for. When there aren't enough the rest is silence.
     ///
-    /// Only after a second of silence it waits, until there's something.
-    pub(super) fn take(&self, samples: &mut [i16]) -> bool {
+    /// It never waits, so it can be used by an output that asks for them when it needs them.
+    ///
+    /// Returns `false` when the machine has been closed, and there won't be any more.
+    pub fn take(&self, samples: &mut [i16]) -> bool {
         let mut state = self.lock();
-        while !state.closed && state.samples.is_empty() && state.silence >= RATE as usize {
-            state = self.added.wait(state).unwrap_or_else(PoisonError::into_inner);
-        }
-        is! { state.closed, return false }
         state.playing |= state.samples.len() >= TARGET + state.more;
         for sample in samples {
             let next = is![state.playing, state.samples.pop_front(), None];
@@ -143,17 +153,32 @@ impl Queue {
             }
             *sample = state.last;
         }
-        true
+        !state.closed
     }
-    /// Tells that it can't play.
-    pub(super) fn fail(&self, reason: String) {
-        self.lock().failure = Some(reason);
+    /// After a second of silence, waits until there's something to take.
+    ///
+    /// It's for the outputs that write in their own thread, that otherwise would always
+    /// be playing silence.
+    ///
+    /// Returns `false` when the machine has been closed, and there won't be any more.
+    #[must_use]
+    pub fn wait(&self) -> bool {
+        let mut state = self.lock();
+        while !state.closed && state.samples.is_empty() && state.silence >= RATE as usize {
+            state = self.0.added.wait(state).unwrap_or_else(PoisonError::into_inner);
+        }
+        !state.closed
+    }
+    /// Tells why it can't play, for the emulator to show it. It goes on without sound.
+    pub fn fail(&self, reason: impl Into<String>) {
+        self.lock().failure = Some(reason.into());
     }
 }
 
 #[cfg(test)]
 mod _test {
     use super::*;
+    use std::vec;
 
     #[test]
     fn taken_samples() {
@@ -177,11 +202,11 @@ mod _test {
         // the volume changes little by little
         output.add(&[10_000; 960], Volume::from_text("0").unwrap());
         assert!(output.queue.lock().samples.iter().skip(TARGET).is_sorted_by(|a, b| a >= b));
-        output.queue.fail("why".into());
+        output.queue.fail("why");
         assert_eq!((output.failure().as_deref(), output.failure()), (Some("why"), None));
         let queue = output.queue.clone();
         drop(output);
-        assert!(!queue.take(&mut taken));
+        assert!(!queue.take(&mut taken) && !queue.wait());
     }
 
     #[test]

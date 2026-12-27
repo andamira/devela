@@ -4,6 +4,7 @@
 
 use super::{
     export::{Export, Screen, ppm},
+    host::prelude::*,
     program::{BLANK, BUILTIN, Run, has_returned, machine, run},
     volume::Volume,
 };

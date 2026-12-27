@@ -7,23 +7,24 @@
 
 #[cfg(feature = "spectrum_pulse")]
 mod pulse;
-#[cfg(feature = "spectrum_pulse")]
+#[cfg(feature = "std")]
 mod queue;
 
 /// The samples per second.
 pub(super) const RATE: u32 = 48_000;
 
 #[cfg(feature = "spectrum_pulse")]
+pub(super) use pulse::spawn;
+#[cfg(feature = "std")]
 pub(super) use queue::Output;
+#[cfg(feature = "std")]
+pub use queue::SpectrumSoundQueue;
 
 /// Without any output.
-#[cfg(not(feature = "spectrum_pulse"))]
+#[cfg(not(feature = "std"))]
 pub(super) enum Output {}
-#[cfg(not(feature = "spectrum_pulse"))]
+#[cfg(not(feature = "std"))]
 impl Output {
-    pub(super) const fn open() -> Option<Self> {
-        None
-    }
     pub(super) fn add(&mut self, _: &[i16], _: super::volume::Volume) -> i32 {
         match *self {}
     }

@@ -193,9 +193,18 @@ in programs run directly, without `--frames` or `--live`.
 
 ## Other frontends
 
-`devela_micros` has everything but the presentation, with the feature `spectrum48_host`.
-`Spectrum48Host` runs a machine at its pace, and gives its picture in 16 colors.
-It takes the events of devela for the keys, and doesn't need `std` or allocate.
+Everything is in `devela_micros`, except what depends on each platform:
+
+| Feature | |
+| --- | --- |
+| `spectrum48_host` | `Spectrum48Host` runs a machine at its pace, and gives its picture in 16 colors. It takes the events of devela for the keys, and doesn't need `std` or allocate. |
+| `spectrum48_app` | `Spectrum48App` is the whole program, with its command line, for any `Spectrum48Frontend`. |
+| `spectrum48_term` | `Spectrum48Term` is the frontend for terminals, over any `TermBackend`. |
+| `spectrum48_window` | `Spectrum48Window` draws what a window shows, in pixels. |
+
+A frontend shows a `Spectrum48Session` and gives it the events. It can also play the samples
+of a `SpectrumSoundQueue`, from a thread or from the callback of an audio library.
+See how short [the one for X11](window.rs) is.
 
 ## ROMs
 

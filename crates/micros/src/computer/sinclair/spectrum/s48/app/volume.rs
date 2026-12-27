@@ -2,7 +2,7 @@
 //! The volume of the sound.
 //
 
-use super::{args::Opt, host::prelude::*};
+use super::{args::Spectrum48Option as Opt, host::prelude::*};
 use devela::is;
 
 /// How loud the sound is.

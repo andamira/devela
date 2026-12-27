@@ -32,7 +32,7 @@ impl Default for Framing {
     }
 }
 impl Framing {
-    /// Sets one of its options, like [`Frontend::option`][super::cli::Frontend::option].
+    /// Sets one of its options, like a frontend does.
     pub(super) fn option(&mut self, name: &str, value: &str) -> Result<(), String> {
         match name {
             "--border" => {

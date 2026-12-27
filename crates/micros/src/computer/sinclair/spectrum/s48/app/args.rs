@@ -5,11 +5,18 @@
 use super::host::prelude::*;
 use devela::is;
 
+use Spectrum48Option as Opt;
+
 /// The column where the descriptions start.
 const COLUMN: usize = 22;
 
-/// An option of the command line.
-pub(super) struct Opt {
+#[doc = crate::_tags!(text)]
+/// An option of the command line, that describes itself in the help.
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", struct Spectrum48Option) }]
+///
+/// See [`Spectrum48Frontend::OPTIONS`][crate::Spectrum48Frontend::OPTIONS].
+#[derive(Clone, Copy, Debug)]
+pub struct Spectrum48Option {
     short: Option<char>,
     /// With its two hyphens.
     pub(super) name: &'static str,
@@ -18,24 +25,26 @@ pub(super) struct Opt {
     /// Each line has to fit in the help.
     about: &'static str,
 }
-impl Opt {
-    pub(super) const fn flag(name: &'static str, about: &'static str) -> Self {
+impl Spectrum48Option {
+    /// An option without a value. Each line of what it's `about` has up to 53 characters.
+    #[must_use]
+    pub const fn flag(name: &'static str, about: &'static str) -> Self {
         Self { short: None, name, value: "", about }
     }
-    pub(super) const fn value(
-        name: &'static str,
-        value: &'static str,
-        about: &'static str,
-    ) -> Self {
+    /// An option with a value, and what it's called.
+    #[must_use]
+    pub const fn value(name: &'static str, value: &'static str, about: &'static str) -> Self {
         Self { short: None, name, value, about }
     }
-    pub(super) const fn short(mut self, short: char) -> Self {
+    /// Adds a short name, of a single letter.
+    #[must_use]
+    pub const fn short(mut self, short: char) -> Self {
         self.short = Some(short);
         self
     }
 }
 
-/// Some options with a title.
+/// Some options with a title, or without one if they go with the ones before.
 pub(super) type Group = (&'static str, &'static [Opt]);
 
 /// Reads the arguments, giving to `each` the name of every option with its value.
@@ -97,7 +106,7 @@ pub(super) fn parse<'a>(
 pub(super) fn describe(groups: &[Group], [bold, normal]: [&str; 2]) -> String {
     let mut text = String::new();
     for (title, opts) in groups {
-        text += &format!("\n{bold}{title}{normal}\n");
+        is! { !title.is_empty(), text += &format!("\n{bold}{title}{normal}\n") }
         for opt in *opts {
             let short = opt.short.map_or("   ".into(), |short| format!("-{short},"));
             let mut left = format!("{short} {} {}", opt.name, opt.value);

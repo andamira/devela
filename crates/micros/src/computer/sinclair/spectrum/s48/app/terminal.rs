@@ -10,70 +10,78 @@ use self::{
     view::{Shape, View},
 };
 use super::{
-    args::Opt,
-    cli::Frontend,
-    export::Screen,
+    args::Spectrum48Option as Opt,
+    cli::Spectrum48Frontend,
     host::{self, prelude::*},
-    session::{Change, Options, Session},
-    tapes::Media,
+    session::{Spectrum48Change as Change, Spectrum48Session as Session},
 };
-use devela::{AppControlSet, Error, EventKey, EventKind, EventWindow, Key, KeyState, RunWait};
-use devela::{Duration, TermCap, TermCaps, TermLinux, TermMode, is};
-use devela_micros::{Spectrum48Host, SpectrumColor};
-
-/// The frames it can be late. A picture can take long to reach the terminal.
-const LATE_FRAMES: u32 = 12;
+use devela::{Duration, TermBackend, TermCap, TermCaps, TermMode, is};
+use devela::{Error, EventKey, EventKind, EventWindow, Key, KeyState, RunWait};
+use devela_micros::Spectrum48Host;
 
 const STYLES: &str = "How to draw it. By default, the best one that is safe:
   kitty, sixel                      images
   octant, sextant, quadrant, half   characters";
 
-/// The terminal frontend, with its options.
-#[derive(Default)]
-pub(super) struct Terminal {
+#[doc = crate::_tags!(term runtime)]
+/// Presents the emulator in any terminal.
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", struct Spectrum48Term) }]
+///
+/// The backend also has to implement [`RunWait`], over
+#[cfg_attr(feature = "std", doc = "[`SystemInstant`][devela::SystemInstant].")]
+#[cfg_attr(not(feature = "std"), doc = "nanoseconds, in a `u64`.")]
+#[derive(Debug)]
+pub struct Spectrum48Term<B: TermBackend> {
+    open: fn() -> Result<B, B::Error>,
     style: Option<Style>,
-    options: Options,
+}
+impl<B: TermBackend> Spectrum48Term<B> {
+    /// Creates the frontend, with how to open the terminal when it's needed.
+    ///
+    /// It can be just [`TermBackend::open`], or also ask for signals.
+    #[must_use]
+    pub const fn new(open: fn() -> Result<B, B::Error>) -> Self {
+        Self { open, style: None }
+    }
 }
 
-impl Frontend for Terminal {
+impl<B> Spectrum48Frontend for Spectrum48Term<B>
+where
+    B: TermBackend<Error: Error + 'static>
+        + RunWait<host::Point, Event = EventKind, Error: Error + 'static>,
+{
     const PLACE: &str = "in the terminal";
-    const OPTIONS: &[Opt] = &[
-        Opt::value("--style", "NAME", STYLES),
-        Options::BORDER,
-        Options::SCALE,
-        Options::NO_STATUS,
-    ];
+    const OPTIONS: &[Opt] = &[Opt::value("--style", "NAME", STYLES)];
+    // A picture can take long to reach the terminal.
+    const LATE_FRAMES: u32 = 12;
 
     fn option(&mut self, name: &str, value: &str) -> Result<(), String> {
-        is! { name != "--style", return self.options.option(name, value) }
+        is! { name != "--style", return Err(format!("unknown option {name}")) }
         self.style = Some(Style::from_name(value).ok_or_else(|| {
             let names = Style::ALL.map(Style::name).join(", ");
             format!("expected --style with one of: {names}")
         })?);
         Ok(())
     }
-    fn live<'a>(&mut self, host: Spectrum48Host<'a>, media: Media<'a>) -> Result<(), String> {
-        let host = host.with_late_frames(LATE_FRAMES);
-        self.run(Session::live(host, media, self.options)).map_err(|e| e.to_string())
-    }
-    fn view(&mut self, screen: &Screen, border: SpectrumColor, name: &str) -> Result<(), String> {
-        let session = Session::still(screen, border, name, self.options);
-        self.run(session).map_err(|e| e.to_string())
+    fn run(&mut self, session: Session<'_>) -> Result<(), String> {
+        self.show(session).map_err(|e| e.to_string())
     }
 }
 
-impl Terminal {
-    fn run(&mut self, mut session: Session<'_>) -> Result<(), Box<dyn Error>> {
-        let mut term = TermLinux::open()?;
+impl<B> Spectrum48Term<B>
+where
+    B: TermBackend<Error: Error + 'static>
+        + RunWait<host::Point, Event = EventKind, Error: Error + 'static>,
+{
+    fn show(&self, mut session: Session<'_>) -> Result<(), Box<dyn Error>> {
+        let mut term = (self.open)()?;
         let mut size = term.size().ok_or("this isn't a terminal")?;
         term.listen_resize();
-        // Leaves the terminal as it was also when it's asked to finish.
-        term.listen_app_controls(AppControlSet::Terminate | AppControlSet::Hangup);
-        let screen = term.session(TermMode::raw().fullscreen())?;
         let caps: TermCaps = term.probe_term_capabilities()?;
         let releases = caps.has(TermCap::KittyKeyboard);
-        let keyboard = is![releases, TermMode::new().kitty_keyboard_all(), TermMode::new()];
-        let keyboard = term.session(keyboard)?;
+        // Not every backend can have more than one session.
+        let mode = TermMode::raw().fullscreen();
+        let screen = term.session(is![releases, mode.kitty_keyboard_all(), mode])?;
         session.set_releases(releases);
 
         let mut style = self.style.unwrap_or_else(|| Style::best(caps));
@@ -144,7 +152,7 @@ impl Terminal {
             }
         };
         let _ = term.print(&view.forget_images()?);
-        drop((keyboard, screen));
+        drop(screen);
         result
     }
 }

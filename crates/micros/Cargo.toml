@@ -146,19 +146,25 @@ computer_all = [
 			spectrum48_host = ["spectrum48_emu", "spectrum_sound", "devela/event", "devela/run"]
 			# embeds the ROMs found in assets/spectrum/, which have their own licenses
 			spectrum_roms = ["spectrum"]
-			# frontends
-			spectrum_cli = ["spectrum48_host", "alloc", "devela/pnm", "devela/time", "devela/wav"]
-			# it can use `std`, but doesn't need it
-			spectrum_tui = ["spectrum_cli",
+			# the emulator as a program, that needs `std` or Linux
+			spectrum48_app = ["spectrum48_host",
+				"alloc", "devela/linux", "devela/pnm", "devela/term", "devela/time", "devela/wav",
+			]
+			# what it shows in any terminal
+			spectrum48_term = ["spectrum48_app",
 				"devela/base64", "devela/braille", "devela/unitile", # data
 				"devela/color", "devela/image", # media
 				"devela/control", # run
-				"devela/linux", "devela/term", # sys
+			]
+			# what it shows in any window
+			spectrum48_window = ["spectrum48_app", "devela/bitfont"]
+			# play its sound with PulseAudio, that needs `std` and its library
+			spectrum_pulse = ["spectrum48_app", "std", "devela/pulse"]
+			# programs
+			spectrum_tui = ["spectrum48_term",
 				"devela/unsafe_layout", # the allocator, without any library
 			]
-			# with sound, that needs `std` and the library of PulseAudio
-			spectrum_pulse = ["spectrum_cli", "std", "devela/pulse"]
-			spectrum_x11 = ["spectrum_cli", "std", "devela/bitfont", "devela/x11"]
+			spectrum_x11 = ["spectrum48_window", "std", "devela/x11"]
 
 # devices
 

@@ -8,7 +8,7 @@ use super::{
         host::prelude::*,
         info::{SEPARATOR, divide_in, place_status},
         layout::{Framing, Layout},
-        session::Session,
+        session::Spectrum48Session as Session,
     },
     style::Style,
 };

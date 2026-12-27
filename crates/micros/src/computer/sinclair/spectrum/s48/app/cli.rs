@@ -2,50 +2,95 @@
 //! The command line shared by every frontend: arguments, files and execution modes.
 //
 
+#[cfg(feature = "std")]
+use super::sound::SpectrumSoundQueue;
 use super::{
-    args::{self, Group, Opt},
+    args::{self, Group, Spectrum48Option, Spectrum48Option as Opt},
     export::{Export, Screen},
     host::{self, prelude::*},
     program::{self, BUILTIN, Rom},
+    session::{self, Spectrum48Session},
+    sound::Output,
     tapes::{Media, Shelf, is_tape},
     volume::Volume,
 };
+use Spectrum48Frontend as Frontend;
 use devela::is;
 use devela_micros::{
-    ComputerSpectrum48 as S, Spectrum48Host, Spectrum48Machine, SpectrumColor, SpectrumTape,
-    SpectrumUlaOut,
+    ComputerSpectrum48 as S, Spectrum48Host, Spectrum48Machine, SpectrumTape, SpectrumUlaOut,
 };
 
+#[doc = crate::_tags!(runtime)]
 /// Presents the emulator in some platform.
-pub(super) trait Frontend {
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", trait Spectrum48Frontend) }]
+///
+/// `()` doesn't present anything. It's for the platforms where a program doesn't have
+/// a frontend, but can still save the screen or the sound.
+///
+/// # Example
+/// ```no_run
+/// use devela_micros::{Spectrum48App, Spectrum48Frontend, Spectrum48Session};
+///
+/// /// Tells what is running, and closes it.
+/// struct Name;
+///
+/// impl Spectrum48Frontend for Name {
+///     const PLACE: &str = "without its picture";
+///
+///     fn run(&mut self, session: Spectrum48Session<'_>) -> Result<(), String> {
+///         println!("{}", session.name());
+///         Ok(())
+///     }
+/// }
+///
+/// fn main() -> std::process::ExitCode {
+///     Spectrum48App::run("name", Name).into()
+/// }
+/// ```
+pub trait Spectrum48Frontend {
     /// Where it's shown, to describe the program.
     const PLACE: &str;
-    /// The options of its own.
-    const OPTIONS: &[Opt] = &[];
+    /// The options of its own, besides the ones that they all have.
+    const OPTIONS: &[Spectrum48Option] = &[];
+    /// How many frames the machine can be late and catch up. Beyond that it slows down.
+    const LATE_FRAMES: u32 = 4;
 
     /// Sets one of its options.
-    fn option(&mut self, name: &str, _value: &str) -> Result<(), String> {
+    ///
+    /// # Errors
+    /// Returns an error if the `value` isn't one of the expected.
+    fn option(&mut self, name: &str, value: &str) -> Result<(), String> {
+        let _ = value;
         Err(format!("unknown option {name}"))
     }
-    /// Runs a machine until the user closes it.
-    fn live<'a>(&mut self, host: Spectrum48Host<'a>, media: Media<'a>) -> Result<(), String>;
 
-    /// Shows a still display until the user closes it.
-    fn view(&mut self, screen: &Screen, border: SpectrumColor, name: &str) -> Result<(), String>;
+    /// Plays the sound from now on, in another thread. Returns whether it can.
+    ///
+    /// By default it uses PulseAudio, with the feature `spectrum_pulse`.
+    #[cfg(feature = "std")]
+    fn play(&mut self, queue: SpectrumSoundQueue) -> bool {
+        play(queue)
+    }
+
+    /// Shows a session until it's closed.
+    ///
+    /// # Errors
+    /// Returns an error if it can't be shown, or can't continue.
+    fn run(&mut self, session: Spectrum48Session<'_>) -> Result<(), String>;
 }
 
-/// Only exports files, for the platforms without a frontend.
-#[cfg(not(any(target_os = "linux", target_os = "none")))]
-pub(super) struct Headless;
-#[cfg(not(any(target_os = "linux", target_os = "none")))]
-impl Frontend for Headless {
+#[cfg(feature = "spectrum_pulse")]
+use super::sound::spawn as play;
+#[cfg(all(feature = "std", not(feature = "spectrum_pulse")))]
+fn play(_: SpectrumSoundQueue) -> bool {
+    false
+}
+
+impl Spectrum48Frontend for () {
     const PLACE: &str = "without showing it";
 
-    fn live<'a>(&mut self, _: Spectrum48Host<'a>, _: Media<'a>) -> Result<(), String> {
-        Err("this platform needs --frames N OUTPUT".into())
-    }
-    fn view(&mut self, _: &Screen, _: SpectrumColor, _: &str) -> Result<(), String> {
-        Err("this platform needs an output path".into())
+    fn run(&mut self, _: Spectrum48Session<'_>) -> Result<(), String> {
+        Err("this program needs an output, like --frames 50 output.ppm".into())
     }
 }
 
@@ -72,7 +117,7 @@ const MACHINE: Group = (
 const ROM: &str = is![
     BUILTIN.is_some(),
     "Use another 16 KiB ROM instead of the original one",
-    "The 16 KiB ROM. It's needed, as this build doesn't have any"
+    "The 16 KiB ROM. It's needed, as there isn't any inside"
 ];
 const OTHER: Group = (
     "Other",
@@ -82,8 +127,8 @@ const OTHER: Group = (
     ],
 );
 
-const fn groups<F: Frontend>() -> [Group; 5] {
-    [TAPE, ("Picture", F::OPTIONS), SOUND, MACHINE, OTHER]
+const fn groups<F: Frontend>() -> [Group; 6] {
+    [TAPE, ("Picture", F::OPTIONS), ("", session::Options::ALL), SOUND, MACHINE, OTHER]
 }
 
 /// What is asked for in the command line.
@@ -105,6 +150,7 @@ struct Options<'a> {
     turbo_tape: bool,
     frames: Option<u32>,
     volume: Volume,
+    session: session::Options,
     paths: Vec<&'a str>,
 }
 
@@ -128,6 +174,7 @@ impl<'a> Request<'a> {
                     let count = value.parse().ok().filter(|&v| v != 0);
                     o.frames = Some(count.ok_or("expected --frames with a positive number")?);
                 }
+                _ if o.session.option(name, value)? => {}
                 _ => front.option(name, value)?,
             }
             Ok(other.is_none())
@@ -150,16 +197,13 @@ impl<'a> Request<'a> {
     }
 }
 
-/// The name of the program.
-const NAME: &str = env!("CARGO_BIN_NAME");
-
-fn help<F: Frontend>(styles: [&str; 2]) -> String {
+fn help<F: Frontend>(name: &str, styles: [&str; 2]) -> String {
     let [bold, normal] = styles;
     let mut text = format!(
-        "{bold}{NAME}{normal}, a ZX Spectrum 48K {}
+        "{bold}{name}{normal}, a ZX Spectrum 48K {}
 
 {bold}Usage{normal}
-  {NAME} [OPTIONS] [FILE] [OUTPUT]
+  {name} [OPTIONS] [FILE] [OUTPUT]
 
   Without a file it starts in BASIC. It can be:
     game.tap     A tape, to load it and run it
@@ -176,22 +220,33 @@ fn help<F: Frontend>(styles: [&str; 2]) -> String {
     text
 }
 
-/// Runs the program, and returns its exit code.
-pub(super) fn run(mut front: impl Frontend) -> u8 {
-    let Err(error) = start(&mut front) else { return 0 };
-    host::tell(&format!("{NAME}: {error}"));
-    1
+#[doc = crate::_tags!(runtime namespace)]
+/// The emulator as a program, with its command line.
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", struct Spectrum48App) }]
+#[derive(Debug)]
+pub struct Spectrum48App;
+
+impl Spectrum48App {
+    /// Runs the program with the arguments that it was given, and returns its exit code.
+    ///
+    /// `name` is how the program calls itself, like `env!("CARGO_BIN_NAME")`.
+    #[must_use]
+    pub fn run(name: &str, mut front: impl Spectrum48Frontend) -> u8 {
+        let Err(error) = start(name, &mut front) else { return 0 };
+        host::tell(&format!("{name}: {error}"));
+        1
+    }
 }
 
-fn start<F: Frontend>(front: &mut F) -> Result<(), String> {
+fn start<F: Frontend>(name: &str, front: &mut F) -> Result<(), String> {
     let args = host::args()?;
     let request = Request::parse(&args, front);
-    let text = match request.map_err(|error| format!("{error}\nTry {NAME} --help"))? {
+    let text = match request.map_err(|error| format!("{error}\nTry {name} --help"))? {
         Request::Run(o) => return is![o.boot, boot(&o, front), open(&o, front)],
-        Request::Version => format!("{NAME} {}\n", env!("CARGO_PKG_VERSION")),
+        Request::Version => format!("{name} {}\n", env!("CARGO_PKG_VERSION")),
         Request::Help => {
             let styled = host::is_terminal() && host::variable("NO_COLOR").is_none();
-            help::<F>(is![styled, ["\x1b[1m", "\x1b[0m"], [""; 2]])
+            help::<F>(name, is![styled, ["\x1b[1m", "\x1b[0m"], [""; 2]])
         }
     };
     host::print(&text);
@@ -267,15 +322,13 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
             );
         }
         let host = Spectrum48Host::new(machine).with_tape_turbo(o.turbo_tape || o.fast_load);
-        return front.live(
-            host,
-            Media {
-                name: "BASIC",
-                tape: o.tape,
-                shelf: &shelf,
-                volume: o.volume,
-            },
-        );
+        let media = Media {
+            name: "BASIC",
+            tape: o.tape,
+            shelf: &shelf,
+            volume: o.volume,
+        };
+        return live(front, host, media, o.session);
     };
     let [output] = o.paths[..] else {
         return Err("--frames needs an output.ppm, output.scr or output.wav".into());
@@ -288,6 +341,21 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     }
     host::tell(&format!("{n} frames, PC={:04X}", machine.cpu.pc));
     export.save(machine.bus.screen())
+}
+
+/// Shows a machine until it's closed.
+fn live<'a, F: Frontend>(
+    front: &mut F,
+    host: Spectrum48Host<'a>,
+    media: Media<'a>,
+    options: session::Options,
+) -> Result<(), String> {
+    let host = host.with_late_frames(F::LATE_FRAMES);
+    #[cfg(feature = "std")]
+    let output = Some(Output::new()).filter(|output| front.play(output.queue()));
+    #[cfg(not(feature = "std"))]
+    let output: Option<Output> = None;
+    front.run(Spectrum48Session::live(host, media, output, options))
 }
 
 /// Shows a display file, or runs a program directly.
@@ -335,8 +403,8 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
                 let (pc, sp) = program::EXIT;
                 let machine = program::machine(&bytes, rom, &mut ram)?;
                 let host = Spectrum48Host::new(machine).with_exit(pc, sp);
-                return front
-                    .live(host, Media { name, tape: None, shelf: &shelf, volume: o.volume });
+                let media = Media { name, tape: None, shelf: &shelf, volume: o.volume };
+                return live(front, host, media, o.session);
             }
             let ula = match o.frames {
                 Some(n) => {
@@ -364,7 +432,7 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     };
     match export {
         Some(export) => export.save(screen),
-        None => front.view(screen, ula.border(), name),
+        None => front.run(Spectrum48Session::still(screen, ula.border(), name, o.session)),
     }
 }
 
@@ -401,10 +469,7 @@ mod _test {
             self.0 = value.into();
             is![value == "bad", Err("a bad look".into()), Ok(())]
         }
-        fn live<'a>(&mut self, _: Spectrum48Host<'a>, _: Media<'a>) -> Result<(), String> {
-            Ok(())
-        }
-        fn view(&mut self, _: &Screen, _: SpectrumColor, _: &str) -> Result<(), String> {
+        fn run(&mut self, _: Spectrum48Session<'_>) -> Result<(), String> {
             Ok(())
         }
     }
@@ -446,7 +511,7 @@ mod _test {
     }
     #[test]
     fn help_fits() {
-        let help = help::<Front>(["", ""]);
+        let help = help::<Front>("devela-spectrum-test", ["", ""]);
         for line in help.lines() {
             assert!(line.chars().count() <= 80, "{line}");
         }

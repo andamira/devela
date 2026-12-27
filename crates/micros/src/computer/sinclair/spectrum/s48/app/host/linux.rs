@@ -7,8 +7,8 @@ use devela::{CString, Duration, TimeSource, is};
 use devela::{Linux, LinuxError, LinuxInstant, LinuxOpenOptions};
 
 /// The file descriptors of the standard output and error.
-pub(super) const OUTPUT: i32 = 1;
-pub(super) const ERROR: i32 = 2;
+const OUTPUT: i32 = 1;
+const ERROR: i32 = 2;
 /// The most bytes in the value of a variable.
 const VARIABLE: usize = 4096;
 
@@ -96,10 +96,13 @@ pub(crate) fn now() -> Duration {
     Duration::from_nanos(LinuxInstant::time_now())
 }
 
-/// When a wait of a frontend ends.
-pub(crate) type Deadline = devela::TimeDeadline<u64>;
+/// The clock of the waits of the frontends, in nanoseconds.
+#[cfg(feature = "spectrum48_term")]
+pub(crate) type Point = u64;
 /// Returns when a wait ends, or never without one.
-pub(crate) fn deadline(wait: Option<Duration>) -> Deadline {
+#[cfg(feature = "spectrum48_term")]
+pub(crate) fn deadline(wait: Option<Duration>) -> devela::TimeDeadline<Point> {
+    use devela::TimeDeadline;
     let nanos = wait.and_then(|wait| u64::try_from(wait.as_nanos()).ok());
-    nanos.and_then(Deadline::after::<LinuxInstant>).unwrap_or(Deadline::Never)
+    nanos.and_then(TimeDeadline::after::<LinuxInstant>).unwrap_or(TimeDeadline::Never)
 }

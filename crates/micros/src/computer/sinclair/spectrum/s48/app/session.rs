@@ -5,7 +5,7 @@
 //
 
 use super::{
-    args::Opt,
+    args::Spectrum48Option as Opt,
     export::Screen,
     host::{self, file_name, prelude::*},
     info::{Info, describe_new_tape},
@@ -24,6 +24,8 @@ use devela_micros::{
 /// How long a message is shown.
 const MESSAGE: Duration = Duration::from_secs(3);
 
+use Spectrum48Change as Change;
+
 /// The options of every session.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Options {
@@ -31,26 +33,33 @@ pub(super) struct Options {
     no_status: bool,
 }
 impl Options {
-    pub(super) const BORDER: Opt =
-        Opt::value("--border", "SIZE", "auto, full, thin or none. By default auto, what is left");
-    pub(super) const SCALE: Opt = Opt::value(
-        "--scale",
-        "KIND",
-        "integer, by default, for equal pixels\nfill, to use all the space",
-    );
-    pub(super) const NO_STATUS: Opt = Opt::flag("--no-status", "Hide the status");
+    pub(super) const ALL: &[Opt] = &[
+        Opt::value("--border", "SIZE", "auto, full, thin or none. By default auto, what is left"),
+        Opt::value(
+            "--scale",
+            "KIND",
+            "integer, by default, for equal pixels\nfill, to use all the space",
+        ),
+        Opt::flag("--no-status", "Hide the status"),
+    ];
 
-    /// Sets one of them, like [`Frontend::option`][super::cli::Frontend::option].
-    pub(super) fn option(&mut self, name: &str, value: &str) -> Result<(), String> {
-        is! { name != "--no-status", return self.framing.option(name, value) }
-        self.no_status = true;
-        Ok(())
+    /// Sets one of them, or returns `false` if it's another one.
+    pub(super) fn option(&mut self, name: &str, value: &str) -> Result<bool, String> {
+        match name {
+            "--border" | "--scale" => self.framing.option(name, value)?,
+            "--no-status" => self.no_status = true,
+            _ => return Ok(false),
+        }
+        Ok(true)
     }
 }
 
-/// What the frontend has to do after something happens. Each one includes the ones before.
+#[doc = crate::_tags!(event)]
+/// What a frontend has to do after something happens. Each one includes the ones before.
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", enum Spectrum48Change) }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum Change {
+pub enum Spectrum48Change {
+    /// Nothing.
     None,
     /// Draw again.
     Picture,
@@ -97,7 +106,18 @@ impl Still<'_> {
     }
 }
 
-pub(super) struct Session<'a> {
+#[doc = crate::_tags!(runtime state)]
+/// What happens in the emulator until it's closed, the same in every frontend.
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", struct Spectrum48Session) }]
+///
+/// It has the machine, or a still picture, and everything around it: the keys of the
+/// emulator, the status, the help, the menu of the tapes and the sound.
+///
+/// A [frontend][crate::Spectrum48Frontend] repeats this:
+/// 1. [`advance`][Self::advance] it.
+/// 2. Show it, if anything has changed.
+/// 3. Give it the events, until it has to [advance again][Self::wait].
+pub struct Spectrum48Session<'a> {
     guest: Guest<'a>,
     media: Option<Media<'a>>,
     /// What is running.
@@ -120,18 +140,23 @@ pub(super) struct Session<'a> {
     second: u64,
 }
 
-impl<'a> Session<'a> {
+impl<'a> Spectrum48Session<'a> {
     /// What is asked before closing a machine that is running.
-    pub(super) const QUESTION: &'static str = "Quit? y/n";
+    pub const QUESTION: &'static str = "Quit? y/n";
 
     /// Runs a machine.
-    pub(super) fn live(host: Spectrum48Host<'a>, media: Media<'a>, options: Options) -> Self {
+    pub(super) fn live(
+        host: Spectrum48Host<'a>,
+        media: Media<'a>,
+        output: Option<Output>,
+        options: Options,
+    ) -> Self {
         let name = media.tape.map_or(media.name, file_name).into();
         let mut session = Self::new(Guest::Live(Box::new(host)), name, options);
         session.tape = media.tape.map(String::from);
         session.volume = media.volume;
         session.media = Some(media);
-        session.output = Output::open();
+        session.output = output;
         let sound = session.output.as_ref().and_then(|_| SpectrumSound::new(sound::RATE));
         if let Some(host) = session.host_mut() {
             host.keyboard.set_symbols(true);
@@ -184,43 +209,51 @@ impl<'a> Session<'a> {
 
     /* what to show */
 
-    pub(super) fn picture(&self) -> &Spectrum48Picture {
+    /// Returns the picture of the machine, with its border.
+    #[must_use]
+    pub fn picture(&self) -> &Spectrum48Picture {
         match &self.guest {
             Guest::Live(host) => host.picture(),
             Guest::Still(still) => &still.picture,
         }
     }
     /// Returns the name of what is running.
-    #[allow(dead_code, reason = "only for the frontends with a title")]
-    pub(super) fn name(&self) -> &str {
+    #[must_use]
+    pub fn name(&self) -> &str {
         &self.name
     }
+    #[allow(dead_code, reason = "without a frontend")]
     pub(super) const fn framing(&self) -> Framing {
         self.framing
     }
     /// Whether [`QUESTION`][Self::QUESTION] waits for an answer.
-    pub(super) fn is_asking(&self) -> bool {
+    #[must_use]
+    pub fn is_asking(&self) -> bool {
         matches!(self.overlay, Overlay::Quit)
     }
     /// Whether the machine is stopped, with something over the picture that has the keys.
-    pub(super) fn is_stopped(&self) -> bool {
+    #[must_use]
+    pub fn is_stopped(&self) -> bool {
         !matches!(self.overlay, Overlay::None)
     }
     /// Returns what is told for a while instead of the status.
-    pub(super) fn message(&self) -> Option<&str> {
+    #[must_use]
+    pub fn message(&self) -> Option<&str> {
         self.message.as_ref().map(|(message, _)| message.as_str())
     }
     /// Returns the status, empty if it's hidden.
     ///
     /// The frontend describes how the `picture` is shown.
-    pub(super) fn status(&self, picture: &str) -> String {
+    #[must_use]
+    pub fn status(&self, picture: &str) -> String {
         let shown = self.status || self.message.is_some();
         is![shown, self.info(picture, None).status(), String::new()]
     }
     /// Returns the lines to show instead of the picture, if any: the help or a menu.
     ///
     /// They should fit in a `room` with some columns and rows.
-    pub(super) fn page(
+    #[must_use]
+    pub fn page(
         &self,
         picture: &str,
         style: Option<&str>,
@@ -247,20 +280,22 @@ impl<'a> Session<'a> {
 
     /* what happens */
 
-    /// Sets whether it's known when the keys are released.
-    #[allow(dead_code, reason = "windows always know it")]
-    pub(super) fn set_releases(&mut self, releases: bool) {
+    /// Sets whether it's known when the keys are released. By default it is.
+    pub fn set_releases(&mut self, releases: bool) {
         self.releases = releases;
     }
     /// Shows a message for a while.
-    pub(super) fn tell(&mut self, message: impl Into<String>) -> Change {
+    pub fn tell(&mut self, message: impl Into<String>) -> Change {
         let shown = self.status || self.message.is_some();
         self.message = Some((message.into(), host::now() + MESSAGE));
         is![shown, Change::Picture, Change::Layout]
     }
 
-    /// Runs until now.
-    pub(super) fn advance(&mut self) -> Result<Change, String> {
+    /// Runs until now, at the pace of the machine.
+    ///
+    /// # Errors
+    /// Returns an error if the machine finds an unsupported instruction.
+    pub fn advance(&mut self) -> Result<Change, String> {
         let now = host::now();
         let elapsed = now - mem::replace(&mut self.last, now);
         let mut change = Change::None;
@@ -298,7 +333,8 @@ impl<'a> Session<'a> {
         Ok(change.max(is![changed, Change::Picture, Change::None]))
     }
     /// Returns how long it can wait to advance, or `None` if only for something else to happen.
-    pub(super) fn wait(&self) -> Option<Duration> {
+    #[must_use]
+    pub fn wait(&self) -> Option<Duration> {
         let guest = match &self.guest {
             _ if self.is_stopped() => None,
             Guest::Live(host) => host.wait(),
@@ -310,12 +346,12 @@ impl<'a> Session<'a> {
     }
 
     /// Handles that the frontend has lost the focus.
-    pub(super) fn focus_lost(&mut self) {
+    pub fn focus_lost(&mut self) {
         // It won't know when they are released.
         is! { let Some(host) = self.host_mut(), host.keyboard.release_all() }
     }
     /// Handles a key.
-    pub(super) fn key(&mut self, key: EventKey) -> Change {
+    pub fn key(&mut self, key: EventKey) -> Change {
         let pressed = key.state == KeyState::Press;
         match &mut self.overlay {
             Overlay::None => {}
@@ -441,7 +477,7 @@ impl<'a> Session<'a> {
 #[cfg(test)]
 mod _test {
     use super::*;
-    use crate::tapes::Shelf;
+    use super::{super::tapes::Shelf, Spectrum48Session as Session};
     use devela_micros::{Spectrum48Machine, SpectrumKey, SpectrumKeys};
     use std::{env, fs, process, thread};
 
@@ -460,7 +496,7 @@ mod _test {
             shelf: &shelf,
             volume: Volume::default(),
         };
-        let mut session = Session::live(host, media, options);
+        let mut session = Session::live(host, media, None, options);
         let keys = |s: &Session<'_>| s.host().unwrap().keyboard.keys();
         assert!(session.wait().is_some());
         for overlay in [Key::Fn(1), Key::Fn(10)] {
@@ -492,7 +528,8 @@ mod _test {
             shelf: &shelf,
             volume: Volume::default(),
         };
-        let mut session = Session::live(Spectrum48Host::new(machine), media, Options::default());
+        let mut session =
+            Session::live(Spectrum48Host::new(machine), media, None, Options::default());
         assert!(session.status("1x").starts_with("a.tap"));
         assert_eq!(press(&mut session, Key::Fn(8)), Change::Picture);
         assert_eq!(session.message(), Some("Tape turbo on"));
@@ -523,7 +560,7 @@ mod _test {
             shelf: &shelf,
             volume: Volume::default(),
         };
-        let mut session = Session::live(host, media, Options::default());
+        let mut session = Session::live(host, media, None, Options::default());
         let tape = |s: &Session<'_>| {
             s.host().unwrap().machine.bus.tape.as_ref().map(|t| (t.image().len(), t.is_auto_play()))
         };

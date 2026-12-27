@@ -741,6 +741,13 @@ This release…
   - new type `SpectrumKeyboard`: maps key events, also from hosts that don't report releases.
     Its method `set_symbols` types the symbols of the digits in the host keyboard.
   - add methods `Spectrum48Machine::{type_keys, type_load}`.
+- add the `spectrum48_app` feature, with the emulator as a program for any frontend:
+  - new type `Spectrum48App` and trait `Spectrum48Frontend`, with the options
+    of its command line in `Spectrum48Option`.
+  - new types `Spectrum48Session` and `Spectrum48Change`: what happens until it's closed.
+  - new type `SpectrumSoundQueue`, for any output of sound.
+  - new type `Spectrum48Term`, for any `TermBackend`, with the `spectrum48_term` feature.
+  - new type `Spectrum48Window`, for any window, with the `spectrum48_window` feature.
 - add const `SpectrumColor::PALETTE_RGB8`.
 - add `ComputerAtari800XL`.
 - add methods: `SpectrumColor::{to_rgb8, nearest_rgb8}`, `SpectrumAttribute::nearest_rgb8`

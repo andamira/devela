@@ -63,17 +63,17 @@ pub(crate) fn write_error(text: &str) {
 }
 
 /// Returns the time since some moment, always the same, with a clock that never goes back.
-#[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "without a frontend"))]
 pub(crate) fn now() -> Duration {
     static START: OnceLock<Instant> = OnceLock::new();
     START.get_or_init(Instant::now).elapsed()
 }
 
-/// When a wait of a frontend ends.
-#[cfg(target_os = "linux")]
-pub(crate) type Deadline = devela::TimeDeadline<Instant>;
+/// The clock of the waits of the frontends.
+#[cfg(feature = "spectrum48_term")]
+pub(crate) type Point = Instant;
 /// Returns when a wait ends, or never without one.
-#[cfg(target_os = "linux")]
-pub(crate) fn deadline(wait: Option<Duration>) -> Deadline {
-    wait.and_then(Deadline::after::<Instant>).unwrap_or(Deadline::Never)
+#[cfg(feature = "spectrum48_term")]
+pub(crate) fn deadline(wait: Option<Duration>) -> devela::TimeDeadline<Point> {
+    use devela::TimeDeadline;
+    wait.and_then(TimeDeadline::after::<Instant>).unwrap_or(TimeDeadline::Never)
 }

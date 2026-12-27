@@ -9,6 +9,8 @@ crate::mods_in! {
     mod screen;
     #[cfg(feature = "spectrum48_emu")]
     mod_ emu;
+    #[cfg(feature = "spectrum48_app")]
+    mod_ app;
 }
 crate::mods_out! { // _mods
     _mods {
@@ -19,6 +21,8 @@ crate::mods_out! { // _mods
         };
         #[cfg(feature = "spectrum48_host")]
         pub use super::emu::Spectrum48Host;
+        #[cfg(feature = "spectrum48_app")]
+        pub use super::app::*;
         #[cfg(feature = "spectrum48")]
         pub use super::{
             namespace::ComputerSpectrum48,

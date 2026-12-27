@@ -9,8 +9,6 @@
 
 use self::prelude::*;
 
-#[cfg(target_os = "none")]
-mod free;
 #[cfg_attr(
     any(feature = "std", not(any(target_os = "linux", target_os = "none"))),
     path = "host/std.rs"

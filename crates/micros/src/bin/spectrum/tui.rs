@@ -7,42 +7,28 @@
 // It can also run directly over Linux, without any library.
 #![cfg_attr(target_os = "none", no_std, no_main)]
 
-extern crate alloc;
+#[cfg(target_os = "none")]
+mod free;
 
-mod args;
-mod cli;
-mod export;
-#[cfg(any(target_os = "linux", target_os = "none"))]
-mod fit;
-mod host;
-#[cfg(any(target_os = "linux", target_os = "none"))]
-mod info;
-#[cfg(any(target_os = "linux", target_os = "none"))]
-mod layout;
-mod program;
-#[cfg(any(target_os = "linux", target_os = "none"))]
-mod session;
-#[cfg(any(target_os = "linux", target_os = "none"))]
-mod sound;
-#[cfg_attr(
-    not(any(target_os = "linux", target_os = "none")),
-    allow(dead_code, reason = "without a frontend")
-)]
-mod tapes;
-#[cfg(any(target_os = "linux", target_os = "none"))]
-mod terminal;
-mod volume;
-
-// The tests of the shared modules, only in one of the executables.
-#[cfg(test)]
-mod _test;
+use devela_micros::Spectrum48App;
 
 /// Returns the exit code.
+#[cfg(any(target_os = "linux", target_os = "none"))]
 fn run() -> u8 {
-    #[cfg(any(target_os = "linux", target_os = "none"))]
-    return cli::run(terminal::Terminal::default());
-    #[cfg(not(any(target_os = "linux", target_os = "none")))]
-    cli::run(cli::Headless)
+    use devela::{AppControlSet, TermBackend, TermLinux};
+    use devela_micros::Spectrum48Term;
+
+    let terminal = Spectrum48Term::<TermLinux>::new(|| {
+        let mut term = <TermLinux as TermBackend>::open()?;
+        // Leaves the terminal as it was also when it's asked to finish.
+        term.listen_app_controls(AppControlSet::Terminate | AppControlSet::Hangup);
+        Ok(term)
+    });
+    Spectrum48App::run(env!("CARGO_BIN_NAME"), terminal)
+}
+#[cfg(not(any(target_os = "linux", target_os = "none")))]
+fn run() -> u8 {
+    Spectrum48App::run(env!("CARGO_BIN_NAME"), ())
 }
 
 #[cfg(not(target_os = "none"))]

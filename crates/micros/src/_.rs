@@ -29,7 +29,11 @@
 
 /* imports */
 
+#[cfg(feature = "alloc")]
+extern crate alloc;
 extern crate self as devela_micros;
+#[cfg(any(feature = "std", all(test, feature = "spectrum48_app")))]
+extern crate std;
 
 use ::devela::__hidden::*;
 use ::devela::all::*;
