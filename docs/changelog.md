@@ -732,7 +732,8 @@ This release…
 - add `Spectrum48Host` field `sound`, and `SpectrumSound::stretch` to follow another clock.
 - add methods `Spectrum48Machine::reset` and `Spectrum48Host::{reset, load_tape}`.
 - add documentation metadata to the Spectrum and Z80 emulator types.
-- add automatic Spectrum tape transport based on sustained EAR port polling.
+- add automatic Spectrum tape transport based on sustained EAR port polling,
+  that goes on during the second when the ROM waits, also to skip a block.
 - add optional allocation-free `Spectrum48Border` and `Spectrum48BorderFrame` capture.
 - add the `spectrum48_host` feature, with what the frontends of the emulator share:
   - new type `Spectrum48Host`: runs a machine at its pace, or accelerated while it loads a tape.
