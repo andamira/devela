@@ -10,6 +10,8 @@ mod nrf52840;
 mod sam3x8e;
 #[cfg(feature = "spectrum48")]
 mod spectrum48;
+#[cfg(feature = "spectrum_tui")]
+mod spectrum_tui;
 
 pub(crate) fn main() -> Result<(), Box<dyn core::error::Error>> {
     #[cfg(feature = "__dbg")]
@@ -22,6 +24,8 @@ pub(crate) fn main() -> Result<(), Box<dyn core::error::Error>> {
     sam3x8e::main()?;
     #[cfg(feature = "spectrum48")]
     spectrum48::main()?;
+    #[cfg(feature = "spectrum_tui")]
+    spectrum_tui::main()?;
 
     Ok(())
 }

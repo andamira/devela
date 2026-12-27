@@ -13,11 +13,12 @@ use super::{
     args::Opt,
     cli::Frontend,
     export::Screen,
-    session::{Change, Options, Session, deadline},
+    host::{self, prelude::*},
+    session::{Change, Options, Session},
     tapes::Media,
 };
 use devela::{AppControlSet, Error, EventKey, EventKind, EventWindow, Key, KeyState, RunWait};
-use devela::{Duration, SystemInstant, TermCap, TermCaps, TermLinux, TermMode, is};
+use devela::{Duration, TermCap, TermCaps, TermLinux, TermMode, is};
 use devela_micros::{Spectrum48Host, SpectrumColor};
 
 /// The frames it can be late. A picture can take long to reach the terminal.
@@ -78,7 +79,7 @@ impl Terminal {
         let mut style = self.style.unwrap_or_else(|| Style::best(caps));
         let shape = |style, session: &Session<'_>| Shape { style, framing: session.framing() };
         let mut view = View::new(size, shape(style, &session))?;
-        let mut next_draw = SystemInstant::now();
+        let mut next_draw = host::now();
         let mut pending = Change::Layout;
         let result = loop {
             pending = pending.max(session.advance()?);
@@ -87,14 +88,14 @@ impl Terminal {
                 view.change(size, shape(style, &session), &session)?;
                 pending = Change::Picture;
             }
-            let now = SystemInstant::now();
+            let now = host::now();
             if pending == Change::Picture && now >= next_draw {
                 if let Err(e) = term.print(view.draw(&session)?) {
                     break Err(e.into());
                 }
                 // Leaves at least as much time for the rest, however slow the terminal is,
                 // and doesn't draw more often than the machine does.
-                let end = SystemInstant::now();
+                let end = host::now();
                 next_draw = end + (end - now).max(Spectrum48Host::FRAME / 2);
                 pending = Change::None;
             }
@@ -102,11 +103,11 @@ impl Terminal {
             let mut wait = session.wait();
             loop {
                 if pending != Change::None {
-                    let left = next_draw.saturating_duration_since(SystemInstant::now());
+                    let left = next_draw.saturating_sub(host::now());
                     is! { left == Duration::ZERO, break }
                     wait = Some(wait.map_or(left, |wait| wait.min(left)));
                 }
-                let deadline = deadline(wait);
+                let deadline = host::deadline(wait);
                 let Some(event) = RunWait::wait_event_until(&mut term, deadline)? else {
                     break;
                 };

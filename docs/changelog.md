@@ -664,6 +664,8 @@ This release…
 - improve the command line of the emulators: describe every option with `--help`,
   accept `-h`, `-V`, `-r`, `-t` and `-T`, `--name=value`, and options after the files.
 - change the tape while the emulators run, with a menu to find it, and load it from the start.
+- make `std` optional in `devela-spectrum-tui`, that can also be a static executable
+  without any library, in targets like `x86_64-unknown-none`.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.

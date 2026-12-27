@@ -5,6 +5,7 @@
 use super::{
     args::{self, Group, Opt},
     export::{Screen, save},
+    host::{self, prelude::*},
     program::{self, BUILTIN, Rom},
     tapes::{Media, Shelf, is_tape},
 };
@@ -12,12 +13,6 @@ use devela::is;
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48Host, Spectrum48Machine, SpectrumColor, SpectrumTape,
     SpectrumUlaOut,
-};
-use std::{
-    env, fs,
-    io::{self, IsTerminal, Write},
-    path::{Path, PathBuf},
-    process::ExitCode,
 };
 
 /// Presents the emulator in some platform.
@@ -39,9 +34,9 @@ pub(super) trait Frontend {
 }
 
 /// Only exports files, for the platforms without a frontend.
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "none")))]
 pub(super) struct Headless;
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "none")))]
 impl Frontend for Headless {
     const PLACE: &str = "without showing it";
 
@@ -98,8 +93,8 @@ enum Request<'a> {
 
 #[derive(Default)]
 struct Options<'a> {
-    rom: Option<&'a Path>,
-    tape: Option<&'a Path>,
+    rom: Option<&'a str>,
+    tape: Option<&'a str>,
     boot: bool,
     live: bool,
     autoload: bool,
@@ -107,11 +102,11 @@ struct Options<'a> {
     manual_tape: bool,
     turbo_tape: bool,
     frames: Option<u32>,
-    paths: Vec<&'a Path>,
+    paths: Vec<&'a str>,
 }
 
 impl<'a> Request<'a> {
-    fn parse<F: Frontend>(args: &'a [PathBuf], front: &mut F) -> Result<Self, String> {
+    fn parse<F: Frontend>(args: &'a [String], front: &mut F) -> Result<Self, String> {
         let (mut o, mut other) = (Options::default(), None);
         o.paths = args::parse(args, &groups::<F>(), |name, value| {
             match name {
@@ -126,10 +121,10 @@ impl<'a> Request<'a> {
                 "--tape" => o.tape = Some(value),
                 "--rom" => o.rom = Some(value),
                 "--frames" => {
-                    let count = value.to_str().and_then(|v| v.parse().ok()).filter(|&v| v != 0);
+                    let count = value.parse().ok().filter(|&v| v != 0);
                     o.frames = Some(count.ok_or("expected --frames with a positive number")?);
                 }
-                _ => front.option(name, value.to_str().unwrap_or_default())?,
+                _ => front.option(name, value)?,
             }
             Ok(other.is_none())
         })?;
@@ -176,50 +171,42 @@ fn help<F: Frontend>(styles: [&str; 2]) -> String {
     text
 }
 
-pub(super) fn run(mut front: impl Frontend) -> ExitCode {
-    match start(&mut front) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("{NAME}: {error}");
-            ExitCode::FAILURE
-        }
-    }
+/// Runs the program, and returns its exit code.
+pub(super) fn run(mut front: impl Frontend) -> u8 {
+    let Err(error) = start(&mut front) else { return 0 };
+    host::tell(&format!("{NAME}: {error}"));
+    1
 }
 
 fn start<F: Frontend>(front: &mut F) -> Result<(), String> {
-    let args: Vec<_> = env::args_os().skip(1).map(PathBuf::from).collect();
+    let args = host::args()?;
     let request = Request::parse(&args, front);
-    let mut stdout = io::stdout();
     let text = match request.map_err(|error| format!("{error}\nTry {NAME} --help"))? {
         Request::Run(o) => return is![o.boot, boot(&o, front), open(&o, front)],
         Request::Version => format!("{NAME} {}\n", env!("CARGO_PKG_VERSION")),
         Request::Help => {
-            let styled = stdout.is_terminal() && env::var_os("NO_COLOR").is_none();
+            let styled = host::is_terminal() && host::variable("NO_COLOR").is_none();
             help::<F>(is![styled, ["\x1b[1m", "\x1b[0m"], [""; 2]])
         }
     };
-    // It doesn't matter if whoever reads it leaves before the end.
-    let _ = stdout.write_all(text.as_bytes());
+    host::print(&text);
     Ok(())
 }
 
 /// Reads a ROM file, or without a path returns the embedded ROM, if any.
-fn read_rom(path: Option<&Path>) -> Result<Option<Box<Rom>>, String> {
+fn read_rom(path: Option<&str>) -> Result<Option<Box<Rom>>, String> {
     let Some(path) = path else { return Ok(BUILTIN.map(|rom| Box::new(*rom))) };
-    let error = |_| format!("{}: a ROM has 16384 bytes", path.display());
+    let error = |_| format!("{}: a ROM has 16384 bytes", path);
     read(path)?.try_into().map(Some).map_err(error)
 }
 
-fn read(path: &Path) -> Result<Vec<u8>, String> {
-    fs::read(path).map_err(|e| format!("{}: {e}", path.display()))
+fn read(path: &str) -> Result<Vec<u8>, String> {
+    host::read(path).map_err(|e| format!("{}: {e}", path))
 }
 
 /// Returns an error if the output is the same file as one of the inputs.
-fn check_output(output: &Path, input: Option<&Path>, what: &str) -> Result<(), String> {
-    let same = input.is_some_and(|input| {
-        output == input
-            || (output.exists() && fs::canonicalize(output).ok() == fs::canonicalize(input).ok())
-    });
+fn check_output(output: &str, input: Option<&str>, what: &str) -> Result<(), String> {
+    let same = input.is_some_and(|input| output == input || host::is_same_file(output, input));
     is![same, Err(format!("choose an output separate from the {what}")), Ok(())]
 }
 
@@ -243,11 +230,14 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     let tape_data = o.tape.map(read).transpose()?;
     let mut machine = Spectrum48Machine::boot(&rom, &mut ram);
     if let Some(data) = tape_data {
-        let path = o.tape.unwrap_or(Path::new("")).display();
+        let path = o.tape.unwrap_or_default();
         let mut tape = SpectrumTape::new(shelf.put(data)).map_err(|e| format!("{path}: {e}"))?;
         // The frontends show it in their status.
         if o.frames.is_some() {
-            eprintln!("TAP duration at normal speed: {:.1}s", tape.duration().as_secs_f64());
+            host::tell(&format!(
+                "TAP duration at normal speed: {:.1}s",
+                tape.duration().as_secs_f64()
+            ));
         }
         // Preserve the deterministic, complete-tape headless fast-load mode.
         tape.set_auto_play(!o.manual_tape && !headless_load);
@@ -258,11 +248,11 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
         let tape = machine.bus.tape.as_mut().unwrap();
         is! { !tape.is_auto_play(), tape.play() }
         if headless_load {
-            eprintln!("Loading tape at full host speed (all guest pulses and instructions)...");
+            host::tell("Loading tape at full host speed (all guest pulses and instructions)...");
             while !machine.bus.tape.as_ref().unwrap().is_finished() {
                 machine.frame().map_err(|e| e.to_string())?;
             }
-            eprintln!("End of tape");
+            host::tell("End of tape");
         }
     }
     let Some(n) = o.frames else {
@@ -282,7 +272,7 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     for _ in 0..n {
         machine.frame().map_err(|e| e.to_string())?;
     }
-    eprintln!("{n} frames, PC={:04X}", machine.cpu.pc);
+    host::tell(&format!("{n} frames, PC={:04X}", machine.cpu.pc));
     save(machine.bus.screen(), output)
 }
 
@@ -307,9 +297,9 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
         check_output(output, Some(input), "input")?;
         check_output(output, o.rom, "ROM")?;
     }
-    let kind = input.extension().and_then(|s| s.to_str());
+    let kind = host::extension(input);
     is! { o.rom.is_some() && kind != Some("bin"), return Err("--rom requires a .bin input".into()) }
-    let name = input.file_name().unwrap_or_default().to_string_lossy();
+    let name = host::file_name(input);
     let bytes = read(input)?;
 
     let shelf = Shelf::default();
@@ -326,7 +316,7 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
                 let (pc, sp) = program::EXIT;
                 let machine = program::machine(&bytes, rom, &mut ram)?;
                 let host = Spectrum48Host::new(machine).with_exit(pc, sp);
-                return front.live(host, Media { name: &name, tape: None, shelf: &shelf });
+                return front.live(host, Media { name, tape: None, shelf: &shelf });
             }
             let ula = match o.frames {
                 Some(n) => run_frames(program::machine(&bytes, rom, &mut ram)?, n)?,
@@ -334,14 +324,14 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
                     let program::Run { instructions, cycles, ula, cpu } =
                         program::run(&bytes, rom, &mut ram)?;
                     let stop = if cpu.halted { "HALT" } else { "returned" };
-                    eprintln!(
+                    host::tell(&format!(
                         "{instructions} instructions, {cycles} T-states, \
                         border {:?}, {stop} PC={:04X}",
                         ula.border(),
                         cpu.pc
-                    );
+                    ));
                     if cpu.halted && data.is_none() {
-                        eprintln!("ROM reads returned zero. Use --rom 48.rom for ROM glyphs.");
+                        host::tell("ROM reads returned zero. Use --rom 48.rom for ROM glyphs.");
                     }
                     ula
                 }
@@ -352,7 +342,7 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     };
     match output {
         Some(output) => save(screen, output),
-        None => front.view(screen, ula.border(), &name),
+        None => front.view(screen, ula.border(), name),
     }
 }
 
@@ -366,7 +356,7 @@ fn run_frames(mut machine: Spectrum48Machine<'_>, n: u32) -> Result<SpectrumUlaO
     let base = (S::ROM_FRAMES_ADDR - S::RAM_ADDR) as usize;
     let [lo, mid, hi] = machine.bus.ram[base..base + 3].try_into().unwrap();
     let counter = u32::from_le_bytes([lo, mid, hi, 0]);
-    eprintln!("{done} frames, ROM FRAMES={counter}, PC={:04X}", machine.cpu.pc);
+    host::tell(&format!("{done} frames, ROM FRAMES={counter}, PC={:04X}", machine.cpu.pc));
     Ok(machine.bus.ula)
 }
 
@@ -395,13 +385,13 @@ mod _test {
     #[test]
     fn requests() {
         let read = |args: &str| {
-            let args: Vec<_> = args.split_whitespace().map(PathBuf::from).collect();
+            let args: Vec<_> = args.split_whitespace().map(String::from).collect();
             let mut front = Front::default();
             let text = match Request::parse(&args, &mut front)? {
                 Request::Help => "help".into(),
                 Request::Version => "version".into(),
                 Request::Run(o) => {
-                    let path = |path: Option<&Path>| path.map(|path| path.display().to_string());
+                    let path = |path: Option<&str>| path.map(String::from);
                     let flags = [o.boot, o.autoload, o.turbo_tape, o.live];
                     format!("{:?} {:?} {:?}", flags.map(u8::from), path(o.tape), o.paths)
                 }

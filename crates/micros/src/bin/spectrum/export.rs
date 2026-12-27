@@ -2,20 +2,20 @@
 //! Saves the display to a file.
 //
 
+use super::host::{self, prelude::*};
 use devela::Pnm;
 use devela_micros::ComputerSpectrum48 as S;
-use std::{fs, path::Path};
 
 pub(super) type Screen = [u8; S::SCREEN_LEN as usize];
 
 /// Saves the display as an `.scr` or `.ppm` file, depending on the extension of the path.
-pub(super) fn save(screen: &Screen, path: &Path) -> Result<(), String> {
-    match path.extension().and_then(|s| s.to_str()) {
-        Some("scr") => fs::write(path, screen),
-        Some("ppm") => fs::write(path, ppm(screen)?),
+pub(super) fn save(screen: &Screen, path: &str) -> Result<(), String> {
+    match host::extension(path) {
+        Some("scr") => host::write(path, screen),
+        Some("ppm") => host::write(path, &ppm(screen)?),
         _ => return Err("expected .scr or .ppm output".into()),
     }
-    .map_err(|e| format!("{}: {e}", path.display()))
+    .map_err(|e| format!("{}: {e}", path))
 }
 
 pub(super) fn ppm(screen: &Screen) -> Result<Vec<u8>, String> {

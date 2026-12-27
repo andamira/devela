@@ -62,6 +62,7 @@ __disable_native_libs = [] # disables native libraries from being detected
 # ------------------------------------------------------------------------------
 
 alloc = ["devela/alloc"]
+std = ["alloc", "devela/std"]
 
 
 #* Module features *#
@@ -145,14 +146,16 @@ computer_all = [
 			# embeds the ROMs found in assets/spectrum/, which have their own licenses
 			spectrum_roms = ["spectrum"]
 			# frontends
-			spectrum_cli = ["spectrum48_host", "devela/std", "devela/pnm", "devela/time"]
+			spectrum_cli = ["spectrum48_host", "alloc", "devela/pnm", "devela/time"]
+			# it can use `std`, but doesn't need it
 			spectrum_tui = ["spectrum_cli",
 				"devela/base64", "devela/braille", "devela/unitile", # data
 				"devela/color", "devela/image", # media
 				"devela/control", # run
 				"devela/linux", "devela/term", # sys
+				"devela/unsafe_layout", # the allocator, without any library
 			]
-			spectrum_x11 = ["spectrum_cli", "devela/bitfont", "devela/x11"]
+			spectrum_x11 = ["spectrum_cli", "std", "devela/bitfont", "devela/x11"]
 
 # devices
 

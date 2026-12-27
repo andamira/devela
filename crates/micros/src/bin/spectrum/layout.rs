@@ -2,10 +2,13 @@
 //! Decides how much of the picture is shown, and how big.
 //
 
-use super::fit::{Scale, exact, fit};
+use super::{
+    fit::{Scale, exact, fit},
+    host::prelude::*,
+};
+use core::{iter, ops::Range};
 use devela::{Key, is};
 use devela_micros::Spectrum48Picture;
-use std::{iter, ops::Range};
 
 /// The size of the screen inside the border, in pixels.
 const SCREEN: [usize; 2] = [256, 192];

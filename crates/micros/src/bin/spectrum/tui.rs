@@ -4,30 +4,45 @@
 //! See `README.md` for its usage.
 //
 
+// It can also run directly over Linux, without any library.
+#![cfg_attr(target_os = "none", no_std, no_main)]
+
+extern crate alloc;
+
 mod args;
 mod cli;
 mod export;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "none"))]
 mod fit;
-#[cfg(target_os = "linux")]
+mod host;
+#[cfg(any(target_os = "linux", target_os = "none"))]
 mod info;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "none"))]
 mod layout;
 mod program;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "none"))]
 mod session;
-#[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "without a frontend"))]
+#[cfg_attr(
+    not(any(target_os = "linux", target_os = "none")),
+    allow(dead_code, reason = "without a frontend")
+)]
 mod tapes;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "none"))]
 mod terminal;
 
 // The tests of the shared modules, only in one of the executables.
 #[cfg(test)]
 mod _test;
 
-fn main() -> std::process::ExitCode {
-    #[cfg(target_os = "linux")]
+/// Returns the exit code.
+fn run() -> u8 {
+    #[cfg(any(target_os = "linux", target_os = "none"))]
     return cli::run(terminal::Terminal::default());
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "none")))]
     cli::run(cli::Headless)
+}
+
+#[cfg(not(target_os = "none"))]
+fn main() -> std::process::ExitCode {
+    run().into()
 }

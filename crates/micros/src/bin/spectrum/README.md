@@ -4,7 +4,7 @@ The same emulator in two executables:
 
 | Executable | Feature | Where |
 | --- | --- | --- |
-| `devela-spectrum-tui` | `spectrum_tui` | In a terminal, on Linux. It doesn't need any library. |
+| `devela-spectrum-tui` | `spectrum_tui` | In a terminal, on Linux. It doesn't need any library, or [`std`](#without-std). |
 | `devela-spectrum-x11` | `spectrum_x11` | In an X11 window, on Linux. |
 
 From the workspace root, with the original 48K ROM embedded:
@@ -41,6 +41,23 @@ For manual transport, add `--manual-tape`. Headless `--frames` with
 `--fast-load` still consumes the complete tape before counting output frames.
 
 Both can also export the display without showing it, with `--frames N OUTPUT.ppm`.
+
+## Without `std`
+
+The terminal version doesn't need `std`. By default it uses devela's functions for Linux,
+and with the feature `std` the ones of the standard library. X11 always needs it.
+
+It can also be a static executable without any library, not even the one of C,
+in the targets that don't have an operating system, but running over Linux:
+
+```sh
+rustup target add x86_64-unknown-none
+cargo build --release --bin devela-spectrum-tui -p devela_micros \
+    --features spectrum_tui,spectrum_roms --target x86_64-unknown-none
+```
+
+It takes around 400 KB, and less memory. It uses somewhat more CPU, because that target
+doesn't have vector instructions. `aarch64-unknown-none` builds too, but it hasn't been tried.
 
 ## While it runs
 

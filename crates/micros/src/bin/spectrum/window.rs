@@ -6,13 +6,13 @@ use super::{
     args::Opt,
     cli::Frontend,
     export::Screen,
-    fit,
+    fit, host,
     info::{SEPARATOR, divide_in, place_status},
     layout::Layout,
-    session::{Change, Options, Session, deadline},
+    session::{Change, Options, Session},
     tapes::Media,
 };
-use devela::{Duration, FontBitmap, Fonts, Position2, SystemInstant, is};
+use devela::{Duration, FontBitmap, Fonts, Position2, is};
 use devela::{EventWindow, XError, XFrontend, XImageMode, XSurfaceFrame};
 use devela_micros::{ComputerSpectrum48 as S, Spectrum48Host, Spectrum48Picture, SpectrumColor};
 
@@ -210,7 +210,7 @@ fn run(mut session: Session<'_>) -> Result<(), String> {
     let depth = front.display().depth();
     let mut size = SIZE;
     let mut view = View::new(size, &session);
-    let mut next_draw = SystemInstant::now();
+    let mut next_draw = host::now();
     let mut pending = Change::Picture;
     loop {
         pending = pending.max(session.advance()?);
@@ -220,7 +220,7 @@ fn run(mut session: Session<'_>) -> Result<(), String> {
             view = View::new(size, &session);
             pending = Change::Picture;
         }
-        let now = SystemInstant::now();
+        let now = host::now();
         if pending == Change::Picture && now >= next_draw {
             view.draw(&session);
             front
@@ -235,11 +235,11 @@ fn run(mut session: Session<'_>) -> Result<(), String> {
         let mut wait = session.wait();
         loop {
             if pending != Change::None {
-                let left = next_draw.saturating_duration_since(SystemInstant::now());
+                let left = next_draw.saturating_sub(host::now());
                 is! { left == Duration::ZERO, break }
                 wait = Some(wait.map_or(left, |wait| wait.min(left)));
             }
-            let deadline = deadline(wait);
+            let deadline = host::deadline(wait);
             let Some(event) = front.wait_event_until(deadline).map_err(error)? else {
                 break;
             };

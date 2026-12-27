@@ -2,8 +2,9 @@
 //! Fits a picture in the space available.
 //
 
+use super::host::prelude::*;
+use core::ops::Range;
 use devela::is;
-use std::ops::Range;
 
 /// The color of the dots that aren't part of the picture.
 pub(super) const TRANSPARENT: u8 = 0xFF;

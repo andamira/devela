@@ -2,7 +2,10 @@
 //! What is told to the user, the same in every frontend: the status and the help.
 //
 
-use super::layout::{Framing, Layout};
+use super::{
+    host::prelude::*,
+    layout::{Framing, Layout},
+};
 use devela::{Duration, is};
 use devela_micros::{Spectrum48Host, SpectrumTape};
 

@@ -5,17 +5,18 @@
 use super::{
     super::{
         fit::resize,
+        host::prelude::*,
         info::{SEPARATOR, divide_in, place_status},
         layout::{Framing, Layout},
         session::Session,
     },
     style::Style,
 };
+use core::mem;
 use devela::{Error, KittyImage, Palette, RasterIndexed8, SixelColor, SixelEncoder, ext, is, pos};
 use devela::{TermColor, TermColors, TermGrid, TermRenderer, TermSize, TermStyle};
 use devela::{TermTile, Termel, TermelMeta};
 use devela_micros::{Spectrum48Picture, SpectrumColor};
-use std::mem;
 
 type Cell = Termel<char, TermStyle, TermColors, TermelMeta>;
 type Grid = TermGrid<Cell, Vec<Cell>>;

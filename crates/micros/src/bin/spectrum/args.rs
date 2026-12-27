@@ -2,8 +2,8 @@
 //! The options of the command line, described in tables that also give the help.
 //
 
+use super::host::prelude::*;
 use devela::is;
-use std::path::{Path, PathBuf};
 
 /// The column where the descriptions start.
 const COLUMN: usize = 22;
@@ -43,29 +43,28 @@ pub(super) type Group = (&'static str, &'static [Opt]);
 /// Returns the other arguments. Options can go before or after them, until `--`.
 /// It stops when `each` returns `false`.
 pub(super) fn parse<'a>(
-    args: &'a [PathBuf],
+    args: &'a [String],
     groups: &[Group],
-    mut each: impl FnMut(&'static str, &'a Path) -> Result<bool, String>,
-) -> Result<Vec<&'a Path>, String> {
-    let (mut others, mut args) = (vec![], args.iter().map(PathBuf::as_path));
+    mut each: impl FnMut(&'static str, &'a str) -> Result<bool, String>,
+) -> Result<Vec<&'a str>, String> {
+    let (mut others, mut args) = (vec![], args.iter().map(String::as_str));
     let find = |is: &dyn Fn(&Opt) -> bool, text: &str| {
         let mut opts = groups.iter().flat_map(|(_, opts)| *opts);
         opts.find(|opt| is(opt)).ok_or_else(|| format!("unknown option {text}"))
     };
     let missing = |opt: &Opt| format!("expected {} {}", opt.name, opt.value);
-    let none = Path::new("");
     while let Some(arg) = args.next() {
-        match arg.to_str() {
-            Some("--") => {
+        match arg {
+            "--" => {
                 others.extend(args);
                 break;
             }
-            Some(text) if text.starts_with("--") => {
+            text if text.starts_with("--") => {
                 let (name, inline) =
-                    text.split_once('=').map_or((text, None), |(n, v)| (n, Some(Path::new(v))));
+                    text.split_once('=').map_or((text, None), |(n, v)| (n, Some(v)));
                 let opt = find(&|opt| opt.name == name, name)?;
                 let value = match (opt.value.is_empty(), inline) {
-                    (true, None) => none,
+                    (true, None) => "",
                     (true, Some(_)) => return Err(format!("{name} doesn't have a value")),
                     (false, inline) => {
                         inline.or_else(|| args.next()).ok_or_else(|| missing(opt))?
@@ -74,14 +73,14 @@ pub(super) fn parse<'a>(
                 is! { !each(opt.name, value)?, break }
             }
             // Several can go together, and the value of the last one too.
-            Some(text) if text.starts_with('-') && text.len() > 1 => {
+            text if text.starts_with('-') && text.len() > 1 => {
                 let mut rest = &text[1..];
                 while let Some(short) = rest.chars().next() {
                     rest = &rest[short.len_utf8()..];
                     let opt = find(&|opt| opt.short == Some(short), &format!("-{short}"))?;
-                    let mut value = none;
+                    let mut value = "";
                     if !opt.value.is_empty() {
-                        let inline = (!rest.is_empty()).then(|| Path::new(rest));
+                        let inline = (!rest.is_empty()).then_some(rest);
                         value = inline.or_else(|| args.next()).ok_or_else(|| missing(opt))?;
                         rest = "";
                     }
@@ -122,13 +121,13 @@ mod _test {
 
     /// Returns the options and the other arguments, as text.
     fn read(args: &str) -> Result<String, String> {
-        let args: Vec<_> = args.split_whitespace().map(PathBuf::from).collect();
+        let args: Vec<_> = args.split_whitespace().map(String::from).collect();
         let mut text = String::new();
         let others = parse(&args, GROUPS, |name, value| {
-            text += &format!("{name}[{}] ", value.display());
+            text += &format!("{name}[{}] ", value);
             Ok(name != "--auto")
         })?;
-        others.iter().for_each(|other| text += &format!("{} ", other.display()));
+        others.iter().for_each(|other| text += &format!("{} ", other));
         Ok(text.trim_end().into())
     }
 

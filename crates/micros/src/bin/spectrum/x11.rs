@@ -4,6 +4,8 @@
 //! See `README.md` for its usage.
 //
 
+extern crate alloc;
+
 mod args;
 mod cli;
 mod export;
@@ -13,6 +15,7 @@ mod fit;
 mod info;
 #[cfg(target_os = "linux")]
 mod layout;
+mod host;
 mod program;
 #[cfg(target_os = "linux")]
 mod session;
@@ -23,7 +26,7 @@ mod window;
 
 fn main() -> std::process::ExitCode {
     #[cfg(target_os = "linux")]
-    return cli::run(window::Window::default());
+    return cli::run(window::Window::default()).into();
     #[cfg(not(target_os = "linux"))]
-    cli::run(cli::Headless)
+    cli::run(cli::Headless).into()
 }

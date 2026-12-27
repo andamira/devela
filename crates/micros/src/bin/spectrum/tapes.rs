@@ -2,19 +2,16 @@
 //! The tapes that are opened while the machine runs, and the menu to choose them.
 //
 
+use super::host::{self, prelude::*};
+use core::cell::OnceCell;
 use devela::{EventKey, Key, KeyPad, KeyState, is};
-use std::{
-    cell::OnceCell,
-    env, fs,
-    path::{Path, PathBuf},
-};
 
 /// The extension of the tapes.
 const TAP: &str = "tap";
 
 /// Returns whether the file is a tape, by its extension.
-pub(super) fn is_tape(path: &Path) -> bool {
-    path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case(TAP))
+pub(super) fn is_tape(path: &str) -> bool {
+    host::extension(path).is_some_and(|ext| ext.eq_ignore_ascii_case(TAP))
 }
 
 /// Keeps the contents of every tape that is opened.
@@ -37,7 +34,7 @@ pub(super) struct Media<'a> {
     /// What runs without a tape.
     pub(super) name: &'a str,
     /// Where the inserted tape is from.
-    pub(super) tape: Option<&'a Path>,
+    pub(super) tape: Option<&'a str>,
     /// Where to keep the next ones.
     pub(super) shelf: &'a Shelf,
 }
@@ -51,7 +48,7 @@ pub(super) enum Choice {
     Close,
     /// Insert a tape, and also start again and load it.
     Insert {
-        path: PathBuf,
+        path: String,
         load: bool,
     },
     Remove,
@@ -92,8 +89,8 @@ impl Menu {
     ];
 
     /// Shows the directory of the last tape. `inserted` tells if it's in the machine.
-    pub(super) fn new(last: Option<&Path>, inserted: bool) -> Self {
-        let mut text = last.and_then(Path::to_str).unwrap_or_default().to_owned();
+    pub(super) fn new(last: Option<&str>, inserted: bool) -> Self {
+        let mut text = last.unwrap_or_default().to_owned();
         let name = text.split_off(text.rfind('/').map_or(0, |i| i + 1));
         let mut menu = Self {
             text,
@@ -121,18 +118,16 @@ impl Menu {
     /// Reads the directory.
     fn read(&mut self) {
         let directory = expand(self.parts().0);
-        let directory = is![directory.as_os_str().is_empty(), Path::new("."), &directory];
+        let directory = is![directory.is_empty(), ".", &directory];
         self.files.clear();
-        match fs::read_dir(directory) {
-            Ok(files) => self.files.extend(files.flatten().filter_map(|file| {
-                let (name, path) = (file.file_name().into_string().ok()?, file.path());
-                if path.is_dir() {
-                    return Some(Entry::Directory(name));
-                }
-                is_tape(&path).then_some(Entry::Tape(name))
-            })),
-            Err(e) => self.note = Some(e.to_string()),
-        }
+        let visited = host::visit_directory(directory, |name, is_directory| {
+            if is_directory {
+                self.files.push(Entry::Directory(name));
+            } else if is_tape(&name) {
+                self.files.push(Entry::Tape(name));
+            }
+        });
+        self.note = visited.err();
         self.files.sort_by_cached_key(|entry| match entry {
             Entry::Directory(name) => (0, name.to_lowercase()),
             Entry::Tape(name) => (1, name.to_lowercase()),
@@ -222,7 +217,7 @@ impl Menu {
     }
     /// Opens the directory above, with the one that is left selected.
     fn open_parent(&mut self) {
-        let mut text = expand(self.parts().0).to_str().unwrap_or_default().to_owned();
+        let mut text = expand(self.parts().0);
         text.truncate(text.trim_end_matches('/').len());
         let at = text.rfind('/').map_or(0, |i| i + 1);
         let left = match &text[at..] {
@@ -245,7 +240,7 @@ impl Menu {
             Some(Entry::Parent) => self.open_parent(),
             Some(Entry::Directory(_)) => self.complete(),
             Some(Entry::Tape(name)) => {
-                let path = expand(self.parts().0).join(name);
+                let path = expand(self.parts().0) + name;
                 return Choice::Insert { path, load };
             }
             // It can have another extension.
@@ -291,11 +286,11 @@ impl Menu {
 }
 
 /// Returns the path with the home directory instead of `~`.
-fn expand(text: &str) -> PathBuf {
+fn expand(text: &str) -> String {
     if let Some(rest) = text.strip_prefix("~/")
-        && let Some(home) = env::var_os("HOME")
+        && let Some(home) = host::variable("HOME")
     {
-        return Path::new(&home).join(rest);
+        return format!("{}/{rest}", home.trim_end_matches('/'));
     }
     text.into()
 }
@@ -316,7 +311,7 @@ fn cut_start(text: &str, width: usize) -> String {
 #[cfg(test)]
 mod _test {
     use super::*;
-    use std::process;
+    use std::{env, fs, process};
 
     #[test]
     fn shelf_keeps_everything() {
@@ -334,7 +329,7 @@ mod _test {
             fs::write(dir.join(name), []).unwrap();
         }
         let root = format!("{}/", dir.display());
-        let mut menu = Menu::new(Some(&dir.join("b.tap")), true);
+        let mut menu = Menu::new(dir.join("b.tap").to_str(), true);
         /// Returns the marked line and how many entries there are.
         fn state(menu: &Menu) -> (String, usize) {
             let page = menu.page([200, 40]);
@@ -347,7 +342,7 @@ mod _test {
         };
         // the last tape is selected, after the other options and the directories
         assert_eq!((state(&menu), &menu.text), (("b.tap".into(), 5), &root));
-        let path = dir.join("b.tap");
+        let path = format!("{root}{}", "b.tap");
         assert_eq!(press(&mut menu, Key::Enter), Choice::Insert { path, load: false });
         assert_eq!(press(&mut menu, Key::Up), Choice::Show);
         assert_eq!(state(&menu).0, "A.TAP");
@@ -361,7 +356,7 @@ mod _test {
         write(&mut menu, "x");
         press(&mut menu, Key::Tab);
         assert_eq!((state(&menu).1, menu.text.ends_with("Games/x.tap")), (1, true));
-        let path = dir.join("Games/x.tap");
+        let path = format!("{root}{}", "Games/x.tap");
         assert_eq!(press(&mut menu, Key::Fn(5)), Choice::Insert { path, load: true });
         // back to where it was
         press(&mut menu, Key::Left);
@@ -375,7 +370,7 @@ mod _test {
         press(&mut menu, Key::Backspace);
         write(&mut menu, "other.txt");
         assert_eq!(state(&menu), (String::new(), 0));
-        let path = dir.join("other.txt");
+        let path = format!("{root}{}", "other.txt");
         assert_eq!(press(&mut menu, Key::Enter), Choice::Insert { path, load: false });
         // a directory that doesn't exist
         write(&mut menu, "/");
@@ -398,7 +393,7 @@ mod _test {
             ("a/", ""),
             ("a/b/", "a/"),
         ] {
-            let mut menu = Menu::new(Some(Path::new(text)), false);
+            let mut menu = Menu::new(Some(text), false);
             menu.open_parent();
             assert_eq!(menu.text, expected, "{text}");
         }

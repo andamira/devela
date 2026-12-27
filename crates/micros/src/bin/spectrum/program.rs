@@ -2,6 +2,7 @@
 //! Direct execution of raw programs, with a synthetic caller.
 //
 
+use super::host::prelude::*;
 use devela::is;
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48Bus, Spectrum48Machine, SpectrumKeys, SpectrumUlaOut, Z80Cpu,

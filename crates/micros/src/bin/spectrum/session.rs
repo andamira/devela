@@ -7,18 +7,16 @@
 use super::{
     args::Opt,
     export::Screen,
+    host::{self, file_name, prelude::*},
     info::{Info, describe_new_tape},
     layout::Framing,
     tapes::{Choice, Media, Menu},
 };
-use devela::{Duration, EventKey, Key, KeyState, SystemInstant, TimeDeadline, is};
+use core::mem;
+use devela::{Duration, EventKey, Key, KeyState, is};
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48BorderFrame, Spectrum48Host, Spectrum48Picture,
     SpectrumAttribute, SpectrumColor, SpectrumTape,
-};
-use std::{
-    fs, mem,
-    path::{Path, PathBuf},
 };
 
 /// How long a message is shown.
@@ -58,11 +56,6 @@ pub(super) enum Change {
     Layout,
     /// Finish.
     Quit,
-}
-
-/// Returns when a wait ends, or never without one.
-pub(super) fn deadline(wait: Option<Duration>) -> TimeDeadline<SystemInstant> {
-    wait.and_then(TimeDeadline::after::<SystemInstant>).unwrap_or(TimeDeadline::Never)
 }
 
 /// What is shown over the picture, with the machine stopped until it's closed.
@@ -108,15 +101,16 @@ pub(super) struct Session<'a> {
     /// What is running.
     name: String,
     /// The last tape.
-    tape: Option<PathBuf>,
+    tape: Option<String>,
     framing: Framing,
     /// Whether the status is always shown.
     status: bool,
     overlay: Overlay,
-    message: Option<(String, SystemInstant)>,
+    /// What is told, and until when.
+    message: Option<(String, Duration)>,
     releases: bool,
     /// When it advanced.
-    last: SystemInstant,
+    last: Duration,
     /// The second where the tape was.
     second: u64,
 }
@@ -127,9 +121,9 @@ impl<'a> Session<'a> {
 
     /// Runs a machine.
     pub(super) fn live(host: Spectrum48Host<'a>, media: Media<'a>, options: Options) -> Self {
-        let name = media.tape.map_or(media.name.into(), file_name);
+        let name = media.tape.map_or(media.name, file_name).into();
         let mut session = Self::new(Guest::Live(Box::new(host)), name, options);
-        session.tape = media.tape.map(Path::to_owned);
+        session.tape = media.tape.map(String::from);
         session.media = Some(media);
         is! { let Some(host) = session.host_mut(), host.keyboard.set_symbols(true) }
         session
@@ -163,7 +157,7 @@ impl<'a> Session<'a> {
             overlay: Overlay::None,
             message: None,
             releases: true,
-            last: SystemInstant::now(),
+            last: host::now(),
             second: 0,
         }
     }
@@ -247,13 +241,13 @@ impl<'a> Session<'a> {
     /// Shows a message for a while.
     pub(super) fn tell(&mut self, message: impl Into<String>) -> Change {
         let shown = self.status || self.message.is_some();
-        self.message = Some((message.into(), SystemInstant::now() + MESSAGE));
+        self.message = Some((message.into(), host::now() + MESSAGE));
         is![shown, Change::Picture, Change::Layout]
     }
 
     /// Runs until now.
     pub(super) fn advance(&mut self) -> Result<Change, String> {
-        let now = SystemInstant::now();
+        let now = host::now();
         let elapsed = now - mem::replace(&mut self.last, now);
         let mut change = Change::None;
         if self.message.as_ref().is_some_and(|(_, end)| now >= *end) {
@@ -284,7 +278,7 @@ impl<'a> Session<'a> {
             Guest::Live(host) => host.wait(),
             Guest::Still(still) => still.wait(),
         };
-        let left = |end: &SystemInstant| end.saturating_duration_since(SystemInstant::now());
+        let left = |end: &Duration| end.saturating_sub(host::now());
         let message = self.message.as_ref().map(|(_, end)| left(end));
         guest.into_iter().chain(message).min()
     }
@@ -380,19 +374,20 @@ impl<'a> Session<'a> {
         Change::Layout
     }
     /// Inserts a tape, returning what to tell about it.
-    fn insert(&mut self, path: PathBuf, load: bool) -> Result<String, String> {
+    fn insert(&mut self, path: String, load: bool) -> Result<String, String> {
         let shelf = self.media.as_ref().ok_or("There isn't a machine")?.shelf;
-        let data = fs::read(&path).map_err(|e| e.to_string())?;
+        let data = host::read(&path)?;
         let mut tape = SpectrumTape::new(shelf.put(data)).map_err(|e| e.to_string())?;
         let name = file_name(&path);
-        let message = describe_new_tape(&name, &tape);
+        let message = describe_new_tape(name, &tape);
 
         let host = self.host_mut().ok_or("There isn't a machine")?;
         let last = host.machine.bus.tape.as_ref();
         tape.set_auto_play(last.is_none_or(SpectrumTape::is_auto_play));
         host.machine.bus.tape = Some(tape);
         is! { load, host.load_tape().map_err(|e| e.to_string())? }
-        (self.name, self.tape) = (name, Some(path));
+        self.name = name.into();
+        self.tape = Some(path);
         Ok(message)
     }
     fn stop(&mut self, overlay: Overlay) -> Change {
@@ -403,16 +398,12 @@ impl<'a> Session<'a> {
     }
 }
 
-fn file_name(path: &Path) -> String {
-    path.file_name().unwrap_or_default().to_string_lossy().into()
-}
-
 #[cfg(test)]
 mod _test {
     use super::*;
     use crate::tapes::Shelf;
     use devela_micros::{Spectrum48Machine, SpectrumKey, SpectrumKeys};
-    use std::{env, process};
+    use std::{env, fs, process, thread};
 
     fn press(session: &mut Session<'_>, key: Key) -> Change {
         session.key(EventKey::press(key))
@@ -433,7 +424,7 @@ mod _test {
             assert_eq!(press(&mut session, overlay), Change::Layout);
             assert_eq!((session.wait(), keys(&session)), (None, SpectrumKeys::NONE));
             let frames = session.host().unwrap().frames();
-            session.last = SystemInstant::now() - Duration::from_secs(1);
+            thread::sleep(Spectrum48Host::FRAME * 2);
             assert_eq!(session.advance(), Ok(Change::None));
             assert_eq!(session.host().unwrap().frames(), frames);
             assert_eq!(session.is_asking(), session.page("", None, [80, 25]).is_none());
@@ -452,7 +443,7 @@ mod _test {
         let shelf = Shelf::default();
         let media = Media {
             name: "BASIC",
-            tape: Some(Path::new("b/a.tap")),
+            tape: Some("b/a.tap"),
             shelf: &shelf,
         };
         let mut session = Session::live(Spectrum48Host::new(machine), media, Options::default());
@@ -465,7 +456,7 @@ mod _test {
         assert_eq!(press(&mut session, Key::Fn(3)), Change::Layout);
         assert_eq!(session.message(), Some("Scale fill"));
         assert!(!session.status("1x").is_empty());
-        session.message.as_mut().unwrap().1 = SystemInstant::now();
+        session.message.as_mut().unwrap().1 = host::now();
         assert_eq!(session.advance(), Ok(Change::Layout));
         assert_eq!((session.message(), session.status("1x").as_str()), (None, ""));
     }
@@ -480,7 +471,7 @@ mod _test {
         let shelf = Shelf::default();
         let (rom, mut ram) = ([0; 0x4000], [0; 0xC000]);
         let host = Spectrum48Host::new(Spectrum48Machine::boot(&rom, &mut ram));
-        let media = Media { name: "BASIC", tape: Some(&path), shelf: &shelf };
+        let media = Media { name: "BASIC", tape: path.to_str(), shelf: &shelf };
         let mut session = Session::live(host, media, Options::default());
         let tape = |s: &Session<'_>| {
             s.host().unwrap().machine.bus.tape.as_ref().map(|t| (t.image().len(), t.is_auto_play()))
