@@ -3,6 +3,7 @@
 //
 
 use devela::is;
+use std::ops::Range;
 
 /// Returns the size in dots of a picture, as big as possible in the `room` available.
 ///
@@ -29,37 +30,33 @@ pub(super) fn exact([w, h]: [usize; 2], [down, across]: [usize; 2]) -> [usize; 2
 
 /// Changes the size of a picture of up to 16 colors, returned row by row.
 ///
+/// Each dot covers the pixels of its column and its row.
 /// When it's reduced, a thin detail over a plain background is kept, even if it only
 /// covers a third of the dot. Otherwise the text would lose parts of its letters.
 pub(super) fn resize(
     source: impl Fn(usize, usize) -> u8,
-    [w, h]: [usize; 2],
-    [width, height]: [usize; 2],
+    size: [usize; 2],
+    columns: &[Range<usize>],
+    rows: &[Range<usize>],
     out: &mut Vec<u8>,
 ) {
     out.clear();
-    let span = |i: usize, from: usize, to: usize| {
-        let start = i * from / to;
-        start..((i + 1) * from / to).clamp(start + 1, from.max(start + 1))
-    };
-    for y in 0..height {
-        let rows = span(y, h, height);
+    for (y, row) in rows.iter().enumerate() {
         // An enlarged row is the same as the one before.
-        if y > 0 && height > h && rows == span(y - 1, h, height) {
-            out.extend_from_within(out.len() - width..);
+        if y > 0 && *row == rows[y - 1] {
+            out.extend_from_within(out.len() - columns.len()..);
             continue;
         }
-        for x in 0..width {
-            let columns = span(x, w, width);
-            if columns.len() * rows.len() == 1 {
-                out.push(source(columns.start, rows.start));
+        for column in columns {
+            if column.len() * row.len() == 1 {
+                out.push(source(column.start, row.start));
                 continue;
             }
             let mut counts = [0_usize; 16];
-            for y in rows.clone() {
-                columns.clone().for_each(|x| counts[usize::from(source(x, y) & 15)] += 1);
+            for y in row.clone() {
+                column.clone().for_each(|x| counts[usize::from(source(x, y) & 15)] += 1);
             }
-            out.push(main_color(&source, [columns.start, rows.start], [w, h], counts));
+            out.push(main_color(&source, [column.start, row.start], size, counts));
         }
     }
 }
@@ -130,12 +127,14 @@ mod _test {
     #[test]
     fn enlarge_and_reduce() {
         let mut out = vec![];
-        resize(|x, y| (x + y * 2) as u8, [2, 2], [4, 4], &mut out);
+        let twice = [0..1, 0..1, 1..2, 1..2];
+        resize(|x, y| (x + y * 2) as u8, [2, 2], &twice, &twice, &mut out);
         assert_eq!(out, [0, 0, 1, 1, 0, 0, 1, 1, 2, 2, 3, 3, 2, 2, 3, 3]);
         // vertical lines 1 pixel wide are still there, whatever is the color of the ink
+        let less: Vec<_> = (0..10).map(|i| i * 16 / 10..(i + 1) * 16 / 10).collect();
         for colors in [[7, 0], [0, 7]] {
             let line = |x: usize, _: usize| colors[usize::from(x % 8 == 3)];
-            resize(line, [16, 16], [10, 10], &mut out);
+            resize(line, [16, 16], &less, &less, &mut out);
             for row in out.chunks(10) {
                 assert_eq!(row.iter().filter(|&&c| c == colors[1]).count(), 2, "{row:?}");
             }

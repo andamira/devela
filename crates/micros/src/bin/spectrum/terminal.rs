@@ -3,10 +3,15 @@
 //
 
 mod fit;
+mod layout;
 mod style;
 mod view;
 
-use self::{style::Style, view::View};
+use self::{
+    layout::Border,
+    style::Style,
+    view::{SEPARATOR, View},
+};
 use super::{cli::Frontend, export::Screen};
 use devela::{AppControlSet, Error, EventKey, EventKind, EventWindow, Key, KeyState, RunWait};
 use devela::{Duration, SystemInstant, TermCap, TermCaps, TermLinux, TermMode, TimeDeadline, is};
@@ -20,17 +25,18 @@ const LATE_FRAMES: u32 = 12;
 /// The terminal frontend, with its options.
 pub(super) struct Terminal {
     style: Option<Style>,
-    border: bool,
+    border: Border,
 }
 impl Default for Terminal {
     fn default() -> Self {
-        Self { style: None, border: true }
+        Self { style: None, border: Border::Auto }
     }
 }
 
 impl Frontend for Terminal {
     const OPTIONS: &str = "\n\
-        options: --style kitty|sixel|octant|sextant|quadrant|half, --no-border";
+        options: --style kitty|sixel|octant|sextant|quadrant|half, \
+        --border auto|full|thin|none";
 
     fn option(&mut self, flag: &str, value: Option<&str>) -> Result<usize, String> {
         match flag {
@@ -42,9 +48,13 @@ impl Frontend for Terminal {
                 })?);
                 Ok(2)
             }
-            "--no-border" => {
-                self.border = false;
-                Ok(1)
+            "--border" => {
+                let border = value.and_then(Border::from_name);
+                self.border = border.ok_or_else(|| {
+                    let names = Border::ALL.map(Border::name).join(", ");
+                    format!("expected --border with one of: {names}")
+                })?;
+                Ok(2)
             }
             _ => Ok(0),
         }
@@ -105,7 +115,7 @@ impl Guest for Live<'_> {
         self.host.picture()
     }
     fn help(&self) -> &'static str {
-        is![self.host.machine.bus.tape.is_some(), " · F5-F8 tape", ""]
+        is![self.host.machine.bus.tape.is_some(), "F5-F8 tape", ""]
     }
     fn wait(&self) -> Duration {
         self.host.wait().unwrap_or(MESSAGE)
@@ -162,15 +172,6 @@ impl Guest for Still<'_> {
     }
 }
 
-/// Compares the size of the terminal with the one that shows every pixel, both in cells.
-/// Then the size of a cell in pixels, if it's known.
-fn sizes(view: &View) -> String {
-    let ([cols, rows], [exact_cols, exact_rows]) = (view.size(), view.exact_size());
-    let sign = is![cols >= exact_cols && rows >= exact_rows, '≥', '<'];
-    let cell = view.cell_pixels().map(|[w, h]| format!(" · {w}×{h}px")).unwrap_or_default();
-    format!("{cols}×{rows} {sign} {exact_cols}×{exact_rows}{cell}")
-}
-
 impl Terminal {
     fn run(&mut self, guest: &mut impl Guest, name: &str) -> Result<(), Box<dyn Error>> {
         let mut term = TermLinux::open()?;
@@ -188,12 +189,16 @@ impl Terminal {
 
         let mut view = View::new(size, style, self.border)?;
         let help = guest.help();
-        let status = |view: &View, style: Style| {
-            let (sizes, style) = (sizes(view), style.name());
+        let status = |view: &View, border: Border| {
+            let border = format!("F4 border {}", border.name());
             // What matters most goes first, as it can be cut.
-            format!("{name} · {style} {sizes} · F10 quit · F9 style · F4 border{help}")
+            let mut parts = vec![name, "F10 quit", "F9 style", &border, help];
+            let picture = view.describe();
+            parts.insert(1, &picture);
+            parts.retain(|part| !part.is_empty());
+            parts.join(SEPARATOR)
         };
-        view.set_status(&status(&view, style));
+        view.set_status(&status(&view, self.border));
         let mut message_end = None;
         let mut last = SystemInstant::now();
         let mut next_draw = last;
@@ -204,7 +209,7 @@ impl Terminal {
             last = now;
             if message_end.is_some_and(|end| now >= end) {
                 message_end = None;
-                view.set_status(&status(&view, style));
+                view.set_message(None);
                 dirty = true;
             }
             if dirty && now >= next_draw {
@@ -231,7 +236,7 @@ impl Terminal {
                     EventKind::Window(EventWindow::Resized(_)) => {
                         size = term.refresh_size()?.unwrap_or(size);
                         view.change(size, style, self.border)?;
-                        view.set_status(&status(&view, style));
+                        view.set_status(&status(&view, self.border));
                         message_end = None;
                         dirty = true;
                     }
@@ -243,14 +248,14 @@ impl Terminal {
                             Key::Fn(10) if pressed => break 'live Ok(()),
                             // Some terminals keep F10 for their menu.
                             Key::Char('\\') if control && pressed => break 'live Ok(()),
-                            Key::Fn(4) if pressed => self.border = !self.border,
+                            Key::Fn(4) if pressed => self.border = self.border.next(),
                             Key::Fn(9) if pressed => style = style.next(caps),
                             _ => {
                                 match guest.key(key) {
                                     Response::None => {}
                                     Response::Quit => break 'live Ok(()),
                                     Response::Message(message) => {
-                                        view.set_status(message);
+                                        view.set_message(Some(message));
                                         message_end = Some(SystemInstant::now() + MESSAGE);
                                         dirty = true;
                                     }
@@ -259,7 +264,7 @@ impl Terminal {
                             }
                         }
                         view.change(size, style, self.border)?;
-                        view.set_status(&status(&view, style));
+                        view.set_status(&status(&view, self.border));
                         message_end = None;
                         dirty = true;
                     }

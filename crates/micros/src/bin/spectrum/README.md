@@ -53,12 +53,25 @@ Both can also export the display without showing it, with `--frames N OUTPUT.ppm
 | `quadrant` | 128×48 | It loses half of the lines. Exact in 256×96. |
 | `half` | 256×96 | Exact. |
 
-The status line compares the size of the terminal with the one that shows every pixel,
-both in cells, and then gives the size of a cell in pixels: `octant 100×30 < 160×61 · 8×16px`.
-Images need the fewest cells, because every pixel of the cell counts.
+`F4` or `--border` changes the border. The cells it adds are for the sizes of the table:
 
-The border adds 32×12 cells to the ones of 128×48. `F4` or `--no-border` removes it.
-The picture is reduced if it doesn't fit, so with characters it's better to use a small font.
+| `--border` | Cells | |
+| --- | --- | --- |
+| `auto` | 2×2, or more if there's room | The screen is as big as possible, and the border takes the rest. |
+| `full` | 32×12, or 64×24 for 256×96 | The border of a television, even if the screen has to be smaller. |
+| `thin` | 2×2 | A cell at each side. |
+| `none` | 0 | |
+
+The picture is enlarged a whole number of times, except by `kitty`, and reduced if it
+doesn't fit. With characters it's better to use a small font.
+
+The status tells how it's shown: `octant 0.56x · 100×30 < 130×51 · 8×16px`
+- How many dots there are for each pixel. Under 1 some pixels are lost.
+- The size of the terminal, and the one needed to see every pixel, in cells.
+  Images need the fewest, because every pixel of the cell counts.
+- The size of a cell in pixels, if the terminal tells it.
+
+It takes up to 3 rows in narrow terminals, if that doesn't make the screen smaller.
 
 By default it uses images if the terminal says that it has them, and otherwise quadrants,
 which practically every font has.
