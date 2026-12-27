@@ -4,12 +4,13 @@
 
 use super::TermCrossterm;
 use ::crossterm::event::{
-    Event, KeyCode as C, KeyEventKind as K, KeyModifiers as M, MouseButton as B,
-    MouseEventKind as A,
+    Event, KeyCode as C, KeyEventKind as K, KeyModifiers as M, MediaKeyCode as Me,
+    ModifierKeyCode as Mo, MouseButton as B, MouseEventKind as A,
 };
 use devela::{
     EventButton as Button, EventButtonState as State, EventButtons, EventKey, EventKind,
-    EventMouse, EventWheel, EventWheelUnit, EventWindow, Key, KeyMods, KeyState, ext, is,
+    EventMouse, EventWheel, EventWheelUnit, EventWindow, Key, KeyMedia, KeyMod, KeyMods, KeyState,
+    ext, is,
 };
 
 const fn mods(m: M) -> KeyMods {
@@ -26,6 +27,38 @@ const fn button(b: B) -> Button {
         B::Right => Button::Right,
         B::Middle => Button::Middle,
     }
+}
+const fn modifier(m: Mo) -> Option<Key> {
+    Some(Key::Mod(match m {
+        Mo::LeftShift => KeyMod::LeftShift,
+        Mo::LeftControl => KeyMod::LeftControl,
+        Mo::LeftAlt => KeyMod::LeftAlt,
+        Mo::LeftSuper => KeyMod::LeftSuper,
+        Mo::RightShift => KeyMod::RightShift,
+        Mo::RightControl => KeyMod::RightControl,
+        Mo::RightAlt => KeyMod::RightAlt,
+        Mo::RightSuper => KeyMod::RightSuper,
+        Mo::IsoLevel3Shift => KeyMod::AltGr,
+        Mo::IsoLevel5Shift => KeyMod::IsoLevel5Shift,
+        Mo::LeftHyper | Mo::LeftMeta | Mo::RightHyper | Mo::RightMeta => return None,
+    }))
+}
+const fn media(m: Me) -> Key {
+    Key::Media(match m {
+        Me::Play => KeyMedia::Play,
+        Me::Pause => KeyMedia::Pause,
+        Me::PlayPause => KeyMedia::PlayPause,
+        Me::Reverse => KeyMedia::Reverse,
+        Me::Stop => KeyMedia::Stop,
+        Me::FastForward => KeyMedia::FastForward,
+        Me::Rewind => KeyMedia::Rewind,
+        Me::TrackNext => KeyMedia::Next,
+        Me::TrackPrevious => KeyMedia::Previous,
+        Me::Record => KeyMedia::Record,
+        Me::LowerVolume => KeyMedia::LowerVolume,
+        Me::RaiseVolume => KeyMedia::RaiseVolume,
+        Me::MuteVolume => KeyMedia::MuteVolume,
+    })
 }
 impl TermCrossterm {
     pub(super) fn translate(&mut self, e: Event) -> Option<EventKind> {
@@ -59,6 +92,14 @@ impl TermCrossterm {
                     C::Tab => Key::Tab,
                     C::Delete => Key::Delete,
                     C::Insert => Key::Insert,
+                    C::CapsLock => Key::CapsLock,
+                    C::ScrollLock => Key::ScrollLock,
+                    C::NumLock => Key::NumLock,
+                    C::PrintScreen => Key::PrintScreen,
+                    C::Pause => Key::Pause,
+                    C::Menu => Key::Menu,
+                    C::Modifier(m) => modifier(m)?,
+                    C::Media(m) => media(m),
                     _ => return None,
                 };
                 let state = match k.kind {
@@ -137,6 +178,15 @@ mod _test {
         assert_eq!(k.semantic, Key::Tab);
         assert!(k.mods.has_shift() && k.mods.has_control());
         assert_eq!(k.state, KeyState::Release);
+    }
+    #[test]
+    fn modifier_keys() {
+        let mut t = host();
+        let k = KeyEvent::new(C::Modifier(Mo::RightControl), M::CONTROL);
+        let e = t.translate(Event::Key(k)).unwrap();
+        assert_eq!(e.some_key().unwrap().semantic, Key::Mod(KeyMod::RightControl));
+        let k = KeyEvent::new(C::Modifier(Mo::LeftHyper), M::HYPER);
+        assert!(t.translate(Event::Key(k)).is_none());
     }
     #[test]
     fn resize_updates_cache() {

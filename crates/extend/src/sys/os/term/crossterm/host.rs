@@ -23,6 +23,7 @@ use devela::{TermInputParser, TermProbe};
 ///
 /// Use one session at a time. Mouse capture uses cell coordinates.
 /// Crossterm decodes Escape before delivery, so all immediate policies coincide.
+/// It doesn't give the physical keys, nor the text of the Kitty keyboard protocol.
 ///
 /// # Probing
 /// On Unix, with stdin and stdout on a terminal, probing reads the replies
@@ -55,6 +56,7 @@ pub struct TermCrosstermRestore {
     alt: bool,
     hidden: bool,
     focus: bool,
+    keyboard: bool,
     mouse: bool,
     clear: bool,
     reset: bool,
@@ -64,6 +66,7 @@ impl Drop for TermCrosstermRestore {
         let mut out = Io::stdout();
         self.active.set(TermMode::new());
         is! { self.mouse, execute!(out, event::DisableMouseCapture); }
+        is! { self.keyboard, execute!(out, event::PopKeyboardEnhancementFlags); }
         is! { self.focus, execute!(out, event::DisableFocusChange); }
         is! { self.reset, execute!(out, style::SetAttribute(style::Attribute::Reset)); }
         is! { self.clear, execute!(out, tty::Clear(tty::ClearType::All)); }
@@ -108,6 +111,7 @@ impl TermBackend for TermCrossterm {
             alt: false,
             hidden: false,
             focus: false,
+            keyboard: false,
             mouse: false,
             clear: false,
             reset: false,
@@ -128,6 +132,15 @@ impl TermBackend for TermCrossterm {
         if mode.has_focus_events() {
             execute!(out, event::EnableFocusChange)?;
             g.focus = true;
+        }
+        if mode.has_kitty_keyboard() || mode.has_kitty_keyboard_all() {
+            use event::KeyboardEnhancementFlags as F;
+            let mut flags = F::DISAMBIGUATE_ESCAPE_CODES | F::REPORT_ALTERNATE_KEYS;
+            if mode.has_kitty_keyboard_all() {
+                flags |= F::REPORT_EVENT_TYPES | F::REPORT_ALL_KEYS_AS_ESCAPE_CODES;
+            }
+            execute!(out, event::PushKeyboardEnhancementFlags(flags))?;
+            g.keyboard = true;
         }
         if mode.has_mouse() || mode.has_mouse_drag() || mode.has_mouse_motion() {
             execute!(out, event::EnableMouseCapture)?;

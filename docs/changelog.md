@@ -624,6 +624,7 @@ This release…
 
 - add types: `TermCrossterm` and `TermCrosstermRestore`.
   - probes terminal capabilities on Unix with `TermProbe`.
+  - supports the Kitty keyboard modes, and the lock, modifier and media keys.
 
 ---
 

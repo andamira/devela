@@ -39,6 +39,7 @@ fn report_capabilities<T: TermBackend>(term: &mut T) -> Result<(), T::Error> {
         ("mouse sgr pixels", C::MouseSgrPixels),
         ("focus", C::Focus),
         ("bracketed paste", C::BracketedPaste),
+        ("kitty keyboard", C::KittyKeyboard),
         ("ansi", C::Ansi),
         ("cursor", C::Cursor),
         ("style", C::Style),
@@ -69,6 +70,8 @@ fn report_modes<T: TermBackend>(term: &mut T) -> Result<TermMode, T::Error> {
         ("focus events", raw.with(TermMode::FOCUS_EVENTS), true),
         ("bracketed paste", raw.with(TermMode::BRACKETED_PASTE), true),
         ("sync update", raw.with(TermMode::SYNC_UPDATE), false),
+        ("kitty keyboard", raw.kitty_keyboard(), false),
+        ("kitty all keys", raw.kitty_keyboard_all(), true),
     ];
     let mut events = raw;
     say!(term, "\r\n{:<18}session\r\n", "mode");
