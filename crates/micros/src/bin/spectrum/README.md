@@ -59,9 +59,15 @@ The picture is reduced if it doesn't fit, so with characters it's better to use 
 By default it uses images if the terminal says that it has them, and otherwise quadrants,
 which practically every font has.
 
-Terminals don't tell when a key is released, so each key is held for 8 frames, and for
-as long as the terminal repeats it. Only one key can be held at a time.
-Ctrl+C is BREAK, and Ctrl+\ closes it like F10, which some terminals use for their menu.
+Shift with the digits types the symbols of the host keyboard, like `"`.
+Ctrl+\ closes it like F10, which some terminals use for their menu.
+
+In terminals with the Kitty keyboard protocol, like kitty, Alacritty, foot, Ghostty or
+WezTerm (which needs `enable_kitty_keyboard = true`), the keys work as in a window:
+several can be held at once, also Shift and Ctrl on their own. BREAK is Shift+Space.
+
+The others don't tell when a key is released, so each key is held for 8 frames, and for
+as long as the terminal repeats it. Only one key can be held at a time, and Ctrl+C is BREAK.
 
 ## Keyboard and tape
 

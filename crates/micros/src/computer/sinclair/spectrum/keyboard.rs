@@ -48,6 +48,7 @@ const REPEAT: u8 = 4;
 #[derive(Clone, Debug, Default)]
 pub struct SpectrumKeyboard {
     held: [Option<Held>; CAP],
+    symbols: bool,
 }
 
 /// A host key, and the one or two Spectrum keys it presses.
@@ -67,7 +68,15 @@ impl SpectrumKeyboard {
     /// Returns a keyboard without any key held.
     #[must_use]
     pub const fn new() -> Self {
-        Self { held: [None; CAP] }
+        Self { held: [None; CAP], symbols: false }
+    }
+
+    /// Chooses what the digits of the top row do with <kbd>Shift</kbd>.
+    ///
+    /// They can type the symbol that they have in the host keyboard, or by default
+    /// keep their position and press <kbd>Caps Shift</kbd> with the digit.
+    pub const fn set_symbols(&mut self, symbols: bool) {
+        self.symbols = symbols;
     }
 
     /// Returns the Spectrum keys that are pressed.
@@ -90,7 +99,7 @@ impl SpectrumKeyboard {
 
     /// Releases every key. Useful when the host loses the focus.
     pub fn release_all(&mut self) {
-        *self = Self::new();
+        self.held = [None; CAP];
     }
 
     /// Presses or releases a key, from a host that tells both things.
@@ -99,7 +108,7 @@ impl SpectrumKeyboard {
         if event.state == KeyState::Release {
             self.release(|held| held.host == host);
         } else if self.find(host).is_none()
-            && let Some((key, extra)) = mapping(host, event.semantic)
+            && let Some((key, extra)) = self.mapping(host, event.semantic)
         {
             self.hold(Held { host, key, extra, gap: 0, left: None });
         }
@@ -123,7 +132,9 @@ impl SpectrumKeyboard {
             }
             gap = GAP;
         }
-        let Some((mut key, mut extra)) = mapping(host, event.semantic) else { return };
+        let Some((mut key, mut extra)) = self.mapping(host, event.semantic) else {
+            return;
+        };
         if event.mods.has_control() {
             (key, extra) = match key {
                 K::C => (K::Space, Some(K::CapsShift)),
@@ -146,6 +157,15 @@ impl SpectrumKeyboard {
         self.release(|held| held.left == Some(0));
     }
 
+    fn mapping(&self, host: Key, semantic: Key) -> Option<(K, Option<K>)> {
+        if self.symbols
+            && is_digit(host)
+            && let Some(key) = punctuation(semantic)
+        {
+            return Some((key, Some(K::SymbolShift)));
+        }
+        mapping(host, semantic)
+    }
     fn host_key(event: EventKey) -> Key {
         is![event.physical == Key::Unknown, event.semantic, event.physical]
     }
@@ -162,6 +182,12 @@ impl SpectrumKeyboard {
             is! { slot.as_ref().is_some_and(&which), *slot = None }
         }
     }
+}
+
+#[rustfmt::skip]
+const fn is_digit(host: Key) -> bool {
+    matches!(host, Key::Digit0 | Key::Digit1 | Key::Digit2 | Key::Digit3 | Key::Digit4
+        | Key::Digit5 | Key::Digit6 | Key::Digit7 | Key::Digit8 | Key::Digit9)
 }
 
 // Alphanumerics stay positional to preserve the original keyboard and game
@@ -338,6 +364,24 @@ mod _test {
         keyboard.update(press(Key::Digit1));
         keyboard.update(release(Key::Pad(KeyPad::Num1)));
         assert_eq!(keyboard.keys(), SpectrumKeys::NONE.with(K::Num1));
+    }
+    #[test]
+    fn symbols_of_the_digits() {
+        let mut keyboard = SpectrumKeyboard::new();
+        let shift = Key::Mod(KeyMod::LeftShift);
+        let quote = EventKey { semantic: Key::Char('"'), ..press(Key::Digit2) };
+        for (symbols, keys) in [(false, [K::CapsShift, K::Num2]), (true, [K::SymbolShift, K::P])] {
+            keyboard.set_symbols(symbols);
+            keyboard.update(press(shift));
+            keyboard.update(quote);
+            assert_eq!(keyboard.keys(), SpectrumKeys::NONE.with(keys[0]).with(keys[1]));
+            // Shift is released first, so the digit is no longer a symbol
+            keyboard.update(release(shift));
+            keyboard.update(EventKey { semantic: Key::Char('2'), ..release(Key::Digit2) });
+            assert_eq!(keyboard.keys(), SpectrumKeys::NONE);
+        }
+        keyboard.update(EventKey { semantic: Key::Char('2'), ..press(Key::Digit2) });
+        assert_eq!(keyboard.keys(), SpectrumKeys::NONE.with(K::Num2));
     }
     #[test]
     fn taps_and_repeats() {

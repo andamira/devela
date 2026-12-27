@@ -654,6 +654,7 @@ This release…
   - draws with Kitty images, sixels, octants, sextants, quadrants or half blocks,
     changing between them with F9.
   - F4 shows or hides the border.
+  - holds several keys at once in terminals with the Kitty keyboard protocol.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.
@@ -696,6 +697,7 @@ This release…
   - new type `Spectrum48Host`: runs a machine at its pace, or accelerated while it loads a tape.
   - new type `Spectrum48Picture`: the screen and its border, in the 16 colors.
   - new type `SpectrumKeyboard`: maps key events, also from hosts that don't report releases.
+    Its method `set_symbols` types the symbols of the digits in the host keyboard.
   - add methods `Spectrum48Machine::{type_keys, type_load}`.
 - add const `SpectrumColor::PALETTE_RGB8`.
 - add `ComputerAtari800XL`.

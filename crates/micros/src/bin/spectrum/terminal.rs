@@ -9,7 +9,7 @@ mod view;
 use self::{style::Style, view::View};
 use super::{cli::Frontend, export::Screen};
 use devela::{AppControlSet, Error, EventKey, EventKind, EventWindow, Key, KeyState, RunWait};
-use devela::{Duration, SystemInstant, TermCaps, TermLinux, TermMode, TimeDeadline, is};
+use devela::{Duration, SystemInstant, TermCap, TermCaps, TermLinux, TermMode, TimeDeadline, is};
 use devela_micros::{Spectrum48BorderFrame, Spectrum48Host, Spectrum48Picture, SpectrumColor};
 
 /// How long a message is shown.
@@ -50,7 +50,11 @@ impl Frontend for Terminal {
         }
     }
     fn live(&mut self, host: Spectrum48Host<'_>, name: &str) -> Result<(), String> {
-        let mut guest = Live(host.with_late_frames(LATE_FRAMES));
+        let mut guest = Live {
+            host: host.with_late_frames(LATE_FRAMES),
+            releases: false,
+        };
+        guest.host.keyboard.set_symbols(true);
         self.run(&mut guest, name).map_err(|e| e.to_string())
     }
     fn view(&mut self, screen: &Screen, border: SpectrumColor, name: &str) -> Result<(), String> {
@@ -75,6 +79,10 @@ trait Guest {
     }
     /// How long until it has to advance.
     fn wait(&self) -> Duration;
+    /// Tells whether the terminal says when the keys are released.
+    fn set_releases(&mut self, _releases: bool) {}
+    /// Releases the keys, when the terminal loses the focus.
+    fn release_all(&mut self) {}
     /// Handles a key, returning a message for the user or whether to finish.
     fn key(&mut self, key: EventKey) -> Response;
 }
@@ -84,27 +92,41 @@ enum Response {
     Quit,
 }
 
-struct Live<'a>(Spectrum48Host<'a>);
+struct Live<'a> {
+    host: Spectrum48Host<'a>,
+    releases: bool,
+}
 impl Guest for Live<'_> {
     fn advance(&mut self, elapsed: Duration) -> Result<bool, Box<dyn Error>> {
-        self.0.advance(elapsed).map_err(|e| e.to_string())?;
-        Ok(self.0.refresh())
+        self.host.advance(elapsed).map_err(|e| e.to_string())?;
+        Ok(self.host.refresh())
     }
     fn picture(&self) -> &Spectrum48Picture {
-        self.0.picture()
+        self.host.picture()
     }
     fn help(&self) -> &'static str {
-        is![self.0.machine.bus.tape.is_some(), "F5-F8 tape · ", ""]
+        is![self.host.machine.bus.tape.is_some(), "F5-F8 tape · ", ""]
     }
     fn wait(&self) -> Duration {
-        self.0.wait().unwrap_or(MESSAGE)
+        self.host.wait().unwrap_or(MESSAGE)
+    }
+    fn set_releases(&mut self, releases: bool) {
+        self.releases = releases;
+    }
+    fn release_all(&mut self) {
+        self.host.keyboard.release_all();
     }
     fn key(&mut self, key: EventKey) -> Response {
-        if let Some(message) = self.0.tape_key(key.semantic) {
+        if key.state == KeyState::Press
+            && let Some(message) = self.host.tape_key(key.semantic)
+        {
             return Response::Message(message);
         }
-        // Terminals don't tell when a key is released.
-        self.0.keyboard.tap(key);
+        if self.releases {
+            self.host.keyboard.update(key);
+        } else {
+            self.host.keyboard.tap(key);
+        }
         Response::None
     }
 }
@@ -134,7 +156,8 @@ impl Guest for Still<'_> {
         Self::HALF - Duration::from_nanos(past as u64)
     }
     fn key(&mut self, key: EventKey) -> Response {
-        let quit = matches!(key.semantic, Key::Escape | Key::Char('q'));
+        let quit =
+            key.state == KeyState::Press && matches!(key.semantic, Key::Escape | Key::Char('q'));
         is![quit, Response::Quit, Response::None]
     }
 }
@@ -147,7 +170,11 @@ impl Terminal {
         // Leaves the terminal as it was also when it's asked to finish.
         term.listen_app_controls(AppControlSet::Terminate | AppControlSet::Hangup);
         let session = term.session(TermMode::raw().fullscreen())?;
-        let caps: TermCaps = term.probe_image_capabilities()?;
+        let caps: TermCaps = term.probe_term_capabilities()?;
+        let releases = caps.has(TermCap::KittyKeyboard);
+        let keyboard = is![releases, TermMode::new().kitty_keyboard_all(), TermMode::new()];
+        let keyboard = term.session(keyboard)?;
+        guest.set_releases(releases);
         let mut style = self.style.unwrap_or_else(|| Style::best(caps));
 
         let mut view = View::new(size, style, self.border)?;
@@ -195,14 +222,16 @@ impl Terminal {
                         view.change(size, style, self.border)?;
                         dirty = true;
                     }
-                    EventKind::Key(key) if key.state != KeyState::Release => {
+                    EventKind::Window(EventWindow::FocusLost) => guest.release_all(),
+                    EventKind::Key(key) => {
+                        let pressed = key.state == KeyState::Press;
                         let control = key.mods.has_control();
                         match key.semantic {
-                            Key::Fn(10) => break 'live Ok(()),
+                            Key::Fn(10) if pressed => break 'live Ok(()),
                             // Some terminals keep F10 for their menu.
-                            Key::Char('\\') if control => break 'live Ok(()),
-                            Key::Fn(4) => self.border = !self.border,
-                            Key::Fn(9) => style = style.next(caps),
+                            Key::Char('\\') if control && pressed => break 'live Ok(()),
+                            Key::Fn(4) if pressed => self.border = !self.border,
+                            Key::Fn(9) if pressed => style = style.next(caps),
                             _ => {
                                 match guest.key(key) {
                                     Response::None => {}
@@ -226,7 +255,7 @@ impl Terminal {
             }
         };
         let _ = term.print(&view.forget_images()?);
-        drop(session);
+        drop((keyboard, session));
         result
     }
 }
