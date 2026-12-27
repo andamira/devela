@@ -82,11 +82,13 @@ pub(crate) struct pa_device_info {
     pub description: *const c_char,
 }
 
+/// Called once per listed device, and once more with a nonzero `eol` to end the list.
 pub(crate) type pa_device_info_cb_t =
     unsafe extern "C" fn(*mut pa_context, *const pa_device_info, c_int, *mut c_void);
 
 /* constants */
 
+/// The encoding of one sample.
 pub(crate) type pa_sample_format_t = c_int;
 pub(crate) const PA_SAMPLE_U8: pa_sample_format_t = 0;
 pub(crate) const PA_SAMPLE_S16LE: pa_sample_format_t = 3;
@@ -98,20 +100,24 @@ pub(crate) const PA_SAMPLE_S32BE: pa_sample_format_t = 8;
 pub(crate) const PA_SAMPLE_S24LE: pa_sample_format_t = 9;
 pub(crate) const PA_SAMPLE_S24BE: pa_sample_format_t = 10;
 
+/// The direction of a stream.
 pub(crate) type pa_stream_direction_t = c_int;
 pub(crate) const PA_STREAM_PLAYBACK: pa_stream_direction_t = 1;
 pub(crate) const PA_STREAM_RECORD: pa_stream_direction_t = 2;
 
+/// The state of a connection.
 pub(crate) type pa_context_state_t = c_int;
 pub(crate) const PA_CONTEXT_READY: pa_context_state_t = 4;
 pub(crate) const PA_CONTEXT_FAILED: pa_context_state_t = 5;
 pub(crate) const PA_CONTEXT_TERMINATED: pa_context_state_t = 6;
 
+/// The state of a pending request.
 pub(crate) type pa_operation_state_t = c_int;
 pub(crate) const PA_OPERATION_RUNNING: pa_operation_state_t = 0;
 
 pub(crate) const PA_CHANNELS_MAX: usize = 32;
 
+/// The speaker a channel is meant for.
 pub(crate) type pa_channel_position_t = c_int;
 pub(crate) const PA_CHANNEL_POSITION_MONO: pa_channel_position_t = 0;
 pub(crate) const PA_CHANNEL_POSITION_FRONT_LEFT: pa_channel_position_t = 1;
@@ -128,6 +134,7 @@ pub(crate) const PA_CHANNEL_POSITION_SIDE_RIGHT: pa_channel_position_t = 11;
 #[cfg(ffi_pulse··)]
 #[link(name = "pulse-simple")]
 unsafe extern "C" {
+    /// Connect to a server and open a stream, or return null and set `error`.
     pub(crate) fn pa_simple_new(
         server: *const c_char,
         name: *const c_char,
@@ -139,21 +146,27 @@ unsafe extern "C" {
         attr: *const pa_buffer_attr,
         error: *mut c_int,
     ) -> *mut pa_simple;
+    /// Close and free a stream.
     pub(crate) fn pa_simple_free(s: *mut pa_simple);
+    /// Write bytes, blocking until the server has taken them.
     pub(crate) fn pa_simple_write(
         s: *mut pa_simple,
         data: *const c_void,
         bytes: usize,
         error: *mut c_int,
     ) -> c_int;
+    /// Read bytes, blocking until the buffer is full.
     pub(crate) fn pa_simple_read(
         s: *mut pa_simple,
         data: *mut c_void,
         bytes: usize,
         error: *mut c_int,
     ) -> c_int;
+    /// Block until the written data has played.
     pub(crate) fn pa_simple_drain(s: *mut pa_simple, error: *mut c_int) -> c_int;
+    /// Discard the buffered data.
     pub(crate) fn pa_simple_flush(s: *mut pa_simple, error: *mut c_int) -> c_int;
+    /// Return the stream latency in microseconds, `u64::MAX` on error.
     pub(crate) fn pa_simple_get_latency(s: *mut pa_simple, error: *mut c_int) -> u64;
 }
 
@@ -163,42 +176,57 @@ unsafe extern "C" {
     /// Returns a string describing a PulseAudio error code.
     pub(crate) fn pa_strerror(error: c_int) -> *const c_char;
 
+    /// Allocate an event loop.
     pub(crate) fn pa_mainloop_new() -> *mut pa_mainloop;
+    /// Free an event loop.
     pub(crate) fn pa_mainloop_free(m: *mut pa_mainloop);
+    /// Return the interface of an event loop, to create a context on it.
     pub(crate) fn pa_mainloop_get_api(m: *mut pa_mainloop) -> *mut pa_mainloop_api;
+    /// Run one round of the event loop, waiting for events if `block` is nonzero.
     pub(crate) fn pa_mainloop_iterate(
         m: *mut pa_mainloop,
         block: c_int,
         retval: *mut c_int,
     ) -> c_int;
 
+    /// Create a connection context, under the given application name.
     pub(crate) fn pa_context_new(
         mainloop: *mut pa_mainloop_api,
         name: *const c_char,
     ) -> *mut pa_context;
+    /// Release a reference to a context.
     pub(crate) fn pa_context_unref(c: *mut pa_context);
+    /// Start connecting to a server, a null one meaning the default.
     pub(crate) fn pa_context_connect(
         c: *mut pa_context,
         server: *const c_char,
         flags: c_int,
         api: *const c_void,
     ) -> c_int;
+    /// Disconnect from the server.
     pub(crate) fn pa_context_disconnect(c: *mut pa_context);
+    /// Return the state of the connection.
     pub(crate) fn pa_context_get_state(c: *const pa_context) -> pa_context_state_t;
+    /// Return the last error code of the context.
     pub(crate) fn pa_context_errno(c: *const pa_context) -> c_int;
 
     // Both callbacks receive a struct that starts like `pa_device_info`.
+
+    /// Request the list of sinks, the playback devices.
     pub(crate) fn pa_context_get_sink_info_list(
         c: *mut pa_context,
         cb: pa_device_info_cb_t,
         userdata: *mut c_void,
     ) -> *mut pa_operation;
+    /// Request the list of sources, the capture devices.
     pub(crate) fn pa_context_get_source_info_list(
         c: *mut pa_context,
         cb: pa_device_info_cb_t,
         userdata: *mut c_void,
     ) -> *mut pa_operation;
 
+    /// Return the state of a pending request.
     pub(crate) fn pa_operation_get_state(o: *const pa_operation) -> pa_operation_state_t;
+    /// Release a reference to a pending request.
     pub(crate) fn pa_operation_unref(o: *mut pa_operation);
 }

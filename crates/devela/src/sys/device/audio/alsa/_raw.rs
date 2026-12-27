@@ -54,6 +54,7 @@ pub(crate) const SND_PCM_ACCESS_RW_INTERLEAVED: snd_pcm_access_t = 3;
 /// Read/write access with one buffer per channel.
 pub(crate) const SND_PCM_ACCESS_RW_NONINTERLEAVED: snd_pcm_access_t = 4;
 // pub(crate) const SND_PCM_ACCESS_LAST: snd_pcm_access_t = 4;
+/// How the samples are accessed and arranged.
 pub(crate) type snd_pcm_access_t = c_uint;
 
 // pub(crate) const SND_PCM_FORMAT_UNKNOWN: snd_pcm_format_t = -1;
@@ -120,6 +121,7 @@ pub(crate) const SND_PCM_FORMAT_S24_3LE: snd_pcm_format_t = 32;
 // pub(crate) const SND_PCM_FORMAT_IEC958_SUBFRAME: snd_pcm_format_t = 18;
 // pub(crate) const SND_PCM_FORMAT_S20: snd_pcm_format_t = 25;
 // pub(crate) const SND_PCM_FORMAT_U20: snd_pcm_format_t = 27;
+/// The encoding of one sample.
 pub(crate) type snd_pcm_format_t = c_int;
 
 pub(crate) const SND_CHMAP_FL: c_uint = 3;
