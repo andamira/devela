@@ -4,7 +4,7 @@
 
 use super::{
     args::{self, Group, Opt},
-    export::{Screen, save},
+    export::{Export, Screen},
     host::{self, prelude::*},
     program::{self, BUILTIN, Rom},
     tapes::{Media, Shelf, is_tape},
@@ -64,7 +64,7 @@ const MACHINE: Group = (
         Opt::value("--rom", "FILE", ROM).short('r'),
         Opt::flag("--live", "Run a program.bin with interrupts, until it's closed"),
         Opt::flag("--boot", "Start from the ROM, when there isn't a tape"),
-        Opt::value("--frames", "N", "Run N frames, 50 each second, and save the screen"),
+        Opt::value("--frames", "N", "Run N frames, 50 each second, and save the output"),
     ],
 );
 const ROM: &str = is![
@@ -163,6 +163,7 @@ fn help<F: Frontend>(styles: [&str; 2]) -> String {
     picture.scr  A screen, to show it
 
   With an output.ppm or output.scr it saves the screen instead of showing it.
+  With an output.wav and --frames it saves the sound.
 ",
         F::PLACE
     );
@@ -265,15 +266,16 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
         return front.live(host, Media { name: "BASIC", tape: o.tape, shelf: &shelf });
     };
     let [output] = o.paths[..] else {
-        return Err("--frames needs an output.ppm or output.scr".into());
+        return Err("--frames needs an output.ppm, output.scr or output.wav".into());
     };
     check_output(output, o.rom, "ROM")?;
     check_output(output, o.tape, "tape")?;
+    let mut export = Export::new(output)?;
     for _ in 0..n {
-        machine.frame().map_err(|e| e.to_string())?;
+        export.frame(&mut machine, |_| false)?;
     }
     host::tell(&format!("{n} frames, PC={:04X}", machine.cpu.pc));
-    save(machine.bus.screen(), output)
+    export.save(machine.bus.screen())
 }
 
 /// Shows a display file, or runs a program directly.
@@ -302,6 +304,11 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     let name = host::file_name(input);
     let bytes = read(input)?;
 
+    let mut export = output.map(Export::new).transpose()?;
+    if o.frames.is_none() && matches!(export, Some(Export::Sound(..))) {
+        return Err("a .wav needs --frames N".into());
+    }
+
     let shelf = Shelf::default();
     let mut ram = [0; S::RAM_LEN as usize];
     let (screen, ula): (&Screen, SpectrumUlaOut) = match kind {
@@ -319,7 +326,9 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
                 return front.live(host, Media { name, tape: None, shelf: &shelf });
             }
             let ula = match o.frames {
-                Some(n) => run_frames(program::machine(&bytes, rom, &mut ram)?, n)?,
+                Some(n) => {
+                    run_frames(program::machine(&bytes, rom, &mut ram)?, n, export.as_mut())?
+                }
                 None => {
                     let program::Run { instructions, cycles, ula, cpu } =
                         program::run(&bytes, rom, &mut ram)?;
@@ -340,17 +349,22 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
         }
         _ => return Err("expected a .tap, .bin or .scr file".into()),
     };
-    match output {
-        Some(output) => save(screen, output),
+    match export {
+        Some(export) => export.save(screen),
         None => front.view(screen, ula.border(), name),
     }
 }
 
 /// Runs a program for some frames, or until it returns.
-fn run_frames(mut machine: Spectrum48Machine<'_>, n: u32) -> Result<SpectrumUlaOut, String> {
-    let mut done = 0;
+fn run_frames(
+    mut machine: Spectrum48Machine<'_>,
+    n: u32,
+    export: Option<&mut Export<'_>>,
+) -> Result<SpectrumUlaOut, String> {
+    let (mut done, mut none) = (0, Export::Screen(""));
+    let export = export.unwrap_or(&mut none);
     for _ in 0..n {
-        is! { !program::advance(&mut machine)?, break }
+        is! { !export.frame(&mut machine, program::has_returned)?, break }
         done += 1;
     }
     let base = (S::ROM_FRAMES_ADDR - S::RAM_ADDR) as usize;

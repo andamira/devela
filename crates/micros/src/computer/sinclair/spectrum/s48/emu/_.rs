@@ -41,6 +41,21 @@ pub struct Spectrum48Bus<'a> {
 }
 
 impl Spectrum48Bus<'_> {
+    /// Returns the level of the speaker, for a [`SpectrumSound`][crate::SpectrumSound].
+    ///
+    /// Besides the bit of the speaker, much softer, there are the ones of the tape,
+    /// when it's written and when it's read.
+    #[cfg(feature = "spectrum_sound")]
+    pub fn sound_level(&self) -> i16 {
+        const SPEAKER: i16 = 20_000;
+        const TAPE: i16 = 2_500;
+        const MIC: i16 = 1_000;
+        let tape = self.tape.as_ref().is_none_or(SpectrumTape::level);
+        i16::from(self.ula.ear()) * SPEAKER
+            + i16::from(tape) * TAPE
+            + i16::from(self.ula.mic()) * MIC
+    }
+
     /// Borrows the active display file without copying.
     pub fn screen(&self) -> &[u8; S::SCREEN_LEN as usize] {
         self.ram.first_chunk().unwrap()

@@ -1,21 +1,77 @@
 //
-//! Saves the display to a file.
+//! Saves the display, or the sound, to a file.
 //
 
 use super::host::{self, prelude::*};
-use devela::Pnm;
-use devela_micros::ComputerSpectrum48 as S;
+use devela::{AudioChannels, PcmSample, PcmSpec, PcmWav, Pnm, is};
+use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumSound};
 
 pub(super) type Screen = [u8; S::SCREEN_LEN as usize];
 
-/// Saves the display as an `.scr` or `.ppm` file, depending on the extension of the path.
-pub(super) fn save(screen: &Screen, path: &str) -> Result<(), String> {
-    match host::extension(path) {
-        Some("scr") => host::write(path, screen),
-        Some("ppm") => host::write(path, &ppm(screen)?),
-        _ => return Err("expected .scr or .ppm output".into()),
+/// What is saved of a machine, depending on the extension of the path.
+pub(super) enum Export<'a> {
+    /// The last screen, in a `.scr` or `.ppm`.
+    Screen(&'a str),
+    /// The sound of every frame, in a `.wav`.
+    Sound(&'a str, Box<SpectrumSound>, Vec<i16>),
+}
+
+impl<'a> Export<'a> {
+    /// The samples per second of a `.wav`.
+    const RATE: u32 = 48_000;
+
+    pub(super) fn new(path: &'a str) -> Result<Self, String> {
+        match host::extension(path) {
+            Some("scr" | "ppm") => Ok(Self::Screen(path)),
+            Some("wav") => {
+                let sound = SpectrumSound::new(Self::RATE).unwrap();
+                Ok(Self::Sound(path, Box::new(sound), vec![]))
+            }
+            _ => Err("expected a .scr, .ppm or .wav output".into()),
+        }
     }
-    .map_err(|e| format!("{}: {e}", path))
+
+    /// Runs a frame, or until `stops` says so after a step. Returns whether it ended.
+    pub(super) fn frame(
+        &mut self,
+        machine: &mut Spectrum48Machine<'_>,
+        stops: impl Fn(&Spectrum48Machine<'_>) -> bool,
+    ) -> Result<bool, String> {
+        let ended = loop {
+            let step = match self {
+                Self::Screen(_) => machine.step(),
+                Self::Sound(_, sound, _) => machine.step_with_sound(sound),
+            };
+            let end = step.map_err(|e| e.to_string())?;
+            is! { stops(machine), break false }
+            is! { end, break true }
+        };
+        if let Self::Sound(_, sound, samples) = self {
+            let start = samples.len();
+            samples.resize(start + sound.len(), 0);
+            sound.read(&mut samples[start..]);
+        }
+        Ok(ended)
+    }
+
+    pub(super) fn save(&self, screen: &Screen) -> Result<(), String> {
+        let (path, saved) = match self {
+            Self::Screen(path) if host::extension(path) == Some("scr") => {
+                (path, host::write(path, screen))
+            }
+            Self::Screen(path) => (path, host::write(path, &ppm(screen)?)),
+            Self::Sound(path, sound, samples) => {
+                (path, host::write(path, &wav(samples, sound.rate())?))
+            }
+        };
+        saved.map_err(|e| format!("{path}: {e}"))
+    }
+}
+
+fn wav(samples: &[i16], rate: u32) -> Result<Vec<u8>, String> {
+    let bytes: Vec<u8> = samples.iter().flat_map(|sample| sample.to_le_bytes()).collect();
+    let spec = PcmSpec::new(PcmSample::I16, AudioChannels::Mono, rate);
+    PcmWav::spec_to_vec(spec, &bytes).map_err(|e| e.to_string())
 }
 
 pub(super) fn ppm(screen: &Screen) -> Result<Vec<u8>, String> {

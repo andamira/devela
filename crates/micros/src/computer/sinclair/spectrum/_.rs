@@ -10,6 +10,7 @@
 //! bare-metal program entry contract.
 //! The `spectrum_tape` feature adds standard TAP playback independent of the
 //! machine model, with the nominal 3.5 MHz timing of the 48K Spectrum.
+//! The `spectrum_sound` feature turns the level of the speaker into samples.
 //!
 //! # ZX Spectrum 48K
 //!
@@ -53,6 +54,8 @@ crate::mods_in! {
     mod keyboard;
     #[cfg(feature = "spectrum")]
     mod main;
+    #[cfg(feature = "spectrum_sound")]
+    mod sound;
     #[cfg(feature = "spectrum_tape")]
     mod tape;
     #[cfg(feature = "spectrum")]
@@ -77,6 +80,8 @@ crate::mods_out! { // _mods
         pub use super::{canvas::SpectrumAttrCanvas, canvas_pixels::SpectrumPixelCanvas};
         #[cfg(feature = "spectrum48_host")]
         pub use super::keyboard::SpectrumKeyboard;
+        #[cfg(feature = "spectrum_sound")]
+        pub use super::sound::SpectrumSound;
         #[cfg(feature = "spectrum_tape")]
         pub use super::tape::{SpectrumTapError, SpectrumTape};
         // #[cfg(feature = "spectrum16")]

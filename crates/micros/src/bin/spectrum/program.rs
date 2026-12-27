@@ -3,7 +3,6 @@
 //
 
 use super::host::prelude::*;
-use devela::is;
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48Bus, Spectrum48Machine, SpectrumKeys, SpectrumUlaOut, Z80Cpu,
 };
@@ -73,12 +72,8 @@ pub(super) fn machine<'a>(
 }
 
 // Stop when the synthetic caller regains control, even partway through a frame.
-pub(super) fn advance(machine: &mut Spectrum48Machine<'_>) -> Result<bool, String> {
-    loop {
-        let end = machine.step().map_err(|e| e.to_string())?;
-        is! { (machine.cpu.pc, machine.cpu.sp) == EXIT, return Ok(false) }
-        is! { end, return Ok(true) }
-    }
+pub(super) fn has_returned(machine: &Spectrum48Machine<'_>) -> bool {
+    (machine.cpu.pc, machine.cpu.sp) == EXIT
 }
 
 pub(super) fn run(

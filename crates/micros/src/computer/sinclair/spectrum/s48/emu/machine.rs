@@ -3,6 +3,8 @@
 //
 
 use super::{S, Spectrum48Border, Spectrum48Bus};
+#[cfg(feature = "spectrum_sound")]
+use crate::SpectrumSound;
 use crate::{SpectrumKeys, SpectrumUlaOut, Z80Bus, Z80Cpu, Z80Unsupported};
 
 #[doc = crate::_tags!(hw state)]
@@ -96,12 +98,17 @@ impl<'a> Spectrum48Machine<'a> {
         &mut self,
         border: &mut Spectrum48Border,
     ) -> Result<bool, Z80Unsupported> {
-        let phase = self.phase;
-        let color = self.bus.ula.border();
-        let end = self.step()?;
-        let elapsed = if end { S::FRAME_TSTATES - phase + self.phase } else { self.phase - phase };
+        let (phase, color) = (self.phase, self.bus.ula.border());
+        let (end, elapsed) = self.timed_step()?;
         border.record(phase, elapsed, color);
         Ok(end)
+    }
+    /// Executes one step, also returning how many T-states it took.
+    fn timed_step(&mut self) -> Result<(bool, u32), Z80Unsupported> {
+        let phase = self.phase;
+        let end = self.step()?;
+        let elapsed = if end { S::FRAME_TSTATES - phase + self.phase } else { self.phase - phase };
+        Ok((end, elapsed))
     }
 
     /// Runs to the next frame boundary, capturing a completed border raster.
@@ -110,6 +117,23 @@ impl<'a> Spectrum48Machine<'a> {
         border: &mut Spectrum48Border,
     ) -> Result<(), Z80Unsupported> {
         while !self.step_with_border(border)? {}
+        Ok(())
+    }
+
+    /// Executes one step and adds the level of the speaker over its T-states.
+    ///
+    /// Like the border, it changes at the end of the instruction.
+    #[cfg(feature = "spectrum_sound")]
+    pub fn step_with_sound(&mut self, sound: &mut SpectrumSound) -> Result<bool, Z80Unsupported> {
+        let level = self.bus.sound_level();
+        let (end, elapsed) = self.timed_step()?;
+        sound.add(level, elapsed);
+        Ok(end)
+    }
+    /// Runs to the next frame boundary, adding its sound.
+    #[cfg(feature = "spectrum_sound")]
+    pub fn frame_with_sound(&mut self, sound: &mut SpectrumSound) -> Result<(), Z80Unsupported> {
+        while !self.step_with_sound(sound)? {}
         Ok(())
     }
 
@@ -236,6 +260,33 @@ mod _test {
         assert_eq!(frame.color_at(8, 0), Some(Blue)); // the ULA delays its port 4 T-states
         assert_eq!(frame.color_at(16, 0), Some(Yellow));
         assert_eq!(frame.color_at(-32, 1), Some(Yellow));
+    }
+    #[test]
+    #[cfg(feature = "spectrum_sound")]
+    fn speaker() {
+        let mut rom = [0; 16384];
+        // LD A,16; loop: XOR 16; OUT (FE),A; LD B,250; DJNZ; JR loop
+        let code = [0x3E, 16, 0xEE, 16, 0xD3, 0xFE, 6, 250, 0x10, 0xFE, 0x18, 0xF6];
+        rom[..code.len()].copy_from_slice(&code);
+        let mut ram = [0; 49152];
+        let mut machine = Spectrum48Machine::boot(&rom, &mut ram);
+        let mut sound = SpectrumSound::new(48_000).unwrap();
+        let (mut samples, mut buf) = ([0; 48_000], [0; 1000]);
+        let mut len = 0;
+        for _ in 0..50 {
+            machine.frame_with_sound(&mut sound).unwrap();
+            let read = sound.read(&mut buf);
+            samples[len..][..read].copy_from_slice(&buf[..read]);
+            len += read;
+        }
+        assert_eq!(len, 50 * 69_888 * 48 / 3500);
+        // 3282 T-states for each change, and a few more for the delays of the port
+        // once it's centered, in the second half
+        let half = samples[len / 2..len].windows(2);
+        let crossings = half.filter(|s| (s[0] < 0) != (s[1] < 0)).count();
+        assert!((530..=533).contains(&crossings), "{crossings}");
+        let highest = *samples[len / 2..len].iter().max().unwrap();
+        assert!((11_000..13_500).contains(&highest), "{highest}"); // 12% over each step
     }
     #[test]
     fn pulse_and_carry() {

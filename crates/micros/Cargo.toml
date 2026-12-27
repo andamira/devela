@@ -139,14 +139,15 @@ computer_all = [
 		spectrum_all = [
 			"spectrum48_host",
 		]
+			spectrum_sound = ["spectrum", "devela/float"]
 			spectrum_tape = ["spectrum"]
 			spectrum48 = ["spectrum"]
 			spectrum48_emu = ["spectrum48", "spectrum_tape", "z80_emu"]
-			spectrum48_host = ["spectrum48_emu", "devela/event", "devela/run"]
+			spectrum48_host = ["spectrum48_emu", "spectrum_sound", "devela/event", "devela/run"]
 			# embeds the ROMs found in assets/spectrum/, which have their own licenses
 			spectrum_roms = ["spectrum"]
 			# frontends
-			spectrum_cli = ["spectrum48_host", "alloc", "devela/pnm", "devela/time"]
+			spectrum_cli = ["spectrum48_host", "alloc", "devela/pnm", "devela/time", "devela/wav"]
 			# it can use `std`, but doesn't need it
 			spectrum_tui = ["spectrum_cli",
 				"devela/base64", "devela/braille", "devela/unitile", # data

@@ -40,7 +40,9 @@ cargo run -p devela_micros --release --features spectrum_x11 --bin devela-spectr
 For manual transport, add `--manual-tape`. Headless `--frames` with
 `--fast-load` still consumes the complete tape before counting output frames.
 
-Both can also export the display without showing it, with `--frames N OUTPUT.ppm`.
+Both can also export the display without showing it, with `--frames N OUTPUT.ppm`,
+or the sound of those frames, with `--frames N OUTPUT.wav`.
+They still don't play it.
 
 ## Without `std`
 
@@ -57,7 +59,11 @@ cargo build --release --bin devela-spectrum-tui -p devela_micros \
 ```
 
 It takes around 400 KB, and less memory. It uses somewhat more CPU, because that target
-doesn't have vector instructions. `aarch64-unknown-none` builds too, but it hasn't been tried.
+doesn't have vector instructions.
+
+It has also been run, in an emulator, for other architectures:
+`aarch64-unknown-none`, `armv7a-none-eabihf`, `riscv64gc-unknown-none-elf`
+and `riscv32imac-unknown-none-elf`. There isn't a target like these for 32-bit x86.
 
 ## While it runs
 

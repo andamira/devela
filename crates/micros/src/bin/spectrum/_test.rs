@@ -3,9 +3,10 @@
 //
 
 use super::{
-    export::{Screen, ppm},
-    program::{BLANK, BUILTIN, Run, advance, machine, run},
+    export::{Export, Screen, ppm},
+    program::{BLANK, BUILTIN, Run, has_returned, machine, run},
 };
+use devela::{AudioChannels, PcmSample, PcmSpec, PcmWav};
 use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumColor, SpectrumKeys};
 use std::{env, fs};
 
@@ -65,6 +66,37 @@ fn direct_loader_errors() {
 }
 
 #[test]
+fn exported_sound() {
+    let path = env::temp_dir().join(format!("devela-sound-{}.wav", std::process::id()));
+    // LD A,16; LD C,200
+    // loop: XOR 16; OUT (FE),A; LD B,250; DJNZ; DEC C; JR NZ,loop; RET
+    #[rustfmt::skip]
+    let code = [
+        0x3E, 16, 0x0E, 200,
+        0xEE, 16, 0xD3, 0xFE, 6, 250, 0x10, 0xFE, 0x0D, 0x20, 0xF5, 0xC9,
+    ];
+    let mut ram = [0; 49152];
+    let mut guest = machine(&code, BLANK, &mut ram).unwrap();
+    guest.cpu.iff1 = false; // there isn't a ROM to handle the interrupts
+    let mut export = Export::new(path.to_str().unwrap()).unwrap();
+    let mut frames = 0_usize;
+    while export.frame(&mut guest, has_returned).unwrap() {
+        frames += 1;
+    }
+    assert_eq!(frames, 9);
+    export.save(guest.bus.screen()).unwrap();
+    let file = PcmWav::from_vec(fs::read(&path).unwrap()).unwrap();
+    let spec = PcmSpec::new(PcmSample::I16, AudioChannels::Mono, 48_000);
+    assert_eq!(file.spec().unwrap(), spec);
+    let whole = |frames| frames * 69_888 * 48 / 3500;
+    assert!((whole(frames)..whole(frames + 1)).contains(&file.frames()));
+    let samples = file.data_bytes().chunks(2).map(|s| i16::from_le_bytes([s[0], s[1]]));
+    assert!(samples.max().unwrap() > 9_000);
+    fs::remove_file(path).unwrap();
+    assert!(Export::new("a.txt").is_err() && Export::new("wav").is_err());
+}
+
+#[test]
 #[ignore = "requires SPECTRUM_ROM and SPECTRUM_PAINT paths"]
 fn paint_with_rom() {
     use devela_micros::SpectrumKey as K;
@@ -72,21 +104,22 @@ fn paint_with_rom() {
     let image = fs::read(env::var_os("SPECTRUM_PAINT").unwrap()).unwrap();
     let mut ram = [0; 49152];
     let mut guest = machine(&image, rom.as_slice().try_into().unwrap(), &mut ram).unwrap();
+    let mut export = Export::new("a.scr").unwrap();
     for _ in 0..150 {
-        assert!(advance(&mut guest).unwrap());
+        assert!(export.frame(&mut guest, has_returned).unwrap());
     }
     assert_eq!(guest.bus.ram[(S::ROM_FRAMES_ADDR - S::RAM_ADDR) as usize], 150);
     assert!(guest.cpu.halted);
     let initial = *guest.bus.screen();
     guest.bus.keys = SpectrumKeys::NONE.with(K::D).with(K::Space);
     for _ in 0..5 {
-        assert!(advance(&mut guest).unwrap());
+        assert!(export.frame(&mut guest, has_returned).unwrap());
     }
     guest.bus.keys = SpectrumKeys::NONE;
-    assert!(advance(&mut guest).unwrap());
+    assert!(export.frame(&mut guest, has_returned).unwrap());
     let painted = *guest.bus.screen();
     assert_ne!(painted, initial);
-    assert!(advance(&mut guest).unwrap());
+    assert!(export.frame(&mut guest, has_returned).unwrap());
     assert_eq!(guest.bus.screen(), &painted);
 }
 

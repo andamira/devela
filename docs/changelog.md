@@ -674,6 +674,7 @@ This release…
 - change the tape while the emulators run, with a menu to find it, and load it from the start.
 - make `std` optional in `devela-spectrum-tui`, that can also be a static executable
   without any library, in targets like `x86_64-unknown-none`.
+- save the sound of the frames that run in a `.wav`, with `--frames N OUTPUT.wav`.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.
@@ -710,6 +711,9 @@ This release…
 - add standard pulse constants and `SpectrumTape` methods for bit rate and tape duration;
   display the nominal duration when mounting a TAP image.
 - add `SpectrumTape` methods `position`, `position_tstates`, `image` and `block_count`.
+- add `SpectrumSound`, turning the level of the speaker into samples at any rate,
+  with the `spectrum_sound` feature, `Spectrum48Bus::sound_level`
+  and `Spectrum48Machine` methods `step_with_sound` and `frame_with_sound`.
 - add methods `Spectrum48Machine::reset` and `Spectrum48Host::{reset, load_tape}`.
 - add documentation metadata to the Spectrum and Z80 emulator types.
 - add automatic Spectrum tape transport based on sustained EAR port polling.
