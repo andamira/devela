@@ -10,11 +10,20 @@
 //   - struct HwParams
 
 use super::_raw;
+#[cfg(ffi_alsa··)]
+use crate::c_void;
 use crate::{AlsaError, AudioChannels, PcmBuf, PcmLayout, PcmSampleType, PcmSpec};
 use crate::{Ptr, c_int, c_uint, is, whilst};
 
+/// Times an interrupted transfer is retried after recovering the stream.
+#[cfg(ffi_alsa··)]
+const MAX_RECOVERIES: usize = 3;
+
 #[doc = crate::_tags!(audio linux guard)]
 /// Owned ALSA PCM stream handle.
+///
+/// Transfers recover from underruns, overruns and suspends, and are then retried.
+/// The frames a capture stream lost meanwhile are not reported.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio", struct AlsaPcmHandle),
     #[cfg(target_pointer_width = "32")]
@@ -350,10 +359,8 @@ impl AlsaPcmHandle {
     fn write_pcm<T>(&mut self, pcm: PcmBuf<T, &[T]>) -> Result<usize, AlsaError> {
         let frames = pcm.frames().ok_or_else(AlsaError::incomplete_frames)?;
         let frames = frames as _raw::snd_pcm_uframes_t;
-        unsafe {
-            let written = _raw::snd_pcm_writei(self.raw, pcm.data.as_ptr().cast(), frames);
-            self.io_result(written)
-        }
+        let (raw, data) = (self.raw, pcm.data.as_ptr().cast::<c_void>());
+        self.transfer(|| unsafe { _raw::snd_pcm_writei(raw, data, frames) })
     }
     /// Writes all requested interleaved frames.
     fn write_all_pcm<T>(&mut self, pcm: PcmBuf<T, &[T]>) -> Result<(), AlsaError> {
@@ -384,10 +391,8 @@ impl AlsaPcmHandle {
         let mut ptrs = [Ptr::null_mut(); AudioChannels::MAX_COUNT];
         is![planes > ptrs.len(), return Err(AlsaError::too_many_channels(planes, ptrs.len()))];
         whilst! { i in 0..planes; { ptrs[i] = pcm.data[i].as_ptr().cast_mut().cast(); }}
-        unsafe {
-            let written = _raw::snd_pcm_writen(self.raw, ptrs.as_mut_ptr(), frames);
-            self.io_result(written)
-        }
+        let raw = self.raw;
+        self.transfer(|| unsafe { _raw::snd_pcm_writen(raw, ptrs.as_mut_ptr(), frames) })
     }
     /// Writes all requested planar frames.
     fn write_all_planar_pcm<T: PcmSampleType>(
@@ -418,10 +423,8 @@ impl AlsaPcmHandle {
     fn read_pcm<T>(&mut self, mut pcm: PcmBuf<T, &mut [T]>) -> Result<usize, AlsaError> {
         let frames = pcm.frames().ok_or_else(AlsaError::incomplete_frames)?;
         let frames = frames as _raw::snd_pcm_uframes_t;
-        unsafe {
-            let read = _raw::snd_pcm_readi(self.raw, pcm.data_mut().as_mut_ptr().cast(), frames);
-            self.io_result(read)
-        }
+        let (raw, buffer) = (self.raw, pcm.data_mut().as_mut_ptr().cast::<c_void>());
+        self.transfer(|| unsafe { _raw::snd_pcm_readi(raw, buffer, frames) })
     }
     /// Reads all requested interleaved frames.
     fn read_all_pcm<T>(&mut self, pcm: PcmBuf<T, &mut [T]>) -> Result<(), AlsaError> {
@@ -453,10 +456,8 @@ impl AlsaPcmHandle {
         is![planes > ptrs.len(), return Err(AlsaError::too_many_channels(planes, ptrs.len()))];
         let data = pcm.planes_mut();
         whilst! { i in 0..planes; { ptrs[i] = data[i].as_mut_ptr().cast(); }}
-        unsafe {
-            let read = _raw::snd_pcm_readn(self.raw, ptrs.as_mut_ptr(), frames);
-            self.io_result(read)
-        }
+        let raw = self.raw;
+        self.transfer(|| unsafe { _raw::snd_pcm_readn(raw, ptrs.as_mut_ptr(), frames) })
     }
     /// Reads all requested planar frames.
     fn read_all_planar_pcm<T: PcmSampleType>(
@@ -472,24 +473,30 @@ impl AlsaPcmHandle {
             let mut ptrs = [Ptr::null_mut(); AudioChannels::MAX_COUNT];
             is![planes > ptrs.len(), return Err(AlsaError::too_many_channels(planes, ptrs.len()))];
             whilst! { i in 0..planes; { ptrs[i] = data[i][done..].as_mut_ptr().cast(); }}
-            unsafe {
-                let raw_remaining = remaining as _raw::snd_pcm_uframes_t;
-                let read = _raw::snd_pcm_readn(self.raw, ptrs.as_mut_ptr(), raw_remaining);
-                let n = self.io_result(read)?;
-                Self::check_progress(n, remaining)?;
-                done += n;
-            }
+            let (raw, frames) = (self.raw, remaining as _raw::snd_pcm_uframes_t);
+            let n =
+                self.transfer(|| unsafe { _raw::snd_pcm_readn(raw, ptrs.as_mut_ptr(), frames) })?;
+            Self::check_progress(n, remaining)?;
+            done += n;
         }
         Ok(())
     }
 
     /* low-level result handling */
-    fn io_result(&mut self, frames: _raw::snd_pcm_sframes_t) -> Result<usize, AlsaError> {
-        if frames >= 0 {
-            Ok(frames as usize)
-        } else {
-            let recovered = unsafe { _raw::snd_pcm_recover(self.raw, frames as c_int, 1) };
-            if recovered < 0 { Err(AlsaError::Code(recovered)) } else { Ok(0) }
+
+    /// Runs a transfer, repeating it after recovering from an xrun, a suspend or a signal.
+    fn transfer(
+        &mut self,
+        mut io: impl FnMut() -> _raw::snd_pcm_sframes_t,
+    ) -> Result<usize, AlsaError> {
+        let mut recoveries = 0;
+        loop {
+            let frames = io();
+            is![frames >= 0, return Ok(frames as usize)];
+            let error = frames as c_int;
+            AlsaError::result(unsafe { _raw::snd_pcm_recover(self.raw, error, 1) })?;
+            recoveries += 1;
+            is![recoveries > MAX_RECOVERIES, return Err(AlsaError::Code(error))];
         }
     }
 }

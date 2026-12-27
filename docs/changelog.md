@@ -332,6 +332,8 @@ This release…
 - add PulseAudio sink and source listing: `Pulse::{pcm_devices, for_each_pcm_device}`.
 - fix compiling `alsa` together with `safe_sys`.
 - move the ALSA conversions of the shared audio types into the `alsa` module.
+- fix ALSA `write_all` and `read_all` failing with `NoProgress` after an underrun or overrun,
+  by retrying each transfer after recovering the stream.
 
 ##### sys::device::display::android
 - add `AndroidSurfaceUi` to render UI draw lists with the software renderer shared with X11.
