@@ -11,6 +11,9 @@
 use super::_raw;
 use crate::{PcmBuf, PcmLayout, PcmSampleType, PcmSpec, PulseError};
 
+/// Samples interleaved or separated per transfer of a planar buffer.
+const PLANAR_SAMPLES: usize = 1024;
+
 #[doc = crate::_tags!(audio linux guard)]
 /// Owned PulseAudio PCM stream.
 #[doc = crate::_doc_meta!{
@@ -18,7 +21,9 @@ use crate::{PcmBuf, PcmLayout, PcmSampleType, PcmSpec, PulseError};
     #[cfg(target_pointer_width = "64")]
     test_size_of(PulsePcmHandle = 16|128),
 }]
-/// It is opened by [`Pulse`][crate::Pulse], with a fixed spec and interleaved frames.
+/// It is opened by [`Pulse`][crate::Pulse], with a fixed spec.
+/// Its frames travel interleaved, so planar buffers are converted on the way,
+/// and both kinds can be used on the same stream.
 /// The connection is closed on drop, discarding what is still queued,
 /// so call [`drain`](Self::drain) to hear the end of a playback.
 ///
@@ -107,6 +112,28 @@ impl PulsePcmHandle {
         self.write_from(data).map(|_| ())
     }
 
+    /// Writes all the planar frames. Returns their number.
+    ///
+    /// # Errors
+    /// The same as [`write`](Self::write).
+    pub fn write_planar<T: PcmSampleType>(
+        &mut self,
+        pcm: PcmBuf<T, &[&[T]]>,
+    ) -> Result<usize, PulseError> {
+        self.validate::<T>(pcm.spec)?;
+        self.write_planar_pcm(pcm)
+    }
+    /// Writes all the planar frames.
+    ///
+    /// # Errors
+    /// The same as [`write`](Self::write).
+    pub fn write_all_planar<T: PcmSampleType>(
+        &mut self,
+        pcm: PcmBuf<T, &[&[T]]>,
+    ) -> Result<(), PulseError> {
+        self.write_planar(pcm).map(|_| ())
+    }
+
     /* capture */
 
     /// Fills the buffer with interleaved frames. Returns their number.
@@ -146,12 +173,33 @@ impl PulsePcmHandle {
     pub fn read_all_into<T: PcmSampleType>(&mut self, data: &mut [T]) -> Result<(), PulseError> {
         self.read_into(data).map(|_| ())
     }
+    /// Fills the planes with frames. Returns their number.
+    ///
+    /// # Errors
+    /// The same as [`read`](Self::read).
+    pub fn read_planar<T: PcmSampleType>(
+        &mut self,
+        pcm: PcmBuf<T, &mut [&mut [T]]>,
+    ) -> Result<usize, PulseError> {
+        self.validate::<T>(pcm.spec)?;
+        self.read_planar_pcm(pcm)
+    }
+    /// Fills the planes with frames.
+    ///
+    /// # Errors
+    /// The same as [`read`](Self::read).
+    pub fn read_all_planar<T: PcmSampleType>(
+        &mut self,
+        pcm: PcmBuf<T, &mut [&mut [T]]>,
+    ) -> Result<(), PulseError> {
+        self.read_planar(pcm).map(|_| ())
+    }
 }
 
 #[rustfmt::skip]
 mod impl_traits {
     use super::*;
-    use crate::{PcmDrain, PcmSink, PcmSource, PcmStream};
+    use crate::{PcmDrain, PcmSink, PcmSinkPlanar, PcmSource, PcmSourcePlanar, PcmStream};
 
     impl PcmStream for PulsePcmHandle {
         type Error = PulseError;
@@ -171,6 +219,22 @@ mod impl_traits {
         fn read(&mut self, pcm: PcmBuf<T, &mut [T]>) -> Result<usize, PulseError> { self.read(pcm) }
         fn read_all(&mut self, pcm: PcmBuf<T, &mut [T]>) -> Result<(), PulseError> {
             self.read_all(pcm)
+        }
+    }
+    impl<T: PcmSampleType> PcmSinkPlanar<T> for PulsePcmHandle {
+        fn write_planar(&mut self, pcm: PcmBuf<T, &[&[T]]>) -> Result<usize, PulseError> {
+            self.write_planar(pcm)
+        }
+        fn write_all_planar(&mut self, pcm: PcmBuf<T, &[&[T]]>) -> Result<(), PulseError> {
+            self.write_all_planar(pcm)
+        }
+    }
+    impl<T: PcmSampleType> PcmSourcePlanar<T> for PulsePcmHandle {
+        fn read_planar(&mut self, pcm: PcmBuf<T, &mut [&mut [T]]>) -> Result<usize, PulseError> {
+            self.read_planar(pcm)
+        }
+        fn read_all_planar(&mut self, pcm: PcmBuf<T, &mut [&mut [T]]>) -> Result<(), PulseError> {
+            self.read_all_planar(pcm)
         }
     }
 }
@@ -197,12 +261,57 @@ impl PulsePcmHandle {
         }
         Ok(frames)
     }
+    /// Writes an already validated planar buffer, interleaving it in chunks.
+    fn write_planar_pcm<T: PcmSampleType>(
+        &mut self,
+        pcm: PcmBuf<T, &[&[T]]>,
+    ) -> Result<usize, PulseError> {
+        let frames = pcm.frames().ok_or(PulseError::IncompleteFrames)?;
+        let channels = pcm.channel_count();
+        let mut samples = [T::SILENCE; PLANAR_SAMPLES];
+        let mut done = 0;
+        while done < frames {
+            let count = (frames - done).min(PLANAR_SAMPLES / channels);
+            let chunk = &mut samples[..count * channels];
+            for (offset, frame) in chunk.chunks_exact_mut(channels).enumerate() {
+                for (sample, plane) in frame.iter_mut().zip(pcm.data) {
+                    *sample = plane[done + offset];
+                }
+            }
+            self.write_pcm(PcmBuf::from_interleaved(chunk, pcm.spec))?;
+            done += count;
+        }
+        Ok(frames)
+    }
     /// Reads into an already validated buffer.
     fn read_pcm<T>(&mut self, pcm: PcmBuf<T, &mut [T]>) -> Result<usize, PulseError> {
         let frames = pcm.frames().ok_or(PulseError::IncompleteFrames)?;
         if frames > 0 {
             let bytes = core::mem::size_of_val(&*pcm.data);
             self.native_read(pcm.data.as_mut_ptr().cast(), bytes)?;
+        }
+        Ok(frames)
+    }
+    /// Reads into an already validated planar buffer, separating it in chunks.
+    fn read_planar_pcm<T: PcmSampleType>(
+        &mut self,
+        mut pcm: PcmBuf<T, &mut [&mut [T]]>,
+    ) -> Result<usize, PulseError> {
+        let frames = pcm.frames().ok_or(PulseError::IncompleteFrames)?;
+        let channels = pcm.channel_count();
+        let spec = pcm.spec;
+        let mut samples = [T::SILENCE; PLANAR_SAMPLES];
+        let mut done = 0;
+        while done < frames {
+            let count = (frames - done).min(PLANAR_SAMPLES / channels);
+            let chunk = &mut samples[..count * channels];
+            self.read_pcm(PcmBuf::from_interleaved_mut(chunk, spec))?;
+            for (offset, frame) in chunk.chunks_exact(channels).enumerate() {
+                for (&sample, plane) in frame.iter().zip(pcm.planes_mut()) {
+                    plane[done + offset] = sample;
+                }
+            }
+            done += count;
         }
         Ok(frames)
     }

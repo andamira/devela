@@ -1,5 +1,5 @@
 use super::{_raw, convert::latency_attr};
-use crate::{AudioChannels, PcmSample, PcmSpec, Pulse, PulseError};
+use crate::{AudioChannels, PcmBuf, PcmSample, PcmSpec, Pulse, PulseError};
 
 const SPEC: PcmSpec = PcmSpec::new(PcmSample::I16, AudioChannels::Stereo, 48_000);
 
@@ -79,5 +79,24 @@ fn pulse_capture() -> Result<(), PulseError> {
     assert_eq!(pcm.read_into(&mut data)?, 480);
     assert_eq!(pcm.read_into(&mut data[..1]), Err(PulseError::IncompleteFrames));
     assert!(pcm.drain().is_err());
+    Ok(())
+}
+#[test]
+#[cfg(ffi_pulse··)]
+#[ignore = "requires a running PulseAudio server"]
+fn pulse_planar() -> Result<(), PulseError> {
+    // longer than a chunk
+    let (mut left, mut right) = ([0i16; 1_500], [0i16; 1_500]);
+    let mut pcm = Pulse::open_default_playback(SPEC)?;
+    let planes: &[&[i16]] = &[&left, &right];
+    assert_eq!(pcm.write_planar(PcmBuf::from_planar(planes, SPEC))?, 1_500);
+    let planes: &[&[i16]] = &[&left];
+    let missing = PcmBuf::from_planar(planes, SPEC);
+    assert_eq!(pcm.write_planar(missing), Err(PulseError::IncompleteFrames));
+    pcm.drain()?;
+
+    let mut pcm = Pulse::open_default_capture(SPEC)?;
+    let mut planes: [&mut [i16]; 2] = [&mut left, &mut right];
+    assert_eq!(pcm.read_planar(PcmBuf::from_planar_mut(&mut planes[..], SPEC))?, 1_500);
     Ok(())
 }

@@ -37,12 +37,14 @@ fn try_main() -> Result<(), Box<dyn Error>> {
             play_beep(440.0, 160)?;
         }
         "roundtrip" => run_roundtrip(true, true)?,
+        "planar" => run_planar_roundtrip(true)?,
         "all" => {
             list_devices()?;
             run_roundtrip(true, true)?;
+            run_planar_roundtrip(true)?;
         }
         _ => {
-            eprintln!("usage: pulse_lab [devices|beep|roundtrip|all]");
+            eprintln!("usage: pulse_lab [devices|beep|roundtrip|planar|all]");
             eprintln!("unknown action: {action}");
         }
     }
@@ -73,6 +75,25 @@ fn run_roundtrip(save: bool, cue: bool) -> Result<(), Box<dyn Error>> {
         save_wav_i16(CAPTURE_WAV, spec, &samples)?;
         println!("Saved {CAPTURE_WAV}");
     }
+    Ok(())
+}
+
+fn run_planar_roundtrip(cue: bool) -> Result<(), Box<dyn Error>> {
+    let spec = PcmSpec::new(PcmSample::I16, AudioChannels::Stereo, RATE);
+    let frames = spec.sample_rate as usize * SECONDS;
+    let (mut left, mut right) = (vec![0i16; frames], vec![0i16; frames]);
+    cue_recording_start(cue)?;
+    let mut ain = open(AudioStreamDir::Capture, spec)?;
+    eprintln!("Recording {SECONDS}s of planar {spec}...");
+    let mut capture_planes: [&mut [i16]; 2] = [&mut left, &mut right];
+    ain.read_all_planar(PcmBuf::from_planar_mut(&mut capture_planes[..], spec))?;
+    drop(ain);
+    cue_recording_stop(cue)?;
+    let mut aout = open(AudioStreamDir::Playback, spec)?;
+    println!("Playing back...");
+    let playback_planes: &[&[i16]] = &[&left, &right];
+    aout.write_all_planar(PcmBuf::from_planar(playback_planes, spec))?;
+    aout.drain()?;
     Ok(())
 }
 

@@ -5,7 +5,8 @@
 #![doc = crate::_doc!(hr)]
 //!
 //! Streams use the blocking "simple" client API of the native library.
-//! Their spec is given when opening them, and their frames are interleaved.
+//! Their spec is given when opening them. Their frames travel interleaved,
+//! and planar buffers are converted on the way.
 //! Devices are listed through the asynchronous API, run until it answers.
 //!
 //! # Features
