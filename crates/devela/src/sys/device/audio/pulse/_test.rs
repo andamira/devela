@@ -51,6 +51,28 @@ fn pulse_playback_drain() -> Result<(), PulseError> {
 #[test]
 #[cfg(ffi_pulse··)]
 #[ignore = "requires a running PulseAudio server"]
+fn pulse_list_pcm_devices() -> Result<(), PulseError> {
+    let (mut sinks, mut sources) = (0, 0);
+    Pulse::for_each_pcm_device(|dev| {
+        assert!(!dev.id.is_empty());
+        sinks += usize::from(dev.dir.has_playback());
+        sources += usize::from(dev.dir.has_capture());
+        Ok(())
+    })?;
+    assert!(sinks > 0 && sources > 0);
+
+    // an error of the callback stops the listing and is returned
+    let mut calls = 0;
+    let result = Pulse::for_each_pcm_device(|_| {
+        calls += 1;
+        Err(PulseError::IncompleteFrames)
+    });
+    assert_eq!((result, calls), (Err(PulseError::IncompleteFrames), 1));
+    Ok(())
+}
+#[test]
+#[cfg(ffi_pulse··)]
+#[ignore = "requires a running PulseAudio server"]
 fn pulse_capture() -> Result<(), PulseError> {
     let mut pcm = Pulse::open_default_capture(SPEC)?;
     let mut data = [0i16; 960];

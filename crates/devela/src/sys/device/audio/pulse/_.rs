@@ -6,6 +6,7 @@
 //!
 //! Streams use the blocking "simple" client API of the native library.
 //! Their spec is given when opening them, and their frames are interleaved.
+//! Devices are listed through the asynchronous API, run until it answers.
 //!
 //! # Features
 //! The `pulse` feature automatically enables: `device`, `pcm` and `unsafe_ffi`.
@@ -21,6 +22,7 @@ crate::mods_in! {
     mod config; // PulseConfig
     mod convert; // shared audio types to their PulseAudio values
     mod error; // PulseError
+    mod list; // Pulse device listing
     mod namespace; // Pulse
     mod pcm; // PulsePcmHandle
 }

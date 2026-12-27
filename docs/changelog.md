@@ -329,6 +329,7 @@ This release…
 ##### sys::device::audio
 - add native PulseAudio playback and capture: `Pulse`, `PulsePcmHandle`, `PulseConfig`
   and `PulseError`, also usable with PipeWire through `pipewire-pulse`.
+- add PulseAudio sink and source listing: `Pulse::{pcm_devices, for_each_pcm_device}`.
 - fix compiling `alsa` together with `safe_sys`.
 - move the ALSA conversions of the shared audio types into the `alsa` module.
 

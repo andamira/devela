@@ -5,6 +5,7 @@
 // - https://freedesktop.org/software/pulseaudio/doxygen/simple_8h.html
 // - https://freedesktop.org/software/pulseaudio/doxygen/sample_8h.html
 // - https://freedesktop.org/software/pulseaudio/doxygen/channelmap_8h.html
+// - https://freedesktop.org/software/pulseaudio/doxygen/introspect_8h.html
 
 #![allow(nonstandard_style)]
 
@@ -45,6 +46,45 @@ pub(crate) struct pa_buffer_attr {
     pub fragsize: u32,
 }
 
+/// The event loop of the asynchronous API.
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub(crate) struct pa_mainloop {
+    _unused: [u8; 0],
+}
+/// The interface of an event loop.
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub(crate) struct pa_mainloop_api {
+    _unused: [u8; 0],
+}
+/// A connection of the asynchronous API.
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub(crate) struct pa_context {
+    _unused: [u8; 0],
+}
+/// A pending request to the server.
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub(crate) struct pa_operation {
+    _unused: [u8; 0],
+}
+
+/// The leading fields shared by `pa_sink_info` and `pa_source_info`.
+///
+/// The library owns the whole struct, and only appends new fields at its end.
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub(crate) struct pa_device_info {
+    pub name: *const c_char,
+    pub index: u32,
+    pub description: *const c_char,
+}
+
+pub(crate) type pa_device_info_cb_t =
+    unsafe extern "C" fn(*mut pa_context, *const pa_device_info, c_int, *mut c_void);
+
 /* constants */
 
 pub(crate) type pa_sample_format_t = c_int;
@@ -61,6 +101,14 @@ pub(crate) const PA_SAMPLE_S24BE: pa_sample_format_t = 10;
 pub(crate) type pa_stream_direction_t = c_int;
 pub(crate) const PA_STREAM_PLAYBACK: pa_stream_direction_t = 1;
 pub(crate) const PA_STREAM_RECORD: pa_stream_direction_t = 2;
+
+pub(crate) type pa_context_state_t = c_int;
+pub(crate) const PA_CONTEXT_READY: pa_context_state_t = 4;
+pub(crate) const PA_CONTEXT_FAILED: pa_context_state_t = 5;
+pub(crate) const PA_CONTEXT_TERMINATED: pa_context_state_t = 6;
+
+pub(crate) type pa_operation_state_t = c_int;
+pub(crate) const PA_OPERATION_RUNNING: pa_operation_state_t = 0;
 
 pub(crate) const PA_CHANNELS_MAX: usize = 32;
 
@@ -114,4 +162,43 @@ unsafe extern "C" {
 unsafe extern "C" {
     /// Returns a string describing a PulseAudio error code.
     pub(crate) fn pa_strerror(error: c_int) -> *const c_char;
+
+    pub(crate) fn pa_mainloop_new() -> *mut pa_mainloop;
+    pub(crate) fn pa_mainloop_free(m: *mut pa_mainloop);
+    pub(crate) fn pa_mainloop_get_api(m: *mut pa_mainloop) -> *mut pa_mainloop_api;
+    pub(crate) fn pa_mainloop_iterate(
+        m: *mut pa_mainloop,
+        block: c_int,
+        retval: *mut c_int,
+    ) -> c_int;
+
+    pub(crate) fn pa_context_new(
+        mainloop: *mut pa_mainloop_api,
+        name: *const c_char,
+    ) -> *mut pa_context;
+    pub(crate) fn pa_context_unref(c: *mut pa_context);
+    pub(crate) fn pa_context_connect(
+        c: *mut pa_context,
+        server: *const c_char,
+        flags: c_int,
+        api: *const c_void,
+    ) -> c_int;
+    pub(crate) fn pa_context_disconnect(c: *mut pa_context);
+    pub(crate) fn pa_context_get_state(c: *const pa_context) -> pa_context_state_t;
+    pub(crate) fn pa_context_errno(c: *const pa_context) -> c_int;
+
+    // Both callbacks receive a struct that starts like `pa_device_info`.
+    pub(crate) fn pa_context_get_sink_info_list(
+        c: *mut pa_context,
+        cb: pa_device_info_cb_t,
+        userdata: *mut c_void,
+    ) -> *mut pa_operation;
+    pub(crate) fn pa_context_get_source_info_list(
+        c: *mut pa_context,
+        cb: pa_device_info_cb_t,
+        userdata: *mut c_void,
+    ) -> *mut pa_operation;
+
+    pub(crate) fn pa_operation_get_state(o: *const pa_operation) -> pa_operation_state_t;
+    pub(crate) fn pa_operation_unref(o: *mut pa_operation);
 }

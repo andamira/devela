@@ -30,14 +30,19 @@ fn try_main() -> Result<(), Box<dyn Error>> {
 
     let action = std::env::args().nth(1).unwrap_or_else(|| "roundtrip".into());
     match action.as_str() {
+        "devices" => list_devices()?,
         "beep" => {
             play_beep(880.0, 160)?;
             sleep4![0.5];
             play_beep(440.0, 160)?;
         }
         "roundtrip" => run_roundtrip(true, true)?,
+        "all" => {
+            list_devices()?;
+            run_roundtrip(true, true)?;
+        }
         _ => {
-            eprintln!("usage: pulse_lab [beep|roundtrip]");
+            eprintln!("usage: pulse_lab [devices|beep|roundtrip|all]");
             eprintln!("unknown action: {action}");
         }
     }
@@ -46,6 +51,12 @@ fn try_main() -> Result<(), Box<dyn Error>> {
 
 /* actions */
 
+fn list_devices() -> Result<(), PulseError> {
+    Pulse::for_each_pcm_device(|dev| {
+        println!("{dev:?}");
+        Ok(())
+    })
+}
 fn run_roundtrip(save: bool, cue: bool) -> Result<(), Box<dyn Error>> {
     let spec = PcmSpec::new(PcmSample::I16, AudioChannels::Mono, RATE);
     cue_recording_start(cue)?;
