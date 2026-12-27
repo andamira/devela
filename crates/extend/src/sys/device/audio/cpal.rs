@@ -3,7 +3,7 @@
 //
 
 use ::cpal::{
-    FromSample, SampleFormat, SizedSample,
+    BufferSize, FromSample, SampleFormat, SizedSample, StreamConfig,
     traits::{DeviceTrait, HostTrait, StreamTrait},
 };
 use devela::{AudioChannels, IoError, IoResult, PcmBuf, PcmLayout, PcmSample, PcmSpec, PcmStream};
@@ -45,7 +45,28 @@ impl CpalHost {
     /// The callback receives zeroed, interleaved mono or stereo f32 frames at the
     /// device rate. Keep samples in -1..=1. Avoid blocking, allocation and I/O in
     /// both callbacks. Block lengths may vary. Start with [`CpalStream::play`].
+    ///
+    /// The latency is the default of the host, that can be of seconds with PulseAudio.
+    /// See [`output_with`][Self::output_with].
     pub fn output<F, E>(&self, render: F, error: E) -> IoResult<CpalStream>
+    where
+        F: FnMut(PcmBuf<f32, &mut [f32]>) + Send + 'static,
+        E: FnMut(IoError) + Send + 'static,
+    {
+        self.output_with(None, render, error)
+    }
+
+    /// Builds a paused stream like [`output`][Self::output], asking for a number of
+    /// frames in each period of the device. The fewer they are, the less the latency.
+    ///
+    /// # Errors
+    /// Not every host accepts any number, and some don't accept any.
+    pub fn output_with<F, E>(
+        &self,
+        period: Option<u32>,
+        render: F,
+        error: E,
+    ) -> IoResult<CpalStream>
     where
         F: FnMut(PcmBuf<f32, &mut [f32]>) + Send + 'static,
         E: FnMut(IoError) + Send + 'static,
@@ -59,12 +80,14 @@ impl CpalHost {
             _ => return Err(IoError::other("expected mono or stereo output")),
         };
         let spec = PcmSpec::new(PcmSample::F32, channels, config.sample_rate());
+        let mut stream_config: StreamConfig = config.into();
+        stream_config.buffer_size = period.map_or(BufferSize::Default, BufferSize::Fixed);
         macro_rules! build {
             ($t:ty) => {{
                 let mut render = render;
                 let mut error = error;
                 device.build_output_stream(
-                    config.into(),
+                    stream_config,
                     move |data: &mut [$t], _| fill(data, spec, &mut render),
                     move |e| error(IoError::other(e)),
                     None,

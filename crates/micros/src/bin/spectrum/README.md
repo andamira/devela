@@ -1,11 +1,12 @@
 # Spectrum emulator
 
-The same emulator in two executables:
+The same emulator in several executables:
 
 | Executable | Feature | Where |
 | --- | --- | --- |
 | `devela-spectrum-tui` | `spectrum_tui` | In a terminal, on Linux. It doesn't need any library, or [`std`](#without-std). |
 | `devela-spectrum-x11` | `spectrum_x11` | In an X11 window, on Linux. |
+| `devela-spectrum-crossterm` | `spectrum_crossterm`, in [`devela_extend`](../../../../extend/README.md#zx-spectrum-emulator) | In a terminal, also outside Linux. |
 
 From the workspace root, with the original 48K ROM embedded:
 

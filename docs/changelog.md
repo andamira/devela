@@ -598,6 +598,11 @@ This release…
   `sdl3`, `symphonia` and `symphonia-adapter-libopus`.
 - add `term_linux` feature, for devela's own terminal backend.
 
+### binaries
+
+- add `devela-spectrum-crossterm`, the emulator of `devela_micros` in any terminal,
+  with the `spectrum_crossterm` feature, and with sound if `cpal` is enabled.
+
 ### examples
 
 - add `audio_tone`, `audio_decode` and `audio_preview`.
@@ -626,6 +631,7 @@ This release…
 
 - add `CpalHost` and `CpalStream` for callback-driven PCM output,
   with optional PulseAudio and PipeWire hosts on Linux.
+- add `CpalHost::output_with`, to choose the latency.
 
 ##### sys::device::display
 

@@ -40,6 +40,20 @@ The terminal example exits on Escape. The image example writes `xor.ppm` and
 [wip]: https://andamira.github.io/devela_extend/wip/devela_extend/
 -->
 
+### ZX Spectrum emulator
+
+`devela-spectrum-crossterm` is the [emulator](../micros/src/bin/spectrum/README.md) of
+`devela_micros` in any terminal that Crossterm supports. With `cpal` it also has sound,
+in the first of PipeWire, PulseAudio or the default device that works.
+
+```sh
+cargo run --release -p devela_extend --bin devela-spectrum-crossterm \
+    -F spectrum_crossterm,spectrum_roms,cpal_pulseaudio -- game.tap
+```
+
+Unlike `devela-spectrum-tui`, it doesn't leave the terminal as it was if it's asked
+to finish with a signal.
+
 ### Audio output
 
 On Debian or Ubuntu install `pkg-config` and `libasound2-dev` for ALSA.

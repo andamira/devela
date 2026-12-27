@@ -150,9 +150,20 @@ symphonia_all = [
 term_linux = ["devela/linux", "devela/term", "devela/event", "devela/time"]
 
 
+# programs that use devela_micros
+spectrum_crossterm = [ # it has sound with `cpal`
+	"crossterm", "dep:devela_micros", "devela_micros/spectrum48_term", "devela_micros/std",
+]
+	spectrum_roms = ["devela_micros?/spectrum_roms"]
+
+
 [dependencies]
 # ==============================================================================
 devela = { workspace = true, features = ["code"] } # mods_in!, mods_out!
+
+#* optional workspace dependencies *#
+
+devela_micros = { workspace = true, optional = true }
 
 #* optional external dependencies *#
 
@@ -236,5 +247,8 @@ required-features = ["crossterm"]
 
 # binaries inside /src/bin/*
 # ==============================================================================
-# [[example]]
-# name = ""
+
+[[bin]]
+name = "devela-spectrum-crossterm"
+path = "src/bin/spectrum_crossterm.rs"
+required-features = ["spectrum_crossterm"]

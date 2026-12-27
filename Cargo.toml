@@ -60,6 +60,7 @@ edition = "2024"
 
 devela = { version = "=0.31.0-wip", path = "./crates/devela", default-features = false }
 devela_macros = { version = "=0.31.0-wip", path = "./crates/devela/macros" }
+devela_micros = { version = "=0.31.0-wip", path = "./crates/micros", default-features = false }
 
 
 #* devela optional external dependencies *#
