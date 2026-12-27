@@ -16,23 +16,24 @@ From the workspace root, with the original 48K ROM embedded:
 cargo run --release --bin devela-spectrum-tui -p devela_micros --features spectrum_tui,spectrum_roms
 ```
 
-They boot into BASIC. Give them a tape to load and run it: `-- --turbo-tape program.tap`.
-The same as `--boot --autoload --turbo-tape --tape program.tap`.
+They boot into BASIC. Give them a tape to load and run it: `-- program.tap`.
+Add `-T` or `--turbo-tape` to run at full speed while it plays.
 
-Another 16 KiB ROM can be used with `--rom 48.rom`, which is
+`--help` shows all the options, that can go before or after the files.
+
+Another 16 KiB ROM can be used with `-r 48.rom` or `--rom 48.rom`, which is
 needed when there isn't any embedded.
 
-Append `--tape program.tap` to mount a tape. It starts automatically when
+Use `-t program.tap` or `--tape program.tap` to mount a tape without loading it. It starts automatically when
 the guest polls EAR like a loader, and pauses when polling ceases.
 The status shows where it is and its duration, including pilots, data and gaps.
 The actual loading time may differ because of pauses, guest code or turbo mode.
 Enter `LOAD ""` yourself, or add `--autoload` to enter it on startup.
-Add `--turbo-tape` to accelerate only while the tape is playing.
 `--fast-load` combines autoload and turbo in a live machine.
 
 ```sh
 cargo run -p devela_micros --release --features spectrum_x11 --bin devela-spectrum-x11 -- \
-    --boot --rom 48.rom --tape program.tap --turbo-tape
+    --rom 48.rom --tape program.tap --turbo-tape
 ```
 
 For manual transport, add `--manual-tape`. Headless `--frames` with

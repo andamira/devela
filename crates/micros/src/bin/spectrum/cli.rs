@@ -3,6 +3,7 @@
 //
 
 use super::{
+    args::{self, Group, Opt},
     export::{Screen, save},
     program::{self, BUILTIN, Rom},
 };
@@ -13,18 +14,21 @@ use devela_micros::{
 };
 use std::{
     env, fs,
+    io::{self, IsTerminal, Write},
     path::{Path, PathBuf},
     process::ExitCode,
 };
 
 /// Presents the emulator in some platform.
 pub(super) trait Frontend {
-    /// The options of its own, for the help.
-    const OPTIONS: &str = "";
+    /// Where it's shown, to describe the program.
+    const PLACE: &str;
+    /// The options of its own.
+    const OPTIONS: &[Opt] = &[];
 
-    /// Reads an option of its own, returning how many arguments it takes, or 0 if it's unknown.
-    fn option(&mut self, _flag: &str, _value: Option<&str>) -> Result<usize, String> {
-        Ok(0)
+    /// Sets one of its options.
+    fn option(&mut self, name: &str, _value: &str) -> Result<(), String> {
+        Err(format!("unknown option {name}"))
     }
     /// Runs a machine until the user closes it.
     fn live(&mut self, host: Spectrum48Host<'_>, name: &str) -> Result<(), String>;
@@ -38,12 +42,57 @@ pub(super) trait Frontend {
 pub(super) struct Headless;
 #[cfg(not(target_os = "linux"))]
 impl Frontend for Headless {
+    const PLACE: &str = "without showing it";
+
     fn live(&mut self, _: Spectrum48Host<'_>, _: &str) -> Result<(), String> {
         Err("this platform needs --frames N OUTPUT".into())
     }
     fn view(&mut self, _: &Screen, _: SpectrumColor, _: &str) -> Result<(), String> {
         Err("this platform needs an output path".into())
     }
+}
+
+const TAPE: Group = (
+    "Tape",
+    &[
+        Opt::value("--tape", "FILE", "Insert a tape, without loading it").short('t'),
+        Opt::flag("--autoload", "Load the tape"),
+        Opt::flag("--turbo-tape", "Run at full speed while the tape plays").short('T'),
+        Opt::flag("--fast-load", "The same as --autoload --turbo-tape"),
+        Opt::flag("--manual-tape", "Don't play and pause it when the machine reads it"),
+    ],
+);
+const MACHINE: Group = (
+    "Machine",
+    &[
+        Opt::value("--rom", "FILE", ROM).short('r'),
+        Opt::flag("--live", "Run a program.bin with interrupts, until it's closed"),
+        Opt::flag("--boot", "Start from the ROM, when there isn't a tape"),
+        Opt::value("--frames", "N", "Run N frames, 50 each second, and save the screen"),
+    ],
+);
+const ROM: &str = is![
+    BUILTIN.is_some(),
+    "Use another 16 KiB ROM instead of the original one",
+    "The 16 KiB ROM. It's needed, as this build doesn't have any"
+];
+const OTHER: Group = (
+    "Other",
+    &[
+        Opt::flag("--help", "Show this help").short('h'),
+        Opt::flag("--version", "Show the version").short('V'),
+    ],
+);
+
+const fn groups<F: Frontend>() -> [Group; 4] {
+    [TAPE, ("Picture", F::OPTIONS), MACHINE, OTHER]
+}
+
+/// What is asked for in the command line.
+enum Request<'a> {
+    Help,
+    Version,
+    Run(Options<'a>),
 }
 
 #[derive(Default)]
@@ -57,91 +106,111 @@ struct Options<'a> {
     manual_tape: bool,
     turbo_tape: bool,
     frames: Option<u32>,
-    paths: &'a [PathBuf],
+    paths: Vec<&'a Path>,
 }
 
-impl<'a> Options<'a> {
-    fn parse(mut args: &'a [PathBuf], front: &mut impl Frontend) -> Result<Self, String> {
-        let mut o = Self::default();
-        while let [flag, rest @ ..] = args {
-            let value = rest.first().map(PathBuf::as_path);
-            let mut taken = 1;
-            match flag.to_str() {
-                Some("--boot") => o.boot = true,
-                Some("--live") => o.live = true,
-                Some("--autoload") => o.autoload = true,
-                Some("--fast-load") => (o.autoload, o.fast_load) = (true, true),
-                Some("--manual-tape") => o.manual_tape = true,
-                Some("--turbo-tape") => o.turbo_tape = true,
-                Some("--tape") => {
-                    o.tape = Some(value.ok_or("expected --tape FILE")?);
-                    taken = 2;
+impl<'a> Request<'a> {
+    fn parse<F: Frontend>(args: &'a [PathBuf], front: &mut F) -> Result<Self, String> {
+        let (mut o, mut other) = (Options::default(), None);
+        o.paths = args::parse(args, &groups::<F>(), |name, value| {
+            match name {
+                "--help" => other = Some(Self::Help),
+                "--version" => other = Some(Self::Version),
+                "--boot" => o.boot = true,
+                "--live" => o.live = true,
+                "--autoload" => o.autoload = true,
+                "--fast-load" => (o.autoload, o.fast_load) = (true, true),
+                "--manual-tape" => o.manual_tape = true,
+                "--turbo-tape" => o.turbo_tape = true,
+                "--tape" => o.tape = Some(value),
+                "--rom" => o.rom = Some(value),
+                "--frames" => {
+                    let count = value.to_str().and_then(|v| v.parse().ok()).filter(|&v| v != 0);
+                    o.frames = Some(count.ok_or("expected --frames with a positive number")?);
                 }
-                Some("--rom") => {
-                    o.rom = Some(value.ok_or("expected --rom FILE")?);
-                    taken = 2;
-                }
-                Some("--frames") => {
-                    let count = value.ok_or("expected --frames N")?.to_str();
-                    let count = count.and_then(|v| v.parse().ok()).filter(|&v| v != 0);
-                    o.frames = Some(count.ok_or("expected a positive frame count")?);
-                    taken = 2;
-                }
-                Some(flag) if flag.starts_with("--") => {
-                    taken = front.option(flag, value.and_then(Path::to_str))?;
-                    is! { taken == 0, return Err(format!("unknown option {flag}\n{}", usage(front))) }
-                }
-                _ => break,
+                _ => front.option(name, value.to_str().unwrap_or_default())?,
             }
-            args = args.get(taken..).unwrap_or_default();
-        }
-        o.paths = args;
+            Ok(other.is_none())
+        })?;
+        is! { let Some(other) = other, return Ok(other) }
         // A tape file alone boots and loads it.
-        if let [file, rest @ ..] = o.paths
+        if let [file, ..] = o.paths[..]
             && file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("tap"))
         {
             is! { o.tape.replace(file).is_some(), return Err("expected a single tape".into()) }
-            (o.boot, o.autoload, o.paths) = (true, true, rest);
+            o.autoload = true;
+            o.paths.remove(0);
         }
+        o.boot |= o.tape.is_some();
         // Without any file it boots into BASIC, if there's a ROM.
         let rom = o.rom.is_some() || BUILTIN.is_some();
         o.boot |= o.paths.is_empty() && rom && !o.live && o.frames.is_none();
         is! { o.live && o.frames.is_some(), return Err("--live and --frames are exclusive".into()) }
-        Ok(o)
+        Ok(Self::Run(o))
     }
 }
 
-fn usage<F: Frontend>(_: &F) -> String {
-    let (name, options) = (env!("CARGO_BIN_NAME"), F::OPTIONS);
-    format!(
-        "usage: {name} [--rom 48.rom] [--turbo-tape] FILE.tap\n       \
-        {name} --boot [--rom 48.rom] [--tape FILE.tap]\n       \
-        {name} [--live | --frames N] [--rom 48.rom] INPUT.bin|INPUT.scr \
-        [OUTPUT.ppm|OUTPUT.scr]{options}"
-    )
+/// The name of the program.
+const NAME: &str = env!("CARGO_BIN_NAME");
+
+fn help<F: Frontend>(styles: [&str; 2]) -> String {
+    let [bold, normal] = styles;
+    let mut text = format!(
+        "{bold}{NAME}{normal}, a ZX Spectrum 48K {}
+
+{bold}Usage{normal}
+  {NAME} [OPTIONS] [FILE] [OUTPUT]
+
+  Without a file it starts in BASIC. It can be:
+    game.tap     A tape, to load it and run it
+    program.bin  Machine code, to run it at 32768
+    picture.scr  A screen, to show it
+
+  With an output.ppm or output.scr it saves the screen instead of showing it.
+",
+        F::PLACE
+    );
+    text += &args::describe(&groups::<F>(), styles);
+    text += "\nPress F1 while it runs to see its keys.\n";
+    text
 }
 
 pub(super) fn run(mut front: impl Frontend) -> ExitCode {
     match start(&mut front) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("{error}");
+            eprintln!("{NAME}: {error}");
             ExitCode::FAILURE
         }
     }
 }
 
-fn start(front: &mut impl Frontend) -> Result<(), String> {
+fn start<F: Frontend>(front: &mut F) -> Result<(), String> {
     let args: Vec<_> = env::args_os().skip(1).map(PathBuf::from).collect();
-    let options = Options::parse(&args, front)?;
-    is![options.boot, boot(&options, front), open(&options, front)]
+    let request = Request::parse(&args, front);
+    let mut stdout = io::stdout();
+    let text = match request.map_err(|error| format!("{error}\nTry {NAME} --help"))? {
+        Request::Run(o) => return is![o.boot, boot(&o, front), open(&o, front)],
+        Request::Version => format!("{NAME} {}\n", env!("CARGO_PKG_VERSION")),
+        Request::Help => {
+            let styled = stdout.is_terminal() && env::var_os("NO_COLOR").is_none();
+            help::<F>(is![styled, ["\x1b[1m", "\x1b[0m"], [""; 2]])
+        }
+    };
+    // It doesn't matter if whoever reads it leaves before the end.
+    let _ = stdout.write_all(text.as_bytes());
+    Ok(())
 }
 
 /// Reads a ROM file, or without a path returns the embedded ROM, if any.
 fn read_rom(path: Option<&Path>) -> Result<Option<Box<Rom>>, String> {
     let Some(path) = path else { return Ok(BUILTIN.map(|rom| Box::new(*rom))) };
-    let data = fs::read(path).map_err(|e| format!("ROM: {e}"))?;
-    data.try_into().map(Some).map_err(|_| "expected a 16384-byte ROM".into())
+    let error = |_| format!("{}: a ROM has 16384 bytes", path.display());
+    read(path)?.try_into().map(Some).map_err(error)
+}
+
+fn read(path: &Path) -> Result<Vec<u8>, String> {
+    fs::read(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Returns an error if the output is the same file as one of the inputs.
@@ -156,10 +225,12 @@ fn check_output(output: &Path, input: Option<&Path>, what: &str) -> Result<(), S
 /// Starts the machine from its ROM.
 fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     if (o.autoload || o.manual_tape || o.turbo_tape) && o.tape.is_none() {
-        return Err("tape options require --tape FILE".into());
+        return Err("the options of the tape need one".into());
     }
     if o.turbo_tape && o.frames.is_some() {
-        return Err("--turbo-tape requires a live machine; without it nothing is paced".into());
+        return Err(
+            "--turbo-tape isn't needed with --frames, which always runs at full speed".into()
+        );
     }
     if o.tape.is_some() && o.frames.is_some() && !o.autoload {
         return Err("--frames with --tape requires --autoload".into());
@@ -167,10 +238,11 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     let headless_load = o.fast_load && o.frames.is_some();
     let rom = read_rom(o.rom)?.ok_or("this build has no ROM: use --rom FILE")?;
     let mut ram = [0; S::RAM_LEN as usize];
-    let tape_data = o.tape.map(fs::read).transpose().map_err(|e| format!("TAP: {e}"))?;
+    let tape_data = o.tape.map(read).transpose()?;
     let mut machine = Spectrum48Machine::boot(&rom, &mut ram);
     if let Some(data) = tape_data.as_deref() {
-        let mut tape = SpectrumTape::new(data).map_err(|e| e.to_string())?;
+        let path = o.tape.unwrap_or(Path::new("")).display();
+        let mut tape = SpectrumTape::new(data).map_err(|e| format!("{path}: {e}"))?;
         // The frontends show it in their status.
         if o.frames.is_some() {
             eprintln!("TAP duration at normal speed: {:.1}s", tape.duration().as_secs_f64());
@@ -193,14 +265,16 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     }
     let Some(n) = o.frames else {
         if !o.paths.is_empty() {
-            return Err("--boot takes only a tape, or --frames N OUTPUT".into());
+            return Err(
+                "a tape or --boot don't go with another file, except with --frames N".into()
+            );
         }
         let name = o.tape.and_then(Path::file_name).map(|s| s.to_string_lossy());
         let host = Spectrum48Host::new(machine).with_tape_turbo(o.turbo_tape || o.fast_load);
         return front.live(host, name.as_deref().unwrap_or("BASIC"));
     };
-    let [output] = o.paths else {
-        return Err("--boot --frames requires one output path".into());
+    let [output] = o.paths[..] else {
+        return Err("--frames needs an output.ppm or output.scr".into());
     };
     check_output(output, o.rom, "ROM")?;
     check_output(output, o.tape, "tape")?;
@@ -213,16 +287,17 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
 
 /// Shows a display file, or runs a program directly.
 fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
-    if o.tape.is_some() || o.autoload || o.manual_tape || o.turbo_tape {
-        return Err("tape options require --boot".into());
+    if o.autoload || o.manual_tape || o.turbo_tape {
+        return Err("the options of the tape need one".into());
     }
     if (o.live || o.frames.is_some()) && o.rom.is_none() && BUILTIN.is_none() {
         return Err("continuous execution requires --rom 48.rom".into());
     }
-    let (input, output) = match o.paths {
+    let (input, output) = match o.paths[..] {
         [input, output] => (input, Some(output)),
         [input] => (input, None),
-        _ => return Err(usage(front)),
+        [] => return Err("expected a file".into()),
+        _ => return Err("too many files".into()),
     };
     if o.live && output.is_some() {
         return Err("--live doesn't take an output path".into());
@@ -234,7 +309,7 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     let kind = input.extension().and_then(|s| s.to_str());
     is! { o.rom.is_some() && kind != Some("bin"), return Err("--rom requires a .bin input".into()) }
     let name = input.file_name().unwrap_or_default().to_string_lossy();
-    let bytes = fs::read(input).map_err(|e| format!("{}: {e}", input.display()))?;
+    let bytes = read(input)?;
 
     let mut ram = [0; S::RAM_LEN as usize];
     let (screen, ula): (&Screen, SpectrumUlaOut) = match kind {
@@ -270,7 +345,7 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
             };
             (ram.first_chunk().unwrap(), ula)
         }
-        _ => return Err("expected .bin or .scr input".into()),
+        _ => return Err("expected a .tap, .bin or .scr file".into()),
     };
     match output {
         Some(output) => save(screen, output),
@@ -290,4 +365,73 @@ fn run_frames(mut machine: Spectrum48Machine<'_>, n: u32) -> Result<SpectrumUlaO
     let counter = u32::from_le_bytes([lo, mid, hi, 0]);
     eprintln!("{done} frames, ROM FRAMES={counter}, PC={:04X}", machine.cpu.pc);
     Ok(machine.bus.ula)
+}
+
+#[cfg(test)]
+mod _test {
+    use super::*;
+
+    #[derive(Default)]
+    struct Front(String);
+    impl Frontend for Front {
+        const PLACE: &str = "in a test";
+        const OPTIONS: &[Opt] = &[Opt::value("--look", "NAME", "How it looks")];
+
+        fn option(&mut self, _: &str, value: &str) -> Result<(), String> {
+            self.0 = value.into();
+            is![value == "bad", Err("a bad look".into()), Ok(())]
+        }
+        fn live(&mut self, _: Spectrum48Host<'_>, _: &str) -> Result<(), String> {
+            Ok(())
+        }
+        fn view(&mut self, _: &Screen, _: SpectrumColor, _: &str) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn requests() {
+        let read = |args: &str| {
+            let args: Vec<_> = args.split_whitespace().map(PathBuf::from).collect();
+            let mut front = Front::default();
+            let text = match Request::parse(&args, &mut front)? {
+                Request::Help => "help".into(),
+                Request::Version => "version".into(),
+                Request::Run(o) => {
+                    let path = |path: Option<&Path>| path.map(|path| path.display().to_string());
+                    let flags = [o.boot, o.autoload, o.turbo_tape, o.live];
+                    format!("{:?} {:?} {:?}", flags.map(u8::from), path(o.tape), o.paths)
+                }
+            };
+            Ok::<_, String>(text + &front.0)
+        };
+        for (args, expected) in [
+            ("-h", "help"),
+            ("a b c --help --other", "help"),
+            ("-TV", "version"),
+            ("a.TAP", "[1, 1, 0, 0] Some(\"a.TAP\") []"),
+            ("a.tap -T --look red", "[1, 1, 1, 0] Some(\"a.tap\") []red"),
+            ("-T a.tap b.ppm --frames=2", "[1, 1, 1, 0] Some(\"a.tap\") [\"b.ppm\"]"),
+            ("-t a.tap", "[1, 0, 0, 0] Some(\"a.tap\") []"),
+            ("a.bin --live", "[0, 0, 0, 1] None [\"a.bin\"]"),
+            ("a.scr b.ppm", "[0, 0, 0, 0] None [\"a.scr\", \"b.ppm\"]"),
+        ] {
+            assert_eq!(read(args).as_deref(), Ok(expected), "{args}");
+        }
+        for args in
+            ["--look bad", "--look", "--frames 0", "a.tap -t b.tap", "-x", "--live --frames 1"]
+        {
+            assert!(read(args).is_err(), "{args}");
+        }
+    }
+    #[test]
+    fn help_fits() {
+        let help = help::<Front>(["", ""]);
+        for line in help.lines() {
+            assert!(line.chars().count() <= 80, "{line}");
+        }
+        for (_, opts) in groups::<Front>() {
+            assert!(opts.iter().all(|opt| help.contains(opt.name)));
+        }
+    }
 }

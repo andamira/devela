@@ -29,27 +29,24 @@ impl Default for Framing {
     }
 }
 impl Framing {
-    /// Reads one of its options, like in [`Frontend::option`][super::cli::Frontend::option].
-    pub(super) fn option(&mut self, flag: &str, value: Option<&str>) -> Result<usize, String> {
-        match flag {
+    /// Sets one of its options, like [`Frontend::option`][super::cli::Frontend::option].
+    pub(super) fn option(&mut self, name: &str, value: &str) -> Result<(), String> {
+        match name {
             "--border" => {
-                let border = value.and_then(Border::from_name);
-                self.border = border.ok_or_else(|| {
+                self.border = Border::from_name(value).ok_or_else(|| {
                     let names = Border::ALL.map(Border::name).join(", ");
                     format!("expected --border with one of: {names}")
                 })?;
-                Ok(2)
             }
             "--scale" => {
-                let scale = value.and_then(Scale::from_name);
-                self.scale = scale.ok_or_else(|| {
+                self.scale = Scale::from_name(value).ok_or_else(|| {
                     let names = Scale::ALL.map(Scale::name).join(", ");
                     format!("expected --scale with one of: {names}")
                 })?;
-                Ok(2)
             }
-            _ => Ok(0),
+            _ => return Err(format!("unknown option {name}")),
         }
+        Ok(())
     }
     /// Changes the scale with F3 and the border with F4, returning whether it was one of them.
     pub(super) fn key(&mut self, key: Key) -> bool {
@@ -329,13 +326,10 @@ mod _test {
     #[test]
     fn framing_options_and_keys() {
         let mut framing = Framing::default();
-        assert_eq!(framing.option("--border", Some("thin")), Ok(2));
-        assert_eq!(framing.option("--scale", Some("fill")), Ok(2));
-        assert_eq!(framing.option("--other", None), Ok(0));
-        assert!(
-            framing.option("--scale", Some("2")).is_err()
-                && framing.option("--border", None).is_err()
-        );
+        assert_eq!(framing.option("--border", "thin"), Ok(()));
+        assert_eq!(framing.option("--scale", "fill"), Ok(()));
+        assert!(framing.option("--other", "").is_err());
+        assert!(framing.option("--scale", "2").is_err() && framing.option("--border", "").is_err());
         assert_eq!(framing, Framing { border: Border::Thin, scale: Scale::Fill });
         assert!(framing.key(Key::Fn(3)) && framing.key(Key::Fn(4)) && !framing.key(Key::Fn(5)));
         assert_eq!(framing, Framing { border: Border::None, scale: Scale::Integer });

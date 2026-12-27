@@ -4,7 +4,7 @@
 //! They only have to give it the keys, and show what it has.
 //
 
-use super::{export::Screen, info::Info, layout::Framing};
+use super::{args::Opt, export::Screen, info::Info, layout::Framing};
 use devela::{Duration, EventKey, Key, KeyState, SystemInstant, TimeDeadline, is};
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48BorderFrame, Spectrum48Host, Spectrum48Picture,
@@ -22,11 +22,20 @@ pub(super) struct Options {
     no_status: bool,
 }
 impl Options {
-    /// Reads one of them, like in [`Frontend::option`][super::cli::Frontend::option].
-    pub(super) fn option(&mut self, flag: &str, value: Option<&str>) -> Result<usize, String> {
-        is! { flag != "--no-status", return self.framing.option(flag, value) }
+    pub(super) const BORDER: Opt =
+        Opt::value("--border", "SIZE", "auto, full, thin or none. By default auto, what is left");
+    pub(super) const SCALE: Opt = Opt::value(
+        "--scale",
+        "KIND",
+        "integer, by default, for equal pixels\nfill, to use all the space",
+    );
+    pub(super) const NO_STATUS: Opt = Opt::flag("--no-status", "Hide the status");
+
+    /// Sets one of them, like [`Frontend::option`][super::cli::Frontend::option].
+    pub(super) fn option(&mut self, name: &str, value: &str) -> Result<(), String> {
+        is! { name != "--no-status", return self.framing.option(name, value) }
         self.no_status = true;
-        Ok(1)
+        Ok(())
     }
 }
 

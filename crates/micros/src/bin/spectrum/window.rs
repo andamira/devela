@@ -3,6 +3,7 @@
 //
 
 use super::{
+    args::Opt,
     cli::Frontend,
     export::Screen,
     fit,
@@ -180,11 +181,11 @@ pub(super) struct Window {
 }
 
 impl Frontend for Window {
-    const OPTIONS: &str = "\n\
-        options: --border auto|full|thin|none, --scale integer|fill, --no-status";
+    const PLACE: &str = "in a window";
+    const OPTIONS: &[Opt] = &[Options::BORDER, Options::SCALE, Options::NO_STATUS];
 
-    fn option(&mut self, flag: &str, value: Option<&str>) -> Result<usize, String> {
-        self.options.option(flag, value)
+    fn option(&mut self, name: &str, value: &str) -> Result<(), String> {
+        self.options.option(name, value)
     }
     fn live(&mut self, host: Spectrum48Host<'_>, name: &str) -> Result<(), String> {
         run(Session::live(host, name, self.options), name)
@@ -267,7 +268,7 @@ mod _test {
     fn drawn_window() {
         let screen = [0; S::SCREEN_LEN as usize]; // black
         let mut options = Options::default();
-        options.option("--no-status", None).unwrap();
+        options.option("--no-status", "").unwrap();
         let mut session = Session::still(&screen, SpectrumColor::Red, "a", options);
         let count = |view: &View, color| view.frame.iter().filter(|&&c| c == color).count();
         // there's room for a border around

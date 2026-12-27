@@ -660,6 +660,8 @@ This release…
   - F4 or `--border` changes the border: the space left by the screen, complete, thin or none.
   - F3 or `--scale` changes the scale: a whole number of times, or filling the space.
 - ask before closing a running machine with F10, in both emulators.
+- improve the command line of the emulators: describe every option with `--help`,
+  accept `-h`, `-V`, `-r`, `-t` and `-T`, `--name=value`, and options after the files.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.

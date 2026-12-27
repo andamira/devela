@@ -10,6 +10,7 @@ use self::{
     view::{Shape, View},
 };
 use super::{
+    args::Opt,
     cli::Frontend,
     export::Screen,
     session::{Change, Options, Session, deadline},
@@ -21,6 +22,10 @@ use devela_micros::{Spectrum48Host, SpectrumColor};
 /// The frames it can be late. A picture can take long to reach the terminal.
 const LATE_FRAMES: u32 = 12;
 
+const STYLES: &str = "How to draw it. By default, the best one that is safe:
+  kitty, sixel                      images
+  octant, sextant, quadrant, half   characters";
+
 /// The terminal frontend, with its options.
 #[derive(Default)]
 pub(super) struct Terminal {
@@ -29,18 +34,21 @@ pub(super) struct Terminal {
 }
 
 impl Frontend for Terminal {
-    const OPTIONS: &str = "\n\
-        options: --style kitty|sixel|octant|sextant|quadrant|half, \
-        --border auto|full|thin|none, --scale integer|fill, --no-status";
+    const PLACE: &str = "in the terminal";
+    const OPTIONS: &[Opt] = &[
+        Opt::value("--style", "NAME", STYLES),
+        Options::BORDER,
+        Options::SCALE,
+        Options::NO_STATUS,
+    ];
 
-    fn option(&mut self, flag: &str, value: Option<&str>) -> Result<usize, String> {
-        is! { flag != "--style", return self.options.option(flag, value) }
-        let style = value.and_then(Style::from_name);
-        self.style = Some(style.ok_or_else(|| {
+    fn option(&mut self, name: &str, value: &str) -> Result<(), String> {
+        is! { name != "--style", return self.options.option(name, value) }
+        self.style = Some(Style::from_name(value).ok_or_else(|| {
             let names = Style::ALL.map(Style::name).join(", ");
             format!("expected --style with one of: {names}")
         })?);
-        Ok(2)
+        Ok(())
     }
     fn live(&mut self, host: Spectrum48Host<'_>, name: &str) -> Result<(), String> {
         let host = host.with_late_frames(LATE_FRAMES);
