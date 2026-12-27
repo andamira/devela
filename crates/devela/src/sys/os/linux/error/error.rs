@@ -58,7 +58,10 @@ impl Error for LinuxError {}
 impl Display for LinuxError {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         match self {
-            LinuxError::Sys(errno) => write!(f, "System error ERRNO:{errno}."),
+            LinuxError::Sys(errno) => match Self::describe(*errno) {
+                Some(text) => write!(f, "{text} (ERRNO:{errno})"),
+                None => write!(f, "System error ERRNO:{errno}."),
+            },
             LinuxError::NoInput => f.write_str("No input available"),
             LinuxError::InvalidUtf8 => f.write_str("Invalid UTF-8 data"),
             LinuxError::Other(s) => f.write_str(s),
@@ -136,6 +139,38 @@ impl LinuxError {
     pub const fn from_syscall(result: isize) -> LinuxError {
         debug_assert!(result < 0);
         LinuxError::Sys(-result)
+    }
+
+    /// Returns what the most usual codes mean, with the words of the C library.
+    const fn describe(errno: isize) -> Option<&'static str> {
+        Some(match errno {
+            ERRNO::EPERM => "Operation not permitted",
+            ERRNO::ENOENT => "No such file or directory",
+            ERRNO::ESRCH => "No such process",
+            ERRNO::EINTR => "Interrupted system call",
+            ERRNO::EIO => "Input/output error",
+            ERRNO::ENXIO => "No such device or address",
+            ERRNO::EBADF => "Bad file descriptor",
+            ERRNO::EAGAIN => "Resource temporarily unavailable",
+            ERRNO::ENOMEM => "Cannot allocate memory",
+            ERRNO::EACCES => "Permission denied",
+            ERRNO::EBUSY => "Device or resource busy",
+            ERRNO::EEXIST => "File exists",
+            ERRNO::EXDEV => "Invalid cross-device link",
+            ERRNO::ENODEV => "No such device",
+            ERRNO::ENOTDIR => "Not a directory",
+            ERRNO::EISDIR => "Is a directory",
+            ERRNO::EINVAL => "Invalid argument",
+            ERRNO::ENOTTY => "Inappropriate ioctl for device",
+            ERRNO::ENOSPC => "No space left on device",
+            ERRNO::EROFS => "Read-only file system",
+            ERRNO::EPIPE => "Broken pipe",
+            ERRNO::ENAMETOOLONG => "File name too long",
+            ERRNO::ENOSYS => "Function not implemented",
+            ERRNO::ENOTEMPTY => "Directory not empty",
+            ERRNO::ETIMEDOUT => "Connection timed out",
+            _ => return None,
+        })
     }
 
     /// Converts `LinuxError` to `IoError`.
@@ -223,5 +258,10 @@ mod tests {
         assert_eq![err.to_io().kind(), IoErrorKind::NotFound];
         assert_eq![LinuxError::from_io(err.to_io()), err];
         assert_eq![err.to_exit_code(), EXIT::NOINPUT];
+    }
+    #[test]
+    fn described() {
+        assert_eq![LinuxError::describe(ERRNO::ENOENT), Some("No such file or directory")];
+        assert_eq![LinuxError::describe(0), None];
     }
 }

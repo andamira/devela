@@ -428,6 +428,7 @@ This release…
 - make `LinuxError::Sys` always hold a positive code, fixing `to_io` and `to_exit_code`,
   which didn't recognize the errors of system calls.
   - add method `LinuxError::from_syscall`.
+  - describe the most usual codes when displayed.
 
 #### sys::os::term
 - new type `TermStatusLine`: a live status line under ordinary output lines,
