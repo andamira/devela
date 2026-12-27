@@ -120,11 +120,13 @@ impl View {
         self.render.clear_buffer();
         self.render.try_push_str("\x1b[?2026h")?; // everything at once
         let (picture, style) = (self.describe(), self.shape.style.name());
-        if let Some(lines) = session.help(&picture, Some(style)) {
+        let room = [self.width(), self.frame.height() - self.status];
+        if let Some(lines) = session.page(&picture, Some(style), room) {
+            (0..room[1]).for_each(|y| self.draw_text("", 0, y, TermStyle::default()));
             let widest = lines.iter().map(|line| line.chars().count()).max().unwrap_or(0);
             let x = self.width().saturating_sub(widest) / 2;
-            let y = (self.frame.height() - self.status).saturating_sub(lines.len()) / 2;
-            for (i, line) in lines.iter().enumerate() {
+            let y = room[1].saturating_sub(lines.len()) / 2;
+            for (i, line) in lines.iter().take(room[1]).enumerate() {
                 self.draw_text(line, x, y + i, TermStyle::default());
             }
         } else {

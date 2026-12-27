@@ -4,13 +4,22 @@
 //! They only have to give it the keys, and show what it has.
 //
 
-use super::{args::Opt, export::Screen, info::Info, layout::Framing};
+use super::{
+    args::Opt,
+    export::Screen,
+    info::{Info, describe_new_tape},
+    layout::Framing,
+    tapes::{Choice, Media, Menu},
+};
 use devela::{Duration, EventKey, Key, KeyState, SystemInstant, TimeDeadline, is};
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48BorderFrame, Spectrum48Host, Spectrum48Picture,
-    SpectrumAttribute, SpectrumColor,
+    SpectrumAttribute, SpectrumColor, SpectrumTape,
 };
-use std::mem;
+use std::{
+    fs, mem,
+    path::{Path, PathBuf},
+};
 
 /// How long a message is shown.
 const MESSAGE: Duration = Duration::from_secs(3);
@@ -57,10 +66,10 @@ pub(super) fn deadline(wait: Option<Duration>) -> TimeDeadline<SystemInstant> {
 }
 
 /// What is shown over the picture, with the machine stopped until it's closed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Overlay {
     None,
     Help,
+    Tape(Box<Menu>),
     Quit,
 }
 
@@ -95,7 +104,11 @@ impl Still<'_> {
 
 pub(super) struct Session<'a> {
     guest: Guest<'a>,
-    name: &'a str,
+    media: Option<Media<'a>>,
+    /// What is running.
+    name: String,
+    /// The last tape.
+    tape: Option<PathBuf>,
     framing: Framing,
     /// Whether the status is always shown.
     status: bool,
@@ -113,8 +126,11 @@ impl<'a> Session<'a> {
     pub(super) const QUESTION: &'static str = "Quit? y/n";
 
     /// Runs a machine.
-    pub(super) fn live(host: Spectrum48Host<'a>, name: &'a str, options: Options) -> Self {
+    pub(super) fn live(host: Spectrum48Host<'a>, media: Media<'a>, options: Options) -> Self {
+        let name = media.tape.map_or(media.name.into(), file_name);
         let mut session = Self::new(Guest::Live(Box::new(host)), name, options);
+        session.tape = media.tape.map(Path::to_owned);
+        session.media = Some(media);
         is! { let Some(host) = session.host_mut(), host.keyboard.set_symbols(true) }
         session
     }
@@ -134,12 +150,14 @@ impl<'a> Session<'a> {
             flashes: attrs.iter().any(|&attr| SpectrumAttribute::from_u8(attr).is_flash()),
         };
         still.draw();
-        Self::new(Guest::Still(Box::new(still)), name, options)
+        Self::new(Guest::Still(Box::new(still)), name.into(), options)
     }
-    fn new(guest: Guest<'a>, name: &'a str, options: Options) -> Self {
+    fn new(guest: Guest<'a>, name: String, options: Options) -> Self {
         Self {
             guest,
+            media: None,
             name,
+            tape: None,
             framing: options.framing,
             status: !options.no_status,
             overlay: Overlay::None,
@@ -165,17 +183,21 @@ impl<'a> Session<'a> {
             Guest::Still(still) => &still.picture,
         }
     }
+    /// Returns the name of what is running.
+    #[allow(dead_code, reason = "only for the frontends with a title")]
+    pub(super) fn name(&self) -> &str {
+        &self.name
+    }
     pub(super) const fn framing(&self) -> Framing {
         self.framing
     }
     /// Whether [`QUESTION`][Self::QUESTION] waits for an answer.
     pub(super) fn is_asking(&self) -> bool {
-        self.overlay == Overlay::Quit
+        matches!(self.overlay, Overlay::Quit)
     }
     /// Whether the machine is stopped, with something over the picture that has the keys.
-    #[allow(dead_code, reason = "only for the frontends with keys of their own")]
     pub(super) fn is_stopped(&self) -> bool {
-        self.overlay != Overlay::None
+        !matches!(self.overlay, Overlay::None)
     }
     /// Returns what is told for a while instead of the status.
     pub(super) fn message(&self) -> Option<&str> {
@@ -188,12 +210,23 @@ impl<'a> Session<'a> {
         let shown = self.status || self.message.is_some();
         is![shown, self.info(picture, None).status(), String::new()]
     }
-    /// Returns the lines of the help, instead of the picture, if they were asked for.
-    pub(super) fn help(&self, picture: &str, style: Option<&str>) -> Option<Vec<String>> {
-        (self.overlay == Overlay::Help).then(|| self.info(picture, style).help())
+    /// Returns the lines to show instead of the picture, if any: the help or a menu.
+    ///
+    /// They should fit in a `room` with some columns and rows.
+    pub(super) fn page(
+        &self,
+        picture: &str,
+        style: Option<&str>,
+        room: [usize; 2],
+    ) -> Option<Vec<String>> {
+        match &self.overlay {
+            Overlay::Help => Some(self.info(picture, style).help()),
+            Overlay::Tape(menu) => Some(menu.page(room)),
+            Overlay::None | Overlay::Quit => None,
+        }
     }
     fn info<'b>(&'b self, picture: &'b str, style: Option<&'b str>) -> Info<'b, 'a> {
-        let Self { name, framing, releases, .. } = *self;
+        let Self { ref name, framing, releases, .. } = *self;
         Info {
             name,
             picture,
@@ -228,7 +261,7 @@ impl<'a> Session<'a> {
             change = is![self.status, Change::Picture, Change::Layout];
         }
         // The time that it's stopped doesn't count.
-        is! { self.overlay != Overlay::None, return Ok(change) }
+        is! { self.is_stopped(), return Ok(change) }
         let changed = match &mut self.guest {
             Guest::Live(host) => {
                 host.advance(elapsed).map_err(|e| e.to_string())?;
@@ -247,7 +280,7 @@ impl<'a> Session<'a> {
     /// Returns how long it can wait to advance, or `None` if only for something else to happen.
     pub(super) fn wait(&self) -> Option<Duration> {
         let guest = match &self.guest {
-            _ if self.overlay != Overlay::None => None,
+            _ if self.is_stopped() => None,
             Guest::Live(host) => host.wait(),
             Guest::Still(still) => still.wait(),
         };
@@ -264,8 +297,12 @@ impl<'a> Session<'a> {
     /// Handles a key.
     pub(super) fn key(&mut self, key: EventKey) -> Change {
         let pressed = key.state == KeyState::Press;
-        match self.overlay {
+        match &mut self.overlay {
             Overlay::None => {}
+            Overlay::Tape(menu) => {
+                let choice = menu.key(key);
+                return self.choose(choice);
+            }
             Overlay::Help => {
                 is! { !pressed, return Change::None }
                 self.overlay = Overlay::None;
@@ -304,6 +341,13 @@ impl<'a> Session<'a> {
                 _ => {}
             }
         }
+        // The one of the keypad is a digit of the Spectrum, also without Num Lock.
+        let insert = key.semantic == Key::Insert && !matches!(key.physical, Key::Pad(_));
+        if pressed && (insert || function == Key::Fn(12)) && self.media.is_some() {
+            let inserted = self.host().is_some_and(|host| host.machine.bus.tape.is_some());
+            let menu = Menu::new(self.tape.as_deref(), inserted);
+            return self.stop(Overlay::Tape(Box::new(menu)));
+        }
         let releases = self.releases;
         let Some(host) = self.host_mut() else { return Change::None };
         if pressed && let Some(message) = host.tape_key(function) {
@@ -311,6 +355,45 @@ impl<'a> Session<'a> {
         }
         is![releases, host.keyboard.update(key), host.keyboard.tap(key)];
         Change::None
+    }
+    /// Does what was chosen in the menu of the tapes.
+    fn choose(&mut self, choice: Choice) -> Change {
+        let message = match choice {
+            Choice::None => return Change::None,
+            Choice::Show => return Change::Picture,
+            Choice::Close => None,
+            Choice::Insert { path, load } => match self.insert(path, load) {
+                Ok(message) => Some(message),
+                Err(error) => {
+                    is! { let Overlay::Tape(menu) = &mut self.overlay, menu.tell(error) }
+                    return Change::Picture;
+                }
+            },
+            Choice::Remove => {
+                is! { let Some(host) = self.host_mut(), host.machine.bus.tape = None }
+                self.name = self.media.as_ref().map_or_default(|media| media.name.into());
+                Some("The tape is out".into())
+            }
+        };
+        self.overlay = Overlay::None;
+        is! { let Some(message) = message, { self.tell(message); } }
+        Change::Layout
+    }
+    /// Inserts a tape, returning what to tell about it.
+    fn insert(&mut self, path: PathBuf, load: bool) -> Result<String, String> {
+        let shelf = self.media.as_ref().ok_or("There isn't a machine")?.shelf;
+        let data = fs::read(&path).map_err(|e| e.to_string())?;
+        let mut tape = SpectrumTape::new(shelf.put(data)).map_err(|e| e.to_string())?;
+        let name = file_name(&path);
+        let message = describe_new_tape(&name, &tape);
+
+        let host = self.host_mut().ok_or("There isn't a machine")?;
+        let last = host.machine.bus.tape.as_ref();
+        tape.set_auto_play(last.is_none_or(SpectrumTape::is_auto_play));
+        host.machine.bus.tape = Some(tape);
+        is! { load, host.load_tape().map_err(|e| e.to_string())? }
+        (self.name, self.tape) = (name, Some(path));
+        Ok(message)
     }
     fn stop(&mut self, overlay: Overlay) -> Change {
         self.focus_lost();
@@ -320,10 +403,16 @@ impl<'a> Session<'a> {
     }
 }
 
+fn file_name(path: &Path) -> String {
+    path.file_name().unwrap_or_default().to_string_lossy().into()
+}
+
 #[cfg(test)]
 mod _test {
     use super::*;
-    use devela_micros::{Spectrum48Machine, SpectrumKey, SpectrumKeys, SpectrumTape};
+    use crate::tapes::Shelf;
+    use devela_micros::{Spectrum48Machine, SpectrumKey, SpectrumKeys};
+    use std::{env, process};
 
     fn press(session: &mut Session<'_>, key: Key) -> Change {
         session.key(EventKey::press(key))
@@ -333,7 +422,9 @@ mod _test {
     fn overlays_stop_the_machine() {
         let (rom, mut ram) = ([0; 0x4000], [0; 0xC000]);
         let host = Spectrum48Host::new(Spectrum48Machine::boot(&rom, &mut ram));
-        let mut session = Session::live(host, "BASIC", Options::default());
+        let (shelf, options) = (Shelf::default(), Options::default());
+        let media = Media { name: "BASIC", tape: None, shelf: &shelf };
+        let mut session = Session::live(host, media, options);
         let keys = |s: &Session<'_>| s.host().unwrap().keyboard.keys();
         assert!(session.wait().is_some());
         for overlay in [Key::Fn(1), Key::Fn(10)] {
@@ -345,10 +436,10 @@ mod _test {
             session.last = SystemInstant::now() - Duration::from_secs(1);
             assert_eq!(session.advance(), Ok(Change::None));
             assert_eq!(session.host().unwrap().frames(), frames);
-            assert_eq!(session.is_asking(), session.help("", None).is_none());
+            assert_eq!(session.is_asking(), session.page("", None, [80, 25]).is_none());
             assert_eq!(press(&mut session, Key::Fn(10)) == Change::None, session.is_asking());
             is! { session.is_asking(), { press(&mut session, Key::Char('n')); } }
-            assert!(!session.is_asking() && session.help("", None).is_none());
+            assert!(!session.is_asking() && session.page("", None, [80, 25]).is_none());
         }
         press(&mut session, Key::Fn(10));
         assert_eq!(press(&mut session, Key::Char('y')), Change::Quit);
@@ -358,7 +449,13 @@ mod _test {
         let (rom, mut ram) = ([0; 0x4000], [0; 0xC000]);
         let mut machine = Spectrum48Machine::boot(&rom, &mut ram);
         machine.bus.tape = Some(SpectrumTape::new(&[2, 0, 0, 0]).unwrap());
-        let mut session = Session::live(Spectrum48Host::new(machine), "a.tap", Options::default());
+        let shelf = Shelf::default();
+        let media = Media {
+            name: "BASIC",
+            tape: Some(Path::new("b/a.tap")),
+            shelf: &shelf,
+        };
+        let mut session = Session::live(Spectrum48Host::new(machine), media, Options::default());
         assert!(session.status("1x").starts_with("a.tap"));
         assert_eq!(press(&mut session, Key::Fn(8)), Change::Picture);
         assert_eq!(session.message(), Some("Tape turbo on"));
@@ -371,6 +468,46 @@ mod _test {
         session.message.as_mut().unwrap().1 = SystemInstant::now();
         assert_eq!(session.advance(), Ok(Change::Layout));
         assert_eq!((session.message(), session.status("1x").as_str()), (None, ""));
+    }
+    #[test]
+    fn changed_tapes() {
+        let dir = env::temp_dir().join(format!("devela-session-{}", process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        for (name, data) in [("one.tap", &[2, 0, 0, 0][..]), ("two.tap", &[1, 0, 0])] {
+            fs::write(dir.join(name), data).unwrap();
+        }
+        let path = dir.join("one.tap");
+        let shelf = Shelf::default();
+        let (rom, mut ram) = ([0; 0x4000], [0; 0xC000]);
+        let host = Spectrum48Host::new(Spectrum48Machine::boot(&rom, &mut ram));
+        let media = Media { name: "BASIC", tape: Some(&path), shelf: &shelf };
+        let mut session = Session::live(host, media, Options::default());
+        let tape = |s: &Session<'_>| {
+            s.host().unwrap().machine.bus.tape.as_ref().map(|t| (t.image().len(), t.is_auto_play()))
+        };
+        let mut press = |key| {
+            let change = press(&mut session, key);
+            (change, session.name().to_owned(), tape(&session), session.is_stopped())
+        };
+        // it starts in the last one
+        assert_eq!(press(Key::Insert), (Change::Layout, "one.tap".into(), None, true));
+        let inserted = (Change::Layout, "one.tap".into(), Some((4, true)), false);
+        assert_eq!(press(Key::Enter), inserted);
+        press(Key::Fn(7));
+        // a bad one doesn't change anything
+        press(Key::Fn(12));
+        let same = (Change::Picture, "one.tap".into(), Some((4, false)), true);
+        assert_eq!(press(Key::Down), same);
+        assert_eq!(press(Key::Enter), same);
+        press(Key::Up);
+        let same = (Change::Layout, "one.tap".into(), Some((4, false)), false);
+        assert_eq!(press(Key::Fn(5)), same);
+        press(Key::Insert);
+        press(Key::Home);
+        assert_eq!(press(Key::Enter), (Change::Layout, "BASIC".into(), None, false));
+        press(Key::Insert);
+        assert!(!press(Key::Escape).3);
+        fs::remove_dir_all(dir).unwrap();
     }
     #[test]
     fn still_displays() {

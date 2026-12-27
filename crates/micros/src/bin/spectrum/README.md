@@ -24,8 +24,9 @@ Add `-T` or `--turbo-tape` to run at full speed while it plays.
 Another 16 KiB ROM can be used with `-r 48.rom` or `--rom 48.rom`, which is
 needed when there isn't any embedded.
 
-Use `-t program.tap` or `--tape program.tap` to mount a tape without loading it. It starts automatically when
-the guest polls EAR like a loader, and pauses when polling ceases.
+Use `-t program.tap` or `--tape program.tap` to mount a tape without loading it.
+It starts automatically when the guest polls EAR like a loader, and pauses when
+polling ceases.
 The status shows where it is and its duration, including pilots, data and gaps.
 The actual loading time may differ because of pauses, guest code or turbo mode.
 Enter `LOAD ""` yourself, or add `--autoload` to enter it on startup.
@@ -45,6 +46,11 @@ Both can also export the display without showing it, with `--frames N OUTPUT.ppm
 
 `F1` shows the keys with their current state, and the size of the tape.
 The machine is stopped until any key is pressed.
+
+`F12` or `Insert` opens a menu to insert a tape, or to take it out. Write a part of the
+name to find it, or move with the arrows: left goes to the directory above.
+- `Enter` inserts it, without touching the machine. Useful when a program asks for another tape.
+- `F5` also starts the machine again and loads it, as when it's given in the command line.
 
 `F2` or `--no-status` hides the status, which still appears for a while when something changes:
 `game.tap · F1 help · tape 0:12/4:38 playing turbo · 3x · 960×720`
@@ -119,6 +125,7 @@ as long as the terminal repeats it. Only one key can be held at a time, and Ctrl
 | F5 / F6 | Play or pause / rewind tape |
 | F7 / F8 | Automatic transport / turbo |
 | F9 | Style, in the terminal |
+| F12 / Insert | Insert or take out a tape |
 | F10 | Close a live machine, after asking |
 
 Letters and digits are the ones of the Spectrum. The symbols are typed like in the

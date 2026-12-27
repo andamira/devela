@@ -16,6 +16,8 @@ mod layout;
 mod program;
 #[cfg(target_os = "linux")]
 mod session;
+#[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "without a frontend"))]
+mod tapes;
 #[cfg(target_os = "linux")]
 mod terminal;
 

@@ -41,7 +41,6 @@ impl<'a> Spectrum48Machine<'a> {
         rom: &'a [u8; S::ROM_LEN as usize],
         ram: &'a mut [u8; S::RAM_LEN as usize],
     ) -> Self {
-        ram.fill(0);
         let bus = Spectrum48Bus {
             rom,
             ram,
@@ -49,7 +48,18 @@ impl<'a> Spectrum48Machine<'a> {
             tape: None,
             ula: SpectrumUlaOut::default(),
         };
-        Self::new(Z80Cpu::default(), bus)
+        let mut machine = Self::new(Z80Cpu::default(), bus);
+        machine.reset();
+        machine
+    }
+
+    /// Leaves the machine as in [`boot`][Self::boot], like turning it off and on.
+    ///
+    /// The tape stays as it is.
+    pub fn reset(&mut self) {
+        self.bus.ram.fill(0);
+        (self.bus.keys, self.bus.ula) = (SpectrumKeys::NONE, SpectrumUlaOut::default());
+        (self.cpu, self.phase) = (Z80Cpu::default(), 0);
     }
 
     /// Current T-state offset in the video frame.
@@ -198,6 +208,12 @@ mod _test {
         assert_eq!(machine.cpu, Z80Cpu::default());
         assert_eq!(machine.bus.keys, SpectrumKeys::NONE);
         assert_eq!(machine.bus.ula.to_u8(), SpectrumUlaOut::default().to_u8());
+        machine.bus.ram[5] = 1;
+        machine.step().unwrap();
+        assert_ne!((machine.cpu, machine.phase), (Z80Cpu::default(), 0));
+        machine.reset();
+        assert_eq!((machine.cpu, machine.phase), (Z80Cpu::default(), 0));
+        assert!(machine.bus.ram.iter().all(|&b| b == 0));
         assert_eq!(machine.phase(), 0);
         assert!(!machine.step().unwrap());
         assert_eq!((machine.cpu.a, machine.cpu.pc, machine.phase()), (0x42, 2, 7));

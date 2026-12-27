@@ -6,6 +6,7 @@ use super::{
     args::{self, Group, Opt},
     export::{Screen, save},
     program::{self, BUILTIN, Rom},
+    tapes::{Media, Shelf, is_tape},
 };
 use devela::is;
 use devela_micros::{
@@ -31,7 +32,7 @@ pub(super) trait Frontend {
         Err(format!("unknown option {name}"))
     }
     /// Runs a machine until the user closes it.
-    fn live(&mut self, host: Spectrum48Host<'_>, name: &str) -> Result<(), String>;
+    fn live<'a>(&mut self, host: Spectrum48Host<'a>, media: Media<'a>) -> Result<(), String>;
 
     /// Shows a still display until the user closes it.
     fn view(&mut self, screen: &Screen, border: SpectrumColor, name: &str) -> Result<(), String>;
@@ -44,7 +45,7 @@ pub(super) struct Headless;
 impl Frontend for Headless {
     const PLACE: &str = "without showing it";
 
-    fn live(&mut self, _: Spectrum48Host<'_>, _: &str) -> Result<(), String> {
+    fn live<'a>(&mut self, _: Spectrum48Host<'a>, _: Media<'a>) -> Result<(), String> {
         Err("this platform needs --frames N OUTPUT".into())
     }
     fn view(&mut self, _: &Screen, _: SpectrumColor, _: &str) -> Result<(), String> {
@@ -135,7 +136,7 @@ impl<'a> Request<'a> {
         is! { let Some(other) = other, return Ok(other) }
         // A tape file alone boots and loads it.
         if let [file, ..] = o.paths[..]
-            && file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("tap"))
+            && is_tape(file)
         {
             is! { o.tape.replace(file).is_some(), return Err("expected a single tape".into()) }
             o.autoload = true;
@@ -237,12 +238,13 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     }
     let headless_load = o.fast_load && o.frames.is_some();
     let rom = read_rom(o.rom)?.ok_or("this build has no ROM: use --rom FILE")?;
+    let shelf = Shelf::default();
     let mut ram = [0; S::RAM_LEN as usize];
     let tape_data = o.tape.map(read).transpose()?;
     let mut machine = Spectrum48Machine::boot(&rom, &mut ram);
-    if let Some(data) = tape_data.as_deref() {
+    if let Some(data) = tape_data {
         let path = o.tape.unwrap_or(Path::new("")).display();
-        let mut tape = SpectrumTape::new(data).map_err(|e| format!("{path}: {e}"))?;
+        let mut tape = SpectrumTape::new(shelf.put(data)).map_err(|e| format!("{path}: {e}"))?;
         // The frontends show it in their status.
         if o.frames.is_some() {
             eprintln!("TAP duration at normal speed: {:.1}s", tape.duration().as_secs_f64());
@@ -269,9 +271,8 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
                 "a tape or --boot don't go with another file, except with --frames N".into()
             );
         }
-        let name = o.tape.and_then(Path::file_name).map(|s| s.to_string_lossy());
         let host = Spectrum48Host::new(machine).with_tape_turbo(o.turbo_tape || o.fast_load);
-        return front.live(host, name.as_deref().unwrap_or("BASIC"));
+        return front.live(host, Media { name: "BASIC", tape: o.tape, shelf: &shelf });
     };
     let [output] = o.paths[..] else {
         return Err("--frames needs an output.ppm or output.scr".into());
@@ -311,6 +312,7 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     let name = input.file_name().unwrap_or_default().to_string_lossy();
     let bytes = read(input)?;
 
+    let shelf = Shelf::default();
     let mut ram = [0; S::RAM_LEN as usize];
     let (screen, ula): (&Screen, SpectrumUlaOut) = match kind {
         Some("scr") => (
@@ -323,7 +325,8 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
             if o.live {
                 let (pc, sp) = program::EXIT;
                 let machine = program::machine(&bytes, rom, &mut ram)?;
-                return front.live(Spectrum48Host::new(machine).with_exit(pc, sp), &name);
+                let host = Spectrum48Host::new(machine).with_exit(pc, sp);
+                return front.live(host, Media { name: &name, tape: None, shelf: &shelf });
             }
             let ula = match o.frames {
                 Some(n) => run_frames(program::machine(&bytes, rom, &mut ram)?, n)?,
@@ -381,7 +384,7 @@ mod _test {
             self.0 = value.into();
             is![value == "bad", Err("a bad look".into()), Ok(())]
         }
-        fn live(&mut self, _: Spectrum48Host<'_>, _: &str) -> Result<(), String> {
+        fn live<'a>(&mut self, _: Spectrum48Host<'a>, _: Media<'a>) -> Result<(), String> {
             Ok(())
         }
         fn view(&mut self, _: &Screen, _: SpectrumColor, _: &str) -> Result<(), String> {

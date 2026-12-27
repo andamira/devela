@@ -10,6 +10,7 @@ use super::{
     info::{SEPARATOR, divide_in, place_status},
     layout::Layout,
     session::{Change, Options, Session, deadline},
+    tapes::Media,
 };
 use devela::{Duration, FontBitmap, Fonts, Position2, SystemInstant, is};
 use devela::{EventWindow, XError, XFrontend, XImageMode, XSurfaceFrame};
@@ -72,7 +73,9 @@ impl View {
         self.frame.clear();
         self.frame.resize(self.size[0] * self.size[1], 0);
         let picture = self.describe();
-        match session.help(&picture, None) {
+        let row = Self::ROW * self.text_dot();
+        let room = [self.columns(), (self.size[1] / row).saturating_sub(self.status)];
+        match session.page(&picture, None, room) {
             Some(lines) => self.draw_page(&lines),
             None => self.draw_picture(session.picture()),
         }
@@ -187,22 +190,23 @@ impl Frontend for Window {
     fn option(&mut self, name: &str, value: &str) -> Result<(), String> {
         self.options.option(name, value)
     }
-    fn live(&mut self, host: Spectrum48Host<'_>, name: &str) -> Result<(), String> {
-        run(Session::live(host, name, self.options), name)
+    fn live<'a>(&mut self, host: Spectrum48Host<'a>, media: Media<'a>) -> Result<(), String> {
+        run(Session::live(host, media, self.options))
     }
     fn view(&mut self, screen: &Screen, border: SpectrumColor, name: &str) -> Result<(), String> {
-        run(Session::still(screen, border, name, self.options), name)
+        run(Session::still(screen, border, name, self.options))
     }
 }
 
 /// Shows a session until it's closed.
 ///
 /// A slow host may skip presentations, but each guest frame runs in full.
-fn run(mut session: Session<'_>, name: &str) -> Result<(), String> {
+fn run(mut session: Session<'_>) -> Result<(), String> {
     let error = |e: XError| e.to_string();
     let mut front =
         XFrontend::open_with(XImageMode::Cpu, 40, 40, SIZE[0], SIZE[1]).map_err(error)?;
-    front.set_title(&format!("ZX Spectrum 48K - {name}"));
+    let title = |session: &Session<'_>| format!("ZX Spectrum 48K - {}", session.name());
+    front.set_title(&title(&session));
     let depth = front.display().depth();
     let mut size = SIZE;
     let mut view = View::new(size, &session);
@@ -212,6 +216,7 @@ fn run(mut session: Session<'_>, name: &str) -> Result<(), String> {
         pending = pending.max(session.advance()?);
         is! { pending == Change::Quit, return Ok(()) }
         if pending == Change::Layout {
+            front.set_title(&title(&session));
             view = View::new(size, &session);
             pending = Change::Picture;
         }

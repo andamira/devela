@@ -185,6 +185,40 @@ impl<'a> Spectrum48Host<'a> {
         &self.picture
     }
 
+    /// Turns the machine off and on. The tape stays as it is.
+    ///
+    /// It forgets the exit, that only makes sense for the program that was running.
+    pub fn reset(&mut self) {
+        self.machine.reset();
+        self.keyboard.release_all();
+        self.clock.reset();
+        self.border = Spectrum48Border::new(self.machine.bus.ula.border());
+        (self.exit, self.stopped) = (None, false);
+    }
+
+    /// Turns the machine off and on, and loads the tape from its beginning.
+    ///
+    /// It doesn't return until the command to load it is entered.
+    /// Then the tape plays, unless it waits for the machine to read it.
+    ///
+    /// # Errors
+    /// Returns an error if the machine finds an unsupported instruction.
+    pub fn load_tape(&mut self) -> Result<(), Z80Unsupported> {
+        self.reset();
+        let mut auto = true;
+        if let Some(tape) = &mut self.machine.bus.tape {
+            auto = tape.is_auto_play();
+            tape.rewind();
+            tape.set_auto_play(auto);
+        }
+        self.machine.type_load()?;
+        self.border = Spectrum48Border::new(self.machine.bus.ula.border());
+        if let Some(tape) = &mut self.machine.bus.tape {
+            is! { !auto, tape.play() }
+        }
+        Ok(())
+    }
+
     /// Controls the tape with the function keys, returning a message for the user.
     ///
     /// F5 plays or pauses, F6 rewinds, F7 changes the automatic play and F8 the turbo.
@@ -270,5 +304,21 @@ mod _test {
         assert_eq!((host.machine.cpu.pc, host.is_stopped(), host.wait()), (9, true, None));
         assert_eq!(host.advance(Duration::from_millis(60)), Ok(0));
         assert_eq!(host.border(), SpectrumColor::Black);
+        // and forgets it when it starts again
+        host.reset();
+        assert_eq!((host.machine.cpu.pc, host.is_stopped()), (0, false));
+        assert_eq!(host.advance(Duration::from_millis(20)), Ok(1));
+        // the tape plays from the beginning, once its command is entered
+        for auto in [true, false] {
+            let mut tape = SpectrumTape::new(&[2, 0, 0, 0]).unwrap();
+            tape.play();
+            tape.advance(100);
+            is! { auto, tape.set_auto_play(true) }
+            host.machine.bus.tape = Some(tape);
+            host.load_tape().unwrap();
+            let tape = host.machine.bus.tape.as_ref().unwrap();
+            assert_eq!((tape.is_auto_play(), tape.is_playing()), (auto, !auto));
+            assert_eq!(tape.position(), Duration::ZERO);
+        }
     }
 }

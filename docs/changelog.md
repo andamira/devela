@@ -662,6 +662,7 @@ This release…
 - ask before closing a running machine with F10, in both emulators.
 - improve the command line of the emulators: describe every option with `--help`,
   accept `-h`, `-V`, `-r`, `-t` and `-T`, `--name=value`, and options after the files.
+- change the tape while the emulators run, with a menu to find it, and load it from the start.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.
@@ -698,6 +699,7 @@ This release…
 - add standard pulse constants and `SpectrumTape` methods for bit rate and tape duration;
   display the nominal duration when mounting a TAP image.
 - add `SpectrumTape` methods `position`, `position_tstates`, `image` and `block_count`.
+- add methods `Spectrum48Machine::reset` and `Spectrum48Host::{reset, load_tape}`.
 - add documentation metadata to the Spectrum and Z80 emulator types.
 - add automatic Spectrum tape transport based on sustained EAR port polling.
 - add optional allocation-free `Spectrum48Border` and `Spectrum48BorderFrame` capture.

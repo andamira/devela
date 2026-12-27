@@ -59,10 +59,12 @@ impl Info<'_, '_> {
             key("Tape", &describe_tape(tape));
             key("F5", is![tape.is_playing(), "Pause", "Play"]);
             key("F6", "Rewind");
+            key("F12, Insert", "Change it");
             key("F7", &format!("Play when it's read: {}", on(tape.is_auto_play())));
             key("F8", &format!("Full speed while it plays: {}", on(host.is_tape_turbo())));
         } else {
             key("Tape", "None");
+            key("F12, Insert", "Insert one");
         }
         key("", "");
         key("Shift", "Caps Shift");
@@ -76,11 +78,18 @@ impl Info<'_, '_> {
 
 /// Describes the size of a tape, its duration and where it is.
 fn describe_tape(tape: &SpectrumTape<'_>) -> String {
+    format!("{}, at {} of {}", tape_size(tape), clock(tape.position()), clock(tape.duration()))
+}
+/// Describes the size of a tape.
+fn tape_size(tape: &SpectrumTape<'_>) -> String {
     let (len, blocks) = (tape.image().len(), tape.block_count());
     let size = is![len < 1024, format!("{len} bytes"), format!("{:.1} KB", len as f64 / 1024.0)];
     let plural = is![blocks == 1, "", "s"];
-    let [at, end] = [tape.position(), tape.duration()].map(clock);
-    format!("{size}, {blocks} block{plural}, at {at} of {end}")
+    format!("{size}, {blocks} block{plural}")
+}
+/// Describes a tape that has just been inserted.
+pub(super) fn describe_new_tape(name: &str, tape: &SpectrumTape<'_>) -> String {
+    format!("Inserted {name}: {}, {}", tape_size(tape), clock(tape.duration()))
 }
 
 /// Writes some time as minutes and seconds.

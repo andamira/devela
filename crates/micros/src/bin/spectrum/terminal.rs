@@ -14,6 +14,7 @@ use super::{
     cli::Frontend,
     export::Screen,
     session::{Change, Options, Session, deadline},
+    tapes::Media,
 };
 use devela::{AppControlSet, Error, EventKey, EventKind, EventWindow, Key, KeyState, RunWait};
 use devela::{Duration, SystemInstant, TermCap, TermCaps, TermLinux, TermMode, is};
@@ -50,9 +51,9 @@ impl Frontend for Terminal {
         })?);
         Ok(())
     }
-    fn live(&mut self, host: Spectrum48Host<'_>, name: &str) -> Result<(), String> {
+    fn live<'a>(&mut self, host: Spectrum48Host<'a>, media: Media<'a>) -> Result<(), String> {
         let host = host.with_late_frames(LATE_FRAMES);
-        self.run(Session::live(host, name, self.options)).map_err(|e| e.to_string())
+        self.run(Session::live(host, media, self.options)).map_err(|e| e.to_string())
     }
     fn view(&mut self, screen: &Screen, border: SpectrumColor, name: &str) -> Result<(), String> {
         let session = Session::still(screen, border, name, self.options);
