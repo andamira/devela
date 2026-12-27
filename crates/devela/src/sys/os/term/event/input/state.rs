@@ -3,7 +3,7 @@
 //! [`TermInputState`], [`TermParsed`], [`TermParsedCsi`], [`TermReply`], [`TermDecModeStatus`].
 //
 
-use crate::{_impl_init, EventKind, EventMouse, EventWheel, EventWindow, Key, Position2};
+use crate::{_impl_init, EventKind, EventMouse, EventWheel, EventWindow, Key, KeyMods, Position2};
 
 crate::test_size_of!(TermInputState = 18 | 144);
 /// Internal parser state.
@@ -61,6 +61,8 @@ pub(crate) enum TermParsedCsi {
     Pending,
     /// A keyboard event.
     Key(Key),
+    /// A keyboard event with modifiers.
+    ModifiedKey(Key, KeyMods),
     /// A mouse event.
     Mouse(EventMouse),
     /// A wheel event.
@@ -83,6 +85,9 @@ impl TermParsedCsi {
             TermParsedCsi::Continue => TermParsed::Unknown,
             TermParsedCsi::Pending => TermParsed::Pending,
             TermParsedCsi::Key(key) => TermParsed::Event(super::TermInputParser::key(key)),
+            TermParsedCsi::ModifiedKey(key, mods) => {
+                TermParsed::Event(super::TermInputParser::modified_key(key, mods))
+            }
             TermParsedCsi::Mouse(mouse) => TermParsed::Event(EventKind::Mouse(mouse)),
             TermParsedCsi::Wheel(wheel) => TermParsed::Event(EventKind::Wheel(wheel)),
             TermParsedCsi::FocusGained => {

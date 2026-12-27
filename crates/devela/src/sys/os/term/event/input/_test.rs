@@ -9,6 +9,7 @@
 // - mod mouse
 // - mod wheel
 // - mod pending
+// - mod modified
 // - mod _helper
 
 use crate::assert_matches;
@@ -533,6 +534,78 @@ mod pending {
                 assert_eq!(p.feed(byte), None);
             }
             assert_eq!(key(p.feed(b'B')), (Key::Down, KM));
+        }
+    }
+}
+
+mod modified {
+    use super::*;
+
+    fn parsed(bytes: &[u8]) -> Option<(Key, KeyMods)> {
+        let mut p = TermInputParser::new();
+        let (last, start) = bytes.split_last().unwrap();
+        for &byte in start {
+            assert_eq!(p.feed(byte), None);
+        }
+        let event = p.feed(*last)?;
+        assert!(!p.is_pending());
+        event.some_key().map(|key| (key.semantic, key.mods))
+    }
+    fn mods(shift: bool, alt: bool, control: bool, meta: bool) -> KeyMods {
+        let mut mods = KM;
+        if shift {
+            mods.set_shift();
+        }
+        if alt {
+            mods.set_alt();
+        }
+        if control {
+            mods.set_control();
+        }
+        if meta {
+            mods.set_super();
+        }
+        mods
+    }
+
+    #[test]
+    fn navigation_and_function_keys() {
+        let shift = mods(true, false, false, false);
+        let alt = mods(false, true, false, false);
+        let control = mods(false, false, true, false);
+        for (bytes, key, mods) in [
+            (&b"\x1b[1;2A"[..], Key::Up, shift),
+            (b"\x1b[1;3D", Key::Left, alt),
+            (b"\x1b[1;5C", Key::Right, control),
+            (b"\x1b[1;5H", Key::Home, control),
+            (b"\x1b[1;2F", Key::End, shift),
+            (b"\x1b[1;5P", Key::Fn(1), control),
+            (b"\x1b[1;2R", Key::Fn(3), shift),
+            (b"\x1b[1;3S", Key::Fn(4), alt),
+            (b"\x1b[3;5~", Key::Delete, control),
+            (b"\x1b[5;3~", Key::PageUp, alt),
+            (b"\x1b[15;2~", Key::Fn(5), shift),
+            (b"\x1b[24;8~", Key::Fn(12), mods(true, true, true, false)),
+            (b"\x1b[1;9B", Key::Down, mods(false, false, false, true)),
+            (b"\x1b[2;1~", Key::Insert, KM),
+        ] {
+            assert_eq!(parsed(bytes), Some((key, mods)), "{bytes:?}");
+        }
+    }
+    #[test]
+    fn other_forms_are_not_keys() {
+        // cursor position reports, bad modifiers and unknown codes
+        for bytes in [
+            &b"\x1b[1;1R"[..],
+            b"\x1b[12;40R",
+            b"\x1b[1;80R",
+            b"\x1b[1;0A",
+            b"\x1b[1;17A",
+            b"\x1b[2;2A",
+            b"\x1b[99;2~",
+            b"\x1b[1;2;3A",
+        ] {
+            assert_eq!(parsed(bytes), None, "{bytes:?}");
         }
     }
 }

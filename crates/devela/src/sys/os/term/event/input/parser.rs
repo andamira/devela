@@ -55,6 +55,7 @@ use crate::{_impl_init, EventKind, Key, KeyMods, TermInputState, TermParsed};
 /// - Enter, Tab, Backspace, Escape
 /// - basic Control-letter combinations
 /// - keys pressed with Alt, received as `ESC` followed by the key
+/// - navigation and function keys pressed with modifiers, in the xterm form
 /// - common CSI navigation and editing keys
 /// - cursor-position and device-attribute replies, internally
 ///

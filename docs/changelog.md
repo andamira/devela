@@ -464,6 +464,8 @@ This release…
 - add `TermInputParser` methods `is_pending` and `flush`, and make `is_pending_escape` public.
   - `TermLinux` uses them to stop incomplete sequences from swallowing later input.
 - fix `TermInputParser` dropping keys pressed with Alt, and a second Escape.
+- fix `TermInputParser` dropping navigation and function keys pressed with modifiers,
+  other than Control with the arrows.
 - fix `TermInputParser` to start a new sequence on an `ESC` inside an incomplete one.
 
 ### text::draw
