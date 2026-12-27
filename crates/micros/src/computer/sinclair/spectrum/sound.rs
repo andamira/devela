@@ -127,6 +127,14 @@ impl SpectrumSound {
     pub const fn rate(&self) -> u32 {
         self.rate
     }
+    /// Gives slightly more samples, or fewer, in parts per million over its rate.
+    ///
+    /// Useful to follow the clock of the device that plays them. It's limited to 1%.
+    pub fn stretch(&mut self, ppm: i32) {
+        let ppm = 1_000_000 + i64::from(ppm.clamp(-10_000, 10_000));
+        let step = ((u64::from(self.rate) << 32).div_ceil(CPU_HZ)) as i64;
+        self.step = (step * ppm / 1_000_000) as u32;
+    }
     /// Returns how many samples can be read.
     #[must_use]
     pub const fn len(&self) -> usize {
@@ -240,6 +248,12 @@ mod _test {
                 assert!(sound.is_empty() && buf.iter().all(|&s| s == 0));
             }
             assert!((10 * rate - 1..=10 * rate).contains(&(len as u32)), "{rate} {len}");
+            // a bit more, until it's normal again
+            for (ppm, expected) in [(1_000, rate / 50 + rate / 50_000), (0, rate / 50)] {
+                sound.stretch(ppm);
+                sound.add(0, 70_000);
+                assert!(sound.read(&mut buf).abs_diff(expected as usize) <= 1);
+            }
         }
     }
 

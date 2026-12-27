@@ -19,8 +19,11 @@ mod host;
 mod program;
 #[cfg(target_os = "linux")]
 mod session;
+#[cfg(target_os = "linux")]
+mod sound;
 #[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "without a frontend"))]
 mod tapes;
+mod volume;
 #[cfg(target_os = "linux")]
 mod window;
 

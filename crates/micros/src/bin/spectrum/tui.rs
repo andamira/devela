@@ -22,6 +22,8 @@ mod layout;
 mod program;
 #[cfg(any(target_os = "linux", target_os = "none"))]
 mod session;
+#[cfg(any(target_os = "linux", target_os = "none"))]
+mod sound;
 #[cfg_attr(
     not(any(target_os = "linux", target_os = "none")),
     allow(dead_code, reason = "without a frontend")
@@ -29,6 +31,7 @@ mod session;
 mod tapes;
 #[cfg(any(target_os = "linux", target_os = "none"))]
 mod terminal;
+mod volume;
 
 // The tests of the shared modules, only in one of the executables.
 #[cfg(test)]

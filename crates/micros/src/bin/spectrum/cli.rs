@@ -8,6 +8,7 @@ use super::{
     host::{self, prelude::*},
     program::{self, BUILTIN, Rom},
     tapes::{Media, Shelf, is_tape},
+    volume::Volume,
 };
 use devela::is;
 use devela_micros::{
@@ -58,6 +59,7 @@ const TAPE: Group = (
         Opt::flag("--manual-tape", "Don't play and pause it when the machine reads it"),
     ],
 );
+const SOUND: Group = ("Sound", &[Volume::OPTION]);
 const MACHINE: Group = (
     "Machine",
     &[
@@ -80,8 +82,8 @@ const OTHER: Group = (
     ],
 );
 
-const fn groups<F: Frontend>() -> [Group; 4] {
-    [TAPE, ("Picture", F::OPTIONS), MACHINE, OTHER]
+const fn groups<F: Frontend>() -> [Group; 5] {
+    [TAPE, ("Picture", F::OPTIONS), SOUND, MACHINE, OTHER]
 }
 
 /// What is asked for in the command line.
@@ -102,6 +104,7 @@ struct Options<'a> {
     manual_tape: bool,
     turbo_tape: bool,
     frames: Option<u32>,
+    volume: Volume,
     paths: Vec<&'a str>,
 }
 
@@ -120,6 +123,7 @@ impl<'a> Request<'a> {
                 "--turbo-tape" => o.turbo_tape = true,
                 "--tape" => o.tape = Some(value),
                 "--rom" => o.rom = Some(value),
+                "--volume" => o.volume = Volume::from_text(value)?,
                 "--frames" => {
                     let count = value.parse().ok().filter(|&v| v != 0);
                     o.frames = Some(count.ok_or("expected --frames with a positive number")?);
@@ -263,14 +267,22 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
             );
         }
         let host = Spectrum48Host::new(machine).with_tape_turbo(o.turbo_tape || o.fast_load);
-        return front.live(host, Media { name: "BASIC", tape: o.tape, shelf: &shelf });
+        return front.live(
+            host,
+            Media {
+                name: "BASIC",
+                tape: o.tape,
+                shelf: &shelf,
+                volume: o.volume,
+            },
+        );
     };
     let [output] = o.paths[..] else {
         return Err("--frames needs an output.ppm, output.scr or output.wav".into());
     };
     check_output(output, o.rom, "ROM")?;
     check_output(output, o.tape, "tape")?;
-    let mut export = Export::new(output)?;
+    let mut export = Export::new(output, o.volume)?;
     for _ in 0..n {
         export.frame(&mut machine, |_| false)?;
     }
@@ -304,7 +316,7 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     let name = host::file_name(input);
     let bytes = read(input)?;
 
-    let mut export = output.map(Export::new).transpose()?;
+    let mut export = output.map(|path| Export::new(path, o.volume)).transpose()?;
     if o.frames.is_none() && matches!(export, Some(Export::Sound(..))) {
         return Err("a .wav needs --frames N".into());
     }
@@ -323,7 +335,8 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
                 let (pc, sp) = program::EXIT;
                 let machine = program::machine(&bytes, rom, &mut ram)?;
                 let host = Spectrum48Host::new(machine).with_exit(pc, sp);
-                return front.live(host, Media { name, tape: None, shelf: &shelf });
+                return front
+                    .live(host, Media { name, tape: None, shelf: &shelf, volume: o.volume });
             }
             let ula = match o.frames {
                 Some(n) => {

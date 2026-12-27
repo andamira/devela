@@ -2,7 +2,10 @@
 //! Saves the display, or the sound, to a file.
 //
 
-use super::host::{self, prelude::*};
+use super::{
+    host::{self, prelude::*},
+    volume::Volume,
+};
 use devela::{AudioChannels, PcmSample, PcmSpec, PcmWav, Pnm, is};
 use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumSound};
 
@@ -13,19 +16,19 @@ pub(super) enum Export<'a> {
     /// The last screen, in a `.scr` or `.ppm`.
     Screen(&'a str),
     /// The sound of every frame, in a `.wav`.
-    Sound(&'a str, Box<SpectrumSound>, Vec<i16>),
+    Sound(&'a str, Volume, Box<SpectrumSound>, Vec<i16>),
 }
 
 impl<'a> Export<'a> {
     /// The samples per second of a `.wav`.
     const RATE: u32 = 48_000;
 
-    pub(super) fn new(path: &'a str) -> Result<Self, String> {
+    pub(super) fn new(path: &'a str, volume: Volume) -> Result<Self, String> {
         match host::extension(path) {
             Some("scr" | "ppm") => Ok(Self::Screen(path)),
             Some("wav") => {
                 let sound = SpectrumSound::new(Self::RATE).unwrap();
-                Ok(Self::Sound(path, Box::new(sound), vec![]))
+                Ok(Self::Sound(path, volume, Box::new(sound), vec![]))
             }
             _ => Err("expected a .scr, .ppm or .wav output".into()),
         }
@@ -40,16 +43,18 @@ impl<'a> Export<'a> {
         let ended = loop {
             let step = match self {
                 Self::Screen(_) => machine.step(),
-                Self::Sound(_, sound, _) => machine.step_with_sound(sound),
+                Self::Sound(_, _, sound, _) => machine.step_with_sound(sound),
             };
             let end = step.map_err(|e| e.to_string())?;
             is! { stops(machine), break false }
             is! { end, break true }
         };
-        if let Self::Sound(_, sound, samples) = self {
+        if let Self::Sound(_, volume, sound, samples) = self {
             let start = samples.len();
             samples.resize(start + sound.len(), 0);
             sound.read(&mut samples[start..]);
+            let gain = volume.gain();
+            samples[start..].iter_mut().for_each(|s| *s = Volume::scale(*s, gain));
         }
         Ok(ended)
     }
@@ -60,7 +65,7 @@ impl<'a> Export<'a> {
                 (path, host::write(path, screen))
             }
             Self::Screen(path) => (path, host::write(path, &ppm(screen)?)),
-            Self::Sound(path, sound, samples) => {
+            Self::Sound(path, _, sound, samples) => {
                 (path, host::write(path, &wav(samples, sound.rate())?))
             }
         };

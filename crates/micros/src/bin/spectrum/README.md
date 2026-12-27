@@ -42,7 +42,23 @@ For manual transport, add `--manual-tape`. Headless `--frames` with
 
 Both can also export the display without showing it, with `--frames N OUTPUT.ppm`,
 or the sound of those frames, with `--frames N OUTPUT.wav`.
-They still don't play it.
+
+## Sound
+
+The feature `spectrum_pulse` plays the sound with PulseAudio, or with PipeWire if it has
+its server for PulseAudio. It needs the library `libpulse-simple` and its headers:
+
+```sh
+./x rrb devela-spectrum-tui -p devela_micros -F spectrum_tui,spectrum_roms,spectrum_pulse
+```
+
+`PageUp` and `PageDown` change the volume, and `End` mutes it.
+It starts at 40%, or at the one given with `--volume N`, from 0 to 100.
+It's also the volume of the `.wav` files.
+
+It sounds around 80 ms late. When the terminal is so slow that the sound is cut,
+it waits for some more. There's no sound while a tape plays in turbo, or while the
+machine is stopped.
 
 ## Without `std`
 
@@ -59,7 +75,7 @@ cargo build --release --bin devela-spectrum-tui -p devela_micros \
 ```
 
 It takes around 400 KB, and less memory. It uses somewhat more CPU, because that target
-doesn't have vector instructions.
+doesn't have vector instructions. It has no sound, because PulseAudio needs its library.
 
 It has also been run, in an emulator, for other architectures:
 `aarch64-unknown-none`, `armv7a-none-eabihf`, `riscv64gc-unknown-none-elf`
@@ -148,6 +164,8 @@ as long as the terminal repeats it. Only one key can be held at a time, and Ctrl
 | F5 / F6 | Play or pause / rewind tape |
 | F7 / F8 | Automatic transport / turbo |
 | F9 | Style, in the terminal |
+| PageUp / PageDown | Louder / softer |
+| End | Mute |
 | F12 / Insert | Insert or take out a tape |
 | F10 | Close a live machine, after asking |
 

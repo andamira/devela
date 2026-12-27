@@ -2,7 +2,10 @@
 //! The tapes that are opened while the machine runs, and the menu to choose them.
 //
 
-use super::host::{self, prelude::*};
+use super::{
+    host::{self, prelude::*},
+    volume::Volume,
+};
 use core::cell::OnceCell;
 use devela::{EventKey, Key, KeyPad, KeyState, is};
 
@@ -37,6 +40,7 @@ pub(super) struct Media<'a> {
     pub(super) tape: Option<&'a str>,
     /// Where to keep the next ones.
     pub(super) shelf: &'a Shelf,
+    pub(super) volume: Volume,
 }
 
 /// What is done with a menu after pressing a key.

@@ -2,6 +2,7 @@
 //! Defines [`Spectrum48Host`].
 //
 
+use crate::SpectrumSound;
 use crate::{ComputerSpectrum48 as S, SpectrumColor, SpectrumKeyboard, Z80Unsupported, is};
 use crate::{Spectrum48Border, Spectrum48BorderFrame, Spectrum48Machine, Spectrum48Picture};
 use devela::{Duration, Key, RunClock};
@@ -42,6 +43,10 @@ pub struct Spectrum48Host<'a> {
     pub machine: Spectrum48Machine<'a>,
     /// The keyboard of the machine, as seen from the host.
     pub keyboard: SpectrumKeyboard,
+    /// The sound of the machine, if it's wanted. There isn't any while it's accelerated.
+    ///
+    /// It has to be read each time that the machine advances.
+    pub sound: Option<SpectrumSound>,
     border: Spectrum48Border,
     picture: Spectrum48Picture,
     clock: RunClock,
@@ -68,6 +73,7 @@ impl<'a> Spectrum48Host<'a> {
         Self {
             machine,
             keyboard: SpectrumKeyboard::new(),
+            sound: None,
             border,
             picture: Spectrum48Picture::new(),
             clock: RunClock::new(FRAME_NS).unwrap().with_max_steps(Self::LATE_FRAMES),
@@ -147,8 +153,14 @@ impl<'a> Spectrum48Host<'a> {
     /// Runs a frame, or until the exit.
     fn frame(&mut self) -> Result<(), Z80Unsupported> {
         self.machine.bus.keys = self.keyboard.keys();
+        let accelerated = self.is_accelerated();
         loop {
+            let (phase, level) = (self.machine.phase(), self.machine.bus.sound_level());
             let end = self.machine.step_with_border(&mut self.border)?;
+            if let Some(sound) = self.sound.as_mut().filter(|_| !accelerated) {
+                let now = self.machine.phase() + is![end, S::FRAME_TSTATES, 0];
+                sound.add(level, now - phase);
+            }
             if self.exit == Some((self.machine.cpu.pc, self.machine.cpu.sp)) {
                 self.stopped = true;
             }
@@ -281,8 +293,10 @@ mod _test {
         assert_eq!(host.machine.bus.keys, crate::SpectrumKeys::NONE.with(K::A));
         // late, up to a limit
         assert_eq!(host.advance(Duration::from_millis(41)), Ok(2));
+        host.sound = SpectrumSound::new(48_000);
         assert_eq!(host.advance(Duration::from_secs(9)), Ok(4));
         assert_eq!(host.frames(), 7);
+        assert_eq!(host.sound.as_ref().unwrap().len(), 4 * 69_888 * 48 / 3500);
 
         // the tape at full speed, in any time
         host.machine.bus.tape = Some(SpectrumTape::new(&[2, 0, 0, 0]).unwrap());
@@ -290,6 +304,7 @@ mod _test {
         assert!(!host.is_accelerated());
         assert_eq!(host.tape_key(Key::Fn(5)), Some("Tape playing (manual)"));
         assert_eq!(host.advance(Duration::ZERO), Ok(4));
+        assert_eq!(host.sound.as_ref().unwrap().len(), 4 * 69_888 * 48 / 3500); // silent
         assert_eq!(host.wait(), Some(Duration::from_millis(1)));
         assert_eq!(host.tape_key(Key::Fn(5)), Some("Tape paused (manual)"));
         assert_eq!(host.advance(Duration::ZERO), Ok(0));

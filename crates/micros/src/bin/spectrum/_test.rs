@@ -5,6 +5,7 @@
 use super::{
     export::{Export, Screen, ppm},
     program::{BLANK, BUILTIN, Run, has_returned, machine, run},
+    volume::Volume,
 };
 use devela::{AudioChannels, PcmSample, PcmSpec, PcmWav};
 use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumColor, SpectrumKeys};
@@ -78,7 +79,8 @@ fn exported_sound() {
     let mut ram = [0; 49152];
     let mut guest = machine(&code, BLANK, &mut ram).unwrap();
     guest.cpu.iff1 = false; // there isn't a ROM to handle the interrupts
-    let mut export = Export::new(path.to_str().unwrap()).unwrap();
+    let mut export =
+        Export::new(path.to_str().unwrap(), Volume::from_text("100").unwrap()).unwrap();
     let mut frames = 0_usize;
     while export.frame(&mut guest, has_returned).unwrap() {
         frames += 1;
@@ -93,7 +95,7 @@ fn exported_sound() {
     let samples = file.data_bytes().chunks(2).map(|s| i16::from_le_bytes([s[0], s[1]]));
     assert!(samples.max().unwrap() > 9_000);
     fs::remove_file(path).unwrap();
-    assert!(Export::new("a.txt").is_err() && Export::new("wav").is_err());
+    assert!(["a.txt", "wav"].iter().all(|path| Export::new(path, Volume::default()).is_err()));
 }
 
 #[test]
@@ -104,7 +106,7 @@ fn paint_with_rom() {
     let image = fs::read(env::var_os("SPECTRUM_PAINT").unwrap()).unwrap();
     let mut ram = [0; 49152];
     let mut guest = machine(&image, rom.as_slice().try_into().unwrap(), &mut ram).unwrap();
-    let mut export = Export::new("a.scr").unwrap();
+    let mut export = Export::new("a.scr", Volume::default()).unwrap();
     for _ in 0..150 {
         assert!(export.frame(&mut guest, has_returned).unwrap());
     }

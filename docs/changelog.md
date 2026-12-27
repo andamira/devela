@@ -679,6 +679,8 @@ This release…
 - make `std` optional in `devela-spectrum-tui`, that can also be a static executable
   without any library, in targets like `x86_64-unknown-none`.
 - save the sound of the frames that run in a `.wav`, with `--frames N OUTPUT.wav`.
+- play the sound with PulseAudio, with the `spectrum_pulse` feature, and with keys
+  for the volume. The option `--volume` also applies to the `.wav`.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.
@@ -718,6 +720,7 @@ This release…
 - add `SpectrumSound`, turning the level of the speaker into samples at any rate,
   with the `spectrum_sound` feature, `Spectrum48Bus::sound_level`
   and `Spectrum48Machine` methods `step_with_sound` and `frame_with_sound`.
+- add `Spectrum48Host` field `sound`, and `SpectrumSound::stretch` to follow another clock.
 - add methods `Spectrum48Machine::reset` and `Spectrum48Host::{reset, load_tape}`.
 - add documentation metadata to the Spectrum and Z80 emulator types.
 - add automatic Spectrum tape transport based on sustained EAR port polling.

@@ -10,13 +10,15 @@ use super::{
     host::{self, file_name, prelude::*},
     info::{Info, describe_new_tape},
     layout::Framing,
+    sound::{self, Output},
     tapes::{Choice, Media, Menu},
+    volume::Volume,
 };
 use core::mem;
 use devela::{Duration, EventKey, Key, KeyState, is};
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48BorderFrame, Spectrum48Host, Spectrum48Picture,
-    SpectrumAttribute, SpectrumColor, SpectrumTape,
+    SpectrumAttribute, SpectrumColor, SpectrumSound, SpectrumTape,
 };
 
 /// How long a message is shown.
@@ -106,6 +108,9 @@ pub(super) struct Session<'a> {
     /// Whether the status is always shown.
     status: bool,
     overlay: Overlay,
+    volume: Volume,
+    /// Where it's heard, if it can.
+    output: Option<Output>,
     /// What is told, and until when.
     message: Option<(String, Duration)>,
     releases: bool,
@@ -124,8 +129,14 @@ impl<'a> Session<'a> {
         let name = media.tape.map_or(media.name, file_name).into();
         let mut session = Self::new(Guest::Live(Box::new(host)), name, options);
         session.tape = media.tape.map(String::from);
+        session.volume = media.volume;
         session.media = Some(media);
-        is! { let Some(host) = session.host_mut(), host.keyboard.set_symbols(true) }
+        session.output = Output::open();
+        let sound = session.output.as_ref().and_then(|_| SpectrumSound::new(sound::RATE));
+        if let Some(host) = session.host_mut() {
+            host.keyboard.set_symbols(true);
+            host.sound = sound;
+        }
         session
     }
     /// Shows a display.
@@ -155,6 +166,8 @@ impl<'a> Session<'a> {
             framing: options.framing,
             status: !options.no_status,
             overlay: Overlay::None,
+            volume: Volume::default(),
+            output: None,
             message: None,
             releases: true,
             last: host::now(),
@@ -227,6 +240,7 @@ impl<'a> Session<'a> {
             framing,
             style,
             host: self.host(),
+            volume: self.output.as_ref().map(|_| self.volume),
             releases,
         }
     }
@@ -254,11 +268,23 @@ impl<'a> Session<'a> {
             self.message = None;
             change = is![self.status, Change::Picture, Change::Layout];
         }
+        if let Some(error) = self.output.as_mut().and_then(Output::failure) {
+            self.output = None;
+            is! { let Some(host) = self.host_mut(), host.sound = None }
+            change = change.max(self.tell(format!("No sound: {error}")));
+        }
         // The time that it's stopped doesn't count.
         is! { self.is_stopped(), return Ok(change) }
         let changed = match &mut self.guest {
             Guest::Live(host) => {
                 host.advance(elapsed).map_err(|e| e.to_string())?;
+                if let (Some(sound), Some(output)) = (&mut host.sound, &mut self.output)
+                    && !sound.is_empty()
+                {
+                    let mut samples = [0; SpectrumSound::CAPACITY];
+                    let count = sound.read(&mut samples);
+                    sound.stretch(output.add(&samples[..count], self.volume));
+                }
                 let tape = host.machine.bus.tape.as_ref().filter(|tape| tape.is_playing());
                 let second = tape.map_or(self.second, |tape| tape.position().as_secs());
                 let ticked = mem::replace(&mut self.second, second) != second;
@@ -335,7 +361,21 @@ impl<'a> Session<'a> {
                 _ => {}
             }
         }
-        // The one of the keypad is a digit of the Spectrum, also without Num Lock.
+        // The ones of the keypad are digits of the Spectrum, also without Num Lock.
+        let keypad = matches!(key.physical, Key::Pad(_));
+        if !keypad && key.state != KeyState::Release && self.output.is_some() {
+            match key.semantic {
+                Key::PageUp | Key::PageDown => self.volume.change(key.semantic == Key::PageUp),
+                Key::End if pressed => self.volume.mute(),
+                _ => return self.machine_key(key, function),
+            }
+            return self.tell(format!("Volume: {}", self.volume.describe()));
+        }
+        self.machine_key(key, function)
+    }
+    /// Handles a key that isn't for the session.
+    fn machine_key(&mut self, key: EventKey, function: Key) -> Change {
+        let pressed = key.state == KeyState::Press;
         let insert = key.semantic == Key::Insert && !matches!(key.physical, Key::Pad(_));
         if pressed && (insert || function == Key::Fn(12)) && self.media.is_some() {
             let inserted = self.host().is_some_and(|host| host.machine.bus.tape.is_some());
@@ -414,7 +454,12 @@ mod _test {
         let (rom, mut ram) = ([0; 0x4000], [0; 0xC000]);
         let host = Spectrum48Host::new(Spectrum48Machine::boot(&rom, &mut ram));
         let (shelf, options) = (Shelf::default(), Options::default());
-        let media = Media { name: "BASIC", tape: None, shelf: &shelf };
+        let media = Media {
+            name: "BASIC",
+            tape: None,
+            shelf: &shelf,
+            volume: Volume::default(),
+        };
         let mut session = Session::live(host, media, options);
         let keys = |s: &Session<'_>| s.host().unwrap().keyboard.keys();
         assert!(session.wait().is_some());
@@ -445,6 +490,7 @@ mod _test {
             name: "BASIC",
             tape: Some("b/a.tap"),
             shelf: &shelf,
+            volume: Volume::default(),
         };
         let mut session = Session::live(Spectrum48Host::new(machine), media, Options::default());
         assert!(session.status("1x").starts_with("a.tap"));
@@ -471,7 +517,12 @@ mod _test {
         let shelf = Shelf::default();
         let (rom, mut ram) = ([0; 0x4000], [0; 0xC000]);
         let host = Spectrum48Host::new(Spectrum48Machine::boot(&rom, &mut ram));
-        let media = Media { name: "BASIC", tape: path.to_str(), shelf: &shelf };
+        let media = Media {
+            name: "BASIC",
+            tape: path.to_str(),
+            shelf: &shelf,
+            volume: Volume::default(),
+        };
         let mut session = Session::live(host, media, Options::default());
         let tape = |s: &Session<'_>| {
             s.host().unwrap().machine.bus.tape.as_ref().map(|t| (t.image().len(), t.is_auto_play()))

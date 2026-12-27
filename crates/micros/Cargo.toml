@@ -156,6 +156,8 @@ computer_all = [
 				"devela/linux", "devela/term", # sys
 				"devela/unsafe_layout", # the allocator, without any library
 			]
+			# with sound, that needs `std` and the library of PulseAudio
+			spectrum_pulse = ["spectrum_cli", "std", "devela/pulse"]
 			spectrum_x11 = ["spectrum_cli", "std", "devela/bitfont", "devela/x11"]
 
 # devices

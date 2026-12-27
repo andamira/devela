@@ -5,6 +5,7 @@
 use super::{
     host::prelude::*,
     layout::{Framing, Layout},
+    volume::Volume,
 };
 use devela::{Duration, is};
 use devela_micros::{Spectrum48Host, SpectrumTape};
@@ -25,6 +26,8 @@ pub(super) struct Info<'a, 'h> {
     pub(super) style: Option<&'a str>,
     /// The machine, if it's running.
     pub(super) host: Option<&'a Spectrum48Host<'h>>,
+    /// The volume, if there's sound.
+    pub(super) volume: Option<Volume>,
     /// Whether it's known when the keys are released.
     pub(super) releases: bool,
 }
@@ -68,6 +71,15 @@ impl Info<'_, '_> {
         } else {
             key("Tape", "None");
             key("F12, Insert", "Insert one");
+        }
+        key("", "");
+        match self.volume {
+            Some(volume) => {
+                key("Volume", &volume.describe());
+                key("PgUp, PgDn", "Louder, softer");
+                key("End", "Mute");
+            }
+            None => key("Sound", "None"),
         }
         key("", "");
         key("Shift", "Caps Shift");
@@ -181,6 +193,7 @@ mod _test {
                 framing: Framing::default(),
                 style: None,
                 host: Some(host),
+                volume: Some(Volume::default()),
                 releases: true,
             }
         }
