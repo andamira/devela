@@ -202,8 +202,13 @@ impl TermBackend for TermCrossterm {
     }
 }
 impl TermCrossterm {
-    const fn cell_size((cols, rows): (u16, u16)) -> TermSize {
-        TermSize { cols, rows, x: 0, y: 0 }
+    /// Completes a size in cells with the one in pixels, or with zeros if it isn't known.
+    fn cell_size((cols, rows): (u16, u16)) -> TermSize {
+        let (x, y) = match tty::window_size() {
+            Ok(size) if (size.columns, size.rows) == (cols, rows) => (size.width, size.height),
+            _ => (0, 0),
+        };
+        TermSize { cols, rows, x, y }
     }
 
     fn default_caps() -> TermCaps {

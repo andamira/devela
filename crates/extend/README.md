@@ -51,8 +51,18 @@ cargo run --release -p devela_extend --bin devela-spectrum-crossterm \
     -F spectrum_crossterm,spectrum_roms,cpal_pulseaudio -- game.tap
 ```
 
-Unlike `devela-spectrum-tui`, it doesn't leave the terminal as it was if it's asked
-to finish with a signal.
+It has the same keys, options and styles as `devela-spectrum-tui`. The differences are:
+
+| | `devela-spectrum-tui` | `devela-spectrum-crossterm` |
+| --- | --- | --- |
+| Systems | Linux | Those of Crossterm. Only tested on Linux. |
+| Needs `std` | No, and it can be a static executable. | Yes |
+| Sound | PulseAudio | `cpal`, that keeps asking for samples while the machine is stopped, using some CPU. |
+| If a signal ends it | It leaves the terminal as it was. | It doesn't, and `reset` may be needed. |
+
+On Windows it can't ask the terminal what it supports. This means that it doesn't choose
+images by itself, that has to be done with `--style` or F9, that it supposes cells
+of 8×16 pixels for them, and that it can't know when the keys are released.
 
 ### Audio output
 
