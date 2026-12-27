@@ -31,6 +31,8 @@ const MAX_RECOVERIES: usize = 3;
 ///
 /// Transfers recover from underruns, overruns and suspends, and are then retried.
 /// The frames a capture stream lost meanwhile are not reported.
+/// After [`drain`](Self::drain) or [`discard`](Self::discard),
+/// the next transfer starts the stream again.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio", struct AlsaPcmHandle),
     #[cfg(target_pointer_width = "32")]
@@ -549,7 +551,9 @@ impl AlsaPcmHandle {
 
     /* low-level result handling */
 
-    /// Runs a transfer, repeating it after recovering from an xrun, a suspend or a signal.
+    /// Runs a transfer, repeating it after getting the stream ready again.
+    ///
+    /// That is needed after an xrun, a suspend, a signal, a drain or a discard.
     fn transfer(
         &mut self,
         mut io: impl FnMut() -> _raw::snd_pcm_sframes_t,
@@ -559,7 +563,12 @@ impl AlsaPcmHandle {
             let frames = io();
             is![frames >= 0, return Ok(frames as usize)];
             let error = frames as c_int;
-            AlsaError::result(unsafe { _raw::snd_pcm_recover(self.raw, error, 1) })?;
+            // `drain` and `discard` leave the stream set up, which `recover` doesn't handle
+            if unsafe { _raw::snd_pcm_state(self.raw) } == _raw::SND_PCM_STATE_SETUP {
+                self.prepare()?;
+            } else {
+                AlsaError::result(unsafe { _raw::snd_pcm_recover(self.raw, error, 1) })?;
+            }
             recoveries += 1;
             is![recoveries > MAX_RECOVERIES, return Err(AlsaError::Code(error))];
         }

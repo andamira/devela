@@ -24,6 +24,25 @@ fn playback_configure_drain(mut pcm: AlsaPcmHandle) -> Result<(), AlsaError> {
 }
 #[test]
 #[cfg(ffi_alsa··)]
+fn alsa_null_transfers_after_drain_and_discard() -> Result<(), AlsaError> {
+    let spec = PcmSpec::new(PcmSample::I16, AudioChannels::Stereo, 48_000);
+    let mut out = Alsa::open_pcm(c"null", AudioStreamDir::Playback)?;
+    out.configure_interleaved(spec)?;
+    out.write_all_from(&[0i16; 64])?;
+    out.drain()?;
+    out.write_all_from(&[0i16; 64])?;
+    out.discard()?;
+    out.write_all_from(&[0i16; 64])?;
+
+    let mut input = Alsa::open_pcm(c"null", AudioStreamDir::Capture)?;
+    input.configure_interleaved(spec)?;
+    input.discard()?;
+    input.read_all_into(&mut [0i16; 64])?;
+    input.drain()?;
+    input.read_all_into(&mut [0i16; 64])
+}
+#[test]
+#[cfg(ffi_alsa··)]
 fn alsa_list_pcm_devices() -> Result<(), AlsaError> {
     let mut count = 0;
     Alsa::for_each_pcm_device(|dev| {

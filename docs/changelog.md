@@ -340,6 +340,7 @@ This release…
 - fix `Alsa::pcm_devices` missing when the native library is unavailable.
 - fix leaking the ALSA hardware parameters when they can't be initialized.
 - fix a stray parenthesis in the message of `AlsaError::Unavailable`.
+- fix ALSA transfers failing after `drain` or `discard` without calling `prepare`.
 
 ##### sys::device::display::android
 - add `AndroidSurfaceUi` to render UI draw lists with the software renderer shared with X11.

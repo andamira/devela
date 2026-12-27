@@ -145,6 +145,11 @@ pub(crate) struct snd_pcm_chmap_t {
     pub(crate) pos: [c_uint; 0],
 }
 
+/// The state of a PCM stream.
+pub(crate) type snd_pcm_state_t = c_uint;
+/// Configured, but not ready for I/O.
+pub(crate) const SND_PCM_STATE_SETUP: snd_pcm_state_t = 1;
+
 #[rustfmt::skip]
 #[cfg(ffi_alsa··)]
 #[link(name = "asound")]
@@ -182,6 +187,8 @@ unsafe extern "C" {
     pub(crate) fn snd_pcm_get_chmap(pcm: *mut snd_pcm_t) -> *mut snd_pcm_chmap_t;
     /// Prepare a PCM handle.
     pub(crate) fn snd_pcm_prepare(pcm: *mut snd_pcm_t) -> c_int;
+    /// Return the state of a PCM handle.
+    pub(crate) fn snd_pcm_state(pcm: *mut snd_pcm_t) -> snd_pcm_state_t;
     /// Recover from a PCM error.
     pub(crate) fn snd_pcm_recover(pcm: *mut snd_pcm_t, err: c_int, silent: c_int) -> c_int;
     /// Allocate hardware parameters.
