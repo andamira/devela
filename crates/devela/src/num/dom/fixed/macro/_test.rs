@@ -155,9 +155,10 @@ fn fmt_matches_f64() {
             }
         };
     }
-    let step = if cfg!(miri) { 4099 } else { 7 };
-    check!(Q4, i8::MIN..=i8::MAX);
-    check!(Q0Fmt, i8::MIN..=i8::MAX);
+    // under miri both steps still reach the two ends of their type
+    let (step_8, step) = if cfg!(miri) { (15, 13_107) } else { (1, 7) };
+    check!(Q4, (i8::MIN..=i8::MAX).step_by(step_8));
+    check!(Q0Fmt, (i8::MIN..=i8::MAX).step_by(step_8));
     check!(Q8Fmt, (i16::MIN..=i16::MAX).step_by(step));
     check!(Q12Fmt, (i16::MIN..=i16::MAX).step_by(step));
 
@@ -186,7 +187,10 @@ fn mul_round() {
     assert_eq![Q0Fmt::from_int(3).mul_round(Q0Fmt::from_int(-5)), Q0Fmt::from_int(-15)];
 
     // the same as rounding the exact product, for every pair of a small type
-    for (a, b) in (i8::MIN..=i8::MAX).flat_map(|a| (i8::MIN..=i8::MAX).map(move |b| (a, b))) {
+    // (under miri a sample, with both ends, and different steps to vary the low bits)
+    let (step_a, step_b) = if cfg!(miri) { (17, 15) } else { (1, 1) };
+    let all = |step| (i8::MIN..=i8::MAX).step_by(step);
+    for (a, b) in all(step_a).flat_map(|a| all(step_b).map(move |b| (a, b))) {
         let exact = (a as f64 * b as f64 / 16.0 + 0.5).floor() as i32;
         let got = Q4::from_bits(a).mul_round_checked(Q4::from_bits(b));
         assert_eq![got.map(Q4::to_bits), i8::try_from(exact).ok(), "{a} * {b}"];
@@ -195,7 +199,9 @@ fn mul_round() {
 
 /// Largest absolute error of `f` against `g` over `[lo, hi]`.
 fn max_err(lo: f64, hi: f64, f: impl Fn(f64) -> f64, g: impl Fn(f64) -> f64) -> f64 {
+    // under miri, a subset of the same points, with both ends
     (0..=4000)
+        .step_by(if cfg!(miri) { 80 } else { 1 })
         .map(|i| lo + (hi - lo) * i as f64 / 4000.0)
         .map(|x| (f(x) - g(x)).abs())
         .fold(0.0, f64::max)
@@ -321,7 +327,9 @@ fn unsigned_native() {
 fn unsigned_products() {
     // the same as the exact results, for every pair of a small type
     type U4 = Unsigned<u8>;
-    for (a, b) in (0..=255u8).flat_map(|a| (0..=255u8).map(move |b| (a, b))) {
+    let (step_a, step_b) = if cfg!(miri) { (17, 15) } else { (1, 1) };
+    let all = |step| (0..=255u8).step_by(step);
+    for (a, b) in all(step_a).flat_map(|a| all(step_b).map(move |b| (a, b))) {
         let (x, y, wide) = (U4::from_bits(a), U4::from_bits(b), a as u32 * b as u32);
         let get = |v: Option<U4>| v.map(U4::to_bits);
         assert_eq![get(x.mul_checked(y)), u8::try_from(wide >> 4).ok()];
@@ -346,7 +354,7 @@ fn unsigned_fmt() {
 #[cfg(feature = "alloc")]
 fn unsigned_fmt_matches_f64() {
     use crate::format;
-    for bits in (0..=u16::MAX).step_by(if cfg!(miri) { 4099 } else { 7 }) {
+    for bits in (0..=u16::MAX).step_by(if cfg!(miri) { 13_107 } else { 7 }) {
         let x = U8::from_bits(bits);
         let f = x.to_f64();
         assert_eq![format!("{x} {x:+012}"), format!("{f} {f:+012}")];
@@ -366,7 +374,8 @@ fn division_by_bytes() {
     macro_rules! check {
         ($T:ty, $C:ty; $($edge:expr),+) => {{
             let edges = [$($edge as $C),+];
-            let pairs = (0..500).map(|i| (mix(i) as $C, (mix(i + 7777) >> (i % 40)) as $C))
+            let mixed = if cfg!(miri) { 40 } else { 500 };
+            let pairs = (0..mixed).map(|i| (mix(i) as $C, (mix(i + 7777) >> (i % 40)) as $C))
                 .chain(edges.iter().flat_map(|a| edges.iter().map(move |b| (*a, *b))));
             for (a, b) in pairs.filter(|p| p.1 != 0) {
                 let (a, b) = (<$T>::from_bits(a), <$T>::from_bits(b));

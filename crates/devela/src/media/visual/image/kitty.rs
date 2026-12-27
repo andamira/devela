@@ -206,8 +206,15 @@ mod _test {
         assert!(decoded[..n - 4].iter().all(|b| *b == 0));
         assert_eq!(decoded[n - 4..], [1, 2, 3, 255]);
 
-        for short in (0..len).step_by(7) {
+        let mut too_short = |short| {
             assert!(KittyImage::new(12).encode_indexed(raster, &mut buf[..short]).is_err());
+        };
+        if cfg!(miri) {
+            // Each try encodes up to the cut: only the header, the middle and the end.
+            [0, 20, 30, len / 2, len - 1].into_iter().for_each(too_short);
+        } else {
+            (0..len).step_by(7).for_each(&mut too_short);
+            too_short(len - 1);
         }
     }
     #[test]
