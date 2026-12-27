@@ -6,7 +6,7 @@ use super::{
     export::{Screen, save},
     program::{self, BUILTIN, Rom},
 };
-use devela::is;
+use devela::{EventKey, Key, KeyState, is};
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48Host, Spectrum48Machine, SpectrumColor, SpectrumTape,
     SpectrumUlaOut,
@@ -31,6 +31,21 @@ pub(super) trait Frontend {
 
     /// Shows a still display until the user closes it.
     fn view(&mut self, screen: &Screen, border: SpectrumColor, name: &str) -> Result<(), String>;
+}
+
+/// What is asked before closing a machine that is running, which waits for the answer.
+#[allow(dead_code, reason = "unused without a frontend")]
+pub(super) const QUIT_QUESTION: &str = "Quit? y/n";
+
+/// Returns the answer to [`QUIT_QUESTION`], if the key is one.
+#[allow(dead_code, reason = "unused without a frontend")]
+pub(super) fn quit_answer(key: &EventKey) -> Option<bool> {
+    is! { key.state != KeyState::Press, return None }
+    match key.semantic {
+        Key::Char('y' | 'Y') => Some(true),
+        Key::Char('n' | 'N') | Key::Escape => Some(false),
+        _ => None,
+    }
 }
 
 /// Only exports files, for the platforms without a frontend.

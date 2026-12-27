@@ -13,7 +13,10 @@ use self::{
     style::Style,
     view::{SEPARATOR, Shape, View},
 };
-use super::{cli::Frontend, export::Screen};
+use super::{
+    cli::{Frontend, QUIT_QUESTION, quit_answer},
+    export::Screen,
+};
 use devela::{AppControlSet, Error, EventKey, EventKind, EventWindow, Key, KeyState, RunWait};
 use devela::{Duration, SystemInstant, TermCap, TermCaps, TermLinux, TermMode, TimeDeadline, is};
 use devela_micros::{Spectrum48BorderFrame, Spectrum48Host, Spectrum48Picture, SpectrumColor};
@@ -103,6 +106,10 @@ trait Guest {
     }
     /// How long until it has to advance.
     fn wait(&self) -> Duration;
+    /// Whether something would be lost by closing it.
+    fn is_running(&self) -> bool {
+        false
+    }
     /// Tells whether the terminal says when the keys are released.
     fn set_releases(&mut self, _releases: bool) {}
     /// Releases the keys, when the terminal loses the focus.
@@ -133,6 +140,9 @@ impl Guest for Live<'_> {
     }
     fn wait(&self) -> Duration {
         self.host.wait().unwrap_or(MESSAGE)
+    }
+    fn is_running(&self) -> bool {
+        true
     }
     fn set_releases(&mut self, releases: bool) {
         self.releases = releases;
@@ -219,9 +229,11 @@ impl Terminal {
         let mut last = SystemInstant::now();
         let mut next_draw = last;
         let mut dirty = true;
+        // It waits for an answer, with the machine stopped.
+        let mut asking = false;
         let result = 'live: loop {
             let now = SystemInstant::now();
-            dirty |= guest.advance(now - last)?;
+            is! { !asking, dirty |= guest.advance(now - last)? }
             last = now;
             if message_end.is_some_and(|end| now >= end) {
                 message_end = None;
@@ -239,7 +251,7 @@ impl Terminal {
                 next_draw = end + (end - start).max(Spectrum48Host::FRAME / 2);
                 dirty = false;
             }
-            let mut wait = guest.wait();
+            let mut wait = is![asking, MESSAGE, guest.wait()];
             if dirty {
                 wait = wait.min(next_draw.saturating_duration_since(SystemInstant::now()));
             }
@@ -253,17 +265,36 @@ impl Terminal {
                         size = term.refresh_size()?.unwrap_or(size);
                         view.change(size, shape)?;
                         view.set_status(&status(&view, shape));
+                        view.set_message(asking.then_some(QUIT_QUESTION));
                         message_end = None;
                         dirty = true;
                     }
                     EventKind::Window(EventWindow::FocusLost) => guest.release_all(),
+                    EventKind::Key(key) if asking => match quit_answer(&key) {
+                        Some(true) => break 'live Ok(()),
+                        Some(false) => {
+                            asking = false;
+                            view.set_message(None);
+                            // The time that has passed doesn't count.
+                            (last, dirty) = (SystemInstant::now(), true);
+                            continue 'live;
+                        }
+                        None => {}
+                    },
                     EventKind::Key(key) => {
                         let pressed = key.state == KeyState::Press;
                         let control = key.mods.has_control();
                         match key.semantic {
-                            Key::Fn(10) if pressed => break 'live Ok(()),
                             // Some terminals keep F10 for their menu.
-                            Key::Char('\\') if control && pressed => break 'live Ok(()),
+                            Key::Fn(10) | Key::Char('\\')
+                                if pressed && (control || key.semantic == Key::Fn(10)) =>
+                            {
+                                is! { !guest.is_running(), break 'live Ok(()) }
+                                guest.release_all();
+                                view.set_message(Some(QUIT_QUESTION));
+                                (asking, message_end, dirty) = (true, None, true);
+                                continue 'live;
+                            }
                             Key::Fn(3) if pressed => shape.scale = shape.scale.next(),
                             Key::Fn(4) if pressed => shape.border = shape.border.next(),
                             Key::Fn(9) if pressed => shape.style = shape.style.next(caps),
@@ -287,6 +318,8 @@ impl Terminal {
                     }
                     _ => {}
                 }
+                // Nothing else would end the wait.
+                is! { asking && dirty, continue 'live }
             }
         };
         let _ = term.print(&view.forget_images()?);

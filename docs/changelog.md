@@ -658,6 +658,7 @@ This release…
   - the status tells the scale of the picture, and compares the size of the terminal
     with the one that shows every pixel. It takes several rows if they are needed.
   - holds several keys at once in terminals with the Kitty keyboard protocol.
+- ask before closing a running machine with F10, in both emulators.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.

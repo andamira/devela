@@ -2,8 +2,11 @@
 //! The emulator in an X11 window.
 //
 
-use super::{cli::Frontend, export::Screen};
-use devela::{Duration, Position2, SystemInstant, TimeDeadline, is};
+use super::{
+    cli::{Frontend, QUIT_QUESTION, quit_answer},
+    export::Screen,
+};
+use devela::{Duration, FontBitmap, Fonts, Position2, SystemInstant, TimeDeadline, is};
 use devela::{EventWindow, Key, KeyState, XError, XFrontend, XImageMode, XSurfaceFrame};
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48BorderFrame, Spectrum48Host, Spectrum48Picture,
@@ -31,7 +34,38 @@ fn layout(w: usize, h: usize) -> (usize, usize, usize) {
     (scale, x, y)
 }
 
-fn paint(surface: &mut XSurfaceFrame<'_>, picture: &Spectrum48Picture) -> Result<(), XError> {
+/// A text over the middle of the picture, in black over bright white.
+struct Banner {
+    size: [i32; 2],
+    pixels: Vec<[i32; 2]>,
+}
+impl Banner {
+    /// The space around the text.
+    const MARGIN: i32 = 8;
+
+    fn new(text: &str) -> Self {
+        let font = Fonts::BIT_5_6;
+        let (mut x, mut pixels) = (Self::MARGIN, vec![]);
+        for c in text.chars() {
+            font.glyph_pixels(c, &mut |dx, dy| pixels.push([x + dx, Self::MARGIN + dy]));
+            x += i32::from(font.advance_x());
+        }
+        let size = [x - 1 + Self::MARGIN, i32::from(font.height()) + Self::MARGIN * 2];
+        Self { size, pixels }
+    }
+    /// Returns the color at a position relative to the display, if it covers it.
+    fn index_at(&self, x: i32, y: i32) -> Option<u8> {
+        let at = [x - (W as i32 - self.size[0]) / 2, y - (H as i32 - self.size[1]) / 2];
+        let inside = (0..2).all(|i| (0..self.size[i]).contains(&at[i]));
+        inside.then(|| is![self.pixels.contains(&at), 0, 15])
+    }
+}
+
+fn paint(
+    surface: &mut XSurfaceFrame<'_>,
+    picture: &Spectrum48Picture,
+    banner: Option<&Banner>,
+) -> Result<(), XError> {
     let (w, h) = (surface.width() as usize, surface.height() as usize);
     let (scale, x0, y0) = layout(w, h);
     let (crop_x, crop_y) = (W.saturating_sub(w) / 2, H.saturating_sub(h) / 2);
@@ -45,7 +79,8 @@ fn paint(surface: &mut XSurfaceFrame<'_>, picture: &Spectrum48Picture) -> Result
         let end = (y + scale - row_offset).min(h);
         for x in 0..w {
             let sx = crop_x as i32 + (x as i32 - x0 as i32).div_euclid(scale as i32);
-            let index = picture.index_at(sx, sy).unwrap_or(0);
+            let over = banner.and_then(|banner| banner.index_at(sx, sy));
+            let index = over.or_else(|| picture.index_at(sx, sy)).unwrap_or(0);
             let color = SpectrumColor::PALETTE_RGB8[index as usize];
             if !surface.write_rgb8(Position2::new([x as u32, y as u32]), color) {
                 return Err(XError::Other("cannot write RGB8 to the X11 surface"));
@@ -97,7 +132,8 @@ fn view(screen: &Screen, border: SpectrumColor, name: &str) -> Result<(), XError
         let (flash, remaining) = phase(start.elapsed());
         let deadline = is![flashes, after(remaining), TimeDeadline::Never];
         if picture.draw(screen, &border, flash) || dirty {
-            front.with_surface_frame(w, h, depth, true, |surface| paint(surface, &picture))?;
+            front
+                .with_surface_frame(w, h, depth, true, |surface| paint(surface, &picture, None))?;
             dirty = false;
         }
         // A single drag can queue many configure and expose events. Keep the
@@ -135,26 +171,48 @@ fn live(mut host: Spectrum48Host<'_>, name: &str) -> Result<(), String> {
     let mut last = SystemInstant::now();
     let mut last_paint = last;
     let mut dirty = true;
+    // It waits for an answer, with the machine stopped.
+    let mut question: Option<Banner> = None;
     loop {
         let now = SystemInstant::now();
-        host.advance(now - last).map_err(|e| e.to_string())?;
+        if question.is_none() {
+            host.advance(now - last).map_err(|e| e.to_string())?;
+        }
         last = now;
         // While accelerated the frames still run in full, but aren't all presented.
-        if !host.is_accelerated() || last_paint.elapsed() >= Spectrum48Host::FRAME {
+        if question.is_some()
+            || !host.is_accelerated()
+            || last_paint.elapsed() >= Spectrum48Host::FRAME
+        {
             if host.refresh() || dirty {
+                let banner = question.as_ref();
                 front
-                    .with_surface_frame(w, h, depth, true, |surface| paint(surface, host.picture()))
+                    .with_surface_frame(w, h, depth, true, |surface| {
+                        paint(surface, host.picture(), banner)
+                    })
                     .map_err(|e| e.to_string())?;
                 dirty = false;
             }
             last_paint = SystemInstant::now();
         }
-        let deadline = host.wait().map_or(TimeDeadline::Never, after);
+        let wait = is![question.is_some(), None, host.wait()];
+        let deadline = wait.map_or(TimeDeadline::Never, after);
         while let Some(event) = front.wait_event_until(deadline).map_err(|e| e.to_string())? {
             if let Some(&key) = event.some_key() {
                 let pressed = key.state == KeyState::Press;
                 match key.physical {
-                    Key::Fn(10) if pressed => return Ok(()),
+                    _ if question.is_some() => match quit_answer(&key) {
+                        Some(true) => return Ok(()),
+                        Some(false) => {
+                            // The time that has passed doesn't count.
+                            (question, last, dirty) = (None, SystemInstant::now(), true);
+                        }
+                        None => {}
+                    },
+                    Key::Fn(10) if pressed => {
+                        host.keyboard.release_all();
+                        (question, dirty) = (Some(Banner::new(QUIT_QUESTION)), true);
+                    }
                     Key::Fn(5..=8) => {
                         if pressed && let Some(message) = host.tape_key(key.physical) {
                             eprintln!("{message}");
@@ -174,7 +232,7 @@ fn live(mut host: Spectrum48Host<'_>, name: &str) -> Result<(), String> {
                 }
                 _ => {}
             }
-            is! { dirty && host.is_stopped(), break }
+            is! { dirty && wait.is_none(), break }
         }
     }
 }
@@ -183,6 +241,19 @@ fn live(mut host: Spectrum48Host<'_>, name: &str) -> Result<(), String> {
 mod _test {
     use super::*;
 
+    #[test]
+    fn banner() {
+        let banner = Banner::new("I ");
+        assert_eq!(banner.size, [27, 22]);
+        let shown: String = (0..H as i32)
+            .flat_map(|y| (0..W as i32).map(move |x| (x, y)))
+            .filter_map(|(x, y)| banner.index_at(x, y))
+            .map(|index| is![index == 0, '#', '.'])
+            .collect();
+        assert_eq!(shown.len(), 27 * 22);
+        assert_eq!(shown.matches('#').count(), banner.pixels.len());
+        assert!(!banner.pixels.is_empty());
+    }
     #[test]
     fn integer_layout() {
         assert_eq!(layout(960, 720), (3, 96, 72));

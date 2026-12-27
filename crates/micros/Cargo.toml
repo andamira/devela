@@ -152,7 +152,7 @@ computer_all = [
 				"devela/control", # run
 				"devela/linux", "devela/term", # sys
 			]
-			spectrum_x11 = ["spectrum_cli", "devela/x11"]
+			spectrum_x11 = ["spectrum_cli", "devela/bitfont", "devela/x11"]
 
 # devices
 

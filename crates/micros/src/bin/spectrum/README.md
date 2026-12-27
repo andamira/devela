@@ -79,7 +79,7 @@ By default it uses images if the terminal says that it has them, and otherwise q
 which practically every font has.
 
 Shift with the digits types the symbols of the host keyboard, like `"`.
-Ctrl+\ closes it like F10, which some terminals use for their menu.
+Ctrl+\ is like F10, which some terminals use for their menu.
 
 In terminals with the Kitty keyboard protocol, like kitty, Alacritty, foot, Ghostty or
 WezTerm (which needs `enable_kitty_keyboard = true`), the keys work as in a window:
@@ -100,7 +100,7 @@ as long as the terminal repeats it. Only one key can be held at a time, and Ctrl
 | Keypad | Digits and arithmetic |
 | F5 / F6 | Play or pause / rewind tape |
 | F7 / F8 | Automatic transport / turbo |
-| F10 | Close a live machine |
+| F10 | Close a live machine, after asking |
 
 Letters and top-row digits retain their physical mapping, including Shift
 combinations. Other punctuation keys use the character reported by the host;
