@@ -576,8 +576,9 @@ impl HwParams {
         unsafe {
             let mut raw = Ptr::null_mut();
             AlsaError::result(_raw::snd_pcm_hw_params_malloc(&mut raw))?;
+            let params = Self { raw }; // freed on drop from here on
             AlsaError::result(_raw::snd_pcm_hw_params_any(pcm, raw))?;
-            Ok(Self { raw })
+            Ok(params)
         }
     }
 }

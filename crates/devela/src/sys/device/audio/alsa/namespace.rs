@@ -6,7 +6,7 @@ use super::_raw;
 use crate::{AlsaError, AlsaPcmHandle, AudioDevice, AudioDeviceDir, AudioStreamDir};
 #[cfg(ffi_alsa··)]
 use crate::{AlsaHintList, AlsaHintValue};
-#[cfg(all(ffi_alsa··, feature = "alloc"))]
+#[cfg(feature = "alloc")]
 use crate::{AudioDeviceCow, Cow, ToString, Vec};
 use crate::{CStr, Ptr};
 
@@ -52,36 +52,6 @@ impl Alsa {
         Self::open_pcm(c"default", AudioStreamDir::Capture)
     }
 
-    /// Returns the ALSA PCM device hints as owned device descriptions.
-    ///
-    /// This is the allocating counterpart to [`for_each_pcm_device`](Self::for_each_pcm_device).
-    /// It copies ALSA's temporary hint strings into Rust-owned storage before
-    /// returning.
-    ///
-    /// The returned device `id` can be passed back to [`open_pcm`](Self::open_pcm).
-    ///
-    /// # Notes
-    /// ALSA usually does not expose a separate human-readable display name through
-    /// this hint API, so `name` is commonly `None`. Use [`AudioDevice::label`] or
-    /// the device description when presenting devices to users.
-    ///
-    /// # Errors
-    /// Returns [`AlsaError`] if ALSA fails to enumerate device hints.
-    #[cfg(feature = "alloc")]
-    pub fn pcm_devices() -> Result<Vec<AudioDeviceCow<'static>>, AlsaError> {
-        let mut out = Vec::new();
-        Self::for_each_pcm_device(|dev| {
-            out.push(AudioDeviceCow {
-                id: Cow::Owned(dev.id.to_string()),
-                name: dev.name.map(|s| Cow::Owned(s.to_string())),
-                desc: dev.desc.map(|s| Cow::Owned(s.to_string())),
-                dir: dev.dir,
-            });
-            Ok(())
-        })?;
-        Ok(out)
-    }
-
     /// Calls `f` for each ALSA PCM device hint.
     ///
     /// The callback receives a backend-neutral [`AudioDevice`] whose `id`
@@ -122,6 +92,39 @@ impl Alsa {
             }
             Ok(())
         }
+    }
+}
+
+// Only needs `for_each_pcm_device`, so it also exists without the native library.
+#[cfg(all(feature = "alloc", any(not(ffi_alsa··), not(miri))))]
+impl Alsa {
+    /// Returns the ALSA PCM device hints as owned device descriptions.
+    ///
+    /// This is the allocating counterpart to [`for_each_pcm_device`](Self::for_each_pcm_device).
+    /// It copies ALSA's temporary hint strings into Rust-owned storage before
+    /// returning.
+    ///
+    /// The returned device `id` can be passed back to [`open_pcm`](Self::open_pcm).
+    ///
+    /// # Notes
+    /// ALSA usually does not expose a separate human-readable display name through
+    /// this hint API, so `name` is commonly `None`. Use [`AudioDevice::label`] or
+    /// the device description when presenting devices to users.
+    ///
+    /// # Errors
+    /// Returns [`AlsaError`] if ALSA fails to enumerate device hints.
+    pub fn pcm_devices() -> Result<Vec<AudioDeviceCow<'static>>, AlsaError> {
+        let mut out = Vec::new();
+        Self::for_each_pcm_device(|dev| {
+            out.push(AudioDeviceCow {
+                id: Cow::Owned(dev.id.to_string()),
+                name: dev.name.map(|s| Cow::Owned(s.to_string())),
+                desc: dev.desc.map(|s| Cow::Owned(s.to_string())),
+                dir: dev.dir,
+            });
+            Ok(())
+        })?;
+        Ok(out)
     }
 }
 
