@@ -21,7 +21,7 @@ const PAPER: u8 = 15;
 
 #[doc = crate::_tags!(ui)]
 /// What a window shows of a session, in pixels with the colors of the machine.
-#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", struct Spectrum48Window) }]
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum/emu", struct Spectrum48Window) }]
 ///
 /// It's enough for a frontend where it's possible to present an image: it includes the
 /// texts, and the picture is already enlarged. There has to be another one after each

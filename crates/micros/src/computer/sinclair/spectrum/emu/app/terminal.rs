@@ -25,7 +25,7 @@ const STYLES: &str = "How to draw it. By default, the best one that is safe:
 
 #[doc = crate::_tags!(term runtime)]
 /// Presents the emulator in any terminal.
-#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", struct Spectrum48Term) }]
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum/emu", struct Spectrum48Term) }]
 ///
 /// The backend also has to implement [`RunWait`], over
 #[cfg_attr(feature = "std", doc = "[`SystemInstant`][devela::SystemInstant].")]

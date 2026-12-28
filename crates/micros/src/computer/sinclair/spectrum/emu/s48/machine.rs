@@ -9,7 +9,7 @@ use crate::{SpectrumKeys, SpectrumUlaOut, Z80Bus, Z80Cpu, Z80Unsupported};
 #[doc = crate::_tags!(hw state)]
 /// CPU and borrowed bus, paced entirely in guest T-states.
 #[doc = crate::_doc_meta!{
-    location("computer/sinclair/spectrum", struct Spectrum48Machine),
+    location("computer/sinclair/spectrum/emu", struct Spectrum48Machine),
     #[cfg(target_pointer_width = "32")]
     test_size_of(Spectrum48Machine<'_> = 112),
     #[cfg(target_pointer_width = "64")]

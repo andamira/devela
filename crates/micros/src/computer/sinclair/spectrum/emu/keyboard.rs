@@ -20,7 +20,7 @@ const REPEAT: u8 = 4;
 #[doc = crate::_tags!(hw interaction event)]
 /// Converts the keys of a host keyboard into a [`SpectrumKeys`] matrix.
 #[doc = crate::_doc_meta!{
-    location("computer/sinclair/spectrum", struct SpectrumKeyboard),
+    location("computer/sinclair/spectrum/emu", struct SpectrumKeyboard),
 }]
 /// It holds each Spectrum key until the host keys that press it are released.
 ///

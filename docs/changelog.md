@@ -764,6 +764,7 @@ This release…
   - new type `SpectrumSoundQueue`, for any output of sound.
   - new type `Spectrum48Term`, for any `TermBackend`.
   - new type `Spectrum48Window`, for any window.
+- move the types that only the emulator needs to the public module `sinclair::spectrum::emu`.
 - add const `SpectrumColor::PALETTE_RGB8`.
 - add `ComputerAtari800XL`.
 - add methods: `SpectrumColor::{to_rgb8, nearest_rgb8}`, `SpectrumAttribute::nearest_rgb8`

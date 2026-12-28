@@ -56,7 +56,7 @@ impl Options {
 
 #[doc = crate::_tags!(event)]
 /// What a frontend has to do after something happens. Each one includes the ones before.
-#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", enum Spectrum48Change) }]
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum/emu", enum Spectrum48Change) }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Spectrum48Change {
     /// Nothing.
@@ -108,7 +108,7 @@ impl Still<'_> {
 
 #[doc = crate::_tags!(runtime state)]
 /// What happens in the emulator until it's closed, the same in every frontend.
-#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", struct Spectrum48Session) }]
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum/emu", struct Spectrum48Session) }]
 ///
 /// It has the machine, or a still picture, and everything around it: the keys of the
 /// emulator, the status, the help, the menu of the tapes and the sound.

@@ -20,7 +20,7 @@ use devela_micros::{
 
 #[doc = crate::_tags!(runtime)]
 /// Presents the emulator in some platform.
-#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", trait Spectrum48Frontend) }]
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum/emu", trait Spectrum48Frontend) }]
 ///
 /// `()` doesn't present anything. It's for the platforms where a program doesn't have
 /// a frontend, but can still save the screen or the sound.
@@ -219,7 +219,7 @@ fn help<F: Frontend>(name: &str, styles: [&str; 2]) -> String {
 
 #[doc = crate::_tags!(runtime namespace)]
 /// The emulator as a program, with its command line.
-#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", struct Spectrum48App) }]
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum/emu", struct Spectrum48App) }]
 #[derive(Debug)]
 pub struct Spectrum48App;
 

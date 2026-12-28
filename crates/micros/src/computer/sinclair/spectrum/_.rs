@@ -1,6 +1,6 @@
 //
 #![doc = crate::_DOC_COMPUTER_SINCLAIR_SPECTRUM!()] // public
-#![doc = crate::_doc!(modules: crate::computer::sinclair; spectrum)]
+#![doc = crate::_doc!(modules: crate::computer::sinclair; spectrum: emu)]
 #![doc = crate::_doc!(flat:"computer")]
 #![doc = crate::_doc!(hr)]
 //!
@@ -8,8 +8,7 @@
 //! attributes, its classic 40-key matrix, and the ULA output byte controlling
 //! border colour, MIC, and EAR. [`spectrum_main!`] provides the current
 //! bare-metal program entry contract.
-//! The `emu` feature emulates the 48K Spectrum, with standard TAP playback and sound.
-//! The `emu_app` feature adds the program around it, for terminals and windows.
+//! The `emu` feature adds the module `emu`, to emulate the 48K Spectrum.
 //!
 //! # ZX Spectrum 48K
 //!
@@ -49,23 +48,20 @@ crate::mods_in! {
     mod color;
     #[cfg(feature = "spectrum")]
     mod key;
-    #[cfg(all(feature = "spectrum", feature = "emu"))]
-    mod keyboard;
     #[cfg(feature = "spectrum")]
     mod main;
-    #[cfg(all(feature = "spectrum", feature = "emu"))]
-    mod sound;
-    #[cfg(all(feature = "spectrum", feature = "emu"))]
-    mod tape;
     #[cfg(feature = "spectrum")]
     mod ula;
+
+    #[cfg(all(feature = "spectrum", feature = "emu"))]
+    pub mod_ emu;
 
     // mod_ s16;
     mod_ s48;
     // mod_ s128;
     // mod_ next;
 }
-crate::mods_out! { // _mods
+crate::mods_out! { // _mods, _pub_mods
     _mods {
         #[cfg(feature = "spectrum")]
         pub use super::{
@@ -77,12 +73,6 @@ crate::mods_out! { // _mods
         };
         #[cfg(all(feature = "spectrum", feature = "draw"))]
         pub use super::{canvas::SpectrumAttrCanvas, canvas_pixels::SpectrumPixelCanvas};
-        #[cfg(all(feature = "spectrum", feature = "emu"))]
-        pub use super::{
-            keyboard::SpectrumKeyboard,
-            sound::SpectrumSound,
-            tape::{SpectrumTapError, SpectrumTape},
-        };
         // #[cfg(feature = "spectrum16")]
         // pub use super::s16::_all::*;
         pub use super::s48::_all::*;
@@ -90,5 +80,9 @@ crate::mods_out! { // _mods
         // pub use super::s128::_all::*;
         // #[cfg_attr(not(nightly_doc), cfg(feature = "spectrum_next"))]
         // pub use super::next::_all::*;
+    }
+    _pub_mods {
+        #[cfg(all(feature = "spectrum", feature = "emu"))]
+        pub use super::emu::_all::*;
     }
 }

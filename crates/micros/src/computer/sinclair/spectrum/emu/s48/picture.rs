@@ -7,7 +7,7 @@ use crate::{ComputerSpectrum48 as S, Spectrum48BorderFrame, SpectrumAttribute, i
 #[doc = crate::_tags!(hw image)]
 /// The picture that a television shows: the display and its border, in 16 colors.
 #[doc = crate::_doc_meta!{
-    location("computer/sinclair/spectrum", struct Spectrum48Picture),
+    location("computer/sinclair/spectrum/emu", struct Spectrum48Picture),
     test_size_of(Spectrum48Picture = 101_376),
 }]
 /// Each pixel is an index in [`SpectrumColor::PALETTE_RGB8`][crate::SpectrumColor::PALETTE_RGB8].

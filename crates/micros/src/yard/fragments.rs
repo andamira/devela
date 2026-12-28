@@ -24,6 +24,7 @@ Click on the `▽` symbol to switch to hierarchical view, and `◉` to switch ba
     _DOC_COMPUTER_ATARI_800XL       = "Atari 800XL computer hardware.";
     _DOC_COMPUTER_SINCLAIR          = "Sinclair microcomputers.";
     _DOC_COMPUTER_SINCLAIR_SPECTRUM = "Sinclair ZX Spectrum computers.";
+    _DOC_COMPUTER_SINCLAIR_SPECTRUM_EMU = "Emulation of the ZX Spectrum in other computers.";
 
     _DOC_DEVICE         = "Reusable drivers for discrete hardware devices.";
     _DOC_DEVICE_AUDIO   = "Audio conversion, amplification, and interfacing.";

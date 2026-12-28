@@ -58,7 +58,7 @@ static STEP: [[i16; TAPS]; PHASES + 1] = {
 #[doc = crate::_tags!(hw audio)]
 /// Turns the level of the speaker over time into samples.
 #[doc = crate::_doc_meta!{
-    location("computer/sinclair/spectrum", struct SpectrumSound),
+    location("computer/sinclair/spectrum/emu", struct SpectrumSound),
     #[cfg(target_pointer_width = "32")]
     test_size_of(SpectrumSound = 16412),
     #[cfg(target_pointer_width = "64")]

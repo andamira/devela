@@ -13,7 +13,7 @@ const FRAME_NS: u64 = S::FRAME_TSTATES as u64 * 1_000_000_000 / S::CPU_HZ as u64
 #[doc = crate::_tags!(hw runtime)]
 /// Runs a [`Spectrum48Machine`] in real time, apart from how it's presented.
 #[doc = crate::_doc_meta!{
-    location("computer/sinclair/spectrum", struct Spectrum48Host),
+    location("computer/sinclair/spectrum/emu", struct Spectrum48Host),
 }]
 /// It does everything that a frontend needs except talking to the platform:
 /// it knows how many frames to run, which keys are held, and what the picture is.

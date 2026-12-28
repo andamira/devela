@@ -12,7 +12,7 @@ const COLUMN: usize = 22;
 
 #[doc = crate::_tags!(text)]
 /// An option of the command line, that describes itself in the help.
-#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum", struct Spectrum48Option) }]
+#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum/emu", struct Spectrum48Option) }]
 ///
 /// See [`Spectrum48Frontend::OPTIONS`][crate::Spectrum48Frontend::OPTIONS].
 #[derive(Clone, Copy, Debug)]
