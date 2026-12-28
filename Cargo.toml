@@ -199,6 +199,15 @@ debug = false
 lto = true
 codegen-units = 1
 
+# Smaller executables, like the ones of the emulators.
+[profile.release-small]
+inherits = "release"
+opt-level = "s" # or 3: the emulator runs ~1.4x faster, but it's ~12% larger
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
 [profile.bridge]
 inherits = "release"
 panic = "abort"

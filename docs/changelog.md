@@ -61,6 +61,7 @@ while making its foundations lighter and more independently usable.
 - test macOS only on version tags and manual runs, and check it from Linux on every push.
 - fix the `c16` and `cl16` cargo aliases on recent nightlies by optimizing the AVR build.
 - check in `check.rs` the executables of the emulators, that need features outside of `all`.
+- add the `release-small` profile, for smaller executables.
 
 
 ---
