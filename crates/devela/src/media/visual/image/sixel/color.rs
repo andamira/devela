@@ -55,8 +55,8 @@ impl SixelColor {
     ///
     /// Format: `#IDX;2;R;G;B`
     ///
-    /// This function writes the minimum number of bytes necessary, omitting any 0 values.
-    /// The bytes written can vary between 6 and 15, depending on the values themselves.
+    /// Every value is written, since some terminals, like `tmux`, reject empty ones.
+    /// The bytes written can vary between 10 and 15, depending on the values themselves.
     pub const fn write_definition_bytes(
         self,
         idx: u16,
@@ -65,13 +65,13 @@ impl SixelColor {
     ) -> usize {
         let start = offset;
         write_at!(buf, +=offset, b'#');
-        offset += Digits(idx).write_digits10_nonzero(buf, offset);
+        offset += Digits(idx).write_digits10(buf, offset);
         write_at!(buf, +=offset, b';', b'2', b';'); // 2=RGB, 1=HSL
-        offset += Digits(self.r()).write_digits10_nonzero(buf, offset);
+        offset += Digits(self.r()).write_digits10(buf, offset);
         write_at!(buf, +=offset, b';');
-        offset += Digits(self.g()).write_digits10_nonzero(buf, offset);
+        offset += Digits(self.g()).write_digits10(buf, offset);
         write_at!(buf, +=offset, b';');
-        offset += Digits(self.b()).write_digits10_nonzero(buf, offset);
+        offset += Digits(self.b()).write_digits10(buf, offset);
         offset - start
     }
     /// Writes the sixel color definition bytes for a given color index,
@@ -81,8 +81,8 @@ impl SixelColor {
     ///
     /// Format: `#ID;2;R;G;B`
     ///
-    /// This function writes the minimum number of bytes necessary, omitting any 0 values.
-    /// The bytes written can vary between 6 and 15, depending on the values themselves.
+    /// Every value is written, since some terminals, like `tmux`, reject empty ones.
+    /// The bytes written can vary between 10 and 15, depending on the values themselves.
     pub const fn write_definition_bytes_checked(
         self,
         idx: u16,
@@ -92,13 +92,13 @@ impl SixelColor {
         is![offset + 15 > buf.len(), return None];
         let start = offset;
         write_at!(buf, +=offset, b'#');
-        offset += Digits(idx).write_digits10_nonzero(buf, offset);
+        offset += Digits(idx).write_digits10(buf, offset);
         write_at!(buf, +=offset, b';', b'2', b';'); // 2=RGB, 1=HSL
-        offset += Digits(self.r()).write_digits10_nonzero(buf, offset);
+        offset += Digits(self.r()).write_digits10(buf, offset);
         write_at!(buf, +=offset, b';');
-        offset += Digits(self.g()).write_digits10_nonzero(buf, offset);
+        offset += Digits(self.g()).write_digits10(buf, offset);
         write_at!(buf, +=offset, b';');
-        offset += Digits(self.b()).write_digits10_nonzero(buf, offset);
+        offset += Digits(self.b()).write_digits10(buf, offset);
         Some(offset - start)
     }
 
@@ -249,14 +249,14 @@ mod _test {
         let c = SixelColor::new_rgb(100, 000, 009); // the maximum is capped to 99
         let idx = 32;
         let bytes = c.write_definition_bytes(idx, &mut buf, 0);
-        assert_eq![bytes, 11];
-        assert_eq![&buf[0..bytes], b"#32;2;99;;9"];
+        assert_eq![bytes, 12];
+        assert_eq![&buf[0..bytes], b"#32;2;99;0;9"];
 
-        // test minimum size: 6
+        // test minimum size: 10
         let c = SixelColor::new_rgb(0, 0, 0);
         let bytes = c.write_definition_bytes(0, &mut buf, 0);
-        assert_eq![bytes, 6];
-        assert_eq![&buf[0..bytes], b"#;2;;;"];
+        assert_eq![bytes, 10];
+        assert_eq![&buf[0..bytes], b"#0;2;0;0;0"];
 
         // test maximum size: 15
         let c = SixelColor::new_rgb(255, 255, 255);

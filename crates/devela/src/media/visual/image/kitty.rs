@@ -116,6 +116,7 @@ impl KittyImage {
     /// one again moves it. The cursor stays where it is.
     ///
     /// The image is in front of the text with a `layer` of 0 or more, and behind it if negative.
+    /// But `tmux` 3.9 only accepts the layer 0, and shows nothing with any other.
     ///
     /// # Errors
     /// Returns [`NotEnoughSpace`] if `buf` is too short.

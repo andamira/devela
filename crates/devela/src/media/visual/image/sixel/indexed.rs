@@ -30,7 +30,7 @@ impl SixelEncoder<0> {
     ///
     /// let mut buf = [0; 64];
     /// let len = SixelEncoder::encode_indexed(raster, &mut buf).unwrap();
-    /// assert_eq!(&buf[..len], b"\x1bP;1;q\"1;1;6;1#0;2;90;;#1;2;;;90#0!4@$#1!5?@\x1b\\");
+    /// assert_eq!(&buf[..len], b"\x1bP;1;q\"1;1;6;1#0;2;90;0;0#1;2;0;0;90#0!4@$#1!5?@\x1b\\");
     /// ```
     pub const fn encode_indexed(raster: RasterIndexed8<'_, SixelColor>, buf: &mut [u8])
         -> Result<usize, NotEnoughSpace> {
@@ -49,7 +49,7 @@ impl SixelEncoder<0> {
                 let rgb = [r, g, b];
                 whilst! { i in 0..3; {
                     write_at![buf, +=off, b';'];
-                    off += Digits(rgb[i]).write_digits10_nonzero(buf, off);
+                    off += Digits(rgb[i]).write_digits10(buf, off);
                 }}
             }
         }}
@@ -170,22 +170,22 @@ mod _test {
     }
     #[test]
     fn sizes() {
-        check([1, 1], &[0], &[RED], "#0;2;99;;#0@");
-        check([1, 6], &[0; 6], &[RED], "#0;2;99;;#0~");
-        check([1, 7], &[0; 7], &[RED], "#0;2;99;;#0~-#0@");
+        check([1, 1], &[0], &[RED], "#0;2;99;0;0#0@");
+        check([1, 6], &[0; 6], &[RED], "#0;2;99;0;0#0~");
+        check([1, 7], &[0; 7], &[RED], "#0;2;99;0;0#0~-#0@");
     }
     #[test]
     fn colors_and_transparency() {
-        check([1, 2], &[0, 1], &[RED, BLUE], "#0;2;99;;#1;2;;;99#0@$#1A");
-        check([2, 1], &[7, 1], &[RED, BLUE], "#0;2;99;;#1;2;;;99#1?@");
-        check([2, 1], &[7, 7], &[RED, BLUE], "#0;2;99;;#1;2;;;99");
+        check([1, 2], &[0, 1], &[RED, BLUE], "#0;2;99;0;0#1;2;0;0;99#0@$#1A");
+        check([2, 1], &[7, 1], &[RED, BLUE], "#0;2;99;0;0#1;2;0;0;99#1?@");
+        check([2, 1], &[7, 7], &[RED, BLUE], "#0;2;99;0;0#1;2;0;0;99");
         // Bands without a color are skipped.
-        check([1, 7], &[1, 1, 1, 1, 1, 1, 0], &[RED, BLUE], "#0;2;99;;#1;2;;;99#1~-#0@");
+        check([1, 7], &[1, 1, 1, 1, 1, 1, 0], &[RED, BLUE], "#0;2;99;0;0#1;2;0;0;99#1~-#0@");
     }
     #[test]
     fn runs() {
-        check([3, 1], &[0; 3], &[RED], "#0;2;99;;#0@@@");
-        check([4, 1], &[0; 4], &[RED], "#0;2;99;;#0!4@");
-        check([256, 1], &[0; 256], &[RED], "#0;2;99;;#0!256@");
+        check([3, 1], &[0; 3], &[RED], "#0;2;99;0;0#0@@@");
+        check([4, 1], &[0; 4], &[RED], "#0;2;99;0;0#0!4@");
+        check([256, 1], &[0; 256], &[RED], "#0;2;99;0;0#0!256@");
     }
 }

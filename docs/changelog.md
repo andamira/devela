@@ -222,6 +222,7 @@ This release…
 - new type `KittyImage`: sends, places and removes images with the Kitty graphics protocol.
 - add method `SixelEncoder::encode_indexed`, using the palette of a `RasterIndexed8`,
   with transparency.
+- fix `SixelEncoder` leaving empty the color values of zero, which `tmux` rejects.
 
 ##### media::visual::image::raster
 - new types: `RasterIndexed8`, `RasterIndexed8Error`.
