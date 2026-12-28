@@ -135,6 +135,7 @@ emu = ["devela/event", "devela/float", "devela/run"]
 		"devela/control", # run
 		"devela/linux", "devela/term", "devela/time", # sys, phys
 		"devela/unsafe_layout", # the allocator, without any library
+		"devela/sync", "devela/unsafe_sync", # work: SpinLock
 	]
 	emu_pulse = ["emu_app", "devela/pulse"]    # play its sound with PulseAudio
 	emu_roms = ["emu"]                         # embed the ROMs found in assets/
@@ -273,6 +274,8 @@ maintenance.status = "experimental"
 workspace = true
 
 
+# binaries inside /src/bin/*
+# ==============================================================================
 [[bin]]
 name = "devela-spectrum-tui"
 path = "src/bin/spectrum/tui.rs"
@@ -282,6 +285,7 @@ required-features = ["spectrum", "emu_app"]
 name = "devela-spectrum-x11"
 path = "src/bin/spectrum/x11.rs"
 required-features = ["spectrum", "emu_x11"]
+
 
 # examples inside /examples/*
 # ==============================================================================

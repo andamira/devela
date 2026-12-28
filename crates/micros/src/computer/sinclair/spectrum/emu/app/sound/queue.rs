@@ -128,7 +128,7 @@ impl SpectrumSoundQueue {
         self.0.lock()
     }
     /// Keeps an output that plays by itself, until the machine is closed.
-    #[cfg(feature = "spectrum_pulse")]
+    #[cfg(feature = "emu_pulse")]
     pub(super) fn keep(&self, output: impl Send + 'static) {
         self.lock().output = Some(Box::new(output));
     }
