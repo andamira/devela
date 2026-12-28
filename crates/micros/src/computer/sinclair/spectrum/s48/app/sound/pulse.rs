@@ -3,35 +3,33 @@
 //
 
 use super::{RATE, SpectrumSoundQueue};
-use devela::{AudioChannels, AudioStreamDir, PcmSample, PcmSpec, Pulse, PulseConfig, PulseError};
-use std::{string::ToString, thread};
+use alloc::string::ToString;
+use devela::{AudioChannels, PcmSample, PcmSpec, Pulse, PulseConfig};
 
-/// Plays the samples of a queue in another thread, without waiting to know if it works.
+/// Plays the samples of a queue from the thread of the library, that asks for them.
 ///
-/// Returns whether it has been possible to start it.
-pub(crate) fn spawn(queue: SpectrumSoundQueue) -> bool {
-    let run = move || {
-        if let Err(error) = play(&queue) {
-            queue.fail(error.to_string());
-        }
-    };
-    thread::Builder::new().name("sound".into()).spawn(run).is_ok()
-}
-
-/// Plays until the queue is closed, or something fails.
-fn play(queue: &SpectrumSoundQueue) -> Result<(), PulseError> {
+/// Always returns `true`: if it can't, the queue tells why.
+pub(crate) fn play(queue: SpectrumSoundQueue) -> bool {
     let spec = PcmSpec::new(PcmSample::I16, AudioChannels::Mono, RATE);
     let config = PulseConfig {
         app_name: c"ZX Spectrum 48K",
         stream_name: c"devela-spectrum",
         latency_ms: Some(30),
     };
-    let mut output = Pulse::open_pcm_with(None, AudioStreamDir::Playback, spec, config)?;
-    // 5 ms each time
-    let mut samples = [0; RATE as usize / 200];
-    while queue.wait() {
-        queue.take(&mut samples);
-        output.write_all_from(&samples)?;
+    let (samples, errors) = (queue.clone(), queue.clone());
+    let stream = Pulse::open_playback_callback(
+        None,
+        spec,
+        config,
+        move |buffer: &mut [i16]| {
+            // When the machine is closed it's left silent, until it's stopped.
+            samples.take(buffer);
+        },
+        move |error| errors.fail(error.to_string()),
+    );
+    match stream {
+        Ok(stream) => queue.keep(stream),
+        Err(error) => queue.fail(error.to_string()),
     }
-    Ok(())
+    true
 }

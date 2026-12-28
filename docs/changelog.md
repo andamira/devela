@@ -700,6 +700,7 @@ This release…
 - save the sound of the frames that run in a `.wav`, with `--frames N OUTPUT.wav`.
 - play the sound with PulseAudio, with the `spectrum_pulse` feature, and with keys
   for the volume. The option `--volume` also applies to the `.wav`.
+  It doesn't need `std`.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.

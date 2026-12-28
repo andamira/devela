@@ -149,6 +149,7 @@ computer_all = [
 			# the emulator as a program, that needs `std` or Linux
 			spectrum48_app = ["spectrum48_host",
 				"alloc", "devela/linux", "devela/pnm", "devela/term", "devela/time", "devela/wav",
+				"devela/sync", "devela/unsafe_sync", # the queue of the sound
 			]
 			# what it shows in any terminal
 			spectrum48_term = ["spectrum48_app",
@@ -158,8 +159,8 @@ computer_all = [
 			]
 			# what it shows in any window
 			spectrum48_window = ["spectrum48_app", "devela/bitfont"]
-			# play its sound with PulseAudio, that needs `std` and its library
-			spectrum_pulse = ["spectrum48_app", "std", "devela/pulse"]
+			# play its sound with PulseAudio, that needs its library
+			spectrum_pulse = ["spectrum48_app", "devela/pulse"]
 			# programs
 			spectrum_tui = ["spectrum48_term",
 				"devela/unsafe_layout", # the allocator, without any library

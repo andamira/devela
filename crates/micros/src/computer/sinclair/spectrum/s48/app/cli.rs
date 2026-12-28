@@ -2,15 +2,13 @@
 //! The command line shared by every frontend: arguments, files and execution modes.
 //
 
-#[cfg(feature = "std")]
-use super::sound::SpectrumSoundQueue;
 use super::{
     args::{self, Group, Spectrum48Option, Spectrum48Option as Opt},
     export::{Export, Screen},
     host::{self, prelude::*},
     program::{self, BUILTIN, Rom},
     session::{self, Spectrum48Session},
-    sound::Output,
+    sound::{Output, SpectrumSoundQueue},
     tapes::{Media, Shelf, is_tape},
     volume::Volume,
 };
@@ -67,7 +65,6 @@ pub trait Spectrum48Frontend {
     /// Plays the sound from now on, in another thread. Returns whether it can.
     ///
     /// By default it uses PulseAudio, with the feature `spectrum_pulse`.
-    #[cfg(feature = "std")]
     fn play(&mut self, queue: SpectrumSoundQueue) -> bool {
         play(queue)
     }
@@ -80,8 +77,8 @@ pub trait Spectrum48Frontend {
 }
 
 #[cfg(feature = "spectrum_pulse")]
-use super::sound::spawn as play;
-#[cfg(all(feature = "std", not(feature = "spectrum_pulse")))]
+use super::sound::play;
+#[cfg(not(feature = "spectrum_pulse"))]
 fn play(_: SpectrumSoundQueue) -> bool {
     false
 }
@@ -351,10 +348,7 @@ fn live<'a, F: Frontend>(
     options: session::Options,
 ) -> Result<(), String> {
     let host = host.with_late_frames(F::LATE_FRAMES);
-    #[cfg(feature = "std")]
     let output = Some(Output::new()).filter(|output| front.play(output.queue()));
-    #[cfg(not(feature = "std"))]
-    let output: Option<Output> = None;
     front.run(Spectrum48Session::live(host, media, output, options))
 }
 

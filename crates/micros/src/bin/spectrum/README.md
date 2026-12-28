@@ -57,6 +57,7 @@ its server for PulseAudio. It needs the library `libpulse-simple` and its header
 It starts at 40%, or at the one given with `--volume N`, from 0 to 100.
 It's also the volume of the `.wav` files.
 
+It doesn't need `std`: libpulse asks for the samples from a thread of its own.
 It sounds around 80 ms late. When the terminal is so slow that the sound is cut,
 it waits for some more. There's no sound while a tape plays in turbo, or while the
 machine is stopped.

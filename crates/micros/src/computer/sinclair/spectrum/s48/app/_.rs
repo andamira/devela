@@ -40,7 +40,6 @@ mod _test;
 pub use args::Spectrum48Option;
 pub use cli::{Spectrum48App, Spectrum48Frontend};
 pub use session::{Spectrum48Change, Spectrum48Session};
-#[cfg(feature = "std")]
 pub use sound::SpectrumSoundQueue;
 #[cfg(feature = "spectrum48_term")]
 pub use terminal::Spectrum48Term;

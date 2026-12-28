@@ -3,13 +3,9 @@
 //
 
 use super::{super::volume::Volume, RATE};
-use devela::is;
-use std::{
-    collections::VecDeque,
-    mem,
-    string::String,
-    sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError},
-};
+use alloc::{boxed::Box, collections::VecDeque, string::String, sync::Arc};
+use core::{mem, ops::DerefMut};
+use devela::{SpinLock, is};
 
 /// The milliseconds of a number of samples.
 const MS: usize = RATE as usize / 1000;
@@ -70,7 +66,6 @@ impl Output {
         let (len, target) = (state.samples.len() as i32, target as i32);
         is! { !state.playing, self.usual = None }
         drop(state);
-        self.queue.0.added.notify_one();
 
         // While it starts it can't be known.
         let usual = self.usual.unwrap_or(target << 6);
@@ -86,9 +81,12 @@ impl Output {
 }
 impl Drop for Output {
     fn drop(&mut self) {
-        // It doesn't wait for the thread, that could be waiting for a server.
-        self.queue.lock().closed = true;
-        self.queue.0.added.notify_one();
+        let mut state = self.queue.lock();
+        state.closed = true;
+        let output = state.output.take();
+        drop(state);
+        // Stopping it waits for its thread, that can be waiting for the lock.
+        drop(output);
     }
 }
 
@@ -102,13 +100,8 @@ impl Drop for Output {
 /// The samples have a single channel, at [`RATE`][Self::RATE], with the volume already applied.
 /// See [`Spectrum48Frontend::play`][crate::Spectrum48Frontend::play].
 #[derive(Clone)]
-pub struct SpectrumSoundQueue(Arc<Shared>);
+pub struct SpectrumSoundQueue(Arc<SpinLock<State>>);
 
-#[derive(Default)]
-struct Shared {
-    state: Mutex<State>,
-    added: Condvar,
-}
 #[derive(Default)]
 struct State {
     samples: VecDeque<i16>,
@@ -124,13 +117,20 @@ struct State {
     silence: usize,
     closed: bool,
     failure: Option<String>,
+    /// What plays it, to be stopped when the machine is closed.
+    output: Option<Box<dyn Send>>,
 }
 impl SpectrumSoundQueue {
     /// The samples per second.
     pub const RATE: u32 = RATE;
 
-    fn lock(&self) -> MutexGuard<'_, State> {
-        self.0.state.lock().unwrap_or_else(PoisonError::into_inner)
+    fn lock(&self) -> impl DerefMut<Target = State> {
+        self.0.lock()
+    }
+    /// Keeps an output that plays by itself, until the machine is closed.
+    #[cfg(feature = "spectrum_pulse")]
+    pub(super) fn keep(&self, output: impl Send + 'static) {
+        self.lock().output = Some(Box::new(output));
     }
     /// Takes as many samples as asked for. When there aren't enough the rest is silence.
     ///
@@ -155,20 +155,6 @@ impl SpectrumSoundQueue {
         }
         !state.closed
     }
-    /// After a second of silence, waits until there's something to take.
-    ///
-    /// It's for the outputs that write in their own thread, that otherwise would always
-    /// be playing silence.
-    ///
-    /// Returns `false` when the machine has been closed, and there won't be any more.
-    #[must_use]
-    pub fn wait(&self) -> bool {
-        let mut state = self.lock();
-        while !state.closed && state.samples.is_empty() && state.silence >= RATE as usize {
-            state = self.0.added.wait(state).unwrap_or_else(PoisonError::into_inner);
-        }
-        !state.closed
-    }
     /// Tells why it can't play, for the emulator to show it. It goes on without sound.
     pub fn fail(&self, reason: impl Into<String>) {
         self.lock().failure = Some(reason.into());
@@ -178,7 +164,7 @@ impl SpectrumSoundQueue {
 #[cfg(test)]
 mod _test {
     use super::*;
-    use std::vec;
+    use alloc::vec;
 
     #[test]
     fn taken_samples() {
@@ -206,7 +192,7 @@ mod _test {
         assert_eq!((output.failure().as_deref(), output.failure()), (Some("why"), None));
         let queue = output.queue.clone();
         drop(output);
-        assert!(!queue.take(&mut taken) && !queue.wait());
+        assert!(!queue.take(&mut taken));
     }
 
     #[test]
