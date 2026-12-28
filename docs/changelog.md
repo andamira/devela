@@ -3,17 +3,30 @@
 [0.31.0-wip] unreleased
 =======================
 
-> …
-> —
+> We may say most aptly, that the Analytical Engine
+> weaves algebraical patterns just as the Jacquard-loom
+> weaves flowers and leaves.
+> — Ada Lovelace: Notes on the Analytical Engine (1843)
 
 ```
-This release…
+This release brings more of devela's abstractions to life through
+interactive applications, sound, graphics, and computer emulation,
+while making its foundations lighter and more independently usable.
 ```
 
 ## Highlights
 
 - msrv bump: minimum supported Rust version increased to 1.100.0.
-- …
+- modularity: introduce `boot`, untangle module dependencies, and refine feature granularity.
+- mathematics: add fixed-point arithmetic, mathematical sequences, and compact integer representations.
+- graphics: extend raster drawing and support GLSL-style shaders over scalar and vectorized arithmetic.
+- audio and MIDI: add MIDI messages and files, PulseAudio, and improve ALSA support.
+- terminals: add pseudoterminals, virtual screens, output parsing, and capability detection.
+- text: update to Unicode 18.0, improve grapheme segmentation, character widths, and text layout.
+- applications: expand Android integration, shared software rendering, gamepad input, and runtime timing.
+- extensions: integrate SDL3, Crossterm, CPAL, Symphonia, cosmic-text, and other optional backends.
+- emulation: introduce a ZX Spectrum 48K emulator with Z80 execution, tape loading, sound,
+  and graphical and terminal frontends.
 
 ------------------------------------------------------------------------------
 
@@ -327,6 +340,7 @@ This release…
 ### run::time
 - new type `RunClock`: fixed simulation steps apart from presentation,
   with exact speed ratios, pause, requested steps, a catch-up limit and an interpolation fraction.
+- new trait `RunWait`: for hosts than can wait for one event or an absolute deadline.
 
 ##### sys::device::audio
 - add ALSA latency control and query: `AlsaConfig`, `Alsa::open_pcm_with`
