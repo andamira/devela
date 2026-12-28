@@ -8,6 +8,8 @@
 // - https://freedesktop.org/software/pulseaudio/doxygen/introspect_8h.html
 
 #![allow(nonstandard_style)]
+// some are only used by the callback stream
+#![cfg_attr(not(feature = "alloc"), allow(dead_code))]
 
 use crate::{c_char, c_int, c_void};
 
@@ -64,6 +66,18 @@ pub(crate) struct pa_mainloop_api {
 pub(crate) struct pa_context {
     _unused: [u8; 0],
 }
+/// An event loop that runs in its own thread.
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub(crate) struct pa_threaded_mainloop {
+    _unused: [u8; 0],
+}
+/// A stream of the asynchronous API.
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub(crate) struct pa_stream {
+    _unused: [u8; 0],
+}
 /// A pending request to the server.
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -85,6 +99,16 @@ pub(crate) struct pa_device_info {
 /// Called once per listed device, and once more with a nonzero `eol` to end the list.
 pub(crate) type pa_device_info_cb_t =
     unsafe extern "C" fn(*mut pa_context, *const pa_device_info, c_int, *mut c_void);
+
+/// Called when the state of a context changes.
+pub(crate) type pa_context_notify_cb_t = Option<unsafe extern "C" fn(*mut pa_context, *mut c_void)>;
+/// Called when something changes in a stream.
+pub(crate) type pa_stream_notify_cb_t = Option<unsafe extern "C" fn(*mut pa_stream, *mut c_void)>;
+/// Called when a stream wants the given number of bytes.
+pub(crate) type pa_stream_request_cb_t =
+    Option<unsafe extern "C" fn(*mut pa_stream, usize, *mut c_void)>;
+/// Called to release written data that the library didn't copy.
+pub(crate) type pa_free_cb_t = Option<unsafe extern "C" fn(*mut c_void)>;
 
 /* constants */
 
@@ -110,6 +134,22 @@ pub(crate) type pa_context_state_t = c_int;
 pub(crate) const PA_CONTEXT_READY: pa_context_state_t = 4;
 pub(crate) const PA_CONTEXT_FAILED: pa_context_state_t = 5;
 pub(crate) const PA_CONTEXT_TERMINATED: pa_context_state_t = 6;
+
+/// The state of a stream.
+pub(crate) type pa_stream_state_t = c_int;
+pub(crate) const PA_STREAM_READY: pa_stream_state_t = 2;
+pub(crate) const PA_STREAM_FAILED: pa_stream_state_t = 3;
+pub(crate) const PA_STREAM_TERMINATED: pa_stream_state_t = 4;
+
+/// The options of a stream.
+pub(crate) type pa_stream_flags_t = c_int;
+pub(crate) const PA_STREAM_INTERPOLATE_TIMING: pa_stream_flags_t = 0x0002;
+pub(crate) const PA_STREAM_AUTO_TIMING_UPDATE: pa_stream_flags_t = 0x0008;
+pub(crate) const PA_STREAM_ADJUST_LATENCY: pa_stream_flags_t = 0x2000;
+
+/// Where written data goes.
+pub(crate) type pa_seek_mode_t = c_int;
+pub(crate) const PA_SEEK_RELATIVE: pa_seek_mode_t = 0;
 
 /// The state of a pending request.
 pub(crate) type pa_operation_state_t = c_int;
@@ -229,4 +269,84 @@ unsafe extern "C" {
     pub(crate) fn pa_operation_get_state(o: *const pa_operation) -> pa_operation_state_t;
     /// Release a reference to a pending request.
     pub(crate) fn pa_operation_unref(o: *mut pa_operation);
+
+    /// Allocate an event loop that will run in its own thread.
+    pub(crate) fn pa_threaded_mainloop_new() -> *mut pa_threaded_mainloop;
+    /// Free a stopped event loop.
+    pub(crate) fn pa_threaded_mainloop_free(m: *mut pa_threaded_mainloop);
+    /// Start the thread of an event loop.
+    pub(crate) fn pa_threaded_mainloop_start(m: *mut pa_threaded_mainloop) -> c_int;
+    /// Stop and join the thread, called without holding the lock.
+    pub(crate) fn pa_threaded_mainloop_stop(m: *mut pa_threaded_mainloop);
+    /// Lock the event loop, to use its objects from another thread.
+    pub(crate) fn pa_threaded_mainloop_lock(m: *mut pa_threaded_mainloop);
+    /// Unlock the event loop.
+    pub(crate) fn pa_threaded_mainloop_unlock(m: *mut pa_threaded_mainloop);
+    /// Release the lock until a callback signals, and take it again.
+    pub(crate) fn pa_threaded_mainloop_wait(m: *mut pa_threaded_mainloop);
+    /// Wake the threads that are waiting, called from a callback.
+    pub(crate) fn pa_threaded_mainloop_signal(m: *mut pa_threaded_mainloop, wait_for_accept: c_int);
+    /// Return the interface of the event loop, to create a context on it.
+    pub(crate) fn pa_threaded_mainloop_get_api(
+        m: *mut pa_threaded_mainloop,
+    ) -> *mut pa_mainloop_api;
+
+    /// Set what is called when the state of the context changes.
+    pub(crate) fn pa_context_set_state_callback(
+        c: *mut pa_context,
+        cb: pa_context_notify_cb_t,
+        userdata: *mut c_void,
+    );
+
+    /// Create a stream that is not connected yet.
+    pub(crate) fn pa_stream_new(
+        c: *mut pa_context,
+        name: *const c_char,
+        ss: *const pa_sample_spec,
+        map: *const pa_channel_map,
+    ) -> *mut pa_stream;
+    /// Release a reference to a stream.
+    pub(crate) fn pa_stream_unref(s: *mut pa_stream);
+    /// Return the state of a stream.
+    pub(crate) fn pa_stream_get_state(s: *const pa_stream) -> pa_stream_state_t;
+    /// Set what is called when the state of the stream changes.
+    pub(crate) fn pa_stream_set_state_callback(
+        s: *mut pa_stream,
+        cb: pa_stream_notify_cb_t,
+        userdata: *mut c_void,
+    );
+    /// Set what is called when the server wants more data.
+    pub(crate) fn pa_stream_set_write_callback(
+        s: *mut pa_stream,
+        cb: pa_stream_request_cb_t,
+        userdata: *mut c_void,
+    );
+    /// Start connecting a stream to a sink, a null one meaning the default.
+    ///
+    /// The volume is a `pa_cvolume`, null for the default one.
+    pub(crate) fn pa_stream_connect_playback(
+        s: *mut pa_stream,
+        dev: *const c_char,
+        attr: *const pa_buffer_attr,
+        flags: pa_stream_flags_t,
+        volume: *const c_void,
+        sync_stream: *mut pa_stream,
+    ) -> c_int;
+    /// Disconnect a stream from the server.
+    pub(crate) fn pa_stream_disconnect(s: *mut pa_stream) -> c_int;
+    /// Queue data to be played.
+    pub(crate) fn pa_stream_write(
+        s: *mut pa_stream,
+        data: *const c_void,
+        nbytes: usize,
+        free_cb: pa_free_cb_t,
+        offset: i64,
+        seek: pa_seek_mode_t,
+    ) -> c_int;
+    /// Get the stream latency in microseconds.
+    pub(crate) fn pa_stream_get_latency(
+        s: *mut pa_stream,
+        usec: *mut u64,
+        negative: *mut c_int,
+    ) -> c_int;
 }

@@ -334,6 +334,8 @@ This release…
   and `PulseError`, also usable with PipeWire through `pipewire-pulse`.
 - add planar PulseAudio playback and capture, implementing `PcmSinkPlanar`
   and `PcmSourcePlanar` for `PulsePcmHandle`.
+- add PulseAudio playback that asks for its samples through callbacks, without `std`:
+  `Pulse::open_playback_callback` and `PulseCallbackHandle`.
 - add PulseAudio sink and source listing: `Pulse::{pcm_devices, for_each_pcm_device}`.
 - fix compiling `alsa` together with `safe_sys`.
 - move the ALSA conversions of the shared audio types into the `alsa` module.

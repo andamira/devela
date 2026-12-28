@@ -1,5 +1,5 @@
 use super::{_raw, convert::latency_attr};
-use crate::{AudioChannels, PcmBuf, PcmSample, PcmSpec, Pulse, PulseError};
+use crate::{AudioChannels, ConstInit, PcmBuf, PcmSample, PcmSpec, Pulse, PulseConfig, PulseError};
 
 const SPEC: PcmSpec = PcmSpec::new(PcmSample::I16, AudioChannels::Stereo, 48_000);
 
@@ -98,5 +98,46 @@ fn pulse_planar() -> Result<(), PulseError> {
     let mut pcm = Pulse::open_default_capture(SPEC)?;
     let mut planes: [&mut [i16]; 2] = [&mut left, &mut right];
     assert_eq!(pcm.read_planar(PcmBuf::from_planar_mut(&mut planes[..], SPEC))?, 1_500);
+    Ok(())
+}
+#[test]
+#[cfg(feature = "alloc")]
+fn pulse_callback_rejects_before_connecting() {
+    let error =
+        Pulse::open_playback_callback(None, SPEC, Default::default(), |_: &mut [f32]| {}, drop);
+    let mismatch = PulseError::SampleMismatch { pcm: PcmSample::I16, ty: PcmSample::F32 };
+    assert_eq!(error.err(), Some(mismatch));
+}
+
+#[test]
+#[cfg(all(ffi_pulse··, feature = "alloc"))]
+#[ignore = "requires a running PulseAudio server"]
+fn pulse_callback_playback() -> Result<(), PulseError> {
+    use crate::{Arc, AtomicOrdering, AtomicUsize, is};
+
+    let asked = Arc::new(AtomicUsize::new(0));
+    let count = Arc::clone(&asked);
+    let config = PulseConfig { latency_ms: Some(30), ..PulseConfig::INIT };
+    let data = move |samples: &mut [i16]| {
+        assert!(samples.len().is_multiple_of(2) && samples.iter().all(|&s| s == 0));
+        count.fetch_add(samples.len() / 2, AtomicOrdering::Relaxed);
+        samples.fill(1);
+    };
+    let stream = Pulse::open_playback_callback(None, SPEC, config, data, |e| panic!("{e}"))?;
+    // 100 ms of frames, after a start that can take a while
+    for _ in 0..500 {
+        is! { asked.load(AtomicOrdering::Relaxed) > 4_800, break }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    drop(stream);
+    // and none after closing
+    let frames = asked.load(AtomicOrdering::Relaxed);
+    assert!(frames > 4_800, "{frames}");
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    assert_eq!(asked.load(AtomicOrdering::Relaxed), frames);
+
+    let unknown =
+        Pulse::open_playback_callback(Some(c"devela-none"), SPEC, config, |_: &mut [i16]| {}, drop);
+    assert!(matches!(unknown.err(), Some(PulseError::Code(_))));
     Ok(())
 }

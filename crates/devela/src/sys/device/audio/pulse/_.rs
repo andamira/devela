@@ -8,6 +8,8 @@
 //! Their spec is given when opening them. Their frames travel interleaved,
 //! and planar buffers are converted on the way.
 //! Devices are listed through the asynchronous API, run until it answers.
+//! With `alloc`, a playback stream can also ask for its samples through a callback,
+//! from a thread of the library.
 //!
 //! # Features
 //! The `pulse` feature automatically enables: `device`, `pcm` and `unsafe_ffi`.
@@ -20,6 +22,8 @@ crate::mods_in! {
 
     mod _raw; //
 
+    #[cfg(feature = "alloc")]
+    mod callback; // PulseCallbackHandle
     mod config; // PulseConfig
     mod convert; // shared audio types to their PulseAudio values
     mod error; // PulseError
@@ -29,6 +33,8 @@ crate::mods_in! {
 }
 crate::mods_out! { // _mods
     _mods {
+        #[cfg(feature = "alloc")]
+        pub use super::callback::*;
         pub use super::{
             config::*,
             error::*,
