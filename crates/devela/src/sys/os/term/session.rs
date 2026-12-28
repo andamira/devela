@@ -155,6 +155,10 @@ crate::set! {
         /// While it's enabled, keys like Control+C can't be handled by the terminal
         /// as signals. Combine it with `FOCUS_EVENTS`, because the releases that happen
         /// without the focus aren't reported.
+        ///
+        /// `tmux` doesn't pass the releases.
+        // WAIT: [tmux: Kitty keyboard protocol](https://github.com/tmux/tmux/pull/5615)
+        //       As proposed it still discards the releases (2026-12-28).
         KITTY_KEYBOARD_ALL  = 17;
 
         // /// Kitty drag-and-drop protocol support.
