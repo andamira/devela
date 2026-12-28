@@ -25,10 +25,7 @@ devela::linux_entry! { main_body: i32::from(crate::run()) }
 #[cfg(not(target_os = "none"))]
 mod libc {
     #[link(name = "c")]
-    unsafe extern "C" {
-        /// Ends the process, with all of its threads.
-        pub safe fn _exit(status: i32) -> !;
-    }
+    unsafe extern "C" {}
 
     #[unsafe(no_mangle)]
     extern "C" fn main() -> i32 {
@@ -40,7 +37,7 @@ mod libc {
     extern "C" fn rust_eh_personality() {}
     #[unsafe(no_mangle)]
     extern "C" fn _Unwind_Resume() -> ! {
-        _exit(101)
+        devela::Linux::exit(101)
     }
 }
 
@@ -56,15 +53,7 @@ fn panicked(info: &PanicInfo<'_>) -> ! {
         let _ = LinuxTermios::reset_cooked_mode();
     }
     let _ = writeln!(StdErr, "{info}");
-    exit(101)
-}
-
-/// Ends the program, even from another thread, like the one of the sound.
-fn exit(status: i32) -> ! {
-    #[cfg(target_os = "none")]
-    Linux::exit(status);
-    #[cfg(not(target_os = "none"))]
-    libc::_exit(status)
+    Linux::exit(101)
 }
 
 /// Writes without allocating.

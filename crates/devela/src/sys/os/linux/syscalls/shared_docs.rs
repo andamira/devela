@@ -286,7 +286,8 @@ This is a low-level ABI wrapper. Prefer a typed pipe wrapper when available.
 
 _DOC_SYS_EXIT = r#"Performs an [exit] syscall.
 
-Terminates the current process with an exit status.
+Ends the calling thread with an exit status. The other threads keep running.
+See [`sys_exit_group`][Self::sys_exit_group] to end the whole process.
 
 [exit]: https://www.man7.org/linux/man-pages/man2/exit.2.html
 
@@ -294,6 +295,20 @@ Terminates the current process with an exit status.
 - This syscall does not return.
 - Destructors, buffered I/O flushing, thread cleanup, and normal Rust unwinding
   will not run.
+- Nothing must rely on the thread finishing normally, like a lock that it holds,
+  other threads that wait to join it, or a library that manages it.
+"#;
+
+_DOC_SYS_EXIT_GROUP = r#"Performs an [exit_group] syscall.
+
+Ends the process with an exit status, with all of its threads.
+
+[exit_group]: https://www.man7.org/linux/man-pages/man2/exit_group.2.html
+
+# Safety
+- This syscall does not return.
+- Destructors, buffered I/O flushing, the handlers of `atexit`, and normal Rust
+  unwinding will not run.
 - The caller must ensure immediate process termination is acceptable.
 "#;
 

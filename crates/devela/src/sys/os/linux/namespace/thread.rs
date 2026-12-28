@@ -12,13 +12,69 @@ impl Linux {
         unsafe { Linux::sys_getpid() }
     }
 
-    /// Terminates the process with a normalized exit `status` (0–255).
+    /// Terminates the process, with all of its threads, with a normalized exit `status` (0–255).
     ///
-    /// See also [`LINUX_EXIT`].
+    /// Destructors don't run, and buffers aren't flushed.
+    ///
+    /// See also [`exit_thread`][Self::exit_thread] and [`LINUX_EXIT`].
     pub fn exit(status: c_int) -> ! {
+        unsafe {
+            Linux::sys_exit_group(status & LINUX_EXIT::MAX);
+        }
+    }
+
+    /// Ends only the calling thread, with a normalized exit `status` (0–255).
+    ///
+    /// **Warning:** the other threads keep running. To end the program use [`exit`][Self::exit].
+    ///
+    /// # Safety
+    /// The thread disappears without unwinding nor running destructors. Nothing must rely
+    /// on it finishing normally: locks that it holds stay locked, what it owns leaks,
+    /// and waiting for it, as with `JoinHandle::join`, may never return or may panic.
+    pub unsafe fn exit_thread(status: c_int) -> ! {
         unsafe {
             Linux::sys_exit(status & LINUX_EXIT::MAX);
         }
+    }
+}
+
+#[cfg(all(test, feature = "std", not(miri)))]
+mod _test {
+    use super::*;
+    use std::{env, process::Command, thread, time::Duration};
+
+    /// Runs this same test in another process, where `child` must end it.
+    fn exit_code_of(test: &str, child: fn()) -> Option<i32> {
+        const CHILD: &str = "DEVELA_TEST_EXIT";
+        if env::var_os(CHILD).is_some() {
+            child();
+        }
+        let path = concat!(module_path!(), "::").split_once("::").unwrap().1;
+        let status = Command::new(env::current_exe().unwrap())
+            .args([&format!("{path}{test}"), "--exact"])
+            .env(CHILD, "1")
+            .status();
+        status.unwrap().code()
+    }
+
+    #[test]
+    fn exit_ends_all_threads() {
+        let code = exit_code_of("exit_ends_all_threads", || {
+            thread::spawn(|| Linux::exit(42));
+            thread::sleep(Duration::from_secs(10));
+        });
+        assert_eq!(code, Some(42));
+    }
+
+    #[test]
+    fn exit_thread_ends_one_thread() {
+        let code = exit_code_of("exit_thread_ends_one_thread", || {
+            // SAFETY: nothing waits for this thread, and it owns nothing.
+            thread::spawn(|| unsafe { Linux::exit_thread(1) });
+            thread::sleep(Duration::from_millis(100));
+            Linux::exit(43);
+        });
+        assert_eq!(code, Some(43));
     }
 }
 

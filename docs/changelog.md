@@ -421,6 +421,8 @@ while making its foundations lighter and more independently usable.
   and gesture cancellation, with individual contacts reported as `EventPointer`.
 
 #### sys::os::linux
+- fix `Linux::exit` and `linux_entry!` ending only the calling thread, instead of the process.
+- add `Linux` methods `exit_thread` and `sys_exit_group`.
 - add `Linux` methods `initial_env`, `make_dir`, `visit_dir`, `rename_path` and `unlink_file`.
 - add `Linux` methods `is_terminal_fd` and `terminal_size_fd`, and `LinuxTermios` methods
   `read_state_fd`, `is_terminal_fd` and `read_window_size_fd`, for any file descriptor.

@@ -48,7 +48,7 @@ macro_rules! linux_entry· {
                 "mov rax, {EXIT}",
                 "syscall",
                 main = sym $main,
-                EXIT = const $crate::LINUX_SYS::EXIT,
+                EXIT = const $crate::LINUX_SYS::EXIT_GROUP,
         );
         #[cfg(target_arch = "x86")]
         $crate::global_asm!(
@@ -61,7 +61,7 @@ macro_rules! linux_entry· {
                 "mov eax, {EXIT}",
                 "int 0x80",
                 main = sym $main,
-                EXIT = const $crate::LINUX_SYS::EXIT,
+                EXIT = const $crate::LINUX_SYS::EXIT_GROUP,
         );
         #[cfg(target_arch = "arm")]
         $crate::global_asm!(
@@ -74,7 +74,7 @@ macro_rules! linux_entry· {
                 "mov r7, #{EXIT}",
                 "swi #0",
                 main = sym $main,
-                EXIT = const $crate::LINUX_SYS::EXIT,
+                EXIT = const $crate::LINUX_SYS::EXIT_GROUP,
         );
         #[cfg(target_arch = "aarch64")]
         $crate::global_asm!(
@@ -90,7 +90,7 @@ macro_rules! linux_entry· {
                 "mov x8, #{EXIT}",
                 "svc #0",
                 main = sym $main,
-                EXIT = const $crate::LINUX_SYS::EXIT,
+                EXIT = const $crate::LINUX_SYS::EXIT_GROUP,
         );
         // NOTE: can't use `any_target_arch_riscv` because this is resolved in calling code
         #[cfg(any(target_arch = "riscv32", target_arch = "riscv64"))]
@@ -103,7 +103,7 @@ macro_rules! linux_entry· {
                 "li a7, {EXIT}",
                 "ecall",
                 main = sym $main,
-                EXIT = const $crate::LINUX_SYS::EXIT,
+                EXIT = const $crate::LINUX_SYS::EXIT_GROUP,
         );
     };
 }

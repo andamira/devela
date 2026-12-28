@@ -225,6 +225,14 @@ impl Linux {
             ::core::hint::unreachable_unchecked()
         }
     }
+    #[doc = _DOC_SYS_EXIT_GROUP!()]
+    pub unsafe fn sys_exit_group(status: c_int) -> ! {
+        unsafe {
+            let _ = Self::syscall1(SYS::EXIT_GROUP, status as usize);
+            // SAFETY: the kernel ends the process and never returns.
+            ::core::hint::unreachable_unchecked()
+        }
+    }
     #[must_use]
     #[doc = _DOC_SYS_GETPID!()]
     pub unsafe fn sys_getpid() -> c_int {
