@@ -11,6 +11,9 @@
 #[cfg(any(target_os = "none", all(emu_libc, target_os = "linux")))]
 mod free;
 
+#[cfg(any(target_os = "none", all(target_os = "linux", any(emu_libc, panic = "abort"))))]
+mod restore;
+
 use devela_micros::Spectrum48App;
 
 /// Returns the exit code.
@@ -18,6 +21,16 @@ use devela_micros::Spectrum48App;
 fn run() -> u8 {
     use devela::{AppControlSet, TermBackend, TermLinux};
     use devela_micros::Spectrum48Term;
+
+    // With `std` and `panic = "abort"`, like with `release-small`, nothing is dropped.
+    #[cfg(all(target_os = "linux", panic = "abort", not(emu_libc)))]
+    {
+        let report = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            restore::terminal();
+            report(info);
+        }));
+    }
 
     let terminal = Spectrum48Term::<TermLinux>::new(|| {
         let mut term = <TermLinux as TermBackend>::open()?;

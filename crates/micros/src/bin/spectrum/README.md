@@ -78,10 +78,10 @@ cargo build --release --bin devela-spectrum-tui -p devela_micros \
 ```
 
 For a smaller one add `--profile release-small`, instead of `--release`, that also works
-for the other executables.
+for `devela-spectrum-x11`.
 
-It takes around 400 KB, or 270 KB with that profile, and less memory. It uses somewhat more CPU, because that target
-doesn't have vector instructions. It has no sound, because PulseAudio needs its library.
+It takes around 400 KB, or 270 KB with that profile, and less memory.
+It uses somewhat more CPU, because that target doesn't have vector instructions. It has no sound, because PulseAudio needs its library.
 
 It has also been run, in an emulator, for other architectures:
 `aarch64-unknown-none`, `armv7a-none-eabihf`, `riscv64gc-unknown-none-elf`
