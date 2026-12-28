@@ -332,6 +332,9 @@ check-cfg = [ # Allowed configuration flags:
 	# Checks compilation for android.
 	'cfg(devela_check_android)',
 	#
+	# Builds the terminal emulator without `std`, over the library of C.
+	'cfg(emu_libc)',
+	#
 	# Targets documentation links to the GitHub Pages WIP build.
 	'cfg(devela_docs_wip)',
 	#

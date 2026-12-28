@@ -268,7 +268,8 @@ fn main() -> Result<()> {
             + NO_STD_ARCHES.len()
             + STD_ARCHES.len() * 2
             + STD_ARCHES_NO_CROSS_COMPILE.len() * 2
-            + EMU_ARCHES.len();
+            + EMU_ARCHES.len()
+            + 1;
         let mut a = 1_usize;
 
         sf! { headline(0, &format!["`all` checking in each architecture ({atotal}):"]); }
@@ -295,6 +296,14 @@ fn main() -> Result<()> {
             run_cargo(&msrv, cmd, &["--target", arch, "-p", package, "--bins", "-F", flags])?;
             a += 1;
         }
+
+        // the terminal one without `std`, over the library of C
+        sf! { headline(1, &format!("devela_micros, emu_libc: arch {a}/{atotal}")); }
+        let args = ["--target", "x86_64-unknown-linux-gnu", "-p", "devela_micros", "--bins"];
+        let envs = [("RUSTFLAGS", "--cfg emu_libc"), ("CARGO_PROFILE_DEV_PANIC", "abort")];
+        let flags = ["-F", "spectrum,emu_app,emu_pulse"];
+        run_cargo_with_env(&msrv, cmd, &[&args[..], &flags[..]].concat(), &envs)?;
+        a += 1;
 
         // std, no dependencies
         for arch in STD_ARCHES {

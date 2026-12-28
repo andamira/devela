@@ -87,6 +87,18 @@ It has also been run, in an emulator, for other architectures:
 `aarch64-unknown-none`, `armv7a-none-eabihf`, `riscv64gc-unknown-none-elf`
 and `riscv32imac-unknown-none-elf`. There isn't a target like these for 32-bit x86.
 
+### Small, with sound
+
+With `--cfg emu_libc` it doesn't use `std` either, but it links the library of C,
+so it can also link libpulse. It takes around 300 KB:
+
+```sh
+RUSTFLAGS="--cfg emu_libc" cargo build --profile release-small --bin devela-spectrum-tui \
+    -p devela_micros --features spectrum,emu_app,emu_pulse,emu_roms
+```
+
+It needs a profile with `panic = "abort"`, like that one.
+
 ## While it runs
 
 `F1` shows the keys with their current state, and the size of the tape.

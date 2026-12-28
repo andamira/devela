@@ -4,10 +4,11 @@
 //! See `README.md` for its usage.
 //
 
-// It can also run directly over Linux, without any library.
-#![cfg_attr(target_os = "none", no_std, no_main)]
+// It can also run directly over Linux without any library, and with `--cfg emu_libc`
+// over the one of C, without `std`.
+#![cfg_attr(any(target_os = "none", all(emu_libc, target_os = "linux")), no_std, no_main)]
 
-#[cfg(target_os = "none")]
+#[cfg(any(target_os = "none", all(emu_libc, target_os = "linux")))]
 mod free;
 
 use devela_micros::Spectrum48App;
@@ -31,7 +32,7 @@ fn run() -> u8 {
     Spectrum48App::run(env!("CARGO_BIN_NAME"), ())
 }
 
-#[cfg(not(target_os = "none"))]
+#[cfg(not(any(target_os = "none", all(emu_libc, target_os = "linux"))))]
 fn main() -> std::process::ExitCode {
     run().into()
 }

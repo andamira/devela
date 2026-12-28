@@ -62,6 +62,8 @@ while making its foundations lighter and more independently usable.
 - fix the `c16` and `cl16` cargo aliases on recent nightlies by optimizing the AVR build.
 - check in `check.rs` the executables of the emulators, that need features outside of `all`.
 - add the `release-small` profile, for smaller executables.
+- allow building `devela-spectrum-tui` without `std` over the library of C, with `--cfg emu_libc`,
+  keeping its sound.
 
 
 ---
