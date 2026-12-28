@@ -47,6 +47,7 @@ This release…
   Add `staged`, used by the pre-commit hook, and `untracked`, and cover `build` and `tools`.
 - test macOS only on version tags and manual runs, and check it from Linux on every push.
 - fix the `c16` and `cl16` cargo aliases on recent nightlies by optimizing the AVR build.
+- check in `check.rs` the executables of the emulators, that need features outside of `all`.
 
 
 ---

@@ -118,6 +118,13 @@ const STD_ARCHES_NO_CROSS_COMPILE: &[&str] = &[
     // https://doc.rust-lang.org/nightly/rustc/platform-support/riscv64gc-unknown-linux-gnu.html
     "riscv64gc-unknown-linux-gnu",
 ];
+/// The targets, packages and features of the executables of the emulators.
+const EMU_ARCHES: &[(&str, &str, &str)] = &[
+    // a static executable for Linux, without any library
+    ("x86_64-unknown-none", "devela_micros", "spectrum,emu_app"),
+    ("x86_64-unknown-linux-gnu", "devela_micros", "spectrum,emu_x11"),
+    ("x86_64-unknown-linux-gnu", "devela_extend", "emu_crossterm"),
+];
 const NO_STD_ARCHES: &[&str] = &[
     // Bare x86_64, softfloat, 64-bit, no_std
     // https://doc.rust-lang.org/nightly/rustc/platform-support/x86_64-unknown-none.html
@@ -260,7 +267,8 @@ fn main() -> Result<()> {
         let atotal: usize = LINUX_ARCHES.len()
             + NO_STD_ARCHES.len()
             + STD_ARCHES.len() * 2
-            + STD_ARCHES_NO_CROSS_COMPILE.len() * 2;
+            + STD_ARCHES_NO_CROSS_COMPILE.len() * 2
+            + EMU_ARCHES.len();
         let mut a = 1_usize;
 
         sf! { headline(0, &format!["`all` checking in each architecture ({atotal}):"]); }
@@ -278,6 +286,13 @@ fn main() -> Result<()> {
             sf! { headline(1, &format!("no_std,unsafe: arch {a}/{atotal}")); }
             sf! { run_cargo( &msrv, cmd, &["--target", arch,
             "--workspace", "-F all,no_std,unsafe"])?; }
+            a += 1;
+        }
+
+        // the executables of the emulators, that need features outside of `all`
+        for (arch, package, flags) in EMU_ARCHES {
+            sf! { headline(1, &format!("{package}, {flags}: arch {a}/{atotal}")); }
+            run_cargo(&msrv, cmd, &["--target", arch, "-p", package, "--bins", "-F", flags])?;
             a += 1;
         }
 
