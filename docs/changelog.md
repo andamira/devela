@@ -604,7 +604,7 @@ This release…
 ### binaries
 
 - add `devela-spectrum-crossterm`, the emulator of `devela_micros` in any terminal,
-  with the `spectrum_crossterm` feature, and with sound if `cpal` is enabled.
+  with the `emu_crossterm` feature, and with sound if `cpal` is enabled.
 
 ### examples
 
@@ -664,10 +664,15 @@ This release…
 
 ## Crate
 
+### features
+- use a single feature for each family of computers: `atari800xl` and `spectrum`.
+- add the features `emu`, `emu_app`, `emu_pulse`, `emu_roms` and `emu_x11`,
+  shared by every computer that can be emulated.
+
 ### binaries
 - add `spectrum` to view screen dumps and run a subset of 48K programs at `0x8000` until
   return or the first `HALT`. Accept an optional 16 KiB ROM for data reads with `--rom`.
-- export `.scr` and `.ppm` with `spectrum_cli`, or open a Linux X11 window with `spectrum_x11`.
+- export `.scr` and `.ppm`, or open a Linux X11 window.
 - run the 48K ROM interrupt handler with `--frames N` or `--live` and X11 keyboard input.
 - cold boot a supplied 48K ROM with `--boot` and execute BASIC through the keyboard matrix.
 - separate the Spectrum CLI, direct program runner, screen export and regression tests.
@@ -676,13 +681,13 @@ This release…
 - document the Spectrum emulator, ROM sources and licensing, and future machine variants.
 - enable automatic tape transport by default; add live tape acceleration and F7/F8 toggles.
 - render timed Spectrum border colors across the live X11 raster, including tape loading stripes.
-- embed in `spectrum` the ROMs found in `assets/spectrum/`, with the `spectrum_roms` feature.
+- embed in `spectrum` the ROMs found in `assets/spectrum/`, with the `emu_roms` feature.
   With the original 48K ROM `--rom` is optional, and it boots into BASIC without arguments.
 - boot, load and run a tape given alone to `spectrum`.
 - enter the command that loads the tape as the ROM expects it, by keyword or by letters,
   supporting OpenSE BASIC.
 - rename `spectrum` to `devela-spectrum-x11`.
-- add `devela-spectrum-tui`, the same emulator in a Linux terminal, with the `spectrum_tui` feature.
+- add `devela-spectrum-tui`, the same emulator in a Linux terminal.
   - draws with Kitty images, sixels, octants, sextants, quadrants or half blocks,
     changing between them with F9.
   - the status tells the scale of the picture, and compares the size of the terminal
@@ -698,7 +703,7 @@ This release…
 - make `std` optional in `devela-spectrum-tui`, that can also be a static executable
   without any library, in targets like `x86_64-unknown-none`.
 - save the sound of the frames that run in a `.wav`, with `--frames N OUTPUT.wav`.
-- play the sound with PulseAudio, with the `spectrum_pulse` feature, and with keys
+- play the sound with PulseAudio, with the `emu_pulse` feature, and with keys
   for the volume. The option `--volume` also applies to the `.wav`.
   It doesn't need `std`.
 
@@ -733,12 +738,12 @@ This release…
   at each machine cycle, as the ULA does while it draws the bitmap.
 - add allocation-free `Spectrum48Machine::boot` for cold ROM boot across frontends.
 - add borrowed `SpectrumTape` and `SpectrumTapError` for standard TAP pulse playback through EAR.
-- make TAP playback shared across Spectrum models via the `spectrum_tape` feature.
+- make TAP playback shared across Spectrum models.
 - add standard pulse constants and `SpectrumTape` methods for bit rate and tape duration;
   display the nominal duration when mounting a TAP image.
 - add `SpectrumTape` methods `position`, `position_tstates`, `image` and `block_count`.
 - add `SpectrumSound`, turning the level of the speaker into samples at any rate,
-  with the `spectrum_sound` feature, `Spectrum48Bus::sound_level`
+  with `Spectrum48Bus::sound_level`
   and `Spectrum48Machine` methods `step_with_sound` and `frame_with_sound`.
 - add `Spectrum48Host` field `sound`, and `SpectrumSound::stretch` to follow another clock.
 - add methods `Spectrum48Machine::reset` and `Spectrum48Host::{reset, load_tape}`.
@@ -746,19 +751,19 @@ This release…
 - add automatic Spectrum tape transport based on sustained EAR port polling,
   that goes on during the second when the ROM waits, also to skip a block.
 - add optional allocation-free `Spectrum48Border` and `Spectrum48BorderFrame` capture.
-- add the `spectrum48_host` feature, with what the frontends of the emulator share:
+- add the `emu` feature, with what the frontends of the emulator share:
   - new type `Spectrum48Host`: runs a machine at its pace, or accelerated while it loads a tape.
   - new type `Spectrum48Picture`: the screen and its border, in the 16 colors.
   - new type `SpectrumKeyboard`: maps key events, also from hosts that don't report releases.
     Its method `set_symbols` types the symbols of the digits in the host keyboard.
   - add methods `Spectrum48Machine::{type_keys, type_load}`.
-- add the `spectrum48_app` feature, with the emulator as a program for any frontend:
+- add the `emu_app` feature, with the emulator as a program for any frontend:
   - new type `Spectrum48App` and trait `Spectrum48Frontend`, with the options
     of its command line in `Spectrum48Option`.
   - new types `Spectrum48Session` and `Spectrum48Change`: what happens until it's closed.
   - new type `SpectrumSoundQueue`, for any output of sound.
-  - new type `Spectrum48Term`, for any `TermBackend`, with the `spectrum48_term` feature.
-  - new type `Spectrum48Window`, for any window, with the `spectrum48_window` feature.
+  - new type `Spectrum48Term`, for any `TermBackend`.
+  - new type `Spectrum48Window`, for any window.
 - add const `SpectrumColor::PALETTE_RGB8`.
 - add `ComputerAtari800XL`.
 - add methods: `SpectrumColor::{to_rgb8, nearest_rgb8}`, `SpectrumAttribute::nearest_rgb8`

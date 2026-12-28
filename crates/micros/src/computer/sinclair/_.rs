@@ -20,7 +20,7 @@ crate::mods_out! { // _pub_mods, _reexports
         pub use super::spectrum::_all::*;
     }
     _reexports {
-        #[doc(inline)] #[cfg(feature = "spectrum48")]
+        #[doc(inline)] #[cfg(feature = "spectrum")]
         pub use super::spectrum::ComputerSpectrum48;
     }
 }

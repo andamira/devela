@@ -97,10 +97,8 @@ pub(crate) fn now() -> Duration {
 }
 
 /// The clock of the waits of the frontends, in nanoseconds.
-#[cfg(feature = "spectrum48_term")]
 pub(crate) type Point = u64;
 /// Returns when a wait ends, or never without one.
-#[cfg(feature = "spectrum48_term")]
 pub(crate) fn deadline(wait: Option<Duration>) -> devela::TimeDeadline<Point> {
     use devela::TimeDeadline;
     let nanos = wait.and_then(|wait| u64::try_from(wait.as_nanos()).ok());

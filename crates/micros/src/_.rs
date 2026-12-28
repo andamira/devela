@@ -32,7 +32,7 @@
 #[cfg(feature = "alloc")]
 extern crate alloc;
 extern crate self as devela_micros;
-#[cfg(any(feature = "std", all(test, feature = "spectrum48_app")))]
+#[cfg(any(feature = "std", all(test, feature = "emu_app")))]
 extern crate std;
 
 use ::devela::__hidden::*;
@@ -135,7 +135,7 @@ crate::mods_out! { // _pub_mods, _reexports, _crate_internals
         //
         #[doc(inline)] #[cfg(feature = "atari800xl")]
         pub use super::computer::ComputerAtari800XL;
-        #[doc(inline)] #[cfg(feature = "spectrum48")]
+        #[doc(inline)] #[cfg(feature = "spectrum")]
         pub use super::computer::ComputerSpectrum48;
         //
         #[doc(inline)] #[cfg(feature = "ssd13xx")]

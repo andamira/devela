@@ -69,10 +69,8 @@ pub(crate) fn now() -> Duration {
 }
 
 /// The clock of the waits of the frontends.
-#[cfg(feature = "spectrum48_term")]
 pub(crate) type Point = Instant;
 /// Returns when a wait ends, or never without one.
-#[cfg(feature = "spectrum48_term")]
 pub(crate) fn deadline(wait: Option<Duration>) -> devela::TimeDeadline<Point> {
     use devela::TimeDeadline;
     wait.and_then(TimeDeadline::after::<Instant>).unwrap_or(TimeDeadline::Never)

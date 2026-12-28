@@ -127,7 +127,7 @@ fn paint_with_rom() {
 }
 
 #[test]
-#[cfg_attr(not(feature = "spectrum_roms"), ignore = "requires the feature spectrum_roms")]
+#[cfg_attr(not(feature = "emu_roms"), ignore = "requires the feature emu_roms")]
 fn basic_with_rom() {
     use devela_micros::SpectrumKey as K;
     let Some(rom) = BUILTIN else { return }; // the package in crates.io has none
@@ -156,13 +156,13 @@ fn basic_with_rom() {
 }
 
 #[test]
-#[cfg_attr(not(feature = "spectrum_roms"), ignore = "requires the feature spectrum_roms")]
+#[cfg_attr(not(feature = "emu_roms"), ignore = "requires the feature emu_roms")]
 fn tape_with_rom() {
     check_tape_with_rom(false, false);
 }
 
 #[test]
-#[cfg_attr(not(feature = "spectrum_roms"), ignore = "requires the feature spectrum_roms")]
+#[cfg_attr(not(feature = "emu_roms"), ignore = "requires the feature emu_roms")]
 fn auto_tape_with_rom() {
     check_tape_with_rom(true, false);
     check_tape_with_rom(true, true);

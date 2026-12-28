@@ -1,4 +1,3 @@
-// devela/mcu/esp32/s3/_.rs
 //
 //! ESP32-S3 microcontroller.
 //

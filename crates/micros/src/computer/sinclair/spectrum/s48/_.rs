@@ -3,27 +3,25 @@
 //
 
 crate::mods_in! {
-    #[cfg(feature = "spectrum48")]
+    #[cfg(feature = "spectrum")]
     mod namespace;
-    #[cfg(feature = "spectrum48")]
+    #[cfg(feature = "spectrum")]
     mod screen;
-    #[cfg(feature = "spectrum48_emu")]
+    #[cfg(all(feature = "spectrum", feature = "emu"))]
     mod_ emu;
-    #[cfg(feature = "spectrum48_app")]
+    #[cfg(all(feature = "spectrum", feature = "emu_app"))]
     mod_ app;
 }
 crate::mods_out! { // _mods
     _mods {
-        #[cfg(feature = "spectrum48_emu")]
+        #[cfg(all(feature = "spectrum", feature = "emu"))]
         pub use super::emu::{
-            Spectrum48Border, Spectrum48BorderFrame, Spectrum48Bus, Spectrum48Machine,
-            Spectrum48Picture,
+            Spectrum48Border, Spectrum48BorderFrame, Spectrum48Bus, Spectrum48Host,
+            Spectrum48Machine, Spectrum48Picture,
         };
-        #[cfg(feature = "spectrum48_host")]
-        pub use super::emu::Spectrum48Host;
-        #[cfg(feature = "spectrum48_app")]
+        #[cfg(all(feature = "spectrum", feature = "emu_app"))]
         pub use super::app::*;
-        #[cfg(feature = "spectrum48")]
+        #[cfg(feature = "spectrum")]
         pub use super::{
             namespace::ComputerSpectrum48,
         };

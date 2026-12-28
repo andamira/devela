@@ -3,7 +3,6 @@
 //
 
 use super::{S, Spectrum48Border, Spectrum48Bus};
-#[cfg(feature = "spectrum_sound")]
 use crate::SpectrumSound;
 use crate::{SpectrumKeys, SpectrumUlaOut, Z80Bus, Z80Cpu, Z80Unsupported};
 
@@ -123,7 +122,6 @@ impl<'a> Spectrum48Machine<'a> {
     /// Executes one step and adds the level of the speaker over its T-states.
     ///
     /// Like the border, it changes at the end of the instruction.
-    #[cfg(feature = "spectrum_sound")]
     pub fn step_with_sound(&mut self, sound: &mut SpectrumSound) -> Result<bool, Z80Unsupported> {
         let level = self.bus.sound_level();
         let (end, elapsed) = self.timed_step()?;
@@ -131,7 +129,6 @@ impl<'a> Spectrum48Machine<'a> {
         Ok(end)
     }
     /// Runs to the next frame boundary, adding its sound.
-    #[cfg(feature = "spectrum_sound")]
     pub fn frame_with_sound(&mut self, sound: &mut SpectrumSound) -> Result<(), Z80Unsupported> {
         while !self.step_with_sound(sound)? {}
         Ok(())
@@ -262,7 +259,6 @@ mod _test {
         assert_eq!(frame.color_at(-32, 1), Some(Yellow));
     }
     #[test]
-    #[cfg(feature = "spectrum_sound")]
     fn speaker() {
         let mut rom = [0; 16384];
         // LD A,16; loop: XOR 16; OUT (FE),A; LD B,250; DJNZ; JR loop

@@ -296,7 +296,7 @@ impl CanvasRead for SpectrumPixelCanvas<'_> {
 #[cfg(feature = "image")]
 impl CanvasRaster for SpectrumPixelCanvas<'_> {}
 
-#[cfg(all(test, feature = "image", feature = "spectrum48"))]
+#[cfg(all(test, feature = "image", feature = "spectrum"))]
 mod _test {
     use super::*;
     use crate::{ComputerSpectrum48 as S, SpectrumColor as Color};

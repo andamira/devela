@@ -68,7 +68,7 @@ std = ["alloc", "devela/std"]
 #* Module features *#
 # ------------------------------------------------------------------------------
 
-all = ["board_all", "computer_all", "device_all", "mcu_all", "processor_all"]
+all = ["board_all", "computer_all", "device_all", "emu", "mcu_all", "processor_all"]
 # aller # TODO
 # allest # TODO
 
@@ -119,53 +119,27 @@ board_all = [
 # microcomputers
 
 computer = []
-computer_all = [
-	"atari_all",
-	"sinclair_all",
-]
-	# nintendo = []
+computer_all = ["atari800xl", "spectrum"]
+	# a feature for each family of computers, with everything to make programs for it
+	atari800xl = ["computer", "mos6502"]
+	spectrum = ["computer", "z80"]
 
-	atari = ["computer", "mos6502"]
-	atari_all = ["atari800xl"]
-		atari800xl = ["atari"]
+# emulation of every enabled computer and processor that supports it
 
-	sinclair = ["computer", "z80"]
-	sinclair_all = [
-		"spectrum_all",
-		# "zx80",
-		# "zx81",
+emu = ["devela/event", "devela/float", "devela/run"]
+	# the program around the emulator, for terminals and windows. It needs `std` or Linux
+	emu_app = [
+		"emu", "alloc",
+		"devela/base64", "devela/braille", "devela/unitile", # data
+		"devela/bitfont", "devela/color", "devela/image", "devela/pnm", "devela/wav", # media
+		"devela/control", # run
+		"devela/linux", "devela/term", "devela/time", # sys, phys
+		"devela/unsafe_layout", # the allocator, without any library
 	]
-		spectrum = ["sinclair"]
-		spectrum_all = [
-			"spectrum48_host",
-		]
-			spectrum_sound = ["spectrum", "devela/float"]
-			spectrum_tape = ["spectrum"]
-			spectrum48 = ["spectrum"]
-			spectrum48_emu = ["spectrum48", "spectrum_tape", "z80_emu"]
-			spectrum48_host = ["spectrum48_emu", "spectrum_sound", "devela/event", "devela/run"]
-			# embeds the ROMs found in assets/spectrum/, which have their own licenses
-			spectrum_roms = ["spectrum"]
-			# the emulator as a program, that needs `std` or Linux
-			spectrum48_app = ["spectrum48_host",
-				"alloc", "devela/linux", "devela/pnm", "devela/term", "devela/time", "devela/wav",
-				"devela/sync", "devela/unsafe_sync", # the queue of the sound
-			]
-			# what it shows in any terminal
-			spectrum48_term = ["spectrum48_app",
-				"devela/base64", "devela/braille", "devela/unitile", # data
-				"devela/color", "devela/image", # media
-				"devela/control", # run
-			]
-			# what it shows in any window
-			spectrum48_window = ["spectrum48_app", "devela/bitfont"]
-			# play its sound with PulseAudio, that needs its library
-			spectrum_pulse = ["spectrum48_app", "devela/pulse"]
-			# programs
-			spectrum_tui = ["spectrum48_term",
-				"devela/unsafe_layout", # the allocator, without any library
-			]
-			spectrum_x11 = ["spectrum48_window", "std", "devela/x11"]
+	emu_pulse = ["emu_app", "devela/pulse"]    # play its sound with PulseAudio
+	emu_roms = ["emu"]                         # embed the ROMs found in assets/
+	emu_x11 = ["emu_app", "std", "devela/x11"] # show it in an X11 window
+
 
 # devices
 
@@ -248,7 +222,6 @@ processor_all = [
 ]
 	mos6502 = ["processor"]
 	z80 = ["processor"]
-	z80_emu = ["z80"]
 	# sm83 = ["processor"]
 	# m68k = ["processor"]
 
@@ -303,12 +276,12 @@ workspace = true
 [[bin]]
 name = "devela-spectrum-tui"
 path = "src/bin/spectrum/tui.rs"
-required-features = ["spectrum_tui"]
+required-features = ["spectrum", "emu_app"]
 
 [[bin]]
 name = "devela-spectrum-x11"
 path = "src/bin/spectrum/x11.rs"
-required-features = ["spectrum_x11"]
+required-features = ["spectrum", "emu_x11"]
 
 # examples inside /examples/*
 # ==============================================================================

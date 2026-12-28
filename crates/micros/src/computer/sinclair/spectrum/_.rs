@@ -8,9 +8,8 @@
 //! attributes, its classic 40-key matrix, and the ULA output byte controlling
 //! border colour, MIC, and EAR. [`spectrum_main!`] provides the current
 //! bare-metal program entry contract.
-//! The `spectrum_tape` feature adds standard TAP playback independent of the
-//! machine model, with the nominal 3.5 MHz timing of the 48K Spectrum.
-//! The `spectrum_sound` feature turns the level of the speaker into samples.
+//! The `emu` feature emulates the 48K Spectrum, with standard TAP playback and sound.
+//! The `emu_app` feature adds the program around it, for terminals and windows.
 //!
 //! # ZX Spectrum 48K
 //!
@@ -50,13 +49,13 @@ crate::mods_in! {
     mod color;
     #[cfg(feature = "spectrum")]
     mod key;
-    #[cfg(feature = "spectrum48_host")]
+    #[cfg(all(feature = "spectrum", feature = "emu"))]
     mod keyboard;
     #[cfg(feature = "spectrum")]
     mod main;
-    #[cfg(feature = "spectrum_sound")]
+    #[cfg(all(feature = "spectrum", feature = "emu"))]
     mod sound;
-    #[cfg(feature = "spectrum_tape")]
+    #[cfg(all(feature = "spectrum", feature = "emu"))]
     mod tape;
     #[cfg(feature = "spectrum")]
     mod ula;
@@ -78,12 +77,12 @@ crate::mods_out! { // _mods
         };
         #[cfg(all(feature = "spectrum", feature = "draw"))]
         pub use super::{canvas::SpectrumAttrCanvas, canvas_pixels::SpectrumPixelCanvas};
-        #[cfg(feature = "spectrum48_host")]
-        pub use super::keyboard::SpectrumKeyboard;
-        #[cfg(feature = "spectrum_sound")]
-        pub use super::sound::SpectrumSound;
-        #[cfg(feature = "spectrum_tape")]
-        pub use super::tape::{SpectrumTapError, SpectrumTape};
+        #[cfg(all(feature = "spectrum", feature = "emu"))]
+        pub use super::{
+            keyboard::SpectrumKeyboard,
+            sound::SpectrumSound,
+            tape::{SpectrumTapError, SpectrumTape},
+        };
         // #[cfg(feature = "spectrum16")]
         // pub use super::s16::_all::*;
         pub use super::s48::_all::*;

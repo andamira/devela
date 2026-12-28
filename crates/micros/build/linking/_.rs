@@ -8,9 +8,9 @@ mod esp32_c6;
 mod esp32_s3;
 mod nrf52840;
 mod sam3x8e;
-#[cfg(feature = "spectrum48")]
+#[cfg(feature = "spectrum")]
 mod spectrum48;
-#[cfg(feature = "spectrum_tui")]
+#[cfg(all(feature = "spectrum", feature = "emu_app"))]
 mod spectrum_tui;
 
 pub(crate) fn main() -> Result<(), Box<dyn core::error::Error>> {
@@ -22,9 +22,9 @@ pub(crate) fn main() -> Result<(), Box<dyn core::error::Error>> {
     esp32_s3::main()?;
     nrf52840::main()?;
     sam3x8e::main()?;
-    #[cfg(feature = "spectrum48")]
+    #[cfg(feature = "spectrum")]
     spectrum48::main()?;
-    #[cfg(feature = "spectrum_tui")]
+    #[cfg(all(feature = "spectrum", feature = "emu_app"))]
     spectrum_tui::main()?;
 
     Ok(())

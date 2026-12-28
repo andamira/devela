@@ -1,7 +1,7 @@
 # ZX Spectrum ROMs
 
 These files are **not** covered by the license of devela.
-They are only embedded with the opt-in feature `spectrum_roms`, when they are found here,
+They are only embedded with the opt-in feature `emu_roms`, when they are found here,
 and they aren't included in the package published in crates.io.
 
 ## `48.rom`

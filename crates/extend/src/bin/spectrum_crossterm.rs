@@ -4,7 +4,7 @@
 //! It's the same as `devela-spectrum-tui`, also outside Linux. See its
 //! [documentation](../../../micros/src/bin/spectrum/README.md).
 //!
-//! `cargo run --release -p devela_extend --features spectrum_crossterm,spectrum_roms,cpal`
+//! `cargo run --release -p devela_extend --features emu_crossterm,emu_roms,cpal`
 //
 
 use devela::TermBackend;

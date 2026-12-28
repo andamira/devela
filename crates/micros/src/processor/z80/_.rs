@@ -83,13 +83,13 @@
 
 crate::mods_in! {
     mod namespace;
-    #[cfg(feature = "z80_emu")]
+    #[cfg(feature = "emu")]
     mod_ emu;
 }
 crate::mods_out! { // _mods
     _mods {
         pub use super::namespace::ProcessorZ80;
-        #[cfg(feature = "z80_emu")]
+        #[cfg(feature = "emu")]
         pub use super::emu::{Z80Bus, Z80Cpu, Z80Unsupported};
     }
 }

@@ -139,8 +139,8 @@ impl ComputerSpectrum48 {
     /// It's not covered by the license of devela. Amstrad has kindly given permission
     /// to redistribute its copyrighted material, but retains that copyright.
     /// See `assets/spectrum/README.md` in the repository for the conditions.
-    #[cfg(feature = "spectrum_roms")]
-    #[cfg_attr(nightly_doc, doc(cfg(feature = "spectrum_roms")))]
+    #[cfg(feature = "emu_roms")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "emu_roms")))]
     pub const ROM: Option<&'static [u8; Self::ROM_LEN as usize]> = {
         #[cfg(rom_spectrum48··)]
         const ROM: Option<&[u8; ComputerSpectrum48::ROM_LEN as usize]> =

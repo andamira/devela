@@ -4,12 +4,10 @@
 
 mod basic;
 mod border;
-#[cfg(feature = "spectrum48_host")]
 mod host;
 mod machine;
 mod picture;
 pub use border::{Spectrum48Border, Spectrum48BorderFrame};
-#[cfg(feature = "spectrum48_host")]
 pub use host::Spectrum48Host;
 pub use machine::Spectrum48Machine;
 pub use picture::Spectrum48Picture;
@@ -45,7 +43,6 @@ impl Spectrum48Bus<'_> {
     ///
     /// Besides the bit of the speaker, much softer, there are the ones of the tape,
     /// when it's written and when it's read.
-    #[cfg(feature = "spectrum_sound")]
     pub fn sound_level(&self) -> i16 {
         const SPEAKER: i16 = 20_000;
         const TAPE: i16 = 2_500;

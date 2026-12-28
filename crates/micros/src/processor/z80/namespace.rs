@@ -16,7 +16,7 @@ use crate::asm;
     test_size_of(ProcessorZ80 = 0),
 }]
 #[cfg_attr(
-    feature = "spectrum48",
+    feature = "spectrum",
     doc = "Current computer support includes [`ComputerSpectrum48`][crate::ComputerSpectrum48]."
 )]
 ///

@@ -48,7 +48,7 @@ in the first of PipeWire, PulseAudio or the default device that works.
 
 ```sh
 cargo run --release -p devela_extend --bin devela-spectrum-crossterm \
-    -F spectrum_crossterm,spectrum_roms,cpal_pulseaudio -- game.tap
+    -F emu_crossterm,emu_roms,cpal_pulseaudio -- game.tap
 ```
 
 It has the same keys, options and styles as `devela-spectrum-tui`. The differences are:
@@ -61,8 +61,10 @@ It has the same keys, options and styles as `devela-spectrum-tui`. The differenc
 | If a signal ends it | It leaves the terminal as it was. | It doesn't, and `reset` may be needed. |
 
 On Windows it can't ask the terminal what it supports. This means that it doesn't choose
-images by itself, that has to be done with `--style` or F9, that it supposes cells
-of 8×16 pixels for them, and that it can't know when the keys are released.
+images by itself, that has to be done with `--style` or F9, and that it supposes cells
+of 8×16 pixels for them. Crossterm doesn't support there the Kitty keyboard protocol.
+It tells when the keys are released, but never Shift or Control on their own,
+so the keys are handled like in the terminals without that protocol.
 
 ### Audio output
 

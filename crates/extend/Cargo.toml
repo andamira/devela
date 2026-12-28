@@ -151,10 +151,11 @@ term_linux = ["devela/linux", "devela/term", "devela/event", "devela/time"]
 
 
 # programs that use devela_micros
-spectrum_crossterm = [ # it has sound with `cpal`
-	"crossterm", "dep:devela_micros", "devela_micros/spectrum48_term", "devela_micros/std",
+emu_crossterm = [ # the emulators in the terminal. They have sound with `cpal`
+	"crossterm", "dep:devela_micros", "devela_micros/emu_app", "devela_micros/std",
+	"devela_micros/spectrum", # the only one for now
 ]
-	spectrum_roms = ["devela_micros?/spectrum_roms"]
+	emu_roms = ["devela_micros?/emu_roms"]
 
 
 [dependencies]
@@ -251,4 +252,4 @@ required-features = ["crossterm"]
 [[bin]]
 name = "devela-spectrum-crossterm"
 path = "src/bin/spectrum_crossterm.rs"
-required-features = ["spectrum_crossterm"]
+required-features = ["emu_crossterm"]

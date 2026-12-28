@@ -4,17 +4,18 @@ The same emulator in several executables:
 
 | Executable | Feature | Where |
 | --- | --- | --- |
-| `devela-spectrum-tui` | `spectrum_tui` | In a terminal, on Linux. It doesn't need any library, or [`std`](#without-std). |
-| `devela-spectrum-x11` | `spectrum_x11` | In an X11 window, on Linux. |
-| `devela-spectrum-crossterm` | `spectrum_crossterm`, in [`devela_extend`](../../../../extend/README.md#zx-spectrum-emulator) | In a terminal, also outside Linux. |
+| `devela-spectrum-tui` | `emu_app` | In a terminal, on Linux. It doesn't need any library, or [`std`](#without-std). |
+| `devela-spectrum-x11` | `emu_x11` | In an X11 window, on Linux. |
+| `devela-spectrum-crossterm` | `emu_crossterm`, in [`devela_extend`](../../../../extend/README.md#zx-spectrum-emulator) | In a terminal, also outside Linux. |
 
+Those in `devela_micros` also need the feature `spectrum`, to choose the computer.
 From the workspace root, with the original 48K ROM embedded:
 
 ```sh
-./x rrb devela-spectrum-tui -p devela_micros -F spectrum_tui,spectrum_roms
-./x rrb devela-spectrum-x11 -p devela_micros -F spectrum_x11,spectrum_roms
+./x rrb devela-spectrum-tui -p devela_micros -F spectrum,emu_app,emu_roms
+./x rrb devela-spectrum-x11 -p devela_micros -F spectrum,emu_x11,emu_roms
 # alternatively:
-cargo run --release --bin devela-spectrum-tui -p devela_micros --features spectrum_tui,spectrum_roms
+cargo run --release --bin devela-spectrum-tui -p devela_micros --features spectrum,emu_app,emu_roms
 ```
 
 They boot into BASIC. Give them a tape to load and run it: `-- program.tap`.
@@ -34,7 +35,7 @@ Enter `LOAD ""` yourself, or add `--autoload` to enter it on startup.
 `--fast-load` combines autoload and turbo in a live machine.
 
 ```sh
-cargo run -p devela_micros --release --features spectrum_x11 --bin devela-spectrum-x11 -- \
+cargo run -p devela_micros --release --features spectrum,emu_x11 --bin devela-spectrum-x11 -- \
     --rom 48.rom --tape program.tap --turbo-tape
 ```
 
@@ -46,11 +47,11 @@ or the sound of those frames, with `--frames N OUTPUT.wav`.
 
 ## Sound
 
-The feature `spectrum_pulse` plays the sound with PulseAudio, or with PipeWire if it has
+The feature `emu_pulse` plays the sound with PulseAudio, or with PipeWire if it has
 its server for PulseAudio. It needs the library `libpulse-simple` and its headers:
 
 ```sh
-./x rrb devela-spectrum-tui -p devela_micros -F spectrum_tui,spectrum_roms,spectrum_pulse
+./x rrb devela-spectrum-tui -p devela_micros -F spectrum,emu_roms,emu_pulse
 ```
 
 `PageUp` and `PageDown` change the volume, and `End` mutes it.
@@ -73,7 +74,7 @@ in the targets that don't have an operating system, but running over Linux:
 ```sh
 rustup target add x86_64-unknown-none
 cargo build --release --bin devela-spectrum-tui -p devela_micros \
-    --features spectrum_tui,spectrum_roms --target x86_64-unknown-none
+    --features spectrum,emu_app,emu_roms --target x86_64-unknown-none
 ```
 
 It takes around 400 KB, and less memory. It uses somewhat more CPU, because that target
@@ -199,10 +200,10 @@ Everything is in `devela_micros`, except what depends on each platform:
 
 | Feature | |
 | --- | --- |
-| `spectrum48_host` | `Spectrum48Host` runs a machine at its pace, and gives its picture in 16 colors. It takes the events of devela for the keys, and doesn't need `std` or allocate. |
-| `spectrum48_app` | `Spectrum48App` is the whole program, with its command line, for any `Spectrum48Frontend`. |
-| `spectrum48_term` | `Spectrum48Term` is the frontend for terminals, over any `TermBackend`. |
-| `spectrum48_window` | `Spectrum48Window` draws what a window shows, in pixels. |
+| `emu` | `Spectrum48Host` runs a machine at its pace, and gives its picture in 16 colors. It takes the events of devela for the keys, and doesn't need `std` or allocate. |
+| `emu_app` | `Spectrum48App` is the whole program, with its command line, for any `Spectrum48Frontend`. |
+| | `Spectrum48Term` is the frontend for terminals, over any `TermBackend`. |
+| | `Spectrum48Window` draws what a window shows, in pixels. |
 
 A frontend shows a `Spectrum48Session` and gives it the events. It can also play the samples
 of a `SpectrumSoundQueue`, from a thread or from the callback of an audio library.
@@ -210,7 +211,7 @@ See how short [the one for X11](window.rs) is.
 
 ## ROMs
 
-The opt-in feature `spectrum_roms` embeds the known ROMs that it finds in
+The opt-in feature `emu_roms` embeds the known ROMs that it finds in
 `assets/spectrum/`, and compiles without the missing ones. The repository
 has the original 48K ROM. The package in crates.io doesn't.
 See its [notice](../../../assets/spectrum/README.md).
