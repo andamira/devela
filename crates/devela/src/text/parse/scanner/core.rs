@@ -69,6 +69,20 @@ impl<'a> TextScanner<'a> {
     pub const fn mark(&self) -> TextCursor {
         self.cursor
     }
+    // NOTE: "checked" only means bounds, since a `TextCursor` doesn't know its source.
+    // Moving forward is allowed: any cursor can be built with `TextCursor::new_prim`.
+    /// Moves the cursor to `mark`, to retry from there.
+    ///
+    /// Returns `false`, without moving, if `mark` is beyond the end of input.
+    ///
+    /// The mark should come from this scanner: one from another source
+    /// is accepted if it's within bounds.
+    #[must_use]
+    pub const fn restore(&mut self, mark: TextCursor) -> bool {
+        is! { mark.index.as_usize() > self.bytes.len(), return false }
+        self.cursor = mark;
+        true
+    }
 
     /// Returns the number of unread bytes remaining.
     #[must_use]
@@ -153,7 +167,7 @@ impl<'a> TextScanner<'a> {
 
 #[cfg(test)]
 mod _test {
-    use crate::TextScanner;
+    use crate::{TextCursor, TextScanner};
 
     #[test]
     fn construction_views_and_state() {
@@ -172,6 +186,21 @@ mod _test {
         assert_eq!(s.next_byte(), None);
         assert!(s.is_eof());
         assert_eq!(s.rest(), b"");
+    }
+    #[test]
+    fn restore() {
+        let mut s = TextScanner::new("abc");
+        let start = s.mark();
+        assert!(s.eat_bytes(b"ab"));
+        let ahead = s.mark();
+        assert!(s.restore(start));
+        assert_eq!(s.rest(), b"abc");
+        assert!(s.restore(ahead));
+        assert_eq!(s.rest(), b"c");
+        assert!(s.restore(TextCursor::new_prim(3)));
+        assert!(s.is_eof());
+        assert!(!s.restore(TextCursor::new_prim(4)));
+        assert_eq!(s.pos().as_usize(), 3);
     }
     #[test]
     fn predicate_adapters() {

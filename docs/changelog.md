@@ -564,6 +564,10 @@ while making its foundations lighter and more independently usable.
 ### text::metric
 - new type alias `TextCost`.
 
+### text::parse
+- add `TextScanner::restore`, to move back to a mark and retry.
+- add `TextScanner::take_ascii_decimal`, to delimit decimal literals without converting them.
+
 ### text::str
 - impl `From` `&str`, `char` and `String` for `StringSmallAlloc`.
 

@@ -35,6 +35,7 @@ use crate::{Slice, Str, TextParseErrorKind};
 /// - Cursor state and range construction:
 ///   - [pos](#method.pos).
 ///   - [mark](#method.mark).
+///   - [restore](#method.restore).
 ///   - [remaining_len](#method.remaining_len).
 ///   - [advance](#method.advance).
 ///   - [is_eof](#method.is_eof).
@@ -91,6 +92,9 @@ use crate::{Slice, Str, TextParseErrorKind};
 ///     ([*radix*](#method.expect_ascii_i64_radix)).
 ///   - [take_ascii_usize](#method.take_ascii_usize).
 ///   - [expect_ascii_usize](#method.expect_ascii_usize).
+///
+/// - ASCII decimal lexing:
+///   - [take_ascii_decimal](#method.take_ascii_decimal).
 ///
 /// - EOL and line-oriented scanning:
 ///   - [eat_eol](#method.eat_eol).

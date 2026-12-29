@@ -1,6 +1,28 @@
+// NOTES
+// Design of `take_ascii_decimal`:
+// - It only delimits. Conversion is up to the caller, like `str::parse::<f64>` (not const).
+// - Strict grammar: `[+-] D+ [. D+] [(e|E) [+-] D+]`. Requiring digits on both sides
+//   of the dot keeps ranges like `1..5` whole, and matches JSON and TOML.
+// - An incomplete tail, as in `1.` or `1e+`, is left unread instead of being an error.
+// - Integers match too: a caller that cares checks the range for `.`, `e` or `E`.
+// - With no errors to report, it returns an `Option`, like `take_ascii_ident`.
+// - Rules of each format (leading zeros, `+`, `_`, `inf`, `nan`) belong to its own layer.
+//
+// Possible improvements and extensions, mostly gaps against `fmt_num!`:
+// - Digit groups: the output of `write_group`, like `1,234.567_8`, isn't read back,
+//   neither here nor by the integer methods. It needs the separators of `FmtNumGroup`,
+//   and a buffer of the caller to remove them, since the range can't be parsed as is.
+// - Non-finite values: `inf` and `nan` aren't recognized. `fmt_num!` doesn't write
+//   them either: infinity saturates to the largest integer and NaN writes `0`.
+//   That should be decided there first.
+// - Lenient forms accepted by `f64::from_str`, like `.5` and `1.`.
+// - Const conversion to floats, and to `fixed!` types.
+// - Report the parts found (sign, integral, fraction, exponent), like `FmtNumShape`.
+// - Integers of 128 bits, which `fmt_num!` writes.
+
 #[cfg(doc)]
 use crate::TextParseErrorKind;
-use crate::{Ascii, TextParseError, TextScanner, is, unwrap, whilst};
+use crate::{Ascii, TextParseError, TextRange, TextScanner, TextUnit, is, unwrap, whilst};
 
 /// ASCII numeric parsing.
 impl<'a> TextScanner<'a> {
@@ -218,6 +240,50 @@ impl<'a> TextScanner<'a> {
     }
 }
 
+/// ASCII decimal lexing.
+impl<'a> TextScanner<'a> {
+    /// Consumes and returns the range of an ASCII decimal literal.
+    ///
+    /// The syntax is:
+    /// - an optional sign, `+` or `-`;
+    /// - one or more digits;
+    /// - optionally a `.` followed by one or more digits;
+    /// - optionally an `e` or `E`, an optional sign, and one or more digits.
+    ///
+    /// A fraction or exponent that isn't complete is left unread:
+    /// from `1.` or `1e+` only `1` is consumed.
+    ///
+    /// The value isn't converted, so it can have any number of digits.
+    /// The range is valid input for the `FromStr` implementations of `f32` and `f64`.
+    ///
+    /// Returns `None`, without advancing, if no literal starts at the current cursor.
+    #[must_use]
+    pub const fn take_ascii_decimal(&mut self) -> Option<TextRange> {
+        let start = self.mark();
+        let sign = matches!(self.peek_byte(), Some(b'+' | b'-')) as TextUnit;
+        let mut len = sign + self._ascii_digits_at(sign);
+        is! { len == sign, return None }
+        if let Some(b'.') = self.peek_byte_at(len) {
+            let digits = self._ascii_digits_at(len + 1);
+            is! { digits > 0, len += 1 + digits }
+        }
+        if let Some(b'e' | b'E') = self.peek_byte_at(len) {
+            let sign = matches!(self.peek_byte_at(len + 1), Some(b'+' | b'-')) as TextUnit;
+            let digits = self._ascii_digits_at(len + 1 + sign);
+            is! { digits > 0, len += 1 + sign + digits }
+        }
+        self._cursor_bump(len);
+        Some(self.range_from(start))
+    }
+
+    // Returns the number of consecutive decimal digits starting at `offset`.
+    const fn _ascii_digits_at(&self, offset: TextUnit) -> TextUnit {
+        let mut len = 0;
+        whilst! { let Some(b'0'..=b'9') = self.peek_byte_at(offset + len); { len += 1; }}
+        len
+    }
+}
+
 /* private helpers */
 
 const fn assert_ascii_radix(radix: u32) {
@@ -361,5 +427,47 @@ mod _test {
     fn ascii_integer_rejects_invalid_radix() {
         let mut s = TextScanner::new("10");
         let _ = s.take_ascii_u64_radix(1);
+    }
+    #[test]
+    fn ascii_decimal() {
+        for (input, literal) in [
+            ("0", "0"),
+            ("+42,", "+42"),
+            ("-0.50 ", "-0.50"),
+            ("007.5", "007.5"),
+            ("6.02e23", "6.02e23"),
+            ("-1.5E+3]", "-1.5E+3"),
+            ("2e-9", "2e-9"),
+            ("1.", "1"),
+            ("1..5", "1"),
+            ("1.e5", "1"),
+            ("1e", "1"),
+            ("1e+", "1"),
+            ("1.2.3", "1.2"),
+            ("1_000", "1"),
+        ] {
+            let mut s = TextScanner::new(input);
+            let range = s.take_ascii_decimal().unwrap();
+            assert_eq!(s.slice_str(range), Some(literal), "{input:?}");
+            assert_eq!(s.pos().as_usize(), literal.len(), "{input:?}");
+            assert!(literal.parse::<f64>().is_ok(), "{input:?}");
+        }
+    }
+    #[test]
+    fn ascii_decimal_mismatch_does_not_advance() {
+        for input in ["", "+", "-", "-x", "+-1", ".5", "-.5", "e5", "inf", "nan", " 1"] {
+            let mut s = TextScanner::new(input);
+            assert_eq!(s.take_ascii_decimal(), None, "{input:?}");
+            assert_eq!(s.pos().as_usize(), 0, "{input:?}");
+        }
+    }
+    #[test]
+    fn ascii_decimal_from_the_cursor() {
+        const RANGE: Option<crate::TextRange> = {
+            let mut s = TextScanner::new("x=-12.5e3;");
+            let _ = s.advance(2);
+            s.take_ascii_decimal()
+        };
+        assert_eq!(RANGE, Some(crate::TextRange::from_prim(2, 9)));
     }
 }
