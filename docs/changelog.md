@@ -324,6 +324,8 @@ while making its foundations lighter and more independently usable.
   and `/` and unary `-` for float lanes.
 - add a `glsl(..)` section to `lane!`, implementing `GlslFloat` for the lanes.
 - fix `mul_assign_wide` adding instead of multiplying.
+- fix `rem_assign` and `%=` multiplying instead of taking the remainder.
+- fix `sum` discarding its result, which it now returns.
 - emit the `doc(cfg)` attributes of `lane!` only inside devela, so other crates
   can use it with `nightly_doc`.
 

@@ -261,7 +261,7 @@ macro_rules! lane· {
             /// Applies elementwise modular reduction.
             #[doc = $crate::_LANE_AUTO!()]
             pub fn rem_assign(&mut self, rhs: Self) {
-                $crate::__lane_dispatch!(plain: self, mul_assign(rhs)); // IMPROVE
+                $crate::__lane_dispatch!(plain: self, rem_assign(rhs)); // IMPROVE
             }
             /// Applies elementwise modular reduction.
             /// # Panics
@@ -436,8 +436,8 @@ macro_rules! lane· {
 
             /// Returns the sum of all lanes.
             #[doc = $crate::_LANE_AUTO!()]
-            pub fn sum(&mut self) {
-                $crate::__lane_dispatch!(plain: self, sum()); // IMPROVE
+            pub fn sum(&self) -> $t {
+                $crate::__lane_dispatch!(plain: self, sum()) // IMPROVE
             }
             /// Returns the sum of all lanes.
             pub const fn sum_plain(&self) -> $t {

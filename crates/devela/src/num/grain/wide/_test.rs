@@ -171,3 +171,13 @@ fn glsl_lanes() {
         assert!((wide.0[i] - scalar as f64).abs() <= 1e-5, "{i}: {} vs {scalar}", wide.0[i]);
     }
 }
+
+#[test]
+fn rem_and_sum() {
+    let mut a = TestLane4([10_i32, 11, 12, 13]);
+    a.rem_assign(TestLane4::<i32>::splat(3));
+    assert_eq![a.0, [1, 2, 0, 1]];
+    a %= TestLane4::<i32>::splat(2);
+    assert_eq![a.0, [1, 0, 0, 1]];
+    assert_eq![a.sum(), 2];
+}
