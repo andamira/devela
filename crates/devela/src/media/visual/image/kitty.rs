@@ -64,8 +64,14 @@ impl KittyImage {
     /// It's never less than the bytes it really takes.
     #[must_use]
     pub const fn encoded_len(extent: Extent2<u32>) -> usize {
-        let bytes = extent.dim[0] as usize * extent.dim[1] as usize * 4;
-        bytes.div_ceil(3) * 4 + 80 + bytes.div_ceil(CHUNK) * 16
+        Self::encoded_data_len(extent.dim[0] as usize * extent.dim[1] as usize * 4)
+    }
+    /// Returns the length of `len` bytes of pixel data, compressed or not, once encoded.
+    ///
+    /// It's never less than the bytes it really takes.
+    #[must_use]
+    pub const fn encoded_data_len(len: usize) -> usize {
+        len.div_ceil(3) * 4 + 80 + len.div_ceil(CHUNK) * 16
     }
 
     /// Sends the pixels of an image to the terminal, without showing it yet.
@@ -79,10 +85,7 @@ impl KittyImage {
         -> Result<usize, NotEnoughSpace> {
         let [width, height] = raster.extent().dim;
         let total = width as usize * height as usize;
-        let mut off = unwrap![ok? push(buf, 0, b"\x1b_Ga=t,q=2,f=32")];
-        off = unwrap![ok? push_key(buf, off, b",i=", self.id)];
-        off = unwrap![ok? push_key(buf, off, b",s=", width)];
-        off = unwrap![ok? push_key(buf, off, b",v=", height)];
+        let mut off = unwrap![ok? self.push_header(raster.extent(), b"", buf)];
 
         let (mut chunk, mut pixel) = ([0; CHUNK], 0);
         loop {
@@ -99,15 +102,44 @@ impl KittyImage {
                 pixel += 1;
             }
             let more = pixel < total;
-            off = unwrap![ok? push(buf, off, is! { more, b",m=1;", b",m=0;" })];
-            let bytes = slice![&chunk, ..count * 4];
-            let needed = off + Radix::<64>::STD.encoded_len(bytes.len());
-            is! { buf.len() < needed, return Err(NotEnoughSpace(Some(needed))) }
-            let _ = Radix::<64>::STD.encode_to_slice(bytes, slice![mut buf, off, ..]);
-            off = unwrap![ok? push(buf, needed, b"\x1b\\")];
+            off = unwrap![ok? push_chunk(buf, off, more, slice![&chunk, ..count * 4])];
             is! { !more, return Ok(off) }
-            off = unwrap![ok? push(buf, off, b"\x1b_Gq=2")];
         }
+    }
+
+    /// Like [`encode_indexed`][Self::encode_indexed], for RGBA pixels already compressed.
+    ///
+    /// `data` must be a zlib stream (RFC 1950) of the `extent.x * extent.y * 4` bytes
+    /// of the image, such as the one made by [`Zlib`][crate::Zlib]. It isn't checked here,
+    /// and the terminal shows nothing if it's wrong.
+    ///
+    /// Pictures with flat areas or repeated rows usually take a small part
+    /// of their size, which matters in slow terminals.
+    ///
+    /// # Errors
+    /// Returns [`NotEnoughSpace`] if `buf` is too short. A length of
+    /// [`encoded_data_len`][Self::encoded_data_len] of the data always suffices.
+    pub const fn encode_zlib(self, extent: Extent2<u32>, data: &[u8], buf: &mut [u8])
+        -> Result<usize, NotEnoughSpace> {
+        let mut off = unwrap![ok? self.push_header(extent, b",o=z", buf)];
+        let mut start = 0;
+        loop {
+            let end = start + Cmp(data.len() - start).min(CHUNK);
+            let more = end < data.len();
+            off = unwrap![ok? push_chunk(buf, off, more, slice![data, start, ..end])];
+            is! { !more, return Ok(off) }
+            start = end;
+        }
+    }
+
+    /// Writes the start of the command that sends the pixels, returning its length.
+    const fn push_header(self, extent: Extent2<u32>, keys: &[u8], buf: &mut [u8])
+        -> Result<usize, NotEnoughSpace> {
+        let mut off = unwrap![ok? push(buf, 0, b"\x1b_Ga=t,q=2,f=32")];
+        off = unwrap![ok? push(buf, off, keys)];
+        off = unwrap![ok? push_key(buf, off, b",i=", self.id)];
+        off = unwrap![ok? push_key(buf, off, b",s=", extent.dim[0])];
+        push_key(buf, off, b",v=", extent.dim[1])
     }
 
     /// Shows the image from the cursor, scaled to the given columns and rows of cells.
@@ -150,6 +182,21 @@ impl KittyImage {
         off = unwrap![ok? push_key(buf, off, b",i=", self.id)];
         push(buf, off, b"\x1b\\")
     }
+}
+
+/// Writes the data of a chunk and ends it, opening the next one if there are `more`.
+const fn push_chunk(
+    buf: &mut [u8],
+    off: usize,
+    more: bool,
+    bytes: &[u8],
+) -> Result<usize, NotEnoughSpace> {
+    let off = unwrap![ok? push(buf, off, is! { more, b",m=1;", b",m=0;" })];
+    let needed = off + Radix::<64>::STD.encoded_len(bytes.len());
+    is! { buf.len() < needed, return Err(NotEnoughSpace(Some(needed))) }
+    let _ = Radix::<64>::STD.encode_to_slice(bytes, slice![mut buf, off, ..]);
+    let off = unwrap![ok? push(buf, needed, b"\x1b\\")];
+    is! { !more, Ok(off), push(buf, off, b"\x1b_Gq=2") }
 }
 
 /// Writes some bytes, returning the new offset.
@@ -218,6 +265,19 @@ mod _test {
             too_short(len - 1);
         }
     }
+    #[test]
+    fn compressed() {
+        let (image, mut buf) = (KittyImage::new(7), [0; 8192]);
+        // It doesn't check the data, which only has to be split in chunks.
+        let len = image.encode_zlib(Extent2::new([2, 1]), &[0; 3], &mut buf).unwrap();
+        assert_eq!(&buf[..len], b"\x1b_Ga=t,q=2,f=32,o=z,i=7,s=2,v=1,m=0;AAAA\x1b\\");
+        let data = [0; CHUNK + 1];
+        let len = image.encode_zlib(Extent2::new([64, 64]), &data, &mut buf).unwrap();
+        assert!(len <= KittyImage::encoded_data_len(data.len()));
+        assert!(buf[..len].ends_with(b"\x1b\\\x1b_Gq=2,m=0;AA==\x1b\\"));
+        assert!(image.encode_zlib(Extent2::new([64, 64]), &data, &mut [0; 100]).is_err());
+    }
+
     #[test]
     fn commands() {
         let (image, mut buf) = (KittyImage::new(5), [0; 64]);

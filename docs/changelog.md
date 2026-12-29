@@ -241,6 +241,7 @@ while making its foundations lighter and more independently usable.
 
 #### media::visual::image
 - new type `KittyImage`: sends, places and removes images with the Kitty graphics protocol.
+  - `encode_zlib` sends them compressed, such as with `Zlib`.
 - add method `SixelEncoder::encode_indexed`, using the palette of a `RasterIndexed8`,
   with transparency.
 - fix `SixelEncoder` leaving empty the color values of zero, which `tmux` rejects.

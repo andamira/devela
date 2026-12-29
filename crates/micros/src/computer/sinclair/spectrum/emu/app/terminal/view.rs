@@ -13,7 +13,9 @@ use super::{
     style::Style,
 };
 use core::mem;
-use devela::{Error, KittyImage, Palette, RasterIndexed8, SixelColor, SixelEncoder, ext, is, pos};
+use devela::{
+    Error, KittyImage, Palette, RasterIndexed8, SixelColor, SixelEncoder, Zlib, ext, is, pos,
+};
 use devela::{TermColor, TermColors, TermGrid, TermRenderer, TermSize, TermStyle};
 use devela::{TermTile, Termel, TermelMeta};
 use devela_micros::{Spectrum48Picture, SpectrumColor};
@@ -41,6 +43,9 @@ pub(super) struct View {
     render: TermRenderer<Vec<u8>>,
     /// The picture in its final size.
     pixels: Vec<u8>,
+    /// The pixels of a Kitty image, and then compressed.
+    rgba: Vec<u8>,
+    packed: Vec<u8>,
     encoded: Vec<u8>,
     /// Which of the images is shown.
     image: usize,
@@ -63,6 +68,8 @@ impl View {
             // Enough for cells that all have their own colors.
             render: TermRenderer::with_buf_len(size.cols, size.rows, 1024 + cells * 64),
             pixels: vec![],
+            rgba: vec![],
+            packed: vec![],
             encoded: vec![],
             image: 0,
             status: 0,
@@ -261,12 +268,18 @@ impl View {
         let ([w, h], [x, y], cells) = (self.resize(picture), self.origin(), self.layout.cells);
         let colors = SpectrumColor::PALETTE_RGB8.map(|[r, g, b]| [r, g, b, 0xFF]);
         let extent = ext!(w as u32, h as u32);
-        let raster = RasterIndexed8::dense(extent, &self.pixels, Palette::new(&colors[..]))
-            .ok_or("wrong picture size")?;
-        self.encoded.resize(KittyImage::encoded_len(extent) + 64, 0);
+        // Compressed, it takes around a hundredth, looking back one pixel and one row.
+        self.rgba.clear();
+        // The dots outside of the picture don't have a color, and are transparent.
+        let color = |&i: &u8| colors.get(usize::from(i)).copied().unwrap_or_default();
+        self.rgba.extend(self.pixels.iter().flat_map(color));
+        self.packed.resize(Zlib::max_encoded_len(self.rgba.len()), 0);
+        let row = u16::try_from(w * 4).unwrap_or(0); // 0 is ignored
+        let packed = Zlib::new(&[4, row]).encode_to_slice(&self.rgba, &mut self.packed)?;
+        self.encoded.resize(KittyImage::encoded_data_len(packed) + 64, 0);
         let (new, old) = (IMAGES[self.image], IMAGES[self.image ^ 1]);
         self.image ^= 1;
-        let len = new.encode_indexed(raster, &mut self.encoded)?;
+        let len = new.encode_zlib(extent, &self.packed[..packed], &mut self.encoded)?;
         self.output.extend(&self.encoded[..len]);
         self.output.extend(format!("\x1b[{};{}H", y + 1, x + 1).as_bytes());
         let len = new.place(1, ext!(cells[0] as u16, cells[1] as u16), 0, &mut self.encoded)?;
@@ -298,6 +311,19 @@ impl View {
 mod _test {
     use super::*;
     use devela::TermTile;
+
+    #[test]
+    fn images_of_any_size() {
+        // Some leave dots around the picture.
+        for (cols, rows, x, y) in [(250, 60, 2500, 1320), (101, 31, 909, 589), (20, 8, 160, 128)] {
+            let size = TermSize { cols, rows, x, y };
+            for style in [Style::Kitty, Style::Sixel] {
+                let mut view =
+                    View::new(size, Shape { style, framing: Framing::default() }).unwrap();
+                view.draw_picture(&Spectrum48Picture::new()).unwrap();
+            }
+        }
+    }
 
     #[test]
     fn status_rows_never_reduce_the_screen() {
