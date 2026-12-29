@@ -2,7 +2,7 @@
 //! Defines [`Adler32`].
 //
 
-use crate::{ConstInit, Hasher, Slice, lane, unwrap, whilst};
+use crate::{ConstInit, Hasher, lane, whilst};
 
 lane! {
     #[derive(Clone, Copy)]
@@ -112,52 +112,53 @@ impl Adler32 {
     /// using chunked reduction to avoid accumulator overflow.
     const fn update_chunked(&mut self, bytes: &[u8]) {
         const MOD: u32 = 65521;
-        const OUTER_CHUNK: usize = 5552 * INNER_CHUNK;
         const INNER_CHUNK: usize = 4;
-        let (mut a, mut b) = (self.a as u32, self.b as u32);
-        let mut a_vec = Lane4::<u32>([0; INNER_CHUNK]);
-        let mut b_vec = a_vec;
-        let (bytes, final_remainder) = bytes.split_at(bytes.len() - bytes.len() % INNER_CHUNK);
-        // vectorized outer processing (full OUTER_CHUNK blocks)
-        let (outer_count, remainder_outer_chunk) = Slice::chunks_exact::<OUTER_CHUNK>(bytes);
-        whilst! { i in 0..outer_count; {
-            let outer_chunk = unwrap![some Slice::chunk::<OUTER_CHUNK>(bytes, i)];
+        // a fixed number of groups that the compiler can vectorize at any input length
+        const WIDE_CHUNK: usize = 64 * INNER_CHUNK;
+        // the most groups whose sums can't overflow a lane
+        const OUTER_CHUNK: usize = 5552 * INNER_CHUNK;
 
-            // vectorized inner accumulation over 4-byte groups
-            let (inner_count, _) = Slice::chunks_exact::<INNER_CHUNK>(outer_chunk);
-            whilst! { j in 0..inner_count; {
-                let byte_vec = Slice::chunk::<INNER_CHUNK>(outer_chunk, j).unwrap();
-                let val = Lane4::<u32>::from_byte_values(byte_vec);
-                a_vec.add_assign_plain(val);
-                b_vec.add_assign_plain(a_vec);
-            }}
-            b += OUTER_CHUNK as u32 * a;
+        let (mut a, mut b) = (self.a as u32, self.b as u32);
+        let mut rest = bytes;
+        while rest.len() >= INNER_CHUNK {
+            let whole = rest.len() - rest.len() % INNER_CHUNK;
+            let len = if whole < OUTER_CHUNK { whole } else { OUTER_CHUNK };
+            let (block, next) = rest.split_at(len);
+            rest = next;
+
+            // vectorized accumulation over 4-byte groups
+            let mut a_vec = Lane4::<u32>([0; INNER_CHUNK]);
+            let mut b_vec = a_vec;
+            macro_rules! add_groups {
+                ($bytes:expr) => {{
+                    let (groups, _) = $bytes.as_chunks::<INNER_CHUNK>();
+                    whilst! { i in 0..groups.len(); {
+                        a_vec.add_assign_plain(Lane4::<u32>::from_byte_values(&groups[i]));
+                        b_vec.add_assign_plain(a_vec);
+                    }}
+                }};
+            }
+            let (wide, narrow) = block.as_chunks::<WIDE_CHUNK>();
+            whilst! { w in 0..wide.len(); { add_groups!(&wide[w]); }}
+            add_groups!(narrow);
+            // combine vector lanes into scalar a and b
+            b += len as u32 * a;
             a_vec.rem_scalar_assign_plain(MOD);
             b_vec.rem_scalar_assign_plain(MOD);
+            b_vec.mul_scalar_assign_plain(INNER_CHUNK as u32);
+            b_vec.0[1] += MOD - a_vec.0[1];
+            b_vec.0[2] += (MOD - a_vec.0[2]) * 2;
+            b_vec.0[3] += (MOD - a_vec.0[3]) * 3;
+            whilst! { i in 0..INNER_CHUNK; {
+                a += a_vec.0[i];
+                b += b_vec.0[i];
+            }}
+            a %= MOD;
             b %= MOD;
-        }}
-        // vectorized remainder after the outer loop
-        let (inner_count, _) = Slice::chunks_exact::<INNER_CHUNK>(remainder_outer_chunk);
-        whilst! { i in 0..inner_count; {
-            let byte_vec = unwrap![some Slice::chunk::<4>(remainder_outer_chunk, i)];
-            let val = Lane4::<u32>::from_byte_values(byte_vec);
-            a_vec.add_assign_plain(val);
-            b_vec.add_assign_plain(a_vec);
-        }}
-        // combine vector lanes into scalar a and b
-        b += remainder_outer_chunk.len() as u32 * a;
-        a_vec.rem_scalar_assign_plain(MOD);
-        b_vec.rem_scalar_assign_plain(MOD);
-        b %= MOD;
-        b_vec.mul_scalar_assign_plain(4);
-        b_vec.0[1] += MOD - a_vec.0[1];
-        b_vec.0[2] += (MOD - a_vec.0[2]) * 2;
-        b_vec.0[3] += (MOD - a_vec.0[3]) * 3;
-        whilst! { i in 0..a_vec.0.len(); { a += a_vec.0[i]; }}
-        whilst! { i in 0..b_vec.0.len(); { b += b_vec.0[i]; }}
+        }
         // final scalar remainder (bytes < 4)
-        whilst! { i in 0..final_remainder.len(); {
-            a += final_remainder[i] as u32;
+        whilst! { i in 0..rest.len(); {
+            a += rest[i] as u32;
             b += a;
         }}
         // reduce to 16-bit result
@@ -199,6 +200,26 @@ mod _test {
             b.write_bytes(&[*byte]);
         }
         assert_eq!(full, b.checksum());
+    }
+    #[test]
+    fn matches_the_definition() {
+        fn defined(sum: u32, bytes: &[u8]) -> u32 {
+            let (mut a, mut b) = (u64::from(sum & 0xFFFF), u64::from(sum >> 16));
+            for &byte in bytes {
+                a = (a + u64::from(byte)) % 65521;
+                b = (b + a) % 65521;
+            }
+            ((b % 65521) << 16 | (a % 65521)) as u32
+        }
+        // the largest sums, over lengths around the chunks and blocks
+        let data = [0xFF; 50_000];
+        for len in (0..600).chain([22_207, 22_208, 22_209, 22_464, 44_417, 50_000]) {
+            for sum in [1, 0xFFFF_FFFF] {
+                let mut adler = Adler32::from_checksum(sum);
+                adler.write_bytes(&data[..len]);
+                assert_eq![adler.checksum(), defined(sum, &data[..len])];
+            }
+        }
     }
     #[test]
     fn accel_matches_const() {

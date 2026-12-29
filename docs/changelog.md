@@ -185,6 +185,7 @@ while making its foundations lighter and more independently usable.
 - add the `crc_tables` feature, for `Crc<u32>` to process 8 bytes at a time.
 - add `*_accel` methods to `Adler32` and `Crc<u32>`, using CPU specific instructions
   with the `unsafe_hint` feature.
+- speed up `Adler32` on inputs under 22 KiB.
 
 #### data::codec::pack
 - add `ByteRuns` to iterate over consecutive bytes, also in const contexts.
