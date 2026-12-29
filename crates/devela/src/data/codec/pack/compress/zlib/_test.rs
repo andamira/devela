@@ -43,3 +43,25 @@ fn decode_checks() {
     assert_eq![decode(&long), Err(ZlibError::Deflate(DeflateError::TrailingData))];
     assert_eq![Zlib::decode_prefix(&long, &mut out), Ok((8, 0))];
 }
+
+#[test]
+fn accel() {
+    let data: [u8; 1000] = core::array::from_fn(|i| (i / 7) as u8);
+    let (mut plain, mut accel) = ([0; 1200], [0; 1200]);
+    let len = Zlib::RUNS.encode_to_slice(&data, &mut plain).unwrap();
+    assert_eq![Zlib::RUNS.encode_to_slice_accel(&data, &mut accel), Ok(len)];
+    assert_eq![accel, plain];
+    let mut out = [0; 1000];
+    assert_eq![Zlib::decode_from_slice_accel(&accel[..len], &mut out), Ok(1000)];
+    assert_eq![out, data];
+    assert_eq![Zlib::decode_prefix_accel(&accel, &mut out), Ok((len, 1000))];
+    assert_eq![
+        Zlib::decode_from_slice_accel(&accel[..len + 1], &mut out),
+        Err(ZlibError::Deflate(DeflateError::TrailingData))
+    ];
+    accel[len - 1] ^= 1;
+    assert_eq![
+        Zlib::decode_from_slice_accel(&accel[..len], &mut out),
+        Err(ZlibError::ChecksumMismatch)
+    ];
+}

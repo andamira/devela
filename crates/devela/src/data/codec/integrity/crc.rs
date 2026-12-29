@@ -241,6 +241,24 @@ impl_crc! {
     residue: 0xDEBB_20E3;
     bulk: crc32_tables;
 }
+/// Runtime accelerated API.
+impl Crc<u32> {
+    /// Like [`checksum_bytes`][Self::checksum_bytes], but faster at runtime.
+    #[must_use]
+    pub fn checksum_bytes_accel(bytes: &[u8]) -> u32 {
+        let mut crc = Self::new();
+        crc.write_bytes_accel(bytes);
+        crc.checksum()
+    }
+    /// Like [`write_bytes`][Self::write_bytes], but faster at runtime.
+    ///
+    /// Uses PCLMULQDQ on x86, or the CRC instructions on AArch64,
+    /// when the `unsafe_hint` feature is enabled and the CPU supports them.
+    pub fn write_bytes_accel(&mut self, bytes: &[u8]) {
+        let bytes = super::accel::crc32(&mut self.state, bytes);
+        self.write_bytes(bytes);
+    }
+}
 impl_crc! {
     u64;
     name: "CRC-64/ECMA-182";
@@ -301,6 +319,24 @@ mod _test{
                     bytewise.write_byte(byte);
                 }
                 assert_eq![Crc::<u32>::checksum_bytes(&data[start..end]), bytewise.checksum()];
+            }
+        }
+    }
+    #[test]
+    fn accel_matches_const() {
+        // lengths around the 8, 16 and 64-byte chunks, from every alignment
+        let data: [u8; 5000] = core::array::from_fn(|i| (i * 151 + i / 251) as u8);
+        for start in 0..16 {
+            for len in (0..300).chain([1023, 1024, 4096]) {
+                let slice = &data[start..start + len];
+                let expected = Crc::<u32>::checksum_bytes(slice);
+                assert_eq![Crc::<u32>::checksum_bytes_accel(slice), expected];
+                // continuing from a previous state
+                let mut crc = Crc::<u32>::new();
+                let (head, tail) = slice.split_at(len / 3);
+                crc.write_bytes_accel(head);
+                crc.write_bytes_accel(tail);
+                assert_eq![crc.checksum(), expected];
             }
         }
     }

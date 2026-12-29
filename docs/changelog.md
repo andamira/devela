@@ -183,6 +183,8 @@ while making its foundations lighter and more independently usable.
 
 #### data::codec::integrity
 - add the `crc_tables` feature, for `Crc<u32>` to process 8 bytes at a time.
+- add `*_accel` methods to `Adler32` and `Crc<u32>`, using CPU specific instructions
+  with the `unsafe_hint` feature.
 
 #### data::codec::pack
 - add `ByteRuns` to iterate over consecutive bytes, also in const contexts.
@@ -193,6 +195,7 @@ while making its foundations lighter and more independently usable.
   Their encoders compress repetitions found at caller-chosen distances,
   and their decoders accept any valid stream,
   reporting `DeflateError`, `GzipError` and `ZlibError`.
+  `Gzip` and `Zlib` also have `*_accel` methods, with faster checksums.
 
 #### data::codec::crypto
 - new namespace: `ShareVisual`, for Naor–Shamir visual secret sharing.

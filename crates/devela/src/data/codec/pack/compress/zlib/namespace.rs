@@ -85,20 +85,47 @@ impl<'a> Zlib<'a> {
         input: &[u8],
         output: &mut [u8],
     ) -> Result<usize, NotEnoughSpace> {
+        let len = unwrap![ok? self.encode_body(input, output)];
+        Ok(Self::write_frame(output, len, Adler32::checksum_bytes(input)))
+    }
+
+    /// Like [`encode_to_slice`][Self::encode_to_slice],
+    /// but computes the checksum faster at runtime.
+    ///
+    /// See [`Adler32::write_bytes_accel`].
+    ///
+    /// # Errors
+    /// The same as [`encode_to_slice`][Self::encode_to_slice].
+    pub fn encode_to_slice_accel(
+        self,
+        input: &[u8],
+        output: &mut [u8],
+    ) -> Result<usize, NotEnoughSpace> {
+        let len = self.encode_body(input, output)?;
+        Ok(Self::write_frame(output, len, Adler32::checksum_bytes_accel(input)))
+    }
+
+    /// Writes the DEFLATE stream in its place, and returns its length.
+    const fn encode_body(self, input: &[u8], output: &mut [u8]) -> Result<usize, NotEnoughSpace> {
         // the header, and the room left for the checksum
         let end = output.len().saturating_sub(4);
         let body: &mut [u8] = if end < 2 { &mut [] } else { slice![mut output, 2, ..end] };
-        let len = match self.0.encode_to_slice(input, body) {
-            Ok(len) => len,
+        match self.0.encode_to_slice(input, body) {
+            Ok(len) => Ok(len),
             Err(NotEnoughSpace(Some(needed))) => {
-                return Err(NotEnoughSpace(Some(needed.saturating_add(Self::OVERHEAD))));
+                Err(NotEnoughSpace(Some(needed.saturating_add(Self::OVERHEAD))))
             }
-            Err(error) => return Err(error),
-        };
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Writes the header and the checksum around the `len` bytes of the DEFLATE stream,
+    /// and returns the total length.
+    const fn write_frame(output: &mut [u8], len: usize, checksum: u32) -> usize {
         write_at![output, 0, Self::CMF, Self::FLG];
-        let [a, b, c, d] = Adler32::checksum_bytes(input).to_be_bytes();
+        let [a, b, c, d] = checksum.to_be_bytes();
         write_at![output, 2 + len, a, b, c, d];
-        Ok(len + Self::OVERHEAD)
+        len + Self::OVERHEAD
     }
 
     /// Decodes a whole stream into `output`, returning the number of bytes written.
@@ -113,6 +140,17 @@ impl<'a> Zlib<'a> {
         Ok(written)
     }
 
+    /// Like [`decode_from_slice`][Self::decode_from_slice],
+    /// but computes the checksum faster at runtime.
+    ///
+    /// # Errors
+    /// The same as [`decode_from_slice`][Self::decode_from_slice].
+    pub fn decode_from_slice_accel(input: &[u8], output: &mut [u8]) -> Result<usize, ZlibError> {
+        let (read, written) = Self::decode_prefix_accel(input, output)?;
+        is! { read != input.len(), return Err(ZlibError::Deflate(DeflateError::TrailingData)) }
+        Ok(written)
+    }
+
     /// Decodes the stream at the start of `input` into `output`,
     /// returning the number of bytes read and written.
     ///
@@ -123,6 +161,35 @@ impl<'a> Zlib<'a> {
         input: &[u8],
         output: &mut [u8],
     ) -> Result<(usize, usize), ZlibError> {
+        let (read, written, checksum) = unwrap![ok? Self::decode_body(input, output)];
+        if checksum != Adler32::checksum_bytes(slice![output, ..written]) {
+            return Err(ZlibError::ChecksumMismatch);
+        }
+        Ok((read, written))
+    }
+
+    /// Like [`decode_prefix`][Self::decode_prefix],
+    /// but computes the checksum faster at runtime.
+    ///
+    /// # Errors
+    /// The same as [`decode_prefix`][Self::decode_prefix].
+    pub fn decode_prefix_accel(
+        input: &[u8],
+        output: &mut [u8],
+    ) -> Result<(usize, usize), ZlibError> {
+        let (read, written, checksum) = Self::decode_body(input, output)?;
+        if checksum != Adler32::checksum_bytes_accel(&output[..written]) {
+            return Err(ZlibError::ChecksumMismatch);
+        }
+        Ok((read, written))
+    }
+
+    /// Decodes everything but the verification of the checksum,
+    /// returning also the expected one.
+    const fn decode_body(
+        input: &[u8],
+        output: &mut [u8],
+    ) -> Result<(usize, usize, u32), ZlibError> {
         const END: ZlibError = ZlibError::Deflate(DeflateError::UnexpectedEnd);
         is! { input.len() < 2, return Err(END) }
         let (cmf, flg) = (input[0], input[1]);
@@ -140,9 +207,6 @@ impl<'a> Zlib<'a> {
         is! { body.len() - read < 4, return Err(END) }
         let checksum =
             u32::from_be_bytes([body[read], body[read + 1], body[read + 2], body[read + 3]]);
-        if checksum != Adler32::checksum_bytes(slice![output, ..written]) {
-            return Err(ZlibError::ChecksumMismatch);
-        }
-        Ok((read + Self::OVERHEAD, written))
+        Ok((read + Self::OVERHEAD, written, checksum))
     }
 }

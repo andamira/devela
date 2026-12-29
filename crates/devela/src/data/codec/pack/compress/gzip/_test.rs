@@ -105,3 +105,29 @@ fn at_compile_time() {
     };
     assert_eq![&OUT, b"aaaaaaaaaa"];
 }
+
+#[test]
+fn accel() {
+    let data: [u8; 1000] = core::array::from_fn(|i| (i / 7) as u8);
+    let (mut plain, mut accel) = ([0; 2400], [0; 2400]);
+    let len = Gzip::RUNS.encode_to_slice(&data, &mut plain).unwrap();
+    assert_eq![Gzip::RUNS.encode_to_slice_accel(&data, &mut accel), Ok(len)];
+    assert_eq![accel, plain];
+    let mut out = [0; 2000];
+    assert_eq![Gzip::decode_from_slice_accel(&accel[..len], &mut out), Ok(1000)];
+    assert_eq![out[..1000], data];
+    // two members, and then something else
+    accel.copy_within(..len, len);
+    assert_eq![Gzip::decode_from_slice_accel(&accel[..2 * len], &mut out), Ok(2000)];
+    assert_eq![out[1000..], data];
+    assert_eq![Gzip::decode_prefix_accel(&accel, &mut out), Ok((len, 1000))];
+    assert_eq![
+        Gzip::decode_from_slice_accel(&accel[..2 * len + 1], &mut out),
+        Err(GzipError::Deflate(DeflateError::TrailingData))
+    ];
+    accel[len - 8] ^= 1;
+    assert_eq![
+        Gzip::decode_from_slice_accel(&accel[..len], &mut out),
+        Err(GzipError::ChecksumMismatch)
+    ];
+}

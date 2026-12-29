@@ -99,24 +99,51 @@ impl<'a> Gzip<'a> {
         input: &[u8],
         output: &mut [u8],
     ) -> Result<usize, NotEnoughSpace> {
+        let len = unwrap![ok? self.encode_body(input, output)];
+        Ok(Self::write_frame(output, len, input.len(), Crc::<u32>::checksum_bytes(input)))
+    }
+
+    /// Like [`encode_to_slice`][Self::encode_to_slice],
+    /// but computes the checksum faster at runtime.
+    ///
+    /// See [`Crc::write_bytes_accel`].
+    ///
+    /// # Errors
+    /// The same as [`encode_to_slice`][Self::encode_to_slice].
+    pub fn encode_to_slice_accel(
+        self,
+        input: &[u8],
+        output: &mut [u8],
+    ) -> Result<usize, NotEnoughSpace> {
+        let len = self.encode_body(input, output)?;
+        Ok(Self::write_frame(output, len, input.len(), Crc::<u32>::checksum_bytes_accel(input)))
+    }
+
+    /// Writes the DEFLATE stream in its place, and returns its length.
+    const fn encode_body(self, input: &[u8], output: &mut [u8]) -> Result<usize, NotEnoughSpace> {
         // the header, and the room left for the trailer
         let end = output.len().saturating_sub(8);
         let body: &mut [u8] = if end < 10 { &mut [] } else { slice![mut output, 10, ..end] };
-        let len = match self.0.encode_to_slice(input, body) {
-            Ok(len) => len,
+        match self.0.encode_to_slice(input, body) {
+            Ok(len) => Ok(len),
             Err(NotEnoughSpace(Some(needed))) => {
-                return Err(NotEnoughSpace(Some(needed.saturating_add(Self::OVERHEAD))));
+                Err(NotEnoughSpace(Some(needed.saturating_add(Self::OVERHEAD))))
             }
-            Err(error) => return Err(error),
-        };
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Writes the header and the trailer around the `len` bytes of the DEFLATE stream,
+    /// and returns the total length.
+    const fn write_frame(output: &mut [u8], len: usize, input_len: usize, checksum: u32) -> usize {
         // no flags, no modification time, and no hint about the compression level
         let [id1, id2] = MAGIC;
         write_at![output, 0, id1, id2, METHOD, 0, 0, 0, 0, 0, 0, OS_UNKNOWN];
-        let [a, b, c, d] = Crc::<u32>::checksum_bytes(input).to_le_bytes();
+        let [a, b, c, d] = checksum.to_le_bytes();
         // the length modulo 2^32
-        let [e, f, g, h] = (input.len() as u32).to_le_bytes();
+        let [e, f, g, h] = (input_len as u32).to_le_bytes();
         write_at![output, 10 + len, a, b, c, d, e, f, g, h];
-        Ok(len + Self::OVERHEAD)
+        len + Self::OVERHEAD
     }
 
     /// Decodes a whole stream into `output`, returning the number of bytes written.
@@ -136,10 +163,22 @@ impl<'a> Gzip<'a> {
             let (r, w) = unwrap![ok? Self::decode_prefix(member, room)];
             (read, written) = (read + r, written + w);
             is! { read == input.len(), return Ok(written) }
-            let rest = slice![input, read, ..];
-            if rest.len() < 2 || rest[0] != MAGIC[0] || rest[1] != MAGIC[1] {
-                return Err(GzipError::Deflate(DeflateError::TrailingData));
-            }
+            unwrap![ok? Self::check_next_member(slice![input, read, ..])];
+        }
+    }
+
+    /// Like [`decode_from_slice`][Self::decode_from_slice],
+    /// but computes the checksums faster at runtime.
+    ///
+    /// # Errors
+    /// The same as [`decode_from_slice`][Self::decode_from_slice].
+    pub fn decode_from_slice_accel(input: &[u8], output: &mut [u8]) -> Result<usize, GzipError> {
+        let (mut read, mut written) = (0, 0);
+        loop {
+            let (r, w) = Self::decode_prefix_accel(&input[read..], &mut output[written..])?;
+            (read, written) = (read + r, written + w);
+            is! { read == input.len(), return Ok(written) }
+            Self::check_next_member(&input[read..])?;
         }
     }
 
@@ -153,6 +192,33 @@ impl<'a> Gzip<'a> {
         input: &[u8],
         output: &mut [u8],
     ) -> Result<(usize, usize), GzipError> {
+        let (read, written, trailer) = unwrap![ok? Self::decode_body(input, output)];
+        let checksum = Crc::<u32>::checksum_bytes(slice![output, ..written]);
+        unwrap![ok? Self::verify(trailer, checksum, written)];
+        Ok((read, written))
+    }
+
+    /// Like [`decode_prefix`][Self::decode_prefix],
+    /// but computes the checksum faster at runtime.
+    ///
+    /// # Errors
+    /// The same as [`decode_prefix`][Self::decode_prefix].
+    pub fn decode_prefix_accel(
+        input: &[u8],
+        output: &mut [u8],
+    ) -> Result<(usize, usize), GzipError> {
+        let (read, written, trailer) = Self::decode_body(input, output)?;
+        let checksum = Crc::<u32>::checksum_bytes_accel(&output[..written]);
+        Self::verify(trailer, checksum, written)?;
+        Ok((read, written))
+    }
+
+    /// Decodes a member without verifying it, returning also
+    /// the expected checksum and length from its trailer.
+    const fn decode_body(
+        input: &[u8],
+        output: &mut [u8],
+    ) -> Result<(usize, usize, (u32, u32)), GzipError> {
         let start = unwrap![ok? Self::header_len(input)];
         let body = slice![input, start, ..];
         let (read, written) = match Deflate::decode_prefix(body, output) {
@@ -164,11 +230,22 @@ impl<'a> Gzip<'a> {
             u32::from_le_bytes([body[read], body[read + 1], body[read + 2], body[read + 3]]);
         let length =
             u32::from_le_bytes([body[read + 4], body[read + 5], body[read + 6], body[read + 7]]);
-        if checksum != Crc::<u32>::checksum_bytes(slice![output, ..written]) {
-            return Err(GzipError::ChecksumMismatch);
+        Ok((start + read + 8, written, (checksum, length)))
+    }
+
+    /// Compares the trailer of a member with the decoded data.
+    const fn verify(trailer: (u32, u32), checksum: u32, written: usize) -> Result<(), GzipError> {
+        is! { trailer.0 != checksum, return Err(GzipError::ChecksumMismatch) }
+        is! { trailer.1 != written as u32, return Err(GzipError::LengthMismatch) }
+        Ok(())
+    }
+
+    /// Checks that what follows a member looks like another one.
+    const fn check_next_member(rest: &[u8]) -> Result<(), GzipError> {
+        if rest.len() < 2 || rest[0] != MAGIC[0] || rest[1] != MAGIC[1] {
+            return Err(GzipError::Deflate(DeflateError::TrailingData));
         }
-        is! { length != written as u32, return Err(GzipError::LengthMismatch) }
-        Ok((start + read + 8, written))
+        Ok(())
     }
 
     /// Checks the header at the start of `input`, and returns its length.

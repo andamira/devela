@@ -85,6 +85,23 @@ impl Adler32 {
     pub const fn write_bytes(&mut self, bytes: &[u8]) {
         self.update_chunked(bytes);
     }
+
+    /* accelerated */
+
+    /// Like [`checksum_bytes`][Self::checksum_bytes], but faster at runtime.
+    #[must_use]
+    pub fn checksum_bytes_accel(bytes: &[u8]) -> u32 {
+        let mut new = Adler32::new();
+        new.write_bytes_accel(bytes);
+        new.checksum()
+    }
+    /// Like [`write_bytes`][Self::write_bytes], but faster at runtime.
+    ///
+    /// Uses AVX2 when the `unsafe_hint` feature is enabled and the CPU supports it.
+    pub fn write_bytes_accel(&mut self, bytes: &[u8]) {
+        let bytes = super::accel::adler32(&mut self.a, &mut self.b, bytes);
+        self.write_bytes(bytes);
+    }
     /// Internal Adler-32 update routine.
     ///
     /// Implements the standard Adler-32 update step:
@@ -182,6 +199,26 @@ mod _test {
             b.write_bytes(&[*byte]);
         }
         assert_eq!(full, b.checksum());
+    }
+    #[test]
+    fn accel_matches_const() {
+        // short lengths from every alignment, and long ones over several blocks
+        let data: [u8; 20_000] = core::array::from_fn(|i| (i * 151 + i / 251) as u8);
+        for start in 0..32 {
+            for len in (0..200).chain([5535, 5536, 5537, 11_072, 19_000]) {
+                let slice = &data[start..start + len];
+                assert_eq![Adler32::checksum_bytes_accel(slice), Adler32::checksum_bytes(slice)];
+            }
+        }
+        // the largest sums, from the largest states
+        let ones = [0xFF; 20_000];
+        for sum in [1, 0xFFF0_FFF0, 0xFFFF_FFFF] {
+            let (mut plain, mut accel) =
+                (Adler32::from_checksum(sum), Adler32::from_checksum(sum));
+            plain.write_bytes(&ones);
+            accel.write_bytes_accel(&ones);
+            assert_eq![accel.checksum(), plain.checksum()];
+        }
     }
     #[test]
     fn hash_struct() {
