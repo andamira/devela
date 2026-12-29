@@ -13,7 +13,7 @@ mod kernel; // arch_kernel!
 ))]
 mod memory; // arch_load_*, arch_store_*
 
-crate::boot::meta::mods_out! { // _mods
+crate::boot::meta::mods_out! { // _mods, _hidden
     _mods {
         #[cfg(feature = "unsafe_hint")]
         pub use super::kernel::arch_kernel;
@@ -32,5 +32,10 @@ crate::boot::meta::mods_out! { // _mods
         #[doc(hidden)]
         #[cfg(all(feature = "unsafe_hint", feature = "std", target_arch = "aarch64"))]
         pub use ::std::arch::is_aarch64_feature_detected as __detect_aarch64;
+    }
+    _hidden {
+        #[doc(hidden)]
+        #[cfg(feature = "unsafe_hint")]
+        pub use super::kernel::__arch_kernel;
     }
 }

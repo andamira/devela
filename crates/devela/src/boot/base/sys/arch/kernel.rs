@@ -19,6 +19,7 @@
 /// and on x86 [`arch_load_128`][crate::arch_load_128] and its siblings,
 /// without imports or `unsafe`. Using an instruction
 /// outside the named features is a compile error.
+/// The [cheat sheet](#x86-cheat-sheet) lists what there is to call on x86.
 ///
 /// Any further functions are private helpers of the first, with the same features.
 /// Only lifetime parameters are supported, and the first function must return a value.
@@ -45,6 +46,8 @@
 /// }
 /// # }
 /// ```
+///
+#[doc = include_str!("cheatsheet_x86.md")]
 #[macro_export]
 #[cfg_attr(cargo_primary_package, doc(hidden))]
 macro_rules! arch_kernel· {
@@ -53,15 +56,23 @@ macro_rules! arch_kernel· {
         #[x86 $features:tt]
         $($rest:tt)*
     ) => {
-        $crate::arch_kernel!(%entry x86 $features $(#[doc = $doc])* ; $($rest)*);
+        $crate::__arch_kernel!(%entry x86 $features $(#[doc = $doc])* ; $($rest)*);
     };
     (
         $(#[doc = $doc:literal])*
         #[aarch64 $features:tt]
         $($rest:tt)*
     ) => {
-        $crate::arch_kernel!(%entry aarch64 $features $(#[doc = $doc])* ; $($rest)*);
+        $crate::__arch_kernel!(%entry aarch64 $features $(#[doc = $doc])* ; $($rest)*);
     };
+}
+#[doc(inline)]
+pub use arch_kernel· as arch_kernel;
+
+// Internal arms of `arch_kernel!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __arch_kernel· {
     (%entry $arch:ident $features:tt $(#[doc = $doc:literal])* ;
         $vis:vis fn $name:ident $(<$($lt:lifetime),+>)? ($($p:ident: $t:ty),* $(,)?) -> $ret:ty
         $body:block
@@ -69,14 +80,14 @@ macro_rules! arch_kernel· {
     ) => {
         $(#[doc = $doc])*
         $vis fn $name $(<$($lt),+>)? ($($p: $t),*) -> Option<$ret> {
-            $crate::arch_kernel! {
+            $crate::__arch_kernel! {
                 %on $arch {
-                    $crate::arch_kernel!(%fn $features
+                    $crate::__arch_kernel!(%fn $features
                         fn __kernel $(<$($lt),+>)? ($($p: $t),*) -> $ret $body);
-                    $($crate::arch_kernel!(%fn $features
+                    $($crate::__arch_kernel!(%fn $features
                         fn $h ($($hp: $ht),*) $(-> $hret)? $hbody);)*
 
-                    if $crate::arch_kernel!(%has $arch $features) {
+                    if $crate::__arch_kernel!(%has $arch $features) {
                         // SAFETY: the CPU has every feature the kernel enables
                         return Some(unsafe { __kernel($($p),*) });
                     }
@@ -120,8 +131,8 @@ macro_rules! arch_kernel· {
     (%has x86 ($($f:tt),+)) => { true $(&& $crate::__arch_has_x86!($f))+ };
     (%has aarch64 ($($f:tt),+)) => { true $(&& $crate::__arch_has_aarch64!($f))+ };
 }
-#[doc(inline)]
-pub use arch_kernel· as arch_kernel;
+#[doc(hidden)]
+pub use __arch_kernel· as __arch_kernel;
 
 // Whether to check at runtime depends on the features of `devela`, not of the caller.
 #[doc(hidden)]
