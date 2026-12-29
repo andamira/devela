@@ -10,6 +10,7 @@
 //! ```text
 //! Bound + Bound            ──> Interval
 //! numerator + denominator  ──> Ratio
+//! logarithm of a ratio     ──> Decibel
 //! period                   ──> Cycle
 //! Cycle + count            ──> CycleCount
 //! value ── classify ─────────> Sign
@@ -24,6 +25,8 @@
 //!
 //!     Its generic form only preserves those terms,
 //!     while primitive aliases add nonzero denominators and checked construction.
+//!
+//! - [`Decibel`] stores a ratio by its logarithm, between amplitudes or between powers.
 //!
 //! - [`Cycle`] identifies a fundamental period.
 //!   [`CycleCount`] combines that period with a finite repetition count.
@@ -51,6 +54,7 @@ crate::mods_in! {
     // mod align; // Align
     // mod_ cont; //
     mod cycle; // Cycle, CycleCount
+    mod decibel; // Decibel
     mod interval; // Interval, interval!
     // mod_ power; // Log, Power, Root
     mod_ ratio; // Ratio[<I|U><8|16|32|64|128>]
@@ -65,6 +69,7 @@ crate::mods_out! { // _mods
             // align::*,
             // cont::_all::*,
             cycle::*,
+            decibel::*,
             interval::{Interval, interval},
             // power::*,
             ratio::_all::*,

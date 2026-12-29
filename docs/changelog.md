@@ -348,6 +348,7 @@ while making its foundations lighter and more independently usable.
 
 ### num::quant
 - feature gate `Ratio*` and `Scale` implementations.
+- new type `Decibel`: a ratio between amplitudes or between powers, in hundredths of a decibel.
 
 ### num::signal
 - gate the `signal` module with the `signal` feature.
