@@ -5,6 +5,7 @@
 use crate::SpectrumSound;
 use crate::{ComputerSpectrum48 as S, SpectrumColor, SpectrumKeyboard, Z80Unsupported, is};
 use crate::{Spectrum48Border, Spectrum48BorderFrame, Spectrum48Machine, Spectrum48Picture};
+use crate::{SpectrumSnapshot, SpectrumSnapshotError};
 use devela::{Duration, Key, RunClock};
 
 /// The nanoseconds of a frame.
@@ -202,6 +203,25 @@ impl<'a> Spectrum48Host<'a> {
     /// It forgets the exit, that only makes sense for the program that was running.
     pub fn reset(&mut self) {
         self.machine.reset();
+        self.restart();
+    }
+    /// Restores the state of the machine from a snapshot. The tape stays as it is.
+    ///
+    /// It also forgets the exit.
+    ///
+    /// # Errors
+    /// Returns an error, leaving the machine as it was, if the snapshot can't be used.
+    pub fn load_snapshot(
+        &mut self,
+        format: SpectrumSnapshot,
+        data: &[u8],
+    ) -> Result<(), SpectrumSnapshotError> {
+        self.machine.load_snapshot(format, data)?;
+        self.restart();
+        Ok(())
+    }
+    /// Starts to run the machine from its current state.
+    fn restart(&mut self) {
         self.keyboard.release_all();
         self.clock.reset();
         self.border = Spectrum48Border::new(self.machine.bus.ula.border());

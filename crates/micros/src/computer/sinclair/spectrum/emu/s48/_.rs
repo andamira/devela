@@ -7,10 +7,12 @@ mod border;
 mod host;
 mod machine;
 mod picture;
+mod snapshot;
 pub use border::{Spectrum48Border, Spectrum48BorderFrame};
 pub use host::Spectrum48Host;
 pub use machine::Spectrum48Machine;
 pub use picture::Spectrum48Picture;
+pub use snapshot::{SpectrumSnapshot, SpectrumSnapshotError};
 
 use crate::{
     ComputerSpectrum48 as S, SpectrumColor, SpectrumKeys, SpectrumTape, SpectrumUlaOut, Z80Bus,

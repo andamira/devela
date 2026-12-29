@@ -814,6 +814,9 @@ while making its foundations lighter and more independently usable.
   - new type `SpectrumKeyboard`: maps key events, also from hosts that don't report releases.
     Its method `set_symbols` types the symbols of the digits in the host keyboard.
   - add methods `Spectrum48Machine::{type_keys, type_load}`.
+  - new types `SpectrumSnapshot` and `SpectrumSnapshotError`, to restore the state of a machine
+    from a `.z80` or a `.sna`, with `load_snapshot` in `Spectrum48Machine` and `Spectrum48Host`,
+    and to save it with `Spectrum48Machine::save_z80`.
 - add the `emu_app` feature, with the emulator as a program for any frontend:
   - new type `Spectrum48App` and trait `Spectrum48Frontend`, with the options
     of its command line in `Spectrum48Option`.

@@ -67,6 +67,10 @@ impl<'a> Spectrum48Machine<'a> {
     pub const fn phase(&self) -> u32 {
         self.phase
     }
+    /// Sets the T-state offset in the video frame.
+    pub(super) const fn set_phase(&mut self, phase: u32) {
+        self.phase = phase;
+    }
 
     /// Executes one interrupt acknowledge or instruction, returning whether
     /// the video frame ended. Excess T-states carry into the next frame.

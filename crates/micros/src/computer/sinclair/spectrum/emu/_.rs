@@ -9,6 +9,7 @@
 //!
 //! - [`Spectrum48Machine`] runs the Z80 instructions over a [`Spectrum48Bus`],
 //!   with the timing of the ULA, the border, and a [`SpectrumTape`].
+//!   Its state can be saved, and restored from a [`SpectrumSnapshot`].
 //! - [`Spectrum48Host`] runs a machine at its pace, with a [`SpectrumKeyboard`]
 //!   that maps the keys of the host, a [`Spectrum48Picture`] and a [`SpectrumSound`].
 //!
@@ -37,7 +38,7 @@ crate::mods_out! { // _mods
             keyboard::SpectrumKeyboard,
             s48::{
                 Spectrum48Border, Spectrum48BorderFrame, Spectrum48Bus, Spectrum48Host,
-                Spectrum48Machine, Spectrum48Picture,
+                Spectrum48Machine, Spectrum48Picture, SpectrumSnapshot, SpectrumSnapshotError,
             },
             sound::SpectrumSound,
             tape::{SpectrumTapError, SpectrumTape},
