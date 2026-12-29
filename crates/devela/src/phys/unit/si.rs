@@ -4,7 +4,7 @@
 
 use super::_helper::__phys_unit_impl_try_from;
 #[allow(unused_imports)]
-use crate::FloatExt;
+use crate::{FloatConst, FloatExt, is, whilst};
 #[allow(unused_imports)]
 #[cfg(feature = "alloc")]
 use crate::{Vec, vec_ as vec};
@@ -158,8 +158,8 @@ impl UnitSi {
             UnitSi::Giga => "G",
             UnitSi::Mega => "M",
             UnitSi::Kilo => "k",
-            UnitSi::Hecto => "H",
-            UnitSi::Deca => "D",
+            UnitSi::Hecto => "h",
+            UnitSi::Deca => "da",
             UnitSi::None => "",
             UnitSi::Deci => "d",
             UnitSi::Centi => "c",
@@ -208,7 +208,7 @@ impl UnitSi {
             UnitSi::Nano => "nano",
             UnitSi::Pico => "pico",
             UnitSi::Femto => "femto",
-            UnitSi::Atto => "atoo",
+            UnitSi::Atto => "atto",
             UnitSi::Zepto => "zepto",
             UnitSi::Yocto => "yocto",
             UnitSi::Ronto => "ronto",
@@ -281,6 +281,17 @@ impl UnitSi {
         }
     }
 
+    /// Returns the factor as an `i64`, negated for fractions (`-1_000` for `Milli`).
+    ///
+    /// Returns `None` beyond `Exa` and `Atto`.
+    #[must_use]
+    pub const fn factor_i64_checked(&self) -> Option<i64> {
+        match self.factor_i64() {
+            0 => None,
+            factor => Some(factor),
+        }
+    }
+
     /// Returns the multiplication factor for the SI prefix as an `i64`.
     ///
     /// Negative values represent reciprocal factors, indicating
@@ -308,7 +319,7 @@ impl UnitSi {
             UnitSi::Pico => -1_000_000_000_000,
             UnitSi::Femto => -1_000_000_000_000_000,
             UnitSi::Atto => -1_000_000_000_000_000_000,
-            _ => todo![],
+            _ => 0,
         }
     }
 
@@ -338,250 +349,132 @@ impl UnitSi {
         value * (from_factor / to_factor)
     }
 
-    /// Converts a value from one SI prefix to another,
-    /// returning the converted value and the remainder.
+    /// Converts an integer value from one prefix to another,
+    /// returning the converted value and the remainder, in units of `from`.
+    ///
+    /// Results out of range saturate.
     #[must_use]
-    pub fn convert_i64(value: i64, from: Self, to: Self) -> (i64, i64) {
-        if from == to {
-            return (value, 0);
-        }
-        let (from_factor, to_factor) = (from.factor_i64(), to.factor_i64());
-
-        // Determine the absolute conversion and handle positive/negative factors
-        let converted = if from_factor > 0 && to_factor > 0 {
-            value * from_factor / to_factor
-        } else if from_factor > 0 && to_factor < 0 {
-            value * from_factor * to_factor.abs()
-        } else if from_factor < 0 && to_factor > 0 {
-            value * from_factor.abs() / to_factor
+    pub const fn convert_i64(value: i64, from: Self, to: Self) -> (i64, i64) {
+        let (converted, remainder) = Self::convert_i128(value as i128, from, to);
+        // the remainder is never larger than the value
+        let converted = if converted > i64::MAX as i128 {
+            i64::MAX
+        } else if converted < i64::MIN as i128 {
+            i64::MIN
         } else {
-            value * from_factor.abs() * to_factor.abs()
+            converted as i64
         };
-
-        let remainder = if from_factor > 0 && to_factor > 0 {
-            value * from_factor % to_factor
-        } else if from_factor > 0 && to_factor < 0 {
-            value * from_factor
-        } else if from_factor < 0 && to_factor > 0 {
-            value % to_factor
-        } else {
-            0 // No remainder calculation needed for reciprocal to reciprocal conversion
-        };
-
-        (converted, remainder)
+        (converted, remainder as i64)
     }
 
-    /// Converts a value from one SI prefix to another,
-    /// returning the converted value and the remainder.
+    /// Converts an integer value from one prefix to another,
+    /// returning the converted value and the remainder, in units of `from`.
+    ///
+    /// Results out of range saturate.
     #[must_use]
-    pub fn convert_i128(value: i128, from: Self, to: Self) -> (i128, i128) {
-        if from == to {
-            return (value, 0);
+    pub const fn convert_i128(value: i128, from: Self, to: Self) -> (i128, i128) {
+        let exp = from.exp() - to.exp();
+        if exp >= 0 {
+            (value.saturating_mul(10_i128.saturating_pow(exp as u32)), 0)
+        } else {
+            match 10_i128.checked_pow(-exp as u32) {
+                Some(div) => (value / div, value % div),
+                None => (0, value),
+            }
         }
-        let (from_factor, to_factor) = (from.factor_i128(), to.factor_i128());
-
-        // Determine the absolute conversion and handle positive/negative factors
-        let converted = if from_factor > 0 && to_factor > 0 {
-            value * from_factor / to_factor
-        } else if from_factor > 0 && to_factor < 0 {
-            value * from_factor * to_factor.abs()
-        } else if from_factor < 0 && to_factor > 0 {
-            value * from_factor.abs() / to_factor
-        } else {
-            value * from_factor.abs() * to_factor.abs()
-        };
-
-        let remainder = if from_factor > 0 && to_factor > 0 {
-            value * from_factor % to_factor
-        } else if from_factor > 0 && to_factor < 0 {
-            value * from_factor
-        } else if from_factor < 0 && to_factor > 0 {
-            value % to_factor
-        } else {
-            0 // No remainder calculation needed for reciprocal to reciprocal conversion
-        };
-
-        (converted, remainder)
     }
 
     /// Reduces the given value to the most appropriate SI prefix as an `f64`,
     /// returning a tuple of the reduced size and the prefix.
     pub fn reduce(value: f64) -> (f64, Self) {
         match value.abs() {
-            value if value >= UnitSi::Quetta.factor() => {
+            abs if abs >= UnitSi::Quetta.factor() => {
                 (value / UnitSi::Quetta.factor(), UnitSi::Quetta)
             }
-            value if value >= UnitSi::Ronna.factor() => {
-                (value / UnitSi::Ronna.factor(), UnitSi::Ronna)
-            }
-            value if value >= UnitSi::Yotta.factor() => {
-                (value / UnitSi::Yotta.factor(), UnitSi::Yotta)
-            }
-            value if value >= UnitSi::Zetta.factor() => {
-                (value / UnitSi::Zetta.factor(), UnitSi::Zetta)
-            }
-            value if value >= UnitSi::Exa.factor() => (value / UnitSi::Exa.factor(), UnitSi::Exa),
-            value if value >= UnitSi::Peta.factor() => {
-                (value / UnitSi::Peta.factor(), UnitSi::Peta)
-            }
-            value if value >= UnitSi::Tera.factor() => {
-                (value / UnitSi::Tera.factor(), UnitSi::Tera)
-            }
-            value if value >= UnitSi::Giga.factor() => {
-                (value / UnitSi::Giga.factor(), UnitSi::Giga)
-            }
-            value if value >= UnitSi::Mega.factor() => {
-                (value / UnitSi::Mega.factor(), UnitSi::Mega)
-            }
-            value if value >= UnitSi::Kilo.factor() => {
-                (value / UnitSi::Kilo.factor(), UnitSi::Kilo)
-            }
-            value if value >= UnitSi::Hecto.factor() => {
-                (value / UnitSi::Hecto.factor(), UnitSi::Hecto)
-            }
-            value if value >= UnitSi::Deca.factor() => {
-                (value / UnitSi::Deca.factor(), UnitSi::Deca)
-            }
+            abs if abs >= UnitSi::Ronna.factor() => (value / UnitSi::Ronna.factor(), UnitSi::Ronna),
+            abs if abs >= UnitSi::Yotta.factor() => (value / UnitSi::Yotta.factor(), UnitSi::Yotta),
+            abs if abs >= UnitSi::Zetta.factor() => (value / UnitSi::Zetta.factor(), UnitSi::Zetta),
+            abs if abs >= UnitSi::Exa.factor() => (value / UnitSi::Exa.factor(), UnitSi::Exa),
+            abs if abs >= UnitSi::Peta.factor() => (value / UnitSi::Peta.factor(), UnitSi::Peta),
+            abs if abs >= UnitSi::Tera.factor() => (value / UnitSi::Tera.factor(), UnitSi::Tera),
+            abs if abs >= UnitSi::Giga.factor() => (value / UnitSi::Giga.factor(), UnitSi::Giga),
+            abs if abs >= UnitSi::Mega.factor() => (value / UnitSi::Mega.factor(), UnitSi::Mega),
+            abs if abs >= UnitSi::Kilo.factor() => (value / UnitSi::Kilo.factor(), UnitSi::Kilo),
+            abs if abs >= UnitSi::Hecto.factor() => (value / UnitSi::Hecto.factor(), UnitSi::Hecto),
+            abs if abs >= UnitSi::Deca.factor() => (value / UnitSi::Deca.factor(), UnitSi::Deca),
             //
-            value if value >= UnitSi::Deci.factor() => {
-                (value / UnitSi::Deci.factor(), UnitSi::Deci)
-            }
-            value if value >= UnitSi::Centi.factor() => {
-                (value / UnitSi::Centi.factor(), UnitSi::Centi)
-            }
-            value if value >= UnitSi::Milli.factor() => {
-                (value / UnitSi::Milli.factor(), UnitSi::Milli)
-            }
-            value if value >= UnitSi::Micro.factor() => {
-                (value / UnitSi::Micro.factor(), UnitSi::Micro)
-            }
-            value if value >= UnitSi::Nano.factor() => {
-                (value / UnitSi::Nano.factor(), UnitSi::Nano)
-            }
-            value if value >= UnitSi::Pico.factor() => {
-                (value / UnitSi::Pico.factor(), UnitSi::Pico)
-            }
-            value if value >= UnitSi::Femto.factor() => {
-                (value / UnitSi::Femto.factor(), UnitSi::Femto)
-            }
-            value if value >= UnitSi::Atto.factor() => {
-                (value / UnitSi::Atto.factor(), UnitSi::Atto)
-            }
-            value if value >= UnitSi::Zepto.factor() => {
-                (value / UnitSi::Zepto.factor(), UnitSi::Zepto)
-            }
-            value if value >= UnitSi::Yocto.factor() => {
-                (value / UnitSi::Yocto.factor(), UnitSi::Yocto)
-            }
-            value if value >= UnitSi::Ronto.factor() => {
-                (value / UnitSi::Ronto.factor(), UnitSi::Ronto)
-            }
-            value if value >= UnitSi::Quecto.factor() => {
+            abs if abs >= UnitSi::Deci.factor() => (value / UnitSi::Deci.factor(), UnitSi::Deci),
+            abs if abs >= UnitSi::Centi.factor() => (value / UnitSi::Centi.factor(), UnitSi::Centi),
+            abs if abs >= UnitSi::Milli.factor() => (value / UnitSi::Milli.factor(), UnitSi::Milli),
+            abs if abs >= UnitSi::Micro.factor() => (value / UnitSi::Micro.factor(), UnitSi::Micro),
+            abs if abs >= UnitSi::Nano.factor() => (value / UnitSi::Nano.factor(), UnitSi::Nano),
+            abs if abs >= UnitSi::Pico.factor() => (value / UnitSi::Pico.factor(), UnitSi::Pico),
+            abs if abs >= UnitSi::Femto.factor() => (value / UnitSi::Femto.factor(), UnitSi::Femto),
+            abs if abs >= UnitSi::Atto.factor() => (value / UnitSi::Atto.factor(), UnitSi::Atto),
+            abs if abs >= UnitSi::Zepto.factor() => (value / UnitSi::Zepto.factor(), UnitSi::Zepto),
+            abs if abs >= UnitSi::Yocto.factor() => (value / UnitSi::Yocto.factor(), UnitSi::Yocto),
+            abs if abs >= UnitSi::Ronto.factor() => (value / UnitSi::Ronto.factor(), UnitSi::Ronto),
+            abs if abs >= UnitSi::Quecto.factor() => {
                 (value / UnitSi::Quecto.factor(), UnitSi::Quecto)
             }
             _ => (value, UnitSi::None),
         }
     }
 
-    /// Reduces the given value to the most appropriate SI prefix as an `i64`,
-    /// returning a tuple of the reduced size, the prefix, and the remainder.
+    /// Reduces `value`, in base units, to the largest prefix that fits in it,
+    /// returning the whole part, the prefix and the remainder.
+    ///
+    /// Negative values give the same prefix, with a negative whole part and remainder.
+    #[must_use]
     pub const fn reduce_i64(value: i64) -> (i64, Self, i64) {
-        match value {
-            value if value >= UnitSi::Exa.factor_i64() => {
-                (value / UnitSi::Exa.factor_i64(), UnitSi::Exa, value % UnitSi::Exa.factor_i64())
+        let abs = value.unsigned_abs();
+        const PREFIXES: [UnitSi; 8] = [
+            UnitSi::Exa,
+            UnitSi::Peta,
+            UnitSi::Tera,
+            UnitSi::Giga,
+            UnitSi::Mega,
+            UnitSi::Kilo,
+            UnitSi::Hecto,
+            UnitSi::Deca,
+        ];
+        whilst! { i in 0..PREFIXES.len(); {
+            let factor = PREFIXES[i].factor_i64();
+            if abs >= factor as u64 {
+                return (value / factor, PREFIXES[i], value % factor);
             }
-            value if value >= UnitSi::Peta.factor_i64() => {
-                (value / UnitSi::Peta.factor_i64(), UnitSi::Peta, value % UnitSi::Peta.factor_i64())
-            }
-            value if value >= UnitSi::Tera.factor_i64() => {
-                (value / UnitSi::Tera.factor_i64(), UnitSi::Tera, value % UnitSi::Tera.factor_i64())
-            }
-            value if value >= UnitSi::Giga.factor_i64() => {
-                (value / UnitSi::Giga.factor_i64(), UnitSi::Giga, value % UnitSi::Giga.factor_i64())
-            }
-            value if value >= UnitSi::Mega.factor_i64() => {
-                (value / UnitSi::Mega.factor_i64(), UnitSi::Mega, value % UnitSi::Mega.factor_i64())
-            }
-            value if value >= UnitSi::Kilo.factor_i64() => {
-                (value / UnitSi::Kilo.factor_i64(), UnitSi::Kilo, value % UnitSi::Kilo.factor_i64())
-            }
-            value if value >= UnitSi::Hecto.factor_i64() => (
-                value / UnitSi::Hecto.factor_i64(),
-                UnitSi::Hecto,
-                value % UnitSi::Hecto.factor_i64(),
-            ),
-            value if value >= UnitSi::Deca.factor_i64() => {
-                (value / UnitSi::Deca.factor_i64(), UnitSi::Deca, value % UnitSi::Deca.factor_i64())
-            }
-            value if value <= UnitSi::Atto.factor_i64() => {
-                (value * UnitSi::Atto.factor_i64().abs(), UnitSi::Atto, 0)
-            }
-            value if value <= UnitSi::Femto.factor_i64() => {
-                (value * UnitSi::Femto.factor_i64().abs(), UnitSi::Femto, 0)
-            }
-            value if value <= UnitSi::Pico.factor_i64() => {
-                (value * UnitSi::Pico.factor_i64().abs(), UnitSi::Pico, 0)
-            }
-            value if value <= UnitSi::Nano.factor_i64() => {
-                (value * UnitSi::Nano.factor_i64().abs(), UnitSi::Nano, 0)
-            }
-            value if value <= UnitSi::Micro.factor_i64() => {
-                (value * UnitSi::Micro.factor_i64().abs(), UnitSi::Micro, 0)
-            }
-            value if value <= UnitSi::Milli.factor_i64() => {
-                (value * UnitSi::Milli.factor_i64().abs(), UnitSi::Milli, 0)
-            }
-            value if value <= UnitSi::Centi.factor_i64() => {
-                (value * UnitSi::Centi.factor_i64().abs(), UnitSi::Centi, 0)
-            }
-            value if value <= UnitSi::Deci.factor_i64() => {
-                (value * UnitSi::Deci.factor_i64().abs(), UnitSi::Deci, 0)
-            }
-            _ => (value, UnitSi::None, 0),
-        }
+        }}
+        (value, UnitSi::None, 0)
     }
 
-    /// Reduces the given value to the most appropriate SI prefix as an `i128`,
-    /// returning a tuple of the reduced size, the prefix, and the remainder.
+    /// Reduces `value`, in base units, to the largest prefix that fits in it,
+    /// returning the whole part, the prefix and the remainder.
+    ///
+    /// Negative values give the same prefix, with a negative whole part and remainder.
+    #[must_use]
     pub const fn reduce_i128(value: i128) -> (i128, Self, i128) {
-        match value {
-            value if value >= UnitSi::Quetta.factor_i128() => (
-                value / UnitSi::Quetta.factor_i128(),
-                UnitSi::Quetta,
-                value % UnitSi::Quetta.factor_i128(),
-            ),
-            value if value >= UnitSi::Ronna.factor_i128() => (
-                value / UnitSi::Ronna.factor_i128(),
-                UnitSi::Ronna,
-                value % UnitSi::Ronna.factor_i128(),
-            ),
-            value if value >= UnitSi::Yotta.factor_i128() => (
-                value / UnitSi::Yotta.factor_i128(),
-                UnitSi::Yotta,
-                value % UnitSi::Yotta.factor_i128(),
-            ),
-            value if value >= UnitSi::Zetta.factor_i128() => (
-                value / UnitSi::Zetta.factor_i128(),
-                UnitSi::Zetta,
-                value % UnitSi::Zetta.factor_i128(),
-            ),
-            value if value <= UnitSi::Quecto.factor_i128() => {
-                (value * UnitSi::Quecto.factor_i128().abs(), UnitSi::Quecto, 0)
+        let abs = value.unsigned_abs();
+        const PREFIXES: [UnitSi; 12] = [
+            UnitSi::Quetta,
+            UnitSi::Ronna,
+            UnitSi::Yotta,
+            UnitSi::Zetta,
+            UnitSi::Exa,
+            UnitSi::Peta,
+            UnitSi::Tera,
+            UnitSi::Giga,
+            UnitSi::Mega,
+            UnitSi::Kilo,
+            UnitSi::Hecto,
+            UnitSi::Deca,
+        ];
+        whilst! { i in 0..PREFIXES.len(); {
+            let factor = PREFIXES[i].factor_i128();
+            if abs >= factor as u128 {
+                return (value / factor, PREFIXES[i], value % factor);
             }
-            value if value <= UnitSi::Ronto.factor_i128() => {
-                (value * UnitSi::Ronto.factor_i128().abs(), UnitSi::Ronto, 0)
-            }
-            value if value <= UnitSi::Yocto.factor_i128() => {
-                (value * UnitSi::Yocto.factor_i128().abs(), UnitSi::Yocto, 0)
-            }
-            value if value <= UnitSi::Zepto.factor_i128() => {
-                (value * UnitSi::Zepto.factor_i128().abs(), UnitSi::Zepto, 0)
-            }
-            _ => {
-                let (v, p, r) = Self::reduce_i64(value as i64);
-                (v as i128, p, r as i128)
-            }
-        }
+        }}
+        (value, UnitSi::None, 0)
     }
 
     /// Reduces the given value to a chain of appropriate SI prefixes as an `f64`,
@@ -590,17 +483,14 @@ impl UnitSi {
     #[cfg(feature = "alloc")]
     #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
     pub fn reduce_chain(value: f64, threshold: f64) -> Vec<(f64, Self)> {
-        if value == 0.0 {
-            return vec![(0.0, UnitSi::None)];
-        }
+        is! { value == 0.0, return vec![(0.0, UnitSi::None)] }
 
         let mut result = Vec::new();
         let mut remainder = value;
 
         // Ensure the threshold is positive and above a small epsilon value
         // in order to prevent infinite loops
-        let effective_threshold =
-            if threshold <= 0.0 { crate::FloatConst::MEDIUM_MARGIN } else { threshold };
+        let effective_threshold = is! { threshold <= 0.0, FloatConst::MEDIUM_MARGIN, threshold };
 
         while remainder.abs() > effective_threshold {
             let (size, unit) = Self::reduce(remainder);
@@ -608,10 +498,7 @@ impl UnitSi {
             let fractional_part = size - integer_part;
             result.push((integer_part, unit));
             remainder = fractional_part * unit.factor();
-
-            if remainder.abs() < effective_threshold {
-                break;
-            }
+            is! { remainder.abs() < effective_threshold, break }
         }
         if remainder.abs() >= effective_threshold {
             result.push((remainder, UnitSi::None));
@@ -632,10 +519,7 @@ impl UnitSi {
             let (size, unit, new_remainder) = Self::reduce_i64(remainder);
             result.push((size, unit));
             remainder = new_remainder;
-
-            if remainder.abs() < threshold.abs() {
-                break;
-            }
+            is! { remainder.abs() < threshold.abs(), break }
         }
         if remainder.abs() >= threshold.abs() {
             result.push((remainder, UnitSi::None));
@@ -656,10 +540,7 @@ impl UnitSi {
             let (size, unit, new_remainder) = Self::reduce_i128(remainder);
             result.push((size, unit));
             remainder = new_remainder;
-
-            if remainder.abs() < threshold.abs() {
-                break;
-            }
+            is! { remainder.abs() < threshold.abs(), break }
         }
         if remainder.abs() >= threshold.abs() {
             result.push((remainder, UnitSi::None));
@@ -760,12 +641,9 @@ __phys_unit_impl_try_from![UnitSi, i128 => u128];
 #[cfg(test)]
 mod _test {
     #![allow(unused_imports)]
-    use super::{
-        UnitSi,
-        UnitSi::{
-            Centi, Deca, Deci, Giga, Hecto, Kilo, Mega, Micro, Milli, Nano, Quetta, Ronna, Tera,
-            Yotta, Zetta,
-        },
+    use super::UnitSi::{
+        self, Centi, Deca, Deci, Giga, Hecto, Kilo, Mega, Micro, Milli, Nano, Quetta, Ronna, Tera,
+        Yotta, Zetta,
     };
     #[cfg(feature = "alloc")]
     use crate::vec_ as vec;
@@ -866,5 +744,33 @@ mod _test {
             UnitSi::reduce_chain(Giga.factor() / 2., margin),
             vec![(500., Mega)]
         ];
+    }
+
+    #[test]
+    fn integer_conversions() {
+        use UnitSi::{Kilo, Mega, None};
+        assert_eq!(UnitSi::convert_i64(5, Mega, Kilo), (5 * 1000, 0));
+        assert_eq!(UnitSi::convert_i64(5 * 1000 + 7, Kilo, Mega), (5, 7));
+        assert_eq!(UnitSi::convert_i64(i64::MAX, Mega, None).0, i64::MAX);
+        assert_eq!(UnitSi::convert_i128(-3, Kilo, None), (-3 * 1000, 0));
+    }
+    #[test]
+    fn reduce_keeps_the_sign() {
+        assert_eq!(UnitSi::reduce(-5.0 * UnitSi::Kilo.factor()), (-5.0, UnitSi::Kilo));
+        assert_eq!(UnitSi::reduce_i64(-5 * 1000 - 1), (-5, UnitSi::Kilo, -1));
+        assert_eq!(UnitSi::reduce_i64(i64::MIN).1, UnitSi::Exa);
+        assert_eq!(UnitSi::reduce_i64(0), (0, UnitSi::None, 0));
+    }
+    #[test]
+    fn fractions_and_range() {
+        use UnitSi::{Kilo, Micro, Milli, None, Quecto, Quetta, Yotta, Zetta};
+        assert_eq!(UnitSi::convert_i64(5000, Milli, None), (5, 0));
+        assert_eq!(UnitSi::convert_i64(5_000_000, Milli, Kilo), (5, 0));
+        assert_eq!(UnitSi::convert_i64(5, Milli, Micro), (5000, 0));
+        assert_eq!(UnitSi::convert_i128(7, Quecto, Quetta), (0, 7));
+        assert_eq!((Yotta.factor_i64(), Yotta.factor_i64_checked()), (0, Option::None));
+        // beyond i64, below Zetta
+        let value = 500 * Zetta.factor_i128() / 1000;
+        assert_eq!(UnitSi::reduce_i128(value), (500, UnitSi::Exa, 0));
     }
 }

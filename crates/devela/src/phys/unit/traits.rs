@@ -65,8 +65,7 @@ pub trait Unit: Sized {
     /// Reduces the given `value` to the most appropriate prefix as a f64,
     /// returning a tuple of the reduced size and the prefix.
     ///
-    /// The input `value` is assumed to be non-negative, and in base units,
-    /// meaning it has no prefix applied.
+    /// The input `value` is in base units, meaning it has no prefix applied.
     ///
     /// This method simplifies large numerical values by scaling them down
     /// to the largest appropriate prefix (e.g., Kibi, Mebi, Gibi, etc.).
@@ -75,8 +74,7 @@ pub trait Unit: Sized {
     /// Reduces the given value to the most appropriate prefix as a i64,
     /// returning a tuple of the reduced size, the prefix, and the remainder.
     ///
-    /// The input `value` is assumed to be non-negative, and in base units,
-    /// meaning it has no prefix applied.
+    /// The input `value` is in base units, meaning it has no prefix applied.
     ///
     /// This method simplifies large numerical values by scaling them down
     /// to the largest appropriate prefix (e.g., Kibi, Mebi, Gibi, etc.).
@@ -85,8 +83,7 @@ pub trait Unit: Sized {
     /// Reduces the given value to the most appropriate prefix as a i128,
     /// returning a tuple of the reduced size, the prefix, and the remainder.
     ///
-    /// The input `value` is assumed to be non-negative, and in base units,
-    /// meaning it has no prefix applied.
+    /// The input `value` is in base units, meaning it has no prefix applied.
     ///
     /// This method simplifies large numerical values by scaling them down
     /// to the largest appropriate prefix (e.g., Kibi, Mebi, Gibi, etc.).

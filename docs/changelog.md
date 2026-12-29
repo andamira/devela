@@ -364,6 +364,15 @@ while making its foundations lighter and more independently usable.
   supporting the entire representable Unix timestamp range.
 - share the decomposition kernel between both Unix timestamp types.
 
+### phys::unit
+- fix integer conversions from and to fractional SI prefixes, which now work from the exponents.
+  The remainder of `convert_i64` and `convert_i128` is now in units of `from`.
+- fix `reduce` losing the sign, and `reduce_i64` and `reduce_i128` not reducing negative values.
+- fix `UnitSi::reduce_i128` truncating values between `Exa` and `Zetta`.
+- fix `UnitSi::factor_i64` panicking out of range, where it now returns 0,
+  and add `factor_i64_checked`.
+- fix the symbols of `Hecto` and `Deca`, and the names of `Atto`, `Tebi` and `Mebi`.
+
 ## run
 - feature-gate the `run` module.
 

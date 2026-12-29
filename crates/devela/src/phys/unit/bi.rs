@@ -4,7 +4,7 @@
 
 use super::_helper::__phys_unit_impl_try_from;
 #[allow(unused_imports)]
-use crate::FloatExt;
+use crate::{FloatConst, FloatExt, is, whilst};
 #[cfg(feature = "alloc")]
 #[allow(unused_imports)]
 use crate::{Vec, vec_ as vec};
@@ -117,9 +117,9 @@ impl UnitBi {
             UnitBi::Zebi => "zebi",
             UnitBi::Exbi => "exbi",
             UnitBi::Pebi => "pebi",
-            UnitBi::Tebi => "tibi",
+            UnitBi::Tebi => "tebi",
             UnitBi::Gibi => "gibi",
-            UnitBi::Mebi => "mibi",
+            UnitBi::Mebi => "mebi",
             UnitBi::Kibi => "kibi",
             UnitBi::None => "",
         }
@@ -217,135 +217,103 @@ impl UnitBi {
         value * (from_factor / to_factor)
     }
 
-    /// Converts a value from one binary prefix to another,
-    /// returning the converted value and the remainder.
+    /// Converts an integer value from one prefix to another,
+    /// returning the converted value and the remainder, in units of `from`.
+    ///
+    /// Results out of range saturate.
     #[must_use]
-    pub fn convert_i64(value: i64, from: Self, to: Self) -> (i64, i64) {
-        if from == to {
-            return (value, 0);
-        }
-        let (from_factor, to_factor) = (from.factor_i64(), to.factor_i64());
-        let converted = value * from_factor / to_factor;
-        let remainder = value * from_factor % to_factor;
-        (converted, remainder)
+    pub const fn convert_i64(value: i64, from: Self, to: Self) -> (i64, i64) {
+        let (converted, remainder) = Self::convert_i128(value as i128, from, to);
+        // the remainder is never larger than the value
+        let converted = if converted > i64::MAX as i128 {
+            i64::MAX
+        } else if converted < i64::MIN as i128 {
+            i64::MIN
+        } else {
+            converted as i64
+        };
+        (converted, remainder as i64)
     }
 
-    /// Converts a value from one binary prefix to another,
-    /// returning the converted value and the remainder.
+    /// Converts an integer value from one prefix to another,
+    /// returning the converted value and the remainder, in units of `from`.
+    ///
+    /// Results out of range saturate.
     #[must_use]
-    pub fn convert_i128(value: i128, from: Self, to: Self) -> (i128, i128) {
-        if from == to {
-            return (value, 0);
+    pub const fn convert_i128(value: i128, from: Self, to: Self) -> (i128, i128) {
+        let exp = from.exp() - to.exp();
+        if exp >= 0 {
+            (value.saturating_mul(1 << exp), 0)
+        } else {
+            let div = 1_i128 << -exp;
+            (value / div, value % div)
         }
-        let (from_factor, to_factor) = (from.factor_i128(), to.factor_i128());
-        let converted = value * from_factor / to_factor;
-        let remainder = value * from_factor % to_factor;
-        (converted, remainder)
     }
 
     /// Reduces the given `value` to the most appropriate binary prefix as an `f64`,
     /// returning a tuple of the reduced size and the prefix.
     ///
-    /// The input `value` is assumed to be non-negative, and in base units,
-    /// meaning it has no prefix applied.
+    /// The input `value` is in base units, meaning it has no prefix applied.
     ///
     /// This method simplifies large numerical values by scaling them down
     /// to the largest appropriate binary prefix (e.g., Kibi, Mebi, Gibi, etc.).
     #[must_use]
     pub fn reduce(value: f64) -> (f64, Self) {
         match value.abs() {
-            value if value >= UnitBi::Yobi.factor() => {
-                (value / UnitBi::Yobi.factor(), UnitBi::Yobi)
-            }
-            value if value >= UnitBi::Zebi.factor() => {
-                (value / UnitBi::Zebi.factor(), UnitBi::Zebi)
-            }
-            value if value >= UnitBi::Exbi.factor() => {
-                (value / UnitBi::Exbi.factor(), UnitBi::Exbi)
-            }
-            value if value >= UnitBi::Pebi.factor() => {
-                (value / UnitBi::Pebi.factor(), UnitBi::Pebi)
-            }
-            value if value >= UnitBi::Tebi.factor() => {
-                (value / UnitBi::Tebi.factor(), UnitBi::Tebi)
-            }
-            value if value >= UnitBi::Gibi.factor() => {
-                (value / UnitBi::Gibi.factor(), UnitBi::Gibi)
-            }
-            value if value >= UnitBi::Mebi.factor() => {
-                (value / UnitBi::Mebi.factor(), UnitBi::Mebi)
-            }
-            value if value >= UnitBi::Kibi.factor() => {
-                (value / UnitBi::Kibi.factor(), UnitBi::Kibi)
-            }
+            abs if abs >= UnitBi::Yobi.factor() => (value / UnitBi::Yobi.factor(), UnitBi::Yobi),
+            abs if abs >= UnitBi::Zebi.factor() => (value / UnitBi::Zebi.factor(), UnitBi::Zebi),
+            abs if abs >= UnitBi::Exbi.factor() => (value / UnitBi::Exbi.factor(), UnitBi::Exbi),
+            abs if abs >= UnitBi::Pebi.factor() => (value / UnitBi::Pebi.factor(), UnitBi::Pebi),
+            abs if abs >= UnitBi::Tebi.factor() => (value / UnitBi::Tebi.factor(), UnitBi::Tebi),
+            abs if abs >= UnitBi::Gibi.factor() => (value / UnitBi::Gibi.factor(), UnitBi::Gibi),
+            abs if abs >= UnitBi::Mebi.factor() => (value / UnitBi::Mebi.factor(), UnitBi::Mebi),
+            abs if abs >= UnitBi::Kibi.factor() => (value / UnitBi::Kibi.factor(), UnitBi::Kibi),
             _ => (value, UnitBi::None),
         }
     }
 
-    /// Reduces the given value to the most appropriate binary prefix as an `i64`,
-    /// returning a tuple of the reduced size, the prefix, and the remainder.
+    /// Reduces `value`, in base units, to the largest prefix that fits in it,
+    /// returning the whole part, the prefix and the remainder.
     ///
-    /// The input `value` is assumed to be non-negative, and in base units,
-    /// meaning it has no prefix applied.
-    ///
-    /// This method simplifies large numerical values by scaling them down
-    /// to the largest appropriate binary prefix (e.g., Kibi, Mebi, Gibi, etc.).
+    /// Negative values give the same prefix, with a negative whole part and remainder.
     #[must_use]
     pub const fn reduce_i64(value: i64) -> (i64, Self, i64) {
-        match value {
-            value if value >= UnitBi::Exbi.factor_i64() => {
-                (value / UnitBi::Exbi.factor_i64(), UnitBi::Exbi, value % UnitBi::Exbi.factor_i64())
+        let abs = value.unsigned_abs();
+        const PREFIXES: [UnitBi; 6] =
+            [UnitBi::Exbi, UnitBi::Pebi, UnitBi::Tebi, UnitBi::Gibi, UnitBi::Mebi, UnitBi::Kibi];
+        whilst! { i in 0..PREFIXES.len(); {
+            let factor = PREFIXES[i].factor_i64();
+            if abs >= factor as u64 {
+                return (value / factor, PREFIXES[i], value % factor);
             }
-            value if value >= UnitBi::Pebi.factor_i64() => {
-                (value / UnitBi::Pebi.factor_i64(), UnitBi::Pebi, value % UnitBi::Pebi.factor_i64())
-            }
-            value if value >= UnitBi::Tebi.factor_i64() => {
-                (value / UnitBi::Tebi.factor_i64(), UnitBi::Tebi, value % UnitBi::Tebi.factor_i64())
-            }
-            value if value >= UnitBi::Gibi.factor_i64() => {
-                (value / UnitBi::Gibi.factor_i64(), UnitBi::Gibi, value % UnitBi::Gibi.factor_i64())
-            }
-            value if value >= UnitBi::Mebi.factor_i64() => {
-                (value / UnitBi::Mebi.factor_i64(), UnitBi::Mebi, value % UnitBi::Mebi.factor_i64())
-            }
-            value if value >= UnitBi::Kibi.factor_i64() => {
-                (value / UnitBi::Kibi.factor_i64(), UnitBi::Kibi, value % UnitBi::Kibi.factor_i64())
-            }
-            _ => (value, UnitBi::None, 0),
-        }
+        }}
+        (value, UnitBi::None, 0)
     }
 
-    /// Reduces the given value to the most appropriate binary prefix as an `i128`,
-    /// returning a tuple of the reduced size, the prefix, and the remainder.
+    /// Reduces `value`, in base units, to the largest prefix that fits in it,
+    /// returning the whole part, the prefix and the remainder.
     ///
-    /// The input `value` is assumed to be non-negative, and in base units,
-    /// meaning it has no prefix applied.
-    ///
-    /// This method simplifies large numerical values by scaling them down
-    /// to the largest appropriate binary prefix (e.g., Kibi, Mebi, Gibi, etc.).
+    /// Negative values give the same prefix, with a negative whole part and remainder.
     #[must_use]
     pub const fn reduce_i128(value: i128) -> (i128, Self, i128) {
-        match value {
-            value if value >= UnitBi::Yobi.factor_i128() => (
-                value / UnitBi::Yobi.factor_i128(),
-                UnitBi::Yobi,
-                value % UnitBi::Yobi.factor_i128(),
-            ),
-            value if value >= UnitBi::Zebi.factor_i128() => (
-                value / UnitBi::Zebi.factor_i128(),
-                UnitBi::Zebi,
-                value % UnitBi::Zebi.factor_i128(),
-            ),
-            value if value >= UnitBi::Exbi.factor_i128() => (
-                value / UnitBi::Exbi.factor_i128(),
-                UnitBi::Exbi,
-                value % UnitBi::Exbi.factor_i128(),
-            ),
-            _ => {
-                let (v, p, r) = Self::reduce_i64(value as i64);
-                (v as i128, p, r as i128)
+        let abs = value.unsigned_abs();
+        const PREFIXES: [UnitBi; 8] = [
+            UnitBi::Yobi,
+            UnitBi::Zebi,
+            UnitBi::Exbi,
+            UnitBi::Pebi,
+            UnitBi::Tebi,
+            UnitBi::Gibi,
+            UnitBi::Mebi,
+            UnitBi::Kibi,
+        ];
+        whilst! { i in 0..PREFIXES.len(); {
+            let factor = PREFIXES[i].factor_i128();
+            if abs >= factor as u128 {
+                return (value / factor, PREFIXES[i], value % factor);
             }
-        }
+        }}
+        (value, UnitBi::None, 0)
     }
 
     /// Reduces the given value to a chain of appropriate binary prefixes as an `f64`,
@@ -354,17 +322,14 @@ impl UnitBi {
     #[cfg(feature = "alloc")]
     #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
     pub fn reduce_chain(value: f64, threshold: f64) -> Vec<(f64, Self)> {
-        if value == 0.0 {
-            return vec![(0.0, UnitBi::None)];
-        }
+        is! { value == 0.0, return vec![(0.0, UnitBi::None)] }
 
         let mut result = Vec::new();
         let mut remainder = value;
 
         // Ensure the threshold is positive and above a small epsilon value
         // in order to prevent infinite loops
-        let effective_threshold =
-            if threshold <= 0.0 { crate::FloatConst::MEDIUM_MARGIN } else { threshold };
+        let effective_threshold = is! { threshold <= 0.0, FloatConst::MEDIUM_MARGIN, threshold };
 
         while remainder.abs() > effective_threshold {
             let (size, unit) = Self::reduce(remainder);
@@ -373,9 +338,7 @@ impl UnitBi {
             result.push((integer_part, unit));
             remainder = fractional_part * unit.factor();
 
-            if remainder.abs() < effective_threshold {
-                break;
-            }
+            is! { remainder.abs() < effective_threshold, break }
         }
         if remainder.abs() >= effective_threshold {
             result.push((remainder, UnitBi::None));
@@ -392,16 +355,16 @@ impl UnitBi {
         let mut result = Vec::new();
         let mut remainder = value;
 
-        while remainder > threshold {
+        while remainder.abs() > threshold.abs() {
             let (size, unit, new_remainder) = Self::reduce_i64(remainder);
             result.push((size, unit));
             remainder = new_remainder;
 
-            if remainder < threshold {
+            if remainder.abs() < threshold.abs() {
                 break;
             }
         }
-        if remainder >= threshold {
+        if remainder.abs() >= threshold.abs() {
             result.push((remainder, UnitBi::None));
         }
         result
@@ -416,16 +379,13 @@ impl UnitBi {
         let mut result = Vec::new();
         let mut remainder = value;
 
-        while remainder > threshold {
+        while remainder.abs() > threshold.abs() {
             let (size, unit, new_remainder) = Self::reduce_i128(remainder);
             result.push((size, unit));
             remainder = new_remainder;
-
-            if remainder < threshold {
-                break;
-            }
+            is! { remainder.abs() < threshold.abs(), break }
         }
-        if remainder > threshold {
+        if remainder.abs() > threshold.abs() {
             result.push((remainder, UnitBi::None));
         }
         result
@@ -491,10 +451,7 @@ __phys_unit_impl_try_from![UnitBi, i128 => u128];
 
 #[cfg(test)]
 mod _test {
-    use super::{
-        UnitBi,
-        UnitBi::{Exbi, Gibi, Kibi, Mebi, Yobi, Zebi},
-    };
+    use super::UnitBi::{self, Exbi, Gibi, Kibi, Mebi, Yobi, Zebi};
     #[allow(unused_imports)]
     use crate::FloatConst;
     #[cfg(feature = "alloc")]
@@ -581,5 +538,21 @@ mod _test {
             UnitBi::reduce_chain(Gibi.factor() / 2., margin),
             vec![(512., Mebi)]
         ];
+    }
+
+    #[test]
+    fn integer_conversions() {
+        use UnitBi::{Kibi, Mebi, None};
+        assert_eq!(UnitBi::convert_i64(5, Mebi, Kibi), (5 * 1024, 0));
+        assert_eq!(UnitBi::convert_i64(5 * 1024 + 7, Kibi, Mebi), (5, 7));
+        assert_eq!(UnitBi::convert_i64(i64::MAX, Mebi, None).0, i64::MAX);
+        assert_eq!(UnitBi::convert_i128(-3, Kibi, None), (-3 * 1024, 0));
+    }
+    #[test]
+    fn reduce_keeps_the_sign() {
+        assert_eq!(UnitBi::reduce(-5.0 * UnitBi::Kibi.factor()), (-5.0, UnitBi::Kibi));
+        assert_eq!(UnitBi::reduce_i64(-5 * 1024 - 1), (-5, UnitBi::Kibi, -1));
+        assert_eq!(UnitBi::reduce_i64(i64::MIN).1, UnitBi::Exbi);
+        assert_eq!(UnitBi::reduce_i64(0), (0, UnitBi::None, 0));
     }
 }
