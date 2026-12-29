@@ -705,6 +705,8 @@ while making its foundations lighter and more independently usable.
 
 - add `devela-spectrum-crossterm`, the emulator of `devela_micros` in any terminal,
   with the `emu_crossterm` feature, and with sound if `cpal` is enabled.
+- add `devela-spectrum-sdl3`, the same emulator in a window with sound and gamepads,
+  with the `emu_sdl3` feature.
 
 ### examples
 

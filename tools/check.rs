@@ -122,6 +122,7 @@ const EMU_ARCHES: &[(&str, &str, &str)] = &[
     ("x86_64-unknown-none", "devela_micros", "spectrum,emu_app,emu_pulse_wire"),
     ("x86_64-unknown-linux-gnu", "devela_micros", "spectrum,emu_x11,emu_pulse_wire"),
     ("x86_64-unknown-linux-gnu", "devela_extend", "emu_crossterm"),
+    ("x86_64-unknown-linux-gnu", "devela_extend", "emu_sdl3"),
 ];
 const NO_STD_ARCHES: &[&str] = &[
     // Bare x86_64, softfloat, 64-bit, no_std

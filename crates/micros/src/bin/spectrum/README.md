@@ -7,6 +7,7 @@ The same emulator in several executables:
 | `devela-spectrum-tui` | `emu_app` | In a terminal, on Linux. It doesn't need any library, or [`std`](#without-std). |
 | `devela-spectrum-x11` | `emu_x11` | In an X11 window, on Linux. |
 | `devela-spectrum-crossterm` | `emu_crossterm`, in [`devela_extend`](../../../../extend/README.md#zx-spectrum-emulator) | In a terminal, also outside Linux. |
+| `devela-spectrum-sdl3` | `emu_sdl3`, in [`devela_extend`](../../../../extend/README.md#zx-spectrum-emulator) | In a window, also outside Linux, and with gamepads. |
 
 Those in `devela_micros` also need the feature `spectrum`, to choose the computer.
 From the workspace root, with the original 48K ROM embedded:
@@ -226,10 +227,14 @@ With `--joystick`, or in the menu, the arrows move a joystick and `Tab` fires:
 
 | `--joystick` | Up, down, left, right, fire |
 | --- | --- |
-| `none` | The arrows move the cursor, and `Tab` is the extended mode. |
+| `none` | The arrows move the cursor, and `Tab` is the extended mode. A gamepad is a Kempston joystick. |
 | `kempston` | The interface of Kempston, that most games support. |
 | `sinclair` | The keys 9, 8, 6, 7 and 0, like in the first port of the Interface 2. |
 | `cursor` | The keys 7, 6, 5, 8 and 0, like the ones of Protek and AGF. |
+
+With `devela-spectrum-sdl3` it can also be a gamepad, with its directional pad or its left stick,
+and any of its main buttons to fire. `Start` pauses the machine, and `Back` opens the menu,
+where the pad moves, the lower button is `Enter` and the right one `Escape`.
 
 It has to be the same one that is chosen in the game. Some games look for the Kempston one
 only when they start, so it's better to choose it before loading them.

@@ -155,7 +155,11 @@ emu_crossterm = [ # the emulators in the terminal. They have sound with `cpal`
 	"crossterm", "dep:devela_micros", "devela_micros/emu_app", "devela_micros/std",
 	"devela_micros/spectrum", # the only one for now
 ]
-	emu_roms = ["devela_micros?/emu_roms"]
+emu_sdl3 = [ # the emulators in a window, with sound and gamepads
+	"sdl3", "dep:devela_micros", "devela_micros/emu_app", "devela_micros/std",
+	"devela_micros/spectrum",
+]
+emu_roms = ["devela_micros?/emu_roms"]
 
 
 [dependencies]
@@ -253,3 +257,8 @@ required-features = ["crossterm"]
 name = "devela-spectrum-crossterm"
 path = "src/bin/spectrum_crossterm.rs"
 required-features = ["emu_crossterm"]
+
+[[bin]]
+name = "devela-spectrum-sdl3"
+path = "src/bin/spectrum_sdl3.rs"
+required-features = ["emu_sdl3"]

@@ -42,8 +42,22 @@ The terminal example exits on Escape. The image example writes `xor.ppm` and
 
 ### ZX Spectrum emulator
 
-`devela-spectrum-crossterm` is the [emulator](../micros/src/bin/spectrum/README.md) of
-`devela_micros` in any terminal that Crossterm supports. With `cpal` it also has sound,
+The [emulator](../micros/src/bin/spectrum/README.md) of `devela_micros` is here also
+in other systems: in a window with SDL3, or in a terminal with Crossterm.
+
+`devela-spectrum-sdl3` has the same menu, keys and options as `devela-spectrum-x11`,
+the sound of the system, and gamepads:
+
+```sh
+cargo run --release -p devela_extend --bin devela-spectrum-sdl3 \
+    -F emu_sdl3,emu_roms,sdl3_build -- game.tap
+```
+
+With `sdl3_build` it includes SDL3 in the executable, that needs CMake, and in Linux the headers
+of the X11 and Wayland libraries that it has to support. Without it, it uses the one of the system.
+It's tested on Linux with X11, and on Windows only with Wine.
+
+`devela-spectrum-crossterm` runs in any terminal that Crossterm supports. With `cpal` it also has sound,
 in the first of PipeWire, PulseAudio or the default device that works.
 
 ```sh
