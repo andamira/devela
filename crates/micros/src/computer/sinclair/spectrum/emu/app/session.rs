@@ -10,13 +10,13 @@ use super::{
     host::{self, file_name, prelude::*},
     info::{Info, describe_new_tape},
     layout::{Border, Framing},
-    menu::{self, Choices, Item},
+    menu::{self, Item, turn},
     sound::{self, Player},
     tapes::{self, Choice, Media},
     volume::Volume,
 };
 use core::mem;
-use devela::{Duration, EventKey, Key, KeyState, is};
+use devela::{Duration, EventKey, Key, KeyState, UiChoice, is};
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48BorderFrame, Spectrum48Host, Spectrum48Picture,
     SpectrumAttribute, SpectrumColor, SpectrumSound, SpectrumTape,
@@ -129,7 +129,7 @@ pub struct Spectrum48Session<'a> {
     /// Whether the status is always shown.
     status: bool,
     /// The ways of drawing it, if the frontend has more than one.
-    styles: Option<Choices>,
+    styles: Option<UiChoice<'static>>,
     overlay: Overlay,
     menu: menu::Menu,
     /// Whether it's stopped with the picture at sight.
@@ -275,7 +275,7 @@ impl<'a> Spectrum48Session<'a> {
             name,
             picture,
             framing,
-            styles: self.styles.as_ref(),
+            styles: self.styles,
             status,
             host: self.host(),
             paused: self.paused,
@@ -291,18 +291,14 @@ impl<'a> Spectrum48Session<'a> {
     pub fn set_releases(&mut self, releases: bool) {
         self.releases = releases;
     }
-    /// Sets the ways that the frontend has of drawing the picture, whether each one
-    /// is possible, and which one is used. They can be changed with F9 or in the menu.
-    pub(super) fn set_styles(
-        &mut self,
-        styles: impl IntoIterator<Item = (&'static str, bool)>,
-        chosen: &str,
-    ) {
-        self.styles = Some(Choices::new(styles, chosen));
+    /// Sets the ways that the frontend has of drawing the picture, with the ones that aren't
+    /// possible disabled. They can be changed with F9 or in the menu.
+    pub(super) fn set_styles(&mut self, styles: UiChoice<'static>) {
+        self.styles = Some(styles);
     }
-    /// Returns the name of the style that is used, if there's more than one.
-    pub(super) fn style(&self) -> Option<&'static str> {
-        self.styles.as_ref().map(Choices::chosen)
+    /// Returns the position of the style that is used, if there's more than one.
+    pub(super) fn style(&self) -> Option<usize> {
+        self.styles.map(|styles| styles.index())
     }
     /// Shows a message for a while.
     pub fn tell(&mut self, message: impl Into<String>) -> Change {
@@ -496,9 +492,9 @@ impl<'a> Spectrum48Session<'a> {
     fn change(&mut self, item: Item, forward: bool) -> Option<String> {
         Some(match item {
             Item::Style => {
-                let styles = self.styles.as_mut()?;
-                styles.change(forward);
-                format!("Style {}", styles.chosen())
+                let styles = turn(self.styles?, forward);
+                self.styles = Some(styles);
+                format!("Style {}", styles.value())
             }
             Item::Scale => {
                 self.framing.change_scale(forward);
@@ -694,7 +690,7 @@ mod _test {
         });
         let options = Options::default();
         let mut session = Session::live(Spectrum48Host::new(machine), media, player, options);
-        session.set_styles([("a", false), ("b", true), ("c", true)], "b");
+        session.set_styles(Item::Style.choice(&["a", "b", "c"], 1).with_enabled(0, false));
         session.advance().unwrap();
         assert_eq!(session.message(), Some("No sound: no server"));
 
@@ -715,7 +711,7 @@ mod _test {
         assert_eq!(press(&mut session, Key::Fn(1)), Change::Layout);
         assert_eq!(select(&mut session, "Style"), "b|[b]  c|Not here: a");
         assert_eq!(press(&mut session, Key::Right), Change::Layout);
-        assert_eq!((session.style(), session.message()), (Some("c"), None));
+        assert_eq!((session.style(), session.message()), (Some(2), None));
         assert_eq!(
             select(&mut session, "Border"),
             "auto|[auto]  full  thin  none|What is left around the screen, as big as possible"

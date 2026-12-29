@@ -13,6 +13,7 @@ use super::{
     args::Spectrum48Option as Opt,
     cli::Spectrum48Frontend,
     host::{self, prelude::*},
+    menu::{Item, position},
     session::{Spectrum48Change as Change, Spectrum48Session as Session},
 };
 use devela::{Duration, TermBackend, TermCap, TermCaps, TermMode, is};
@@ -60,10 +61,8 @@ where
 
     fn option(&mut self, name: &str, value: &str) -> Result<(), String> {
         is! { name != "--style", return Err(format!("unknown option {name}")) }
-        self.style = Some(Style::from_name(value).ok_or_else(|| {
-            let names = Style::ALL.map(Style::name).join(", ");
-            format!("expected --style with one of: {names}")
-        })?);
+        let styles = Item::Style.choice(&Style::NAMES, 0);
+        self.style = Some(Style::ALL[position(&styles, name, value)?]);
         Ok(())
     }
     fn run(&mut self, session: Session<'_>) -> Result<(), String> {
@@ -89,10 +88,9 @@ where
 
         let in_tmux = host::variable("TMUX").is_some();
         let best = self.style.unwrap_or_else(|| Style::best(caps, in_tmux));
-        let styles = Style::ALL.map(|style| (style.name(), style.is_supported(caps)));
-        session.set_styles(styles, best.name());
+        session.set_styles(best.choice(caps));
         let shape = |session: &Session<'_>| Shape {
-            style: session.style().and_then(Style::from_name).unwrap_or(best),
+            style: session.style().map_or(best, |i| Style::ALL[i]),
             framing: session.framing(),
         };
         let mut view = View::new(size, shape(&session))?;

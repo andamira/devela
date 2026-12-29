@@ -5,12 +5,8 @@
 //! The session does what is chosen, the same as with the keys that do it directly.
 //
 
-use super::{
-    host::prelude::*,
-    session::Spectrum48Change,
-    tapes::{cut_end, shown_part},
-};
-use devela::{EventKey, Key, KeyPad, KeyState, is};
+use super::{host::prelude::*, session::Spectrum48Change, tapes::cut_end};
+use devela::{EventKey, Key, KeyPad, KeyState, RouteList, UiChoice, UiId, UiKey, UiScope, is};
 
 /// Everything that can be changed or done.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,6 +39,17 @@ impl Item {
             Key::Fn(12) => Self::Tape,
             _ => return None,
         })
+    }
+    /// The menu identifies its rows by their items, as they aren't always the same.
+    const fn ui_key(self) -> UiKey {
+        UiKey::new(self as u64 + 1)
+    }
+    const fn id(self) -> UiId {
+        UiScope::ROOT.resolve(self.ui_key())
+    }
+    /// Returns the control for its options, with the one that is chosen.
+    pub(super) const fn choice<'a>(self, options: &'a [&'a str], index: usize) -> UiChoice<'a> {
+        UiChoice::new(self.ui_key(), self.label(), options, index)
     }
     const fn label(self) -> &'static str {
         match self {
@@ -97,51 +104,30 @@ impl Item {
     }
 }
 
-/// Some options where one is chosen, also with the ones that can't be.
-#[derive(Clone, Debug)]
-pub(super) struct Choices {
-    /// Their names, and whether they are possible.
-    options: Vec<(&'static str, bool)>,
-    at: usize,
+/// Returns the choice with the next option, or with the previous one.
+pub(super) const fn turn(choice: UiChoice<'_>, forward: bool) -> UiChoice<'_> {
+    is![forward, choice.next(), choice.prev()]
 }
-impl Choices {
-    pub(super) fn new(
-        options: impl IntoIterator<Item = (&'static str, bool)>,
-        chosen: &str,
-    ) -> Self {
-        let options: Vec<_> = options.into_iter().collect();
-        let at = options.iter().position(|(name, _)| *name == chosen).unwrap_or(0);
-        Self { options, at }
-    }
-    /// Creates them when everything is possible.
-    pub(super) fn all<const N: usize>(names: [&'static str; N], chosen: &str) -> Self {
-        Self::new(names.map(|name| (name, true)), chosen)
-    }
-    pub(super) fn chosen(&self) -> &'static str {
-        self.options[self.at].0
-    }
-    /// Chooses the next possible one, or the previous one.
-    pub(super) fn change(&mut self, forward: bool) {
-        let len = self.options.len();
-        let step = is![forward, 1, len - 1];
-        let mut others = (1..=len).map(|i| (self.at + i * step) % len);
-        self.at = others.find(|&at| self.options[at].1).unwrap_or(self.at);
-    }
-    /// Writes the possible ones, with the chosen one between brackets.
-    pub(super) fn describe(&self) -> String {
-        let options = self.options.iter().enumerate();
-        let options = options.filter(|(at, (_, possible))| *possible || *at == self.at);
-        let name = |(at, (name, _)): (usize, &(&str, bool))| {
-            is![at == self.at, format!("[{name}]"), name.to_string()]
-        };
-        options.map(name).collect::<Vec<_>>().join("  ")
-    }
-    /// Writes the ones that aren't possible, or nothing.
-    pub(super) fn describe_missing(&self) -> String {
-        let missing = self.options.iter().filter(|(_, possible)| !possible);
-        let missing: Vec<_> = missing.map(|(name, _)| *name).collect();
-        is![missing.is_empty(), String::new(), format!("Not here: {}", missing.join(", "))]
-    }
+/// Returns the position of the `value` given in the command line to an option.
+pub(super) fn position(choice: &UiChoice<'_>, name: &str, value: &str) -> Result<usize, String> {
+    let error = || format!("expected {name} with one of: {}", choice.options().join(", "));
+    choice.position(value).ok_or_else(error)
+}
+/// Writes the options that are possible, with the chosen one between brackets.
+fn describe(choice: &UiChoice<'_>) -> String {
+    let options = choice.options().iter().enumerate();
+    let options = options.filter_map(|(i, name)| match i == choice.index() {
+        true => Some(format!("[{name}]")),
+        false => choice.is_enabled(i).then(|| name.to_string()),
+    });
+    options.collect::<Vec<_>>().join("  ")
+}
+/// Writes the options that aren't possible, or nothing.
+pub(super) fn describe_disabled(choice: &UiChoice<'_>) -> String {
+    let options = choice.options().iter().enumerate();
+    let missing: Vec<_> =
+        options.filter(|(i, _)| !choice.is_enabled(*i)).map(|(_, name)| *name).collect();
+    is![missing.is_empty(), String::new(), format!("Not here: {}", missing.join(", "))]
 }
 
 /// What the menu shows of an item.
@@ -161,8 +147,8 @@ impl Row {
         }
     }
     /// Creates the one of some options, with something to tell about the chosen one.
-    pub(super) fn choices(item: Item, choices: &Choices, note: &str) -> Self {
-        Self::new(item, choices.chosen(), [&choices.describe(), note])
+    pub(super) fn choice(item: Item, choice: UiChoice<'_>, note: &str) -> Self {
+        Self::new(item, choice.value(), [&describe(&choice), note])
     }
 }
 
@@ -179,16 +165,11 @@ pub(super) enum Action {
 }
 
 /// Where the menu is. It's the same the next time that it's opened.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Menu {
-    selected: Item,
+    list: RouteList,
     /// Whether it shows the keys instead.
     pub(super) keys: bool,
-}
-impl Default for Menu {
-    fn default() -> Self {
-        Self { selected: Item::Style, keys: false }
-    }
 }
 impl Menu {
     /// The columns, and where the values start.
@@ -202,9 +183,9 @@ impl Menu {
     ];
     const SHORT_HELP: [&str; 2] = ["Arrows, Enter  Change, do", "Tab  Keys   Escape  Close"];
 
-    /// Returns which row is selected. The items aren't always the same.
+    /// Returns which row is selected: the first one, if the one that was isn't there.
     fn at(&self, rows: &[Row]) -> usize {
-        rows.iter().position(|row| row.item == self.selected).unwrap_or(0)
+        self.list.position(&ids(rows)).unwrap_or(0)
     }
 
     /// Handles a key.
@@ -222,16 +203,19 @@ impl Menu {
         }
         let at = self.at(rows);
         let item = rows[at].item;
-        let selected = match event.semantic {
-            Key::Up => at.checked_sub(1).unwrap_or(rows.len() - 1),
-            Key::Down => (at + 1) % rows.len(),
+        let step = match event.semantic {
+            Key::Up => -1,
+            Key::Down => 1,
             Key::Left | Key::Right if item.has_values() => {
                 return Action::Change(item, event.semantic == Key::Right);
             }
             Key::Enter | Key::Pad(KeyPad::Enter) if once => return Action::Do(item),
             _ => return Action::None,
         };
-        self.selected = rows[selected].item;
+        // What fits is only known when it's drawn.
+        let (ids, all) = (ids(rows), rows.len());
+        self.list.set_focus(&ids, at, all);
+        self.list.cycle_focus(&ids, step, all);
         Action::Show
     }
 
@@ -239,7 +223,8 @@ impl Menu {
     pub(super) fn page(&self, title: &str, rows: &[Row], room: [usize; 2]) -> Vec<String> {
         let width = room[0].min(Self::WIDTH);
         let at = self.at(rows);
-        let shown = shown_part(at, rows.len(), room[1].saturating_sub(Self::OTHERS).max(3));
+        let fit = room[1].saturating_sub(Self::OTHERS).max(3);
+        let shown = RouteList::visible_around(at, rows.len(), fit);
         // Always as wide, so that it doesn't move.
         let mut lines = vec![format!("{:<width$}", cut_end(title, width)), String::new()];
         for (i, Row { item, value, .. }) in
@@ -260,30 +245,32 @@ impl Menu {
     }
 }
 
+fn ids(rows: &[Row]) -> Vec<UiId> {
+    rows.iter().map(|row| row.item.id()).collect()
+}
+
 #[cfg(test)]
 mod _test {
     use super::*;
 
     #[test]
-    fn choices() {
-        let mut choices = Choices::new([("a", false), ("b", true), ("c", false), ("d", true)], "d");
-        assert_eq!((choices.chosen(), choices.describe().as_str()), ("d", "b  [d]"));
-        assert_eq!(choices.describe_missing(), "Not here: a, c");
-        for (forward, chosen) in [(true, "b"), (true, "d"), (false, "b"), (false, "d")] {
-            choices.change(forward);
-            assert_eq!(choices.chosen(), chosen);
-        }
-        // one that isn't possible can be there from the beginning
-        let mut choices = Choices::new([("a", true), ("b", false)], "b");
-        assert_eq!(choices.describe(), "a  [b]");
-        choices.change(true);
+    fn described_choices() {
+        let choice = Item::Style.choice(&["a", "b", "c"], 1).with_enabled(0, false);
         assert_eq!(
-            (choices.describe(), choices.describe_missing()),
-            ("[a]".into(), "Not here: b".into())
+            (describe(&choice), describe_disabled(&choice)),
+            ("[b]  c".into(), "Not here: a".into())
         );
-        choices.change(false);
-        assert_eq!(choices.chosen(), "a");
-        assert_eq!(Choices::all(["a", "b"], "a").describe_missing(), "");
+        // the chosen one is there even if it isn't possible
+        let choice = choice.with_enabled(1, false);
+        assert_eq!(
+            (describe(&choice), describe_disabled(&choice)),
+            ("[b]  c".into(), "Not here: a, b".into())
+        );
+        assert_eq!(turn(choice, false).value(), "c");
+        assert_eq!(describe_disabled(&Item::Style.choice(&["a"], 0)), "");
+        assert_eq!(position(&choice, "--style", "c"), Ok(2));
+        let error = "expected --style with one of: a, b, c";
+        assert_eq!(position(&choice, "--style", "d").unwrap_err(), error);
     }
     #[test]
     fn menu() {
@@ -323,8 +310,8 @@ mod _test {
         .map(|item| Row::new(item, &"ñ".repeat(60), [&"é".repeat(70), ""]));
         let mut menu = Menu::default();
         for room in [[80, 40], [60, 23], [40, 16], [20, 11]] {
-            for row in &rows {
-                menu.selected = row.item;
+            for (i, row) in rows.iter().enumerate() {
+                menu.list.set_focus(&ids(&rows), i, rows.len());
                 let page = menu.page(&"a".repeat(90), &rows, room);
                 assert_eq!(page.len(), (rows.len() + Menu::OTHERS).min(room[1]));
                 assert!(page.iter().all(|line| line.chars().count() <= room[0].min(Menu::WIDTH)));

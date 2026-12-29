@@ -19,15 +19,10 @@ pub(super) enum Scale {
 }
 impl Scale {
     pub(super) const ALL: [Self; 2] = [Self::Integer, Self::Fill];
+    pub(super) const NAMES: [&'static str; 2] = ["integer", "fill"];
 
     pub(super) const fn name(self) -> &'static str {
-        match self {
-            Self::Integer => "integer",
-            Self::Fill => "fill",
-        }
-    }
-    pub(super) fn from_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|scale| scale.name() == name)
+        Self::NAMES[self as usize]
     }
 }
 
@@ -172,12 +167,6 @@ mod _test {
                 size[0] >= display[0] && size[1] >= display[1]
             };
             assert!(fits(size) && !fits([size[0] - 1, size[1]]) && !fits([size[0], size[1] - 1]));
-        }
-    }
-    #[test]
-    fn scale_names() {
-        for scale in Scale::ALL {
-            assert_eq!(Scale::from_name(scale.name()), Some(scale));
         }
     }
     #[test]

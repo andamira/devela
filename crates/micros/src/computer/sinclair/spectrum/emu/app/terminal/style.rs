@@ -2,7 +2,8 @@
 //! The ways of showing a picture in a terminal.
 //
 
-use devela::{TermCap, TermCaps, TermTile, is};
+use super::super::menu::Item;
+use devela::{TermCap, TermCaps, TermTile, UiChoice, is, whilst};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Style {
@@ -23,6 +24,11 @@ impl Style {
         Self::Tile(TermTile::Quadrant),
         Self::Tile(TermTile::Half),
     ];
+    pub(super) const NAMES: [&'static str; 6] = {
+        let mut names = [""; 6];
+        whilst! { i in 0..6; { names[i] = Self::ALL[i].name(); }}
+        names
+    };
 
     pub(super) const fn name(self) -> &'static str {
         match self {
@@ -35,12 +41,16 @@ impl Style {
             Self::Tile(TermTile::Braille) => "braille",
         }
     }
-    pub(super) fn from_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|style| style.name() == name)
+    /// Returns the ways of drawing in a terminal, with the chosen one.
+    pub(super) fn choice(self, caps: TermCaps) -> UiChoice<'static> {
+        let at = Self::ALL.iter().position(|&style| style == self).unwrap_or(0);
+        let choice = Item::Style.choice(&Self::NAMES, at);
+        let styles = Self::ALL.iter().enumerate();
+        styles.fold(choice, |choice, (i, style)| choice.with_enabled(i, style.is_supported(caps)))
     }
 
     /// Whether the terminal says that it can show it. There's no way to ask about characters.
-    pub(super) fn is_supported(self, caps: TermCaps) -> bool {
+    fn is_supported(self, caps: TermCaps) -> bool {
         match self {
             Self::Kitty => caps.has(TermCap::KittyImage),
             Self::Sixel => caps.has(TermCap::Sixel),
@@ -67,8 +77,9 @@ fn styles() {
     assert_eq!([best(none, false), best(sixel, false)], ["quadrant", "sixel"]);
     let both = sixel.with_cap(TermCap::KittyImage);
     assert_eq!([best(both, false), best(both, true)], ["kitty", "sixel"]);
-    for style in Style::ALL {
-        assert_eq!(Style::from_name(style.name()), Some(style));
+    for (i, style) in Style::ALL.into_iter().enumerate() {
+        let choice = style.choice(sixel);
+        assert_eq!((choice.index(), choice.value()), (i, style.name()));
+        assert!(!choice.is_enabled(0) && (1..6).all(|i| choice.is_enabled(i)));
     }
-    assert_eq!(Style::from_name("braille"), None);
 }

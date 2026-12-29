@@ -6,10 +6,10 @@ use super::{
     fit::Scale,
     host::prelude::*,
     layout::{Border, Framing, Layout},
-    menu::{Choices, Item, Row},
+    menu::{Item, Row, describe_disabled},
     volume::Volume,
 };
-use devela::{Duration, is};
+use devela::{Duration, UiChoice, is};
 use devela_micros::{Spectrum48Host, SpectrumTape};
 
 /// What separates the parts of the status. It can be divided there.
@@ -25,7 +25,7 @@ pub(super) struct Info<'a, 'h> {
     pub(super) picture: &'a str,
     pub(super) framing: Framing,
     /// The ways of drawing it, if there's more than one.
-    pub(super) styles: Option<&'a Choices>,
+    pub(super) styles: Option<UiChoice<'a>>,
     /// Whether the status is always shown.
     pub(super) status: bool,
     /// The machine, if it's running.
@@ -59,27 +59,24 @@ impl Info<'_, '_> {
     pub(super) fn rows(&self) -> Vec<Row> {
         let mut rows = vec![];
         if let Some(styles) = self.styles {
-            rows.push(Row::choices(Item::Style, styles, &styles.describe_missing()));
+            rows.push(Row::choice(Item::Style, styles, &describe_disabled(&styles)));
         }
         let Framing { scale, border } = self.framing;
         let note = match scale {
             Scale::Integer => "Every pixel is equal",
             Scale::Fill => "It uses all the space",
         };
-        rows.push(Row::choices(Item::Scale, &self.framing.scales(), note));
+        rows.push(Row::choice(Item::Scale, self.framing.scales(), note));
         let note = match border {
             Border::Auto => "What is left around the screen, as big as possible",
             Border::Full => "The one of a television",
             Border::Thin => "The least that is well visible",
             Border::None => "",
         };
-        rows.push(Row::choices(Item::Border, &self.framing.borders(), note));
-        let status = Choices::all(["shown", "hidden"], is![self.status, "shown", "hidden"]);
-        rows.push(Row::choices(
-            Item::Status,
-            &status,
-            "It also appears when there's something to tell",
-        ));
+        rows.push(Row::choice(Item::Border, self.framing.borders(), note));
+        let note = "It also appears when there's something to tell";
+        let status = Item::Status.choice(&["shown", "hidden"], usize::from(!self.status));
+        rows.push(Row::choice(Item::Status, status, note));
         if let Some(host) = self.host {
             self.machine_rows(host, &mut rows);
         }
@@ -111,13 +108,13 @@ impl Info<'_, '_> {
         };
         let notes = [&describe_tape(tape), "Enter changes it, or takes it out"];
         rows.push(Row::new(Item::Tape, self.name, notes));
-        let speeds = ["normal", "full"];
-        let speeds = Choices::all(speeds, speeds[usize::from(host.is_tape_turbo())]);
-        rows.push(Row::choices(Item::TapeSpeed, &speeds, "Of the machine, while it plays"));
-        let starts = ["by itself", "by hand"];
-        let starts = Choices::all(starts, starts[usize::from(!tape.is_auto_play())]);
+        let turbo = usize::from(host.is_tape_turbo());
+        let speeds = Item::TapeSpeed.choice(&["normal", "full"], turbo);
+        rows.push(Row::choice(Item::TapeSpeed, speeds, "Of the machine, while it plays"));
+        let by_hand = usize::from(!tape.is_auto_play());
+        let starts = Item::TapeStart.choice(&["by itself", "by hand"], by_hand);
         let note = is![tape.is_auto_play(), "When the machine reads it", "With F5"];
-        rows.push(Row::choices(Item::TapeStart, &starts, note));
+        rows.push(Row::choice(Item::TapeStart, starts, note));
     }
     /// Returns the lines of the keys.
     pub(super) fn keys(&self) -> Vec<String> {
@@ -279,9 +276,9 @@ mod _test {
 
         // what can't be changed isn't there, or it's told why
         assert_eq!(row(&info(&host), Item::Style), None);
-        let styles = Choices::new([("kitty", false), ("octant", true)], "octant");
+        let styles = Item::Style.choice(&["kitty", "octant"], 1).with_enabled(0, false);
         let lost = Info {
-            styles: Some(&styles),
+            styles: Some(styles),
             lost: Some(("why", true)),
             ..info(&host)
         };
@@ -291,7 +288,7 @@ mod _test {
         assert_eq!(row(&mute, Item::Sound).unwrap(), "none|This version doesn't have it|");
         assert_eq!(row(&mute, Item::Volume), None);
 
-        let still = Info { host: None, styles: Some(&styles), ..info(&host) };
+        let still = Info { host: None, styles: Some(styles), ..info(&host) };
         assert_eq!(still.status(), "a.tap · F1 menu · 2x");
         let items: Vec<_> = still.rows().iter().map(|row| row.item).collect();
         let expected = [Item::Style, Item::Scale, Item::Border, Item::Status, Item::Save];

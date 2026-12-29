@@ -5,10 +5,10 @@
 use super::{
     fit::{Scale, exact, fit},
     host::prelude::*,
-    menu::Choices,
+    menu::{Item, position, turn},
 };
 use core::{iter, ops::Range};
-use devela::is;
+use devela::{UiChoice, is};
 use devela_micros::Spectrum48Picture;
 
 /// The size of the screen inside the border, in pixels.
@@ -36,39 +36,25 @@ impl Framing {
     /// Sets one of its options, like a frontend does.
     pub(super) fn option(&mut self, name: &str, value: &str) -> Result<(), String> {
         match name {
-            "--border" => {
-                self.border = Border::from_name(value).ok_or_else(|| {
-                    let names = Border::ALL.map(Border::name).join(", ");
-                    format!("expected --border with one of: {names}")
-                })?;
-            }
-            "--scale" => {
-                self.scale = Scale::from_name(value).ok_or_else(|| {
-                    let names = Scale::ALL.map(Scale::name).join(", ");
-                    format!("expected --scale with one of: {names}")
-                })?;
-            }
+            "--border" => self.border = Border::ALL[position(&self.borders(), name, value)?],
+            "--scale" => self.scale = Scale::ALL[position(&self.scales(), name, value)?],
             _ => return Err(format!("unknown option {name}")),
         }
         Ok(())
     }
-    pub(super) fn scales(self) -> Choices {
-        Choices::all(Scale::ALL.map(Scale::name), self.scale.name())
+    pub(super) const fn scales(self) -> UiChoice<'static> {
+        Item::Scale.choice(&Scale::NAMES, self.scale as usize)
     }
-    pub(super) fn borders(self) -> Choices {
-        Choices::all(Border::ALL.map(Border::name), self.border.name())
+    pub(super) const fn borders(self) -> UiChoice<'static> {
+        Item::Border.choice(&Border::NAMES, self.border as usize)
     }
     /// Changes the scale to the next one, or to the previous one.
     pub(super) fn change_scale(&mut self, forward: bool) {
-        let mut scales = self.scales();
-        scales.change(forward);
-        self.scale = Scale::from_name(scales.chosen()).unwrap_or(self.scale);
+        self.scale = Scale::ALL[turn(self.scales(), forward).index()];
     }
     /// Changes the border to the next one, or to the previous one.
     pub(super) fn change_border(&mut self, forward: bool) {
-        let mut borders = self.borders();
-        borders.change(forward);
-        self.border = Border::from_name(borders.chosen()).unwrap_or(self.border);
+        self.border = Border::ALL[turn(self.borders(), forward).index()];
     }
 }
 
@@ -87,17 +73,10 @@ impl Border {
     /// The border that a television usually shows, in pixels.
     pub(super) const FULL: [u16; 2] = [32, 24];
     pub(super) const ALL: [Self; 4] = [Self::Auto, Self::Full, Self::Thin, Self::None];
+    pub(super) const NAMES: [&'static str; 4] = ["auto", "full", "thin", "none"];
 
     pub(super) const fn name(self) -> &'static str {
-        match self {
-            Self::Auto => "auto",
-            Self::Full => "full",
-            Self::Thin => "thin",
-            Self::None => "none",
-        }
-    }
-    pub(super) fn from_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|border| border.name() == name)
+        Self::NAMES[self as usize]
     }
 
     /// The cells at each side, and above and below, that can't be used for the screen.
@@ -338,6 +317,7 @@ mod _test {
         assert!(framing.option("--other", "").is_err());
         assert!(framing.option("--scale", "2").is_err() && framing.option("--border", "").is_err());
         assert_eq!(framing, Framing { border: Border::Thin, scale: Scale::Fill });
+        assert_eq!((framing.border.name(), framing.scale.name()), ("thin", "fill"));
         framing.change_scale(true);
         framing.change_border(true);
         assert_eq!(framing, Framing { border: Border::None, scale: Scale::Integer });
@@ -453,11 +433,5 @@ mod _test {
         );
         // enlarged
         assert_eq!(spans(1, 512, 0, 256)[..4], [47..48, 48..49, 48..49, 49..50]);
-    }
-    #[test]
-    fn names() {
-        for border in Border::ALL {
-            assert_eq!(Border::from_name(border.name()), Some(border));
-        }
     }
 }
