@@ -12,6 +12,7 @@ crate::mods_in! {
     mod _test;
 
     mod codec; // the packets and their values
+    mod connection; // the socket of a stream
     mod places; // where the server and the cookie are
     mod error; // PulseWireError
     mod list; // the devices

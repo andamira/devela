@@ -2,10 +2,10 @@
 //! Defines [`PulseWireStream`].
 //
 
-use super::{codec::*, places};
+use super::{codec::*, connection::Connection};
+use crate::LinuxFd;
 use crate::{AudioChannel, AudioChannels, PcmBuf, PcmSample, PcmSampleType, PcmSpec};
 use crate::{CStr, PulseConfig, PulseWireError, is, whilst};
-use crate::{Duration, Linux, LinuxFd, LinuxInstant, LinuxPollFd, TimeSource};
 
 /// The volume that leaves the samples as they are.
 const NORMAL_VOLUME: u32 = 0x10000;
@@ -35,7 +35,7 @@ const PLANAR_SAMPLES: usize = 1024;
 /// so call [`drain`](Self::drain) to hear the end.
 #[derive(Debug)]
 pub struct PulseWireStream {
-    socket: LinuxFd,
+    connection: Connection,
     spec: PcmSpec,
     /// The channel of the packets with its samples.
     channel: u32,
@@ -45,9 +45,6 @@ pub struct PulseWireStream {
     requested: usize,
     underflows: u32,
     paused: bool,
-    /// The tag of the last command.
-    tag: u32,
-    inbox: Inbox,
 }
 
 impl PulseWireStream {
@@ -310,8 +307,7 @@ impl PulseWireStream {
         let Some(format) = sample_format(spec.sample) else {
             return Err(PulseWireError::UnsupportedSample(spec.sample));
         };
-        let socket = places::find_server(|path| Linux::connect_unix(path).ok())
-            .ok_or(PulseWireError::NoServer)?;
+        let socket = Connection::find()?;
         Self::connect(socket, sink, spec, format, config)
     }
     /// Creates the stream through a socket already connected to the server.
@@ -322,36 +318,17 @@ impl PulseWireStream {
         format: u8,
         config: PulseConfig,
     ) -> Result<Self, PulseWireError> {
-        let inbox = Inbox::new();
         let mut stream = Self {
-            socket,
+            connection: Connection::open(socket, config.app_name)?,
             spec,
             channel: CONTROL,
             index: CONTROL,
             requested: 0,
             underflows: 0,
             paused: false,
-            tag: 0,
-            inbox,
         };
-        stream.authenticate()?;
-        stream.set_name(config)?;
         stream.create(sink, format, config)?;
         Ok(stream)
-    }
-    fn authenticate(&mut self) -> Result<(), PulseWireError> {
-        let mut packet = self.command(AUTH);
-        packet.u32(VERSION);
-        packet.arbitrary(&places::cookie());
-        let version = self.call(packet)?.u32(0).ok_or(PulseWireError::Protocol)?;
-        // The high bits of the reply are flags.
-        is! { version & 0xFFFF < VERSION, return Err(PulseWireError::Protocol) }
-        Ok(())
-    }
-    fn set_name(&mut self, config: PulseConfig) -> Result<(), PulseWireError> {
-        let mut packet = self.command(SET_CLIENT_NAME);
-        packet.properties(&[(b"application.name", config.app_name.to_bytes())]);
-        self.call(packet).map(|_| ())
     }
     fn create(
         &mut self,
@@ -397,45 +374,27 @@ impl PulseWireStream {
 
 impl PulseWireStream {
     fn command(&mut self, command: u32) -> Packet {
-        self.tag = self.tag.wrapping_add(1);
-        Packet::new(command, self.tag)
+        self.connection.command(command)
     }
     /// Sends a command, whose reply is ignored unless it's awaited.
-    fn request(&mut self, mut packet: Packet) -> Result<(), PulseWireError> {
-        let bytes = packet.finish().ok_or(PulseWireError::NameTooLong)?;
-        Linux::send_socket_all(self.socket.as_raw(), bytes)?;
-        Ok(())
+    fn request(&mut self, packet: Packet) -> Result<(), PulseWireError> {
+        self.connection.request(packet)
     }
     /// Sends a command and waits for its reply.
     fn call(&mut self, packet: Packet) -> Result<Reply, PulseWireError> {
         self.request(packet)?;
         loop {
             match self.process(true)? {
-                Some(Incoming::Reply { tag, values }) if tag == self.tag => return Ok(values),
+                Some(Incoming::Reply { tag, values }) if tag == self.connection.tag() => {
+                    return Ok(values);
+                }
                 _ => {}
             }
         }
     }
     /// Handles the next command of the server, if there's one or if asked to wait.
     fn process(&mut self, wait: bool) -> Result<Option<Incoming>, PulseWireError> {
-        let socket = self.socket.as_raw();
-        let mut deadline: Option<u64> = None;
-        let incoming = self.inbox.next(|buf| {
-            loop {
-                match Linux::recv_socket(socket, buf, false)? {
-                    Some(0) => return Err(PulseWireError::Closed),
-                    None if wait => {
-                        let now: u64 = LinuxInstant::time_now();
-                        let end = *deadline.get_or_insert(now + TIMEOUT);
-                        is! { now >= end, return Err(PulseWireError::Timeout) }
-                        // It can return early, like after a signal.
-                        let mut fds = [LinuxPollFd::new(socket, LinuxPollFd::IN)];
-                        Linux::poll_fds(&mut fds, Some(Duration::from_nanos(end - now)))?;
-                    }
-                    received => return Ok(received),
-                }
-            }
-        })?;
+        let incoming = self.connection.next(wait)?;
         match incoming {
             Some(Incoming::Request { channel, bytes }) if channel == self.channel => {
                 self.requested = self.requested.saturating_add(bytes as usize);
@@ -446,7 +405,6 @@ impl PulseWireStream {
             Some(Incoming::Killed { channel }) if channel == self.channel => {
                 return Err(PulseWireError::Closed);
             }
-            Some(Incoming::Error { code, .. }) => return Err(PulseWireError::Server(code)),
             _ => {}
         }
         Ok(incoming)
@@ -468,8 +426,8 @@ impl PulseWireStream {
         let most = 0x10000 / self.spec.frame_bytes() * self.spec.frame_bytes();
         for piece in bytes.chunks(most) {
             let header = header(piece.len() as u32, self.channel);
-            Linux::send_socket_all(self.socket.as_raw(), &header)?;
-            Linux::send_socket_all(self.socket.as_raw(), piece)?;
+            self.connection.send(&header)?;
+            self.connection.send(piece)?;
             self.requested = self.requested.saturating_sub(piece.len());
         }
         Ok(())
