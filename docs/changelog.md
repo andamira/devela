@@ -365,6 +365,8 @@ while making its foundations lighter and more independently usable.
 - share the decomposition kernel between both Unix timestamp types.
 
 ### phys::unit
+- breaking: rename `UnitSi` to `PrefixSi`, `UnitBi` to `PrefixBi`, the trait `Unit` to `UnitPrefix`,
+  and the variant `None` of both enums to `One`.
 - fix integer conversions from and to fractional SI prefixes, which now work from the exponents.
   The remainder of `convert_i64` and `convert_i128` is now in units of `from`.
 - fix `reduce` losing the sign, and `reduce_i64` and `reduce_i128` not reducing negative values.

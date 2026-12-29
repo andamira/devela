@@ -1,21 +1,21 @@
 //
-//! Unit prefixes traits.
+//! Unit prefixes trait.
 //
 // TOC
-// - trait Unit
-// - impl Unit for UnitBi, UnitSi.
+// - trait UnitPrefix
+// - impl UnitPrefix for PrefixBi, PrefixSi.
 
-use super::{UnitBi, UnitSi};
+use super::{PrefixBi, PrefixSi};
 #[cfg(feature = "alloc")]
 use crate::Vec;
 
 #[doc = crate::_tags!(num)]
 /// Common trait for unit prefixes.
 #[doc = crate::_doc_meta!{
-    location("phys/unit", trait Unit),
+    location("phys/unit", trait UnitPrefix),
 }]
 /// - <https://en.wikipedia.org/wiki/Unit_of_measurement>
-pub trait Unit: Sized {
+pub trait UnitPrefix: Sized {
     /// Returns the symbol of the prefix.
     #[must_use]
     fn symbol(&self) -> &str;
@@ -109,10 +109,10 @@ pub trait Unit: Sized {
 
 // -----------------------------------------------------------------------------
 
-macro_rules! _impl_unit {
-    ($($t:ty),+) => { $( _impl_unit![@$t]; )+ };
+macro_rules! _impl_unit_prefix {
+    ($($t:ty),+) => { $( _impl_unit_prefix![@$t]; )+ };
     (@$t:ty) => {
-        impl Unit for $t {
+        impl UnitPrefix for $t {
             fn symbol(&self) -> &str { self.symbol() }
             fn symbol_ascii(&self) -> &str { self.symbol_ascii() }
             fn name(&self) -> &str { self.name() }
@@ -156,4 +156,4 @@ macro_rules! _impl_unit {
         }
     };
 }
-_impl_unit![UnitBi, UnitSi];
+_impl_unit_prefix![PrefixBi, PrefixSi];

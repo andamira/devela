@@ -12,13 +12,13 @@ use crate::{Vec, vec_ as vec};
 #[doc = crate::_tags!(num)]
 /// Binary unit prefixes.
 #[doc = crate::_doc_meta!{
-    location("phys/unit", enum UnitBi),
-    test_size_of(UnitBi = 1|8; niche Option),
+    location("phys/unit", enum PrefixBi),
+    test_size_of(PrefixBi = 1|8; niche Option),
 }]
 /// - <https://en.wikipedia.org/wiki/Binary_prefix>
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum UnitBi {
+pub enum PrefixBi {
     /// 2^80.
     Yobi = 80,
     /// 2^70.
@@ -38,12 +38,12 @@ pub enum UnitBi {
     #[doc = crate::_tags!(init)]
     /// 2^0 (no prefix).
     #[default]
-    None = 0,
+    One = 0,
 }
 
 /// # Aliases.
 #[allow(non_upper_case_globals)]
-impl UnitBi {
+impl PrefixBi {
     /// Alias of `Yobi`.
     pub const Yi: Self = Self::Yobi;
     /// Alias of `Yobi`.
@@ -80,27 +80,27 @@ impl UnitBi {
     pub const K: Self = Self::Kibi;
 }
 
-impl UnitBi {
+impl PrefixBi {
     /// Returns the symbol of the prefix.
     ///
     /// # Examples
     /// ```
-    /// use devela::UnitBi;
+    /// use devela::PrefixBi;
     ///
-    /// assert_eq![UnitBi::Gibi.symbol(), "Gi"];
+    /// assert_eq![PrefixBi::Gibi.symbol(), "Gi"];
     /// ```
     #[must_use]
     pub const fn symbol(&self) -> &str {
         match self {
-            UnitBi::Yobi => "Yi",
-            UnitBi::Zebi => "Zi",
-            UnitBi::Exbi => "Ei",
-            UnitBi::Pebi => "Pi",
-            UnitBi::Tebi => "Ti",
-            UnitBi::Gibi => "Gi",
-            UnitBi::Mebi => "Mi",
-            UnitBi::Kibi => "Ki",
-            UnitBi::None => "",
+            PrefixBi::Yobi => "Yi",
+            PrefixBi::Zebi => "Zi",
+            PrefixBi::Exbi => "Ei",
+            PrefixBi::Pebi => "Pi",
+            PrefixBi::Tebi => "Ti",
+            PrefixBi::Gibi => "Gi",
+            PrefixBi::Mebi => "Mi",
+            PrefixBi::Kibi => "Ki",
+            PrefixBi::One => "",
         }
     }
     /// Returns the ASCII symbol of the prefix.
@@ -113,15 +113,15 @@ impl UnitBi {
     #[must_use]
     pub const fn name(&self) -> &str {
         match self {
-            UnitBi::Yobi => "yobi",
-            UnitBi::Zebi => "zebi",
-            UnitBi::Exbi => "exbi",
-            UnitBi::Pebi => "pebi",
-            UnitBi::Tebi => "tebi",
-            UnitBi::Gibi => "gibi",
-            UnitBi::Mebi => "mebi",
-            UnitBi::Kibi => "kibi",
-            UnitBi::None => "",
+            PrefixBi::Yobi => "yobi",
+            PrefixBi::Zebi => "zebi",
+            PrefixBi::Exbi => "exbi",
+            PrefixBi::Pebi => "pebi",
+            PrefixBi::Tebi => "tebi",
+            PrefixBi::Gibi => "gibi",
+            PrefixBi::Mebi => "mebi",
+            PrefixBi::Kibi => "kibi",
+            PrefixBi::One => "",
         }
     }
 
@@ -135,15 +135,15 @@ impl UnitBi {
     #[must_use]
     pub const fn exp(&self) -> i32 {
         match self {
-            UnitBi::Yobi => 80,
-            UnitBi::Zebi => 70,
-            UnitBi::Exbi => 60,
-            UnitBi::Pebi => 50,
-            UnitBi::Tebi => 40,
-            UnitBi::Gibi => 30,
-            UnitBi::Mebi => 20,
-            UnitBi::Kibi => 10,
-            UnitBi::None => 0,
+            PrefixBi::Yobi => 80,
+            PrefixBi::Zebi => 70,
+            PrefixBi::Exbi => 60,
+            PrefixBi::Pebi => 50,
+            PrefixBi::Tebi => 40,
+            PrefixBi::Gibi => 30,
+            PrefixBi::Mebi => 20,
+            PrefixBi::Kibi => 10,
+            PrefixBi::One => 0,
         }
     }
 
@@ -151,15 +151,15 @@ impl UnitBi {
     #[must_use]
     pub const fn factor(&self) -> f64 {
         match self {
-            UnitBi::Yobi => 1_208_925_819_614_629_174_706_176.,
-            UnitBi::Zebi => 1_180_591_620_717_411_303_424.,
-            UnitBi::Exbi => 1_152_921_504_606_846_976.,
-            UnitBi::Pebi => 1_125_899_906_842_624.,
-            UnitBi::Tebi => 1_099_511_627_776.,
-            UnitBi::Gibi => 1_073_741_824.,
-            UnitBi::Mebi => 1_048_576.,
-            UnitBi::Kibi => 1_024.,
-            UnitBi::None => 1.,
+            PrefixBi::Yobi => 1_208_925_819_614_629_174_706_176.,
+            PrefixBi::Zebi => 1_180_591_620_717_411_303_424.,
+            PrefixBi::Exbi => 1_152_921_504_606_846_976.,
+            PrefixBi::Pebi => 1_125_899_906_842_624.,
+            PrefixBi::Tebi => 1_099_511_627_776.,
+            PrefixBi::Gibi => 1_073_741_824.,
+            PrefixBi::Mebi => 1_048_576.,
+            PrefixBi::Kibi => 1_024.,
+            PrefixBi::One => 1.,
         }
     }
 
@@ -169,13 +169,13 @@ impl UnitBi {
     #[must_use]
     pub const fn factor_i64_checked(&self) -> Option<i64> {
         match self {
-            UnitBi::Exbi => Some(1_152_921_504_606_846_976),
-            UnitBi::Pebi => Some(1_125_899_906_842_624),
-            UnitBi::Tebi => Some(1_099_511_627_776),
-            UnitBi::Gibi => Some(1_073_741_824),
-            UnitBi::Mebi => Some(1_048_576),
-            UnitBi::Kibi => Some(1_024),
-            UnitBi::None => Some(1),
+            PrefixBi::Exbi => Some(1_152_921_504_606_846_976),
+            PrefixBi::Pebi => Some(1_125_899_906_842_624),
+            PrefixBi::Tebi => Some(1_099_511_627_776),
+            PrefixBi::Gibi => Some(1_073_741_824),
+            PrefixBi::Mebi => Some(1_048_576),
+            PrefixBi::Kibi => Some(1_024),
+            PrefixBi::One => Some(1),
             _ => None,
         }
     }
@@ -186,13 +186,13 @@ impl UnitBi {
     #[must_use]
     pub const fn factor_i64(&self) -> i64 {
         match self {
-            UnitBi::Exbi => 1_152_921_504_606_846_976,
-            UnitBi::Pebi => 1_125_899_906_842_624,
-            UnitBi::Tebi => 1_099_511_627_776,
-            UnitBi::Gibi => 1_073_741_824,
-            UnitBi::Mebi => 1_048_576,
-            UnitBi::Kibi => 1_024,
-            UnitBi::None => 1,
+            PrefixBi::Exbi => 1_152_921_504_606_846_976,
+            PrefixBi::Pebi => 1_125_899_906_842_624,
+            PrefixBi::Tebi => 1_099_511_627_776,
+            PrefixBi::Gibi => 1_073_741_824,
+            PrefixBi::Mebi => 1_048_576,
+            PrefixBi::Kibi => 1_024,
+            PrefixBi::One => 1,
             _ => 0,
         }
     }
@@ -200,8 +200,8 @@ impl UnitBi {
     /// Returns the multiplication factor for the binary prefix as an `i128`.
     pub const fn factor_i128(&self) -> i128 {
         match self {
-            UnitBi::Yobi => 1_208_925_819_614_629_174_706_176,
-            UnitBi::Zebi => 1_180_591_620_717_411_303_424,
+            PrefixBi::Yobi => 1_208_925_819_614_629_174_706_176,
+            PrefixBi::Zebi => 1_180_591_620_717_411_303_424,
             _ => self.factor_i64() as i128,
         }
     }
@@ -260,15 +260,31 @@ impl UnitBi {
     #[must_use]
     pub fn reduce(value: f64) -> (f64, Self) {
         match value.abs() {
-            abs if abs >= UnitBi::Yobi.factor() => (value / UnitBi::Yobi.factor(), UnitBi::Yobi),
-            abs if abs >= UnitBi::Zebi.factor() => (value / UnitBi::Zebi.factor(), UnitBi::Zebi),
-            abs if abs >= UnitBi::Exbi.factor() => (value / UnitBi::Exbi.factor(), UnitBi::Exbi),
-            abs if abs >= UnitBi::Pebi.factor() => (value / UnitBi::Pebi.factor(), UnitBi::Pebi),
-            abs if abs >= UnitBi::Tebi.factor() => (value / UnitBi::Tebi.factor(), UnitBi::Tebi),
-            abs if abs >= UnitBi::Gibi.factor() => (value / UnitBi::Gibi.factor(), UnitBi::Gibi),
-            abs if abs >= UnitBi::Mebi.factor() => (value / UnitBi::Mebi.factor(), UnitBi::Mebi),
-            abs if abs >= UnitBi::Kibi.factor() => (value / UnitBi::Kibi.factor(), UnitBi::Kibi),
-            _ => (value, UnitBi::None),
+            abs if abs >= PrefixBi::Yobi.factor() => {
+                (value / PrefixBi::Yobi.factor(), PrefixBi::Yobi)
+            }
+            abs if abs >= PrefixBi::Zebi.factor() => {
+                (value / PrefixBi::Zebi.factor(), PrefixBi::Zebi)
+            }
+            abs if abs >= PrefixBi::Exbi.factor() => {
+                (value / PrefixBi::Exbi.factor(), PrefixBi::Exbi)
+            }
+            abs if abs >= PrefixBi::Pebi.factor() => {
+                (value / PrefixBi::Pebi.factor(), PrefixBi::Pebi)
+            }
+            abs if abs >= PrefixBi::Tebi.factor() => {
+                (value / PrefixBi::Tebi.factor(), PrefixBi::Tebi)
+            }
+            abs if abs >= PrefixBi::Gibi.factor() => {
+                (value / PrefixBi::Gibi.factor(), PrefixBi::Gibi)
+            }
+            abs if abs >= PrefixBi::Mebi.factor() => {
+                (value / PrefixBi::Mebi.factor(), PrefixBi::Mebi)
+            }
+            abs if abs >= PrefixBi::Kibi.factor() => {
+                (value / PrefixBi::Kibi.factor(), PrefixBi::Kibi)
+            }
+            _ => (value, PrefixBi::One),
         }
     }
 
@@ -279,15 +295,21 @@ impl UnitBi {
     #[must_use]
     pub const fn reduce_i64(value: i64) -> (i64, Self, i64) {
         let abs = value.unsigned_abs();
-        const PREFIXES: [UnitBi; 6] =
-            [UnitBi::Exbi, UnitBi::Pebi, UnitBi::Tebi, UnitBi::Gibi, UnitBi::Mebi, UnitBi::Kibi];
+        const PREFIXES: [PrefixBi; 6] = [
+            PrefixBi::Exbi,
+            PrefixBi::Pebi,
+            PrefixBi::Tebi,
+            PrefixBi::Gibi,
+            PrefixBi::Mebi,
+            PrefixBi::Kibi,
+        ];
         whilst! { i in 0..PREFIXES.len(); {
             let factor = PREFIXES[i].factor_i64();
             if abs >= factor as u64 {
                 return (value / factor, PREFIXES[i], value % factor);
             }
         }}
-        (value, UnitBi::None, 0)
+        (value, PrefixBi::One, 0)
     }
 
     /// Reduces `value`, in base units, to the largest prefix that fits in it,
@@ -297,15 +319,15 @@ impl UnitBi {
     #[must_use]
     pub const fn reduce_i128(value: i128) -> (i128, Self, i128) {
         let abs = value.unsigned_abs();
-        const PREFIXES: [UnitBi; 8] = [
-            UnitBi::Yobi,
-            UnitBi::Zebi,
-            UnitBi::Exbi,
-            UnitBi::Pebi,
-            UnitBi::Tebi,
-            UnitBi::Gibi,
-            UnitBi::Mebi,
-            UnitBi::Kibi,
+        const PREFIXES: [PrefixBi; 8] = [
+            PrefixBi::Yobi,
+            PrefixBi::Zebi,
+            PrefixBi::Exbi,
+            PrefixBi::Pebi,
+            PrefixBi::Tebi,
+            PrefixBi::Gibi,
+            PrefixBi::Mebi,
+            PrefixBi::Kibi,
         ];
         whilst! { i in 0..PREFIXES.len(); {
             let factor = PREFIXES[i].factor_i128();
@@ -313,7 +335,7 @@ impl UnitBi {
                 return (value / factor, PREFIXES[i], value % factor);
             }
         }}
-        (value, UnitBi::None, 0)
+        (value, PrefixBi::One, 0)
     }
 
     /// Reduces the given value to a chain of appropriate binary prefixes as an `f64`,
@@ -322,7 +344,7 @@ impl UnitBi {
     #[cfg(feature = "alloc")]
     #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
     pub fn reduce_chain(value: f64, threshold: f64) -> Vec<(f64, Self)> {
-        is! { value == 0.0, return vec![(0.0, UnitBi::None)] }
+        is! { value == 0.0, return vec![(0.0, PrefixBi::One)] }
 
         let mut result = Vec::new();
         let mut remainder = value;
@@ -341,7 +363,7 @@ impl UnitBi {
             is! { remainder.abs() < effective_threshold, break }
         }
         if remainder.abs() >= effective_threshold {
-            result.push((remainder, UnitBi::None));
+            result.push((remainder, PrefixBi::One));
         }
         result
     }
@@ -365,7 +387,7 @@ impl UnitBi {
             }
         }
         if remainder.abs() >= threshold.abs() {
-            result.push((remainder, UnitBi::None));
+            result.push((remainder, PrefixBi::One));
         }
         result
     }
@@ -386,72 +408,72 @@ impl UnitBi {
             is! { remainder.abs() < threshold.abs(), break }
         }
         if remainder.abs() > threshold.abs() {
-            result.push((remainder, UnitBi::None));
+            result.push((remainder, PrefixBi::One));
         }
         result
     }
 }
 
-impl UnitBi {
+impl PrefixBi {
     /// Returns an iterator in ascending order of magnitude.
     pub fn asc_iter() -> impl Iterator<Item = Self> {
-        const UNITS: [UnitBi; 9] = [
-            UnitBi::None,
-            UnitBi::Kibi,
-            UnitBi::Mebi,
-            UnitBi::Gibi,
-            UnitBi::Tebi,
-            UnitBi::Pebi,
-            UnitBi::Exbi,
-            UnitBi::Zebi,
-            UnitBi::Yobi,
+        const UNITS: [PrefixBi; 9] = [
+            PrefixBi::One,
+            PrefixBi::Kibi,
+            PrefixBi::Mebi,
+            PrefixBi::Gibi,
+            PrefixBi::Tebi,
+            PrefixBi::Pebi,
+            PrefixBi::Exbi,
+            PrefixBi::Zebi,
+            PrefixBi::Yobi,
         ];
         UNITS.iter().copied()
     }
 
     /// Returns an iterator in descending order of magnitude.
     pub fn desc_iter() -> impl Iterator<Item = Self> {
-        const UNITS: [UnitBi; 9] = [
-            UnitBi::Yobi,
-            UnitBi::Zebi,
-            UnitBi::Exbi,
-            UnitBi::Pebi,
-            UnitBi::Tebi,
-            UnitBi::Gibi,
-            UnitBi::Mebi,
-            UnitBi::Kibi,
-            UnitBi::None,
+        const UNITS: [PrefixBi; 9] = [
+            PrefixBi::Yobi,
+            PrefixBi::Zebi,
+            PrefixBi::Exbi,
+            PrefixBi::Pebi,
+            PrefixBi::Tebi,
+            PrefixBi::Gibi,
+            PrefixBi::Mebi,
+            PrefixBi::Kibi,
+            PrefixBi::One,
         ];
         UNITS.iter().copied()
     }
 }
 
-impl From<UnitBi> for f32 {
-    fn from(from: UnitBi) -> f32 {
+impl From<PrefixBi> for f32 {
+    fn from(from: PrefixBi) -> f32 {
         from.factor() as f32
     }
 }
-impl From<UnitBi> for f64 {
-    fn from(from: UnitBi) -> f64 {
+impl From<PrefixBi> for f64 {
+    fn from(from: PrefixBi) -> f64 {
         from.factor()
     }
 }
-impl From<UnitBi> for i64 {
-    fn from(from: UnitBi) -> i64 {
+impl From<PrefixBi> for i64 {
+    fn from(from: PrefixBi) -> i64 {
         from.factor_i64()
     }
 }
-impl From<UnitBi> for i128 {
-    fn from(from: UnitBi) -> i128 {
+impl From<PrefixBi> for i128 {
+    fn from(from: PrefixBi) -> i128 {
         from.factor_i128()
     }
 }
-__phys_unit_impl_try_from![UnitBi, i64 => i32, i16, u64, u32, u16];
-__phys_unit_impl_try_from![UnitBi, i128 => u128];
+__phys_unit_impl_try_from![PrefixBi, i64 => i32, i16, u64, u32, u16];
+__phys_unit_impl_try_from![PrefixBi, i128 => u128];
 
 #[cfg(test)]
 mod _test {
-    use super::UnitBi::{self, Exbi, Gibi, Kibi, Mebi, Yobi, Zebi};
+    use super::PrefixBi::{self, Exbi, Gibi, Kibi, Mebi, Yobi, Zebi};
     #[allow(unused_imports)]
     use crate::FloatConst;
     #[cfg(feature = "alloc")]
@@ -462,19 +484,19 @@ mod _test {
     #[test]
     fn unit_bi_reduce_i64() {
         let value = i64::from(Exbi);
-        let (reduced_value, unit, remainder) = UnitBi::reduce_i64(value);
+        let (reduced_value, unit, remainder) = PrefixBi::reduce_i64(value);
         assert_eq!(reduced_value, 1);
         assert_eq!(unit, Exbi);
         assert_eq!(remainder, 0);
 
         let value = 2_000_000_000; // Between Gibi and Tebi
-        let (reduced_value, unit, remainder) = UnitBi::reduce_i64(value);
+        let (reduced_value, unit, remainder) = PrefixBi::reduce_i64(value);
         assert_eq!(reduced_value, 1);
         assert_eq!(unit, Gibi);
         assert_eq!(remainder, 926_258_176); // 2_000_000_000 - 1_073_741_824
 
         let value = 2 * i64::from(Kibi) + 512;
-        let (reduced_value, unit, remainder) = UnitBi::reduce_i64(value);
+        let (reduced_value, unit, remainder) = PrefixBi::reduce_i64(value);
         assert_eq!(reduced_value, 2);
         assert_eq!(unit, Kibi);
         assert_eq!(remainder, 512);
@@ -483,13 +505,13 @@ mod _test {
     #[test]
     fn unit_bi_reduce_i128() {
         let value = Yobi.factor_i128();
-        let (reduced_value, unit, remainder) = UnitBi::reduce_i128(value);
+        let (reduced_value, unit, remainder) = PrefixBi::reduce_i128(value);
         assert_eq!(reduced_value, 1);
         assert_eq!(unit, Yobi);
         assert_eq!(remainder, 0);
 
         let value = i128::from(Zebi) + i128::from(Mebi);
-        let (reduced_value, unit, remainder) = UnitBi::reduce_i128(value);
+        let (reduced_value, unit, remainder) = PrefixBi::reduce_i128(value);
         assert_eq!(reduced_value, 1);
         assert_eq!(unit, Zebi);
         assert_eq!(remainder, Mebi.factor_i128());
@@ -505,54 +527,54 @@ mod _test {
 
         assert_eq![
             // single unit: 1Gi
-            UnitBi::reduce_chain(Gibi.factor(), margin),
+            PrefixBi::reduce_chain(Gibi.factor(), margin),
             vec![(1.0, Gibi)]
         ];
         assert_eq![
             // multiple unit: 1.5Gi
-            UnitBi::reduce_chain(1.5 * Gibi.factor(), margin),
+            PrefixBi::reduce_chain(1.5 * Gibi.factor(), margin),
             vec![(1.0, Gibi), (512.0, Mebi)]
         ];
         assert_eq![
             // 1Gi + 1Ki
-            UnitBi::reduce_chain(Gibi.factor() + Kibi.factor(), margin),
+            PrefixBi::reduce_chain(Gibi.factor() + Kibi.factor(), margin),
             vec![(1., Gibi), (1., Kibi)]
         ];
         assert_eq![
             // Small value (only 512Ki)
-            UnitBi::reduce_chain(Mebi.factor() / 2., margin),
+            PrefixBi::reduce_chain(Mebi.factor() / 2., margin),
             vec![(512., Kibi)]
         ];
         assert_eq![
             // Very large value (3Yi + 2Zi + 1Gi)
-            UnitBi::reduce_chain(3. * Yobi.factor() + 2. * Zebi.factor() + Gibi.factor(), margin),
+            PrefixBi::reduce_chain(3. * Yobi.factor() + 2. * Zebi.factor() + Gibi.factor(), margin),
             vec![(3.0, Yobi), (2.0, Zebi), (1.0, Gibi)]
         ];
         assert_eq![
             // Zero value
-            UnitBi::reduce_chain(0.0, margin),
-            vec![(0.0, UnitBi::None)]
+            PrefixBi::reduce_chain(0.0, margin),
+            vec![(0.0, PrefixBi::One)]
         ];
         assert_eq![
             // Fractional value (0.5 Gi)
-            UnitBi::reduce_chain(Gibi.factor() / 2., margin),
+            PrefixBi::reduce_chain(Gibi.factor() / 2., margin),
             vec![(512., Mebi)]
         ];
     }
 
     #[test]
     fn integer_conversions() {
-        use UnitBi::{Kibi, Mebi, None};
-        assert_eq!(UnitBi::convert_i64(5, Mebi, Kibi), (5 * 1024, 0));
-        assert_eq!(UnitBi::convert_i64(5 * 1024 + 7, Kibi, Mebi), (5, 7));
-        assert_eq!(UnitBi::convert_i64(i64::MAX, Mebi, None).0, i64::MAX);
-        assert_eq!(UnitBi::convert_i128(-3, Kibi, None), (-3 * 1024, 0));
+        use PrefixBi::{Kibi, Mebi, One};
+        assert_eq!(PrefixBi::convert_i64(5, Mebi, Kibi), (5 * 1024, 0));
+        assert_eq!(PrefixBi::convert_i64(5 * 1024 + 7, Kibi, Mebi), (5, 7));
+        assert_eq!(PrefixBi::convert_i64(i64::MAX, Mebi, One).0, i64::MAX);
+        assert_eq!(PrefixBi::convert_i128(-3, Kibi, One), (-3 * 1024, 0));
     }
     #[test]
     fn reduce_keeps_the_sign() {
-        assert_eq!(UnitBi::reduce(-5.0 * UnitBi::Kibi.factor()), (-5.0, UnitBi::Kibi));
-        assert_eq!(UnitBi::reduce_i64(-5 * 1024 - 1), (-5, UnitBi::Kibi, -1));
-        assert_eq!(UnitBi::reduce_i64(i64::MIN).1, UnitBi::Exbi);
-        assert_eq!(UnitBi::reduce_i64(0), (0, UnitBi::None, 0));
+        assert_eq!(PrefixBi::reduce(-5.0 * PrefixBi::Kibi.factor()), (-5.0, PrefixBi::Kibi));
+        assert_eq!(PrefixBi::reduce_i64(-5 * 1024 - 1), (-5, PrefixBi::Kibi, -1));
+        assert_eq!(PrefixBi::reduce_i64(i64::MIN).1, PrefixBi::Exbi);
+        assert_eq!(PrefixBi::reduce_i64(0), (0, PrefixBi::One, 0));
     }
 }

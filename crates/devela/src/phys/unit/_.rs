@@ -8,9 +8,9 @@
 crate::mods_in! {
     mod _helper; // __phys_unit_impl_try_from!
 
-    mod bi; // UnitBi
-    mod si; // UnitSi
-    mod traits; // Unit
+    mod bi; // PrefixBi
+    mod si; // PrefixSi
+    mod traits; // UnitPrefix
 
     // mod heat;
 }

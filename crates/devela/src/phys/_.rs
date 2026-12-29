@@ -53,7 +53,7 @@ crate::mods_out! { // _pub_mods, _reexports, _crate_internals
         #[doc(inline)] #[cfg(feature = "time")]
         pub use super::time::{TimeDelta, TimeSource};
         #[doc(inline)] #[cfg(feature = "unit")]
-        pub use super::unit::UnitSi;
+        pub use super::unit::PrefixSi;
     }
     _crate_internals {
         pub(crate) use super::_DOC_PHYS_MODULES;
