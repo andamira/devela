@@ -6,7 +6,7 @@ use super::{
     host::{self, prelude::*},
     volume::Volume,
 };
-use devela::{AudioChannels, Crc, PcmSample, PcmSpec, PcmWav, Pnm, Zlib, is};
+use devela::{AudioChannels, PcmSample, PcmSpec, PcmWav, Png, Pnm, RasterFormat, is};
 use devela_micros::{ComputerSpectrum48 as S, Spectrum48BorderFrame, Spectrum48Machine};
 use devela_micros::{Spectrum48Picture, SpectrumColor, SpectrumSound};
 
@@ -86,37 +86,18 @@ fn wav(samples: &[i16], rate: u32) -> Result<Vec<u8>, String> {
 }
 
 /// Encodes a picture with some pixels of its border, at each side and above and below.
-///
-/// It has just what this needs of the format, until devela can write it.
 pub(super) fn png(picture: &Spectrum48Picture, border: [u16; 2]) -> Result<Vec<u8>, String> {
     let [x, y] = border.map(|n| usize::from(Spectrum48Picture::BORDER - n));
-    let [w, h] = [S::SCREEN_WIDTH + border[0] * 2, S::SCREEN_HEIGHT + border[1] * 2];
-    // Two pixels in each byte, after the filter of the row: none.
-    let mut rows = vec![];
-    for row in &picture.rows()[y..y + usize::from(h)] {
-        rows.push(0);
-        let (pairs, _) = row[x..x + usize::from(w)].as_chunks::<2>();
-        rows.extend(pairs.iter().map(|[left, right]| left << 4 | right));
-    }
-    let mut packed = vec![0; Zlib::max_encoded_len(rows.len())];
-    let encoder = &[1, w / 2 + 1];
-    let len = Zlib::new(encoder).encode_to_slice(&rows, &mut packed).map_err(|e| e.to_string())?;
-
-    let mut header = vec![];
-    [w, h].iter().for_each(|&n| header.extend(u32::from(n).to_be_bytes()));
-    header.extend([4, 3, 0, 0, 0]); // 4 bits for each index of a palette
-    let palette = SpectrumColor::PALETTE_RGB8.as_flattened();
-    let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
-    for (name, data) in
-        [(b"IHDR", &header[..]), (b"PLTE", palette), (b"IDAT", &packed[..len]), (b"IEND", &[])]
-    {
-        out.extend((data.len() as u32).to_be_bytes());
-        let start = out.len();
-        out.extend(name);
-        out.extend(data);
-        let checksum = Crc::<u32>::checksum_bytes(&out[start..]);
-        out.extend(checksum.to_be_bytes());
-    }
+    let [w, h] =
+        [S::SCREEN_WIDTH + border[0] * 2, S::SCREEN_HEIGHT + border[1] * 2].map(usize::from);
+    let indices: Vec<u8> =
+        picture.rows()[y..y + h].iter().flat_map(|row| &row[x..x + w]).copied().collect();
+    let format = RasterFormat::INDEXED8;
+    let mut work = vec![0; Png::work_len(w, h, format).map_err(|e| e.to_string())?];
+    let mut out = vec![0; Png::max_encoded_len(w, h, format).map_err(|e| e.to_string())?];
+    let palette = &SpectrumColor::PALETTE_RGB8;
+    let len = Png::encode_indexed8(&indices, w, h, palette, &[], &mut work, &mut out);
+    out.truncate(len.map_err(|e| e.to_string())?);
     Ok(out)
 }
 
