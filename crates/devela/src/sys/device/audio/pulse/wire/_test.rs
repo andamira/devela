@@ -218,6 +218,22 @@ fn pulse_wire_stream_requests() {
 }
 
 #[test]
+fn pulse_wire_stream_latency_change() {
+    let (mut server, mut stream) = opened();
+    // it returns without an answer
+    assert_eq!(stream.set_latency_ms(60), Ok(()));
+    assert_eq!(command(&server.heard()[0].1), (SET_PLAYBACK_STREAM_BUFFER_ATTR, 4));
+    // which is skipped when it arrives, also while waiting for another one
+    server.say(REPLY, 4, &[0, 0, 0, 0]);
+    server.say(REPLY, 5, &[]);
+    assert_eq!(stream.discard(), Ok(()));
+    // and a rejection is told later
+    assert_eq!(stream.set_latency_ms(90), Ok(()));
+    server.say(ERROR, 6, &[3]);
+    assert_eq!(stream.writable_frames(), Err(PulseWireError::Server(3)));
+}
+
+#[test]
 fn pulse_wire_stream_drain() {
     let (mut server, mut stream) = opened();
     // running out of samples is expected then

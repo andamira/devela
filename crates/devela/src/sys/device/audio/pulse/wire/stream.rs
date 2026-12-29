@@ -139,8 +139,11 @@ impl PulseWireStream {
     ///
     /// More of it takes longer to be heard, and runs out less often.
     ///
+    /// It doesn't wait for the server to answer.
+    ///
     /// # Errors
     /// Returns [`PulseWireError`] if the connection fails.
+    /// If the server rejects the change, a later call returns its error.
     pub fn set_latency_ms(&mut self, latency_ms: u32) -> Result<(), PulseWireError> {
         let target = target_bytes(self.spec, latency_ms);
         let mut packet = self.command(SET_PLAYBACK_STREAM_BUFFER_ATTR);
@@ -150,7 +153,7 @@ impl PulseWireStream {
         packet.u32(u32::MAX); // prebuffering
         packet.u32(u32::MAX); // minimum request
         packet.bool(true); // adjust the latency of the sink
-        self.call(packet).map(|_| ())
+        self.request(packet)
     }
 
     /// Discards the queued frames.
@@ -288,10 +291,15 @@ impl PulseWireStream {
         self.tag = self.tag.wrapping_add(1);
         Packet::new(command, self.tag)
     }
-    /// Sends a command and waits for its reply.
-    fn call(&mut self, mut packet: Packet) -> Result<Reply, PulseWireError> {
+    /// Sends a command, whose reply is ignored unless it's awaited.
+    fn request(&mut self, mut packet: Packet) -> Result<(), PulseWireError> {
         let bytes = packet.finish().ok_or(PulseWireError::NameTooLong)?;
         Linux::send_socket_all(self.socket.as_raw(), bytes)?;
+        Ok(())
+    }
+    /// Sends a command and waits for its reply.
+    fn call(&mut self, packet: Packet) -> Result<Reply, PulseWireError> {
+        self.request(packet)?;
         loop {
             match self.process(true)? {
                 Some(Incoming::Reply { tag, values }) if tag == self.tag => return Ok(values),
