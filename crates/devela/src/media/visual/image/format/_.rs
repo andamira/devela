@@ -11,7 +11,8 @@ crate::mods_in! {
     mod_ netpbm; // Pnm
     #[cfg(feature = "png")]
     mod_ png; // Png
-    // mod_ qoi; // WIP
+    #[cfg(feature = "qoi")]
+    mod_ qoi; // Qoi
 }
 crate::mods_out! { // _mods
     _mods {
@@ -20,6 +21,7 @@ crate::mods_out! { // _mods
         pub use super::netpbm::_all::*;
         #[cfg(feature = "png")]
         pub use super::png::_all::*;
-        // pub use super::qoi::_all::*;
+        #[cfg(feature = "qoi")]
+        pub use super::qoi::_all::*;
     }
 }

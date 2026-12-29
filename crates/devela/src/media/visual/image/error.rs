@@ -46,6 +46,11 @@ pub enum ImageError {
     #[cfg_attr(nightly_doc, doc(cfg(feature = "png")))]
     Png(crate::PngError),
 
+    /// Invalid QOI image.
+    #[cfg(feature = "qoi")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "qoi")))]
+    Qoi(crate::QoiError),
+
     /* from std */
     ///
     InvalidParsedInteger(ParseIntErrorKind),
@@ -82,6 +87,8 @@ mod core_impls {
                 E::InvalidPixel => write!(f, "Invalid pixel."),
                 #[cfg(feature = "png")]
                 E::Png(e) => Display::fmt(e, f),
+                #[cfg(feature = "qoi")]
+                E::Qoi(e) => Display::fmt(e, f),
                 //
                 E::InvalidParsedInteger(k) => write!(f, "Invalid parsed integer: {k:?}."),
                 E::FmtError => write!(f, "A core::fmt::Error."),

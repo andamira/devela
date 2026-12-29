@@ -50,6 +50,11 @@ impl RasterFormat {
     /// 32-bit RGBA with premultiplied alpha in sRGB space.
     pub const RGBA_PRE8: Self =
         Self::_new(Channels::Rgba, Sample::U8, Transfer::Srgb, Alpha::Premultiplied);
+    /// 24-bit linear RGB.
+    pub const RGB_LIN8: Self = Self::_new(Channels::Rgb, Sample::U8, Transfer::Linear, Alpha::None);
+    /// 32-bit linear RGBA with straight alpha.
+    pub const RGBA_LIN8: Self =
+        Self::_new(Channels::Rgba, Sample::U8, Transfer::Linear, Alpha::Straight);
     /// 32-bit RGBX storage with 24 meaningful color bits in sRGB space.
     pub const RGBX8: Self = Self::_new(Channels::Rgbx, Sample::U8, Transfer::Srgb, Alpha::Opaque);
     /// Byte-interleaved 32-bit ARGB with straight alpha in sRGB space.

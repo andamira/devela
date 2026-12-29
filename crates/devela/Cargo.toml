@@ -105,7 +105,7 @@ targets = [ ## +std:
 ]
 
 
-[features] # 217/300 (83 remaining), 189 visible, 28 hidden
+[features] # 218/300 (82 remaining), 190 visible, 28 hidden
 # ==============================================================================
 # https://doc.rust-lang.org/cargo/reference/features.html
 
@@ -339,11 +339,11 @@ media_all = [
 		color = ["media", "data", "float", "text"]
 		draw = ["media", "geom"]
 		image = ["media", "data", "geom"]
-		image_all = ["image", "png", "pnm"]
+		image_all = ["image", "png", "pnm", "qoi"]
 			# jpg = []
 			pnm = ["image", "byte", "parse", "sys"]
 			png = ["image", "zlib", "crc"]
-			# qoi = []
+			qoi = ["image"]
 
 num = ["code", "error"] # --------------
 num_all = [
