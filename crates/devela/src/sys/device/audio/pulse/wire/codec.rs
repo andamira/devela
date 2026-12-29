@@ -10,7 +10,9 @@
 use crate::{is, whilst};
 
 /// The version that's announced, so that the server only expects the fields of it.
-pub(super) const VERSION: u32 = 13;
+///
+/// It's the first one that can open a stream without saying its volume.
+pub(super) const VERSION: u32 = 14;
 /// The channel of the commands, also meaning "none" in some fields.
 pub(super) const CONTROL: u32 = u32::MAX;
 /// The size of a descriptor.

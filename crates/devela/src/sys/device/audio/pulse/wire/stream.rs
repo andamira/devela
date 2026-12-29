@@ -218,6 +218,7 @@ impl PulseWireStream {
         packet.u32(u32::MAX); // prebuffering
         packet.u32(u32::MAX); // minimum request
         packet.bool(true); // adjust the latency of the sink
+        packet.bool(false); // early requests
         self.request(packet)
     }
 
@@ -350,6 +351,9 @@ impl PulseWireStream {
         packet.bool(false); // muted
         packet.bool(config.latency_ms.is_some()); // adjust the latency of the sink
         packet.properties(&[(b"media.name", config.stream_name.to_bytes())]);
+        // Leaving the volume unset, the server uses the one it remembers.
+        packet.bool(false); // set the volume above
+        packet.bool(false); // early requests
         let reply = self.call(packet)?;
         // The second number is the index of the stream in the sink.
         let (Some(channel), Some(requested)) = (reply.u32(0), reply.u32(2)) else {

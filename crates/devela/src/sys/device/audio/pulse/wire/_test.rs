@@ -185,6 +185,18 @@ fn opened() -> (Server, PulseWireStream) {
 }
 
 #[test]
+fn pulse_wire_stream_leaves_the_volume() {
+    let (mut server, socket) = Server::pair();
+    server.say(REPLY, 1, &[35]);
+    server.say(REPLY, 2, &[0]);
+    server.say(REPLY, 3, &[CHANNEL, 0, 400]);
+    let format = sample_format(SPEC.sample).unwrap();
+    let _stream = PulseWireStream::connect(socket, SPEC, format, PulseConfig::INIT).unwrap();
+    // it ends without setting it, nor asking for early requests
+    assert!(server.heard()[2].1.ends_with(b"00"));
+}
+
+#[test]
 fn pulse_wire_stream_opening_fails() {
     let format = sample_format(SPEC.sample).unwrap();
     let open = |answer: &dyn Fn(&mut Server)| {
