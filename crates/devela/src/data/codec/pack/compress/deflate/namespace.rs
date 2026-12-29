@@ -43,7 +43,8 @@ use crate::{DeflateError, NotEnoughSpace, is, slice, unwrap};
 /// # Decompression
 ///
 /// The whole stream is decoded at once, and the output itself serves as the window.
-/// A dynamic block takes around 1.2 KiB of stack for its codes.
+/// A dynamic block takes around 2.3 KiB of stack for its codes and their lookup
+/// tables, or 1.2 KiB on 16-bit targets, which decode without tables.
 ///
 /// # Example
 /// ```

@@ -196,6 +196,7 @@ while making its foundations lighter and more independently usable.
   Their encoders compress repetitions found at caller-chosen distances,
   and their decoders accept any valid stream,
   reporting `DeflateError`, `GzipError` and `ZlibError`.
+  Decoding looks up the codes in tables, except on 16-bit targets.
   `Gzip` and `Zlib` also have `*_accel` methods, with faster checksums.
 
 #### data::codec::crypto

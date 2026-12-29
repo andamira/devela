@@ -169,3 +169,36 @@ fn every_period_and_length() {
         }
     }
 }
+
+/// Bytes with skewed frequencies, and their dynamic block made by zlib.
+const DYNAMIC: [u8; 44] = [
+    0x05, 0xC1, 0x01, 0x01, 0x00, 0x30, 0x0C, 0xC3, 0x20, 0xAD, 0xA4, 0xBB, 0x7F, 0x0B, 0x07, 0x00,
+    0x80, 0xAA, 0xAA, 0x6D, 0xBB, 0x7B, 0x00, 0x00, 0x55, 0x55, 0xDB, 0x76, 0xF7, 0x00, 0x00, 0xAA,
+    0xAA, 0xB6, 0xED, 0xEE, 0x01, 0x00, 0x54, 0x55, 0x6D, 0xDB, 0xDD, 0xFB,
+];
+
+/// The input is loaded ahead, and what isn't used must be given back.
+#[test]
+fn reads_up_to_the_end_of_the_stream() {
+    // "a" with fixed codes, and then "bcd" stored
+    let mixed = [0x4A, 0x04, 0x04, 3, 0, 0xFC, 0xFF, b'b', b'c', b'd'];
+    let dynamic: [u8; 124] = core::array::from_fn(|i| b"aaaaaaaaaaaaaaaabbbbbbbbccccdde"[i % 31]);
+    let cases: [(&[u8], &[u8]); 3] =
+        [(&mixed, b"abcd"), (&DYNAMIC, &dynamic), (&[0x03, 0x00], b"")];
+    for (stream, data) in cases {
+        let mut longer = [0xA5; 52];
+        let mut out = [0; 124];
+        for extra in 0..8 {
+            longer[..stream.len()].copy_from_slice(stream);
+            let input = &longer[..stream.len() + extra];
+            assert_eq![Deflate::decode_prefix(input, &mut out), Ok((stream.len(), data.len()))];
+            assert_eq![&out[..data.len()], data];
+        }
+        for len in 0..stream.len() {
+            assert_eq![
+                Deflate::decode_from_slice(&stream[..len], &mut out),
+                Err(DeflateError::UnexpectedEnd)
+            ];
+        }
+    }
+}

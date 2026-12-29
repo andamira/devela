@@ -5,6 +5,19 @@
 use super::_tables::*;
 use crate::{DeflateError as E, is, slice, unwrap, whilst};
 
+// Codes up to these lengths are decoded with a single lookup, the longer ones
+// bit by bit. Each table takes 2 bytes for each value of its bits, so 16-bit
+// targets go without them, to save their scarce RAM.
+const LITERAL_BITS: usize = if cfg!(target_pointer_width = "16") { 0 } else { 9 };
+const DISTANCE_BITS: usize = if cfg!(target_pointer_width = "16") { 0 } else { 6 };
+
+/// The code for literals and lengths.
+type Literals = Huffman<288, { 1 << LITERAL_BITS }>;
+/// The code for distances.
+type Distances = Huffman<32, { 1 << DISTANCE_BITS }>;
+/// The code for the lengths of the other two, too little used to need a table.
+type Meta = Huffman<19, 1>;
+
 /// Reads bits from a slice, starting by the least significant bit of each byte.
 ///
 /// The input can continue in chunks framed as those of PNG: the length of the data
@@ -14,6 +27,7 @@ pub(in crate::data::codec::pack::compress) struct BitReader<'i> {
     input: &'i [u8],
     /// The next byte to load.
     pos: usize,
+    /// The bytes loaded and not yet taken, the next bit being the least significant.
     bits: u32,
     count: u32,
     /// What follows, starting at the next chunk.
@@ -68,10 +82,33 @@ impl<'i> BitReader<'i> {
         Ok(())
     }
 
-    /// Returns `true` if there are no more bytes to load.
+    /// Returns `true` if there are no more bytes to take, after aligning.
     #[cfg(feature = "png")]
     pub(in crate::data::codec::pack::compress) const fn is_at_end(&mut self) -> bool {
-        self.fill().is_err()
+        self.count == 0 && self.fill().is_err()
+    }
+
+    /// Loads bytes ahead while they fit and there are more.
+    const fn refill(&mut self) {
+        while self.count <= 24 {
+            while self.pos == self.input.len() {
+                is! { !self.next_chunk(), return }
+            }
+            self.bits |= (self.input[self.pos] as u32) << self.count;
+            self.pos += 1;
+            self.count += 8;
+        }
+    }
+
+    /// Drops the next `count` bits, which must be loaded.
+    const fn consume(&mut self, count: u32) {
+        self.bits >>= count;
+        self.count -= count;
+    }
+
+    /// The number of bytes taken from the current run, even if only in part.
+    const fn taken(&self) -> usize {
+        self.pos - self.count as usize / 8
     }
 
     /// Takes the next `count` bits, up to 16.
@@ -86,26 +123,32 @@ impl<'i> BitReader<'i> {
             self.count += 8;
         }
         let value = self.bits & ((1 << count) - 1);
-        self.bits >>= count;
-        self.count -= count as u32;
+        self.consume(count as u32);
         Ok(value as u16)
     }
 
     /// Discards the bits left in the last byte read.
     pub(in crate::data::codec::pack::compress) const fn align(&mut self) {
-        (self.bits, self.count) = (0, 0);
+        self.consume(self.count % 8);
     }
 }
 
-/// A canonical Huffman code for up to `N` symbols.
-struct Huffman<const N: usize> {
+/// A canonical Huffman code for up to `N` symbols, with a lookup table of `T` entries.
+struct Huffman<const N: usize, const T: usize> {
+    /// Indexed by the next bits of the input. Each entry is the symbol of the code
+    /// they start with, shifted by 4, and the length of that code. It's 0 if
+    /// the code is longer than the bits of the index.
+    table: [u16; T],
     /// Number of codes of each length. Index 0 counts the unused symbols.
     counts: [u16; 16],
     /// The used symbols, ordered by their codes.
     symbols: [u16; N],
 }
 
-impl<const N: usize> Huffman<N> {
+impl<const N: usize, const T: usize> Huffman<N, T> {
+    /// The number of bits that index the table, whose length is a power of two.
+    const BITS: u32 = T.trailing_zeros();
+
     /// Builds the code from the length of each symbol's code, from 0 to 15.
     ///
     /// Returns `None` if the lengths ask for more codes than there are,
@@ -136,11 +179,37 @@ impl<const N: usize> Huffman<N> {
                 next[len] += 1;
             }
         }}
-        Some(Self { counts, symbols })
+
+        // The codes of each length are consecutive, and are read from the most
+        // significant bit, so each one fills all the entries ending with it reversed.
+        let mut table = [0; T];
+        let (mut code, mut index) = (0_u32, 0);
+        whilst! { len in 1..=Self::BITS as usize; {
+            whilst! { _n in 0..counts[len]; {
+                let mut at = (code.reverse_bits() >> (32 - len)) as usize;
+                let entry = symbols[index] << 4 | len as u16;
+                while at < T {
+                    table[at] = entry;
+                    at += 1 << len;
+                }
+                code += 1;
+                index += 1;
+            }}
+            code <<= 1;
+        }}
+        Some(Self { table, counts, symbols })
     }
 
     /// Reads one code and returns its symbol.
     const fn decode(&self, reader: &mut BitReader) -> Result<u16, E> {
+        is! { reader.count < Self::BITS, reader.refill() }
+        let entry = self.table[reader.bits as usize & (T - 1)];
+        let len = (entry & 15) as u32;
+        // near the end of the input there may be less bits than the index takes
+        if len != 0 && len <= reader.count {
+            reader.consume(len);
+            return Ok(entry >> 4);
+        }
         // the code read so far, and the first code and symbol index of its length
         let (mut code, mut first, mut index) = (0, 0, 0);
         whilst! { len in 1..16; {
@@ -159,14 +228,14 @@ impl<const N: usize> Huffman<N> {
 
 /* fixed codes (§3.2.6) */
 
-const FIXED_LITERALS: Huffman<288> = {
+const FIXED_LITERALS: Literals = {
     let mut lengths = [8; 288];
     whilst! { i in 144..256; { lengths[i] = 9; }}
     whilst! { i in 256..280; { lengths[i] = 7; }}
     Huffman::new(&lengths, false).unwrap()
 };
 // all 32 codes of 5 bits, although the last two are reserved
-const FIXED_DISTANCES: Huffman<32> = Huffman::new(&[5; 32], false).unwrap();
+const FIXED_DISTANCES: Distances = Huffman::new(&[5; 32], false).unwrap();
 
 /* blocks */
 
@@ -178,9 +247,15 @@ const fn stored(reader: &mut BitReader, output: &mut [u8], at: &mut usize) -> Re
     is! { size != !check, return Err(E::InvalidStoredLength) }
     let mut size = size as usize;
     // without more chunks to come, the whole block must be there
-    is! { reader.rest.is_empty() && size > reader.input.len() - reader.pos,
+    is! { reader.rest.is_empty() && size > reader.input.len() - reader.taken(),
     return Err(E::UnexpectedEnd) }
     is! { size > output.len() - *at, return Err(E::NotEnoughSpace) }
+    // first the bytes already loaded
+    while reader.count >= 8 && size > 0 {
+        output[*at] = unwrap![ok? reader.take(8)] as u8;
+        *at += 1;
+        size -= 1;
+    }
     while size > 0 {
         unwrap![ok? reader.fill()];
         let left = reader.input.len() - reader.pos;
@@ -213,8 +288,8 @@ const fn compressed(
     reader: &mut BitReader,
     output: &mut [u8],
     at: &mut usize,
-    literals: &Huffman<288>,
-    distances: &Huffman<32>,
+    literals: &Literals,
+    distances: &Distances,
 ) -> Result<(), E> {
     loop {
         let symbol = unwrap![ok? literals.decode(reader)];
@@ -258,7 +333,7 @@ const fn dynamic(reader: &mut BitReader, output: &mut [u8], at: &mut usize) -> R
     whilst! { i in 0..meta_count; {
         meta_lengths[ORDER[i] as usize] = unwrap![ok? reader.take(3)] as u8;
     }}
-    let Some(meta) = Huffman::<19>::new(&meta_lengths, false) else {
+    let Some(meta) = Meta::new(&meta_lengths, false) else {
         return Err(E::InvalidCodeLengths);
     };
 
@@ -283,8 +358,8 @@ const fn dynamic(reader: &mut BitReader, output: &mut [u8], at: &mut usize) -> R
     // the block must be able to end
     is! { lengths[END as usize] == 0, return Err(E::InvalidCodeLengths) }
 
-    let literals = Huffman::<288>::new(slice![&lengths, ..literal_count], true);
-    let distances = Huffman::<32>::new(slice![&lengths, literal_count, ..total], true);
+    let literals = Literals::new(slice![&lengths, ..literal_count], true);
+    let distances = Distances::new(slice![&lengths, literal_count, ..total], true);
     match (literals, distances) {
         (Some(literals), Some(distances)) => compressed(reader, output, at, &literals, &distances),
         _ => Err(E::InvalidCodeLengths),
@@ -313,5 +388,31 @@ pub(in crate::data::codec::pack::compress) const fn inflate_blocks(
 pub(super) const fn inflate(input: &[u8], output: &mut [u8]) -> Result<(usize, usize), E> {
     let mut reader = BitReader::new(input);
     let written = unwrap![ok? inflate_blocks(&mut reader, output)];
-    Ok((reader.pos, written))
+    Ok((reader.taken(), written))
+}
+
+#[cfg(test)]
+mod _test {
+    use super::*;
+
+    /// Decodes with and without a table every input, for a code using all lengths.
+    #[test]
+    fn codes_longer_than_the_table() {
+        let lengths: [u8; 16] = core::array::from_fn(|i| if i < 15 { i as u8 + 1 } else { 15 });
+        let plain = Huffman::<16, 1>::new(&lengths, false).unwrap();
+        let small = Huffman::<16, 16>::new(&lengths, false).unwrap();
+        let large = Huffman::<16, 512>::new(&lengths, false).unwrap();
+        for bits in 0..=u16::MAX {
+            let input = bits.to_le_bytes();
+            let mut readers =
+                [BitReader::new(&input), BitReader::new(&input), BitReader::new(&input)];
+            let symbol = plain.decode(&mut readers[0]);
+            assert_eq![small.decode(&mut readers[1]), symbol];
+            assert_eq![large.decode(&mut readers[2]), symbol];
+            // the bits left
+            let left = readers.map(|r| (r.taken() * 8 - (r.count % 8) as usize, r.count % 8));
+            assert_eq![left[1], left[0]];
+            assert_eq![left[2], left[0]];
+        }
+    }
 }

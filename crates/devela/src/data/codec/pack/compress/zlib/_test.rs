@@ -65,3 +65,27 @@ fn accel() {
         Err(ZlibError::ChecksumMismatch)
     ];
 }
+
+/// A stream split in chunks of every small size, with empty ones in between.
+#[test]
+#[cfg(feature = "png")]
+fn chunked_streams() {
+    let data: [u8; 300] = core::array::from_fn(|i| b"abracadabra, a cadabra! "[i * i % 23]);
+    let mut stream = [0; 400];
+    let n = Zlib::RUNS.encode_to_slice(&data, &mut stream).unwrap();
+    for size in 1..9 {
+        // after the first one, each chunk is its length, tag, data and checksum
+        let (first, others) = stream[..n].split_at(size);
+        let mut rest = [0; 400 * 25];
+        let mut at = 0;
+        for part in others.chunks(size).flat_map(|part| [&[][..], part]) {
+            rest[at..at + 4].copy_from_slice(&(part.len() as u32).to_be_bytes());
+            rest[at + 4..at + 8].copy_from_slice(b"IDAT");
+            rest[at + 8..at + 8 + part.len()].copy_from_slice(part);
+            at += 12 + part.len();
+        }
+        let mut out = [0; 300];
+        assert_eq![Zlib::decode_chunks(first, &rest[..at], *b"IDAT", &mut out), Ok(300)];
+        assert_eq![out, data];
+    }
+}
