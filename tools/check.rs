@@ -301,8 +301,9 @@ fn main() -> Result<()> {
         sf! { headline(1, &format!("devela_micros, emu_libc: arch {a}/{atotal}")); }
         let args = ["--target", "x86_64-unknown-linux-gnu", "-p", "devela_micros", "--bins"];
         let envs = [("RUSTFLAGS", "--cfg emu_libc"), ("CARGO_PROFILE_DEV_PANIC", "abort")];
-        for features in ["spectrum,emu_app", "spectrum,emu_app,emu_pulse"] {
-            let flags = ["-F", features];
+        let sounds = ["", ",emu_pulse", ",emu_pulse_wire"];
+        for features in sounds.map(|sound| format!("spectrum,emu_app{sound}")) {
+            let flags = ["-F", &features];
             run_cargo_with_env(&msrv, cmd, &[&args[..], &flags[..]].concat(), &envs)?;
         }
         a += 1;

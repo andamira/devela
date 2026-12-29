@@ -291,6 +291,11 @@ impl<'a> Spectrum48Session<'a> {
         is![shown, Change::Picture, Change::Layout]
     }
 
+    /// Gives the sound to an output that doesn't ask for it from another thread.
+    fn feed_sound(&mut self) {
+        is! { let Some(output) = &mut self.output, { output.feed(); } }
+    }
+
     /// Runs until now, at the pace of the machine.
     ///
     /// # Errors
@@ -308,6 +313,8 @@ impl<'a> Spectrum48Session<'a> {
             is! { let Some(host) = self.host_mut(), host.sound = None }
             change = change.max(self.tell(format!("No sound: {error}")));
         }
+        // Also while the machine is stopped, to hear how it ends.
+        self.feed_sound();
         // The time that it's stopped doesn't count.
         is! { self.is_stopped(), return Ok(change) }
         let changed = match &mut self.guest {
@@ -319,6 +326,7 @@ impl<'a> Spectrum48Session<'a> {
                     let mut samples = [0; SpectrumSound::CAPACITY];
                     let count = sound.read(&mut samples);
                     sound.stretch(output.add(&samples[..count], self.volume));
+                    output.feed();
                 }
                 let tape = host.machine.bus.tape.as_ref().filter(|tape| tape.is_playing());
                 let second = tape.map_or(self.second, |tape| tape.position().as_secs());
@@ -342,7 +350,8 @@ impl<'a> Spectrum48Session<'a> {
         };
         let left = |end: &Duration| end.saturating_sub(host::now());
         let message = self.message.as_ref().map(|(_, end)| left(end));
-        guest.into_iter().chain(message).min()
+        let sound = self.output.as_ref().and_then(Output::feed_interval);
+        guest.into_iter().chain(message).chain(sound).min()
     }
 
     /// Handles that the frontend has lost the focus.

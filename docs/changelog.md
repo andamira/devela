@@ -733,6 +733,8 @@ while making its foundations lighter and more independently usable.
 - make `std` optional in `devela-spectrum-tui`, that can also be a static executable
   without any library, in targets like `x86_64-unknown-none`.
 - save the sound of the frames that run in a `.wav`, with `--frames N OUTPUT.wav`.
+- add the `emu_pulse_wire` feature, to play the sound without libpulse nor threads,
+  also in the static executable.
 - play the sound with PulseAudio, with the `emu_pulse` feature, and with keys
   for the volume. The option `--volume` also applies to the `.wav`.
   It doesn't need `std`.

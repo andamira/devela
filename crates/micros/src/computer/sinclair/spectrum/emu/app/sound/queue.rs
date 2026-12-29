@@ -5,7 +5,7 @@
 use super::{super::volume::Volume, RATE};
 use alloc::{boxed::Box, collections::VecDeque, string::String, sync::Arc};
 use core::{mem, ops::DerefMut};
-use devela::{SpinLock, is};
+use devela::{Duration, SpinLock, is};
 
 /// The milliseconds of a number of samples.
 const MS: usize = RATE as usize / 1000;
@@ -19,7 +19,13 @@ const MOST_TARGET: usize = 150 * MS;
 /// The most samples that can wait over the ones that should.
 const EXCESS: usize = 100 * MS;
 
-/// Gives samples to an output, that takes them from another thread.
+/// How often an output that doesn't run by itself has to be fed.
+const FEED: Duration = Duration::from_millis(10);
+
+/// What gives the samples of a queue to a device, each time that it's called.
+type Feeder = Box<dyn FnMut(&SpectrumSoundQueue) + Send>;
+
+/// Gives samples to an output.
 pub(crate) struct Output {
     queue: SpectrumSoundQueue,
     /// The gain of the last sample. It changes little by little.
@@ -74,6 +80,20 @@ impl Output {
         let missing = target - (usual >> 6);
         (missing * MOST_CHANGE / target).clamp(-MOST_CHANGE, MOST_CHANGE)
     }
+    /// Feeds the output, if it doesn't run by itself.
+    ///
+    /// Returns how long it can wait to be fed again, if it has to.
+    pub(crate) fn feed(&mut self) -> Option<Duration> {
+        // It's called without the lock, that it needs to take the samples.
+        let mut feeder = self.queue.lock().feeder.take()?;
+        feeder(&self.queue);
+        self.queue.lock().feeder = Some(feeder);
+        Some(FEED)
+    }
+    /// Returns how often it has to be fed, if it has to.
+    pub(crate) fn feed_interval(&self) -> Option<Duration> {
+        self.queue.lock().feeder.as_ref().map(|_| FEED)
+    }
     /// Returns why it has stopped working, only once.
     pub(crate) fn failure(&mut self) -> Option<String> {
         self.queue.lock().failure.take()
@@ -84,14 +104,16 @@ impl Drop for Output {
         let mut state = self.queue.lock();
         state.closed = true;
         let output = state.output.take();
+        let feeder = state.feeder.take();
         drop(state);
+        drop(feeder);
         // Stopping it waits for its thread, that can be waiting for the lock.
         drop(output);
     }
 }
 
 #[doc = crate::_tags!(audio concurrency)]
-/// The sound of a machine, for the output that plays it in another thread.
+/// The sound of a machine, for the output that plays it.
 #[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum/emu", struct SpectrumSoundQueue) }]
 ///
 /// The output [takes][Self::take] the samples at its own pace. The machine follows it,
@@ -119,6 +141,8 @@ struct State {
     failure: Option<String>,
     /// What plays it, to be stopped when the machine is closed.
     output: Option<Box<dyn Send>>,
+    /// What plays it from the loop of the emulator.
+    feeder: Option<Feeder>,
 }
 impl SpectrumSoundQueue {
     /// The samples per second.
@@ -131,6 +155,12 @@ impl SpectrumSoundQueue {
     #[cfg(feature = "emu_pulse")]
     pub(super) fn keep(&self, output: impl Send + 'static) {
         self.lock().output = Some(Box::new(output));
+    }
+    /// Keeps an output that has to be fed from the loop of the emulator,
+    /// until the machine is closed.
+    #[allow(dead_code, reason = "only some outputs, and the tests")]
+    pub(super) fn feed_with(&self, feeder: impl FnMut(&Self) + Send + 'static) {
+        self.lock().feeder = Some(Box::new(feeder));
     }
     /// Takes as many samples as asked for. When there aren't enough the rest is silence.
     ///
@@ -216,6 +246,25 @@ mod _test {
         (0..10).for_each(|_| assert!(output.queue.take(&mut taken)));
         output.add(&[1; 10], full);
         assert_eq!(output.queue.lock().more, 0);
+    }
+
+    #[test]
+    fn fed_from_the_loop() {
+        let mut output = Output::new();
+        assert_eq!((output.feed(), output.feed_interval()), (None, None));
+        let count = Arc::new(SpinLock::new(0));
+        let fed = count.clone();
+        // it can take samples while it's being fed
+        output.queue().feed_with(move |queue| {
+            assert!(queue.take(&mut [0; 8]));
+            *fed.lock() += 1;
+        });
+        assert_eq!((output.feed_interval(), output.feed()), (Some(FEED), Some(FEED)));
+        assert_eq!(output.feed(), Some(FEED));
+        assert_eq!(*count.lock(), 2);
+        drop(output);
+        // and it's gone with the machine
+        assert_eq!(Arc::strong_count(&count), 1);
     }
 
     #[test]

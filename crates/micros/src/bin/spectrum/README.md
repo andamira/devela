@@ -63,6 +63,18 @@ It sounds around 80 ms late. When the terminal is so slow that the sound is cut,
 it waits for some more. There's no sound while a tape plays in turbo, or while the
 machine is stopped.
 
+### Without the library
+
+The feature `emu_pulse_wire` speaks the protocol of the server itself, so it needs
+neither libpulse nor its headers, and works in the static executable too:
+
+```sh
+./x rrb devela-spectrum-tui -p devela_micros -F spectrum,emu_roms,emu_pulse_wire
+```
+
+It has no threads: the loop of the emulator sends the sound, so a slow terminal can cut it.
+When `emu_pulse` is also enabled, the library is used.
+
 ## Without `std`
 
 The terminal version doesn't need `std`. By default it uses devela's functions for Linux,
@@ -81,7 +93,7 @@ For a smaller one add `--profile release-small`, instead of `--release`, that al
 for `devela-spectrum-x11`.
 
 It takes around 400 KB, or 270 KB with that profile, and less memory.
-It uses somewhat more CPU, because that target doesn't have vector instructions. It has no sound, because PulseAudio needs its library.
+It uses somewhat more CPU, because that target doesn't have vector instructions. For sound in it, add `emu_pulse_wire`.
 
 It has also been run, in an emulator, for other architectures:
 `aarch64-unknown-none`, `armv7a-none-eabihf`, `riscv64gc-unknown-none-elf`

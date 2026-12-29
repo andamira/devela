@@ -138,6 +138,7 @@ emu = ["devela/event", "devela/float", "devela/run"]
 		"devela/sync", "devela/unsafe_sync", # work: SpinLock
 	]
 	emu_pulse = ["emu_app", "devela/pulse"]    # play its sound with PulseAudio
+	emu_pulse_wire = ["emu_app", "devela/pulse_wire"] # the same, without its library
 	emu_roms = ["emu"]                         # embed the ROMs found in assets/
 	emu_x11 = ["emu_app", "std", "devela/x11"] # show it in an X11 window
 

@@ -62,9 +62,11 @@ pub trait Spectrum48Frontend {
         Err(format!("unknown option {name}"))
     }
 
-    /// Plays the sound from now on, in another thread. Returns whether it can.
+    /// Plays the sound from now on. Returns whether it can.
     ///
-    /// By default it uses PulseAudio, with the feature `emu_pulse`.
+    /// The output can take the samples from another thread, at its own pace.
+    ///
+    /// By default it uses PulseAudio, with the feature `emu_pulse` or `emu_pulse_wire`.
     fn play(&mut self, queue: SpectrumSoundQueue) -> bool {
         play(queue)
     }
@@ -76,9 +78,15 @@ pub trait Spectrum48Frontend {
     fn run(&mut self, session: Spectrum48Session<'_>) -> Result<(), String>;
 }
 
-#[cfg(feature = "emu_pulse")]
+#[cfg(any(
+    feature = "emu_pulse",
+    all(feature = "emu_pulse_wire", any(target_os = "linux", target_os = "none"))
+))]
 use super::sound::play;
-#[cfg(not(feature = "emu_pulse"))]
+#[cfg(not(any(
+    feature = "emu_pulse",
+    all(feature = "emu_pulse_wire", any(target_os = "linux", target_os = "none"))
+)))]
 fn play(_: SpectrumSoundQueue) -> bool {
     false
 }
