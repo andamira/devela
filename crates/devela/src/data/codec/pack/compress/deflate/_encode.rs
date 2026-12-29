@@ -69,6 +69,30 @@ impl BitWriter<'_> {
     }
 }
 
+/// Returns how many bytes are equal from `from` and from `at`, up to `max`.
+///
+/// It compares a machine word at a time.
+/// `from` must be before `at`, and `at + max` within the input.
+const fn common_len(input: &[u8], from: usize, at: usize, max: usize) -> usize {
+    const WORD: usize = size_of::<usize>();
+    let mut len = 0;
+    while max - len >= WORD {
+        let (_, x) = input.split_at(from + len);
+        let (_, y) = input.split_at(at + len);
+        let (Some(x), Some(y)) = (x.first_chunk::<WORD>(), y.first_chunk::<WORD>()) else {
+            break;
+        };
+        let diff = usize::from_le_bytes(*x) ^ usize::from_le_bytes(*y);
+        // the lowest set bit is in the first byte that differs
+        is! { diff != 0, return len + (diff.trailing_zeros() / 8) as usize }
+        len += WORD;
+    }
+    while len < max && input[from + len] == input[at + len] {
+        len += 1;
+    }
+    len
+}
+
 /// Returns the longest repetition at `at`, as (length, distance).
 const fn longest_match(input: &[u8], at: usize, distances: &[u16]) -> (u16, u16) {
     let rest = input.len() - at;
@@ -77,12 +101,14 @@ const fn longest_match(input: &[u8], at: usize, distances: &[u16]) -> (u16, u16)
     whilst! { i in 0..distances.len(); {
         let distance = distances[i];
         let back = distance as usize;
-        if back != 0 && back <= at && distance <= Deflate::MAX_DISTANCE {
+        // To beat the best one it must at least agree on the byte after its length.
+        if back != 0
+            && back <= at
+            && distance <= Deflate::MAX_DISTANCE
+            && input[at - back + best_len] == input[at + best_len]
+        {
             // A repetition may overlap the bytes it produces.
-            let mut len = 0;
-            while len < max && input[at - back + len] == input[at + len] {
-                len += 1;
-            }
+            let len = common_len(input, at - back, at, max);
             if len > best_len {
                 (best_len, best_distance) = (len, distance);
                 is! { len == max, break }

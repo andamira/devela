@@ -124,6 +124,20 @@ const fn stored(reader: &mut BitReader, output: &mut [u8], at: &mut usize) -> Re
     Ok(())
 }
 
+/// Writes at `at` the `length` bytes found `distance` bytes behind.
+///
+/// The two may overlap, repeating the bytes in between.
+const fn repeat(output: &mut [u8], at: usize, distance: usize, length: usize) {
+    let (start, end, mut at) = (at - distance, at + length, at);
+    while at < end {
+        // copy all that's already repeated, which doubles it for the next pass
+        let count = is![at - start < end - at, at - start, end - at];
+        let (done, rest) = output.split_at_mut(at);
+        slice![mut rest, ..count].copy_from_slice(slice![done, start, ..start + count]);
+        at += count;
+    }
+}
+
 /// Decodes the symbols of a compressed block, up to the one that ends it.
 const fn compressed(
     reader: &mut BitReader,
@@ -153,11 +167,8 @@ const fn compressed(
             is! { distance > *at, return Err(E::InvalidDistance) }
             is! { length > output.len() - *at, return Err(E::NotEnoughSpace) }
             // byte by byte, since a repetition may overlap the bytes it produces
-            let end = *at + length;
-            while *at < end {
-                output[*at] = output[*at - distance];
-                *at += 1;
-            }
+            repeat(output, *at, distance, length);
+            *at += length;
         }
     }
 }

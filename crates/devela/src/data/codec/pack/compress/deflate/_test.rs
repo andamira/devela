@@ -144,3 +144,27 @@ fn decode_at_compile_time() {
     };
     assert_eq![&OUT, b"aaaaaaaaaa"];
 }
+
+#[test]
+fn every_period_and_length() {
+    // repetitions that overlap or not, ending at every position within a word
+    for distance in 1..=20 {
+        for len in 0..80 {
+            let mut data = [0; 100];
+            let data = &mut data[..distance + len + 1];
+            for (i, byte) in data.iter_mut().enumerate() {
+                *byte = (i % distance) as u8;
+            }
+            data[distance + len] = 0xAA;
+            let (mut packed, mut out) = ([0; 128], [0; 100]);
+            let distances = [distance as u16];
+            let n = Deflate::new(&distances).encode_to_slice(data, &mut packed).unwrap();
+            let m = Deflate::decode_from_slice(&packed[..n], &mut out).unwrap();
+            assert_eq![&out[..m], data];
+            // a literal per byte of the period, one repetition, and the last literal
+            if len >= 3 {
+                assert![n <= distance + 6, "{distance} {len} {n}"];
+            }
+        }
+    }
+}
