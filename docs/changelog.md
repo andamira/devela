@@ -255,6 +255,7 @@ while making its foundations lighter and more independently usable.
   gray, RGB, RGBA and indexed images of 8-bit samples or less.
 - add `Qoi`, an allocation-free and const QOI codec, with the `qoi` feature,
   reporting `QoiError` through the new `ImageError::Qoi` variant.
+- rename module `sixel` to `term`, which also holds `KittyImage`.
 - new type `KittyImage`: sends, places and removes images with the Kitty graphics protocol.
   - `encode_zlib` sends them compressed, such as with `Zlib`.
 - add method `SixelEncoder::encode_indexed`, using the palette of a `RasterIndexed8`,

@@ -10,7 +10,7 @@ use crate::{is, slice, unwrap, write_at};
 #[doc = crate::_tags!(image term)]
 /// An image shown in a terminal with the [Kitty graphics protocol].
 #[doc = crate::_doc_meta!{
-    location("media/visual/image", struct KittyImage),
+    location("media/visual/image/term", struct KittyImage),
     test_size_of(KittyImage = 4|32; niche !Option),
 }]
 /// It's just the number that identifies the image in the terminal. The methods write

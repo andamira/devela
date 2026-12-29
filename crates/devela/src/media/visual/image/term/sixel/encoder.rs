@@ -11,7 +11,7 @@ use crate::{SixelChar, SixelColor, SixelPalette};
 #[doc = crate::_tags!(image term)]
 /// Encoder for Sixel graphics with fixed buffer output
 #[doc = crate::_doc_meta!{
-    location("media/visual/image", struct SixelEncoder),
+    location("media/visual/image/term", struct SixelEncoder),
     #[cfg(target_pointer_width = "32")]
     test_size_of(SixelEncoder<0> = 4|32; niche !Option),
     #[cfg(target_pointer_width = "32")]

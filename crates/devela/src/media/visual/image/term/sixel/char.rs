@@ -9,7 +9,7 @@ use crate::{Display, FmtResult, FmtWriter, Formatter, StringU8, format_buf, is, 
 #[doc = crate::_tags!(image term)]
 /// A sixel character.
 #[doc = crate::_doc_meta!{
-    location("media/visual/image", struct SixelChar),
+    location("media/visual/image/term", struct SixelChar),
     test_size_of(SixelChar = 1|8; niche !Option),
 }]
 #[must_use]

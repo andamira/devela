@@ -8,7 +8,7 @@ use crate::{Cmp, Digits, Display, FmtResult, Formatter, format_buf, is, write_at
 #[doc = crate::_tags!(color term)]
 /// Sixel color representation.
 #[doc = crate::_doc_meta!{
-    location("media/visual/image", struct SixelColor),
+    location("media/visual/image/term", struct SixelColor),
     test_size_of(SixelColor = 3|24; niche !Option),
 }]
 /// It stores r, g, b components (0-99 each).
