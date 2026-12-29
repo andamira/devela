@@ -87,8 +87,8 @@ while making its foundations lighter and more independently usable.
 - add num-related features: `bitten`, `bitwise`, `cast`, `float`, `niche`, `prob`, `ratio`,
   `scale`, `signal`.
 - add run-related features: `cap`, `control`.
-- add sys-related features: `device`, `device_all`, `mem_all`, `os_all`, `midi`, `pulse`, `replica`,
-  `slice_eq`.
+- add sys-related features: `device`, `device_all`, `mem_all`, `os_all`, `midi`, `pulse`,
+  `pulse_wire`, `replica`, `slice_eq`.
 - add text-related features: `parse`, `text_layout`.
 - add work-related features: `coro`, `future`.
 - remove features: `net`, `service`, `windows`.
@@ -351,6 +351,8 @@ while making its foundations lighter and more independently usable.
   and `AlsaPcmHandle::latency_micros`.
 - add native PulseAudio playback and capture: `Pulse`, `PulsePcmHandle`, `PulseConfig`
   and `PulseError`, also usable with PipeWire through `pipewire-pulse`.
+- add PulseAudio playback that speaks the protocol of the server, linking no library:
+  `PulseWire`, `PulseWireStream` and `PulseWireError`, with the `pulse_wire` feature.
 - add planar PulseAudio playback and capture, implementing `PcmSinkPlanar`
   and `PcmSourcePlanar` for `PulsePcmHandle`.
 - add PulseAudio playback that asks for its samples through callbacks, without `std`:

@@ -1,0 +1,226 @@
+//
+//! The packets of the protocol, and their tagged values.
+//!
+//! Every packet has a descriptor of five big-endian words: the length of its payload,
+//! its channel, two for an offset, and flags. The commands use the channel [`CONTROL`],
+//! and their payload is a list of values, each one preceded by a tag of one byte.
+//! The samples of a stream use its channel, without tags.
+//
+
+use crate::{is, whilst};
+
+/// The version that's announced, so that the server only expects the fields of it.
+pub(super) const VERSION: u32 = 13;
+/// The channel of the commands, also meaning "none" in some fields.
+pub(super) const CONTROL: u32 = u32::MAX;
+/// The size of a descriptor.
+pub(super) const HEADER: usize = 20;
+/// The size of the cookie that authenticates a client.
+pub(super) const COOKIE: usize = 256;
+
+/* commands */
+
+pub(super) const ERROR: u32 = 0;
+pub(super) const REPLY: u32 = 2;
+pub(super) const CREATE_PLAYBACK_STREAM: u32 = 3;
+pub(super) const AUTH: u32 = 8;
+pub(super) const SET_CLIENT_NAME: u32 = 9;
+pub(super) const DRAIN_PLAYBACK_STREAM: u32 = 12;
+pub(super) const REQUEST: u32 = 61;
+pub(super) const UNDERFLOW: u32 = 63;
+pub(super) const PLAYBACK_STREAM_KILLED: u32 = 64;
+
+/// The descriptor of a packet with `len` bytes of payload.
+pub(super) const fn header(len: u32, channel: u32) -> [u8; HEADER] {
+    let (len, channel) = (len.to_be_bytes(), channel.to_be_bytes());
+    let mut header = [0; HEADER];
+    whilst! { i in 0..4; { (header[i], header[4 + i]) = (len[i], channel[i]); }}
+    header
+}
+
+/// A command being written, which is sent with its descriptor.
+pub(super) struct Packet {
+    buf: [u8; Self::CAPACITY],
+    len: usize,
+    overflow: bool,
+}
+impl Packet {
+    const CAPACITY: usize = 1024;
+
+    /// Starts a command, with the `tag` that its reply will have.
+    pub(super) fn new(command: u32, tag: u32) -> Self {
+        let mut packet = Self {
+            buf: [0; Self::CAPACITY],
+            len: HEADER,
+            overflow: false,
+        };
+        packet.u32(command);
+        packet.u32(tag);
+        packet
+    }
+    /// Returns all the bytes to send, or `None` if they didn't fit.
+    pub(super) fn finish(&mut self) -> Option<&[u8]> {
+        is! { self.overflow, return None }
+        let header = header((self.len - HEADER) as u32, CONTROL);
+        self.buf[..HEADER].copy_from_slice(&header);
+        Some(&self.buf[..self.len])
+    }
+    fn bytes(&mut self, bytes: &[u8]) {
+        match self.buf.get_mut(self.len..self.len + bytes.len()) {
+            Some(dest) if !self.overflow => {
+                dest.copy_from_slice(bytes);
+                self.len += bytes.len();
+            }
+            _ => self.overflow = true,
+        }
+    }
+
+    /* values */
+
+    pub(super) fn u32(&mut self, value: u32) {
+        self.bytes(b"L");
+        self.bytes(&value.to_be_bytes());
+    }
+    pub(super) fn bool(&mut self, value: bool) {
+        self.bytes(is![value, b"1", b"0"]);
+    }
+    /// A string that can't have a nul byte, or none.
+    pub(super) fn string(&mut self, value: Option<&[u8]>) {
+        match value {
+            Some(value) => {
+                self.bytes(b"t");
+                self.bytes(value);
+                self.bytes(b"\0");
+            }
+            None => self.bytes(b"N"),
+        }
+    }
+    /// Bytes preceded by their length.
+    pub(super) fn arbitrary(&mut self, value: &[u8]) {
+        self.bytes(b"x");
+        self.bytes(&(value.len() as u32).to_be_bytes());
+        self.bytes(value);
+    }
+    pub(super) fn sample_spec(&mut self, format: u8, channels: u8, rate: u32) {
+        self.bytes(&[b'a', format, channels]);
+        self.bytes(&rate.to_be_bytes());
+    }
+    pub(super) fn channel_map(&mut self, positions: &[u8]) {
+        self.bytes(&[b'm', positions.len() as u8]);
+        self.bytes(positions);
+    }
+    /// The same volume for every channel.
+    pub(super) fn volume(&mut self, channels: u8, volume: u32) {
+        self.bytes(&[b'v', channels]);
+        whilst! { _i in 0..channels; { self.bytes(&volume.to_be_bytes()); }}
+    }
+    /// A list of properties, whose values are strings.
+    pub(super) fn properties(&mut self, list: &[(&[u8], &[u8])]) {
+        self.bytes(b"P");
+        for &(key, value) in list {
+            self.string(Some(key));
+            let len = value.len() as u32 + 1;
+            self.u32(len);
+            self.bytes(b"x");
+            self.bytes(&len.to_be_bytes());
+            self.bytes(value);
+            self.bytes(b"\0");
+        }
+        self.bytes(b"N");
+    }
+}
+
+/// What a client of playback needs from a command of the server.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Incoming {
+    /// The reply to the command with this tag, with its first numbers.
+    Reply { tag: u32, values: [u32; 3] },
+    /// The command with this tag failed.
+    Error { tag: u32, code: u32 },
+    /// A stream wants more bytes.
+    Request { channel: u32, bytes: u32 },
+    /// A stream ran out of samples.
+    Underflow { channel: u32 },
+    /// A stream has been removed by the server.
+    Killed { channel: u32 },
+    /// Anything else, that can be ignored.
+    Other,
+}
+impl Incoming {
+    /// Reads the payload of a command, that can be cut after the values it needs.
+    pub(super) fn parse(payload: &[u8]) -> Self {
+        // Returns the number at the given position among a list of numbers.
+        let number = |i: usize| match payload.get(i * 5..i * 5 + 5) {
+            Some(&[b'L', a, b, c, d]) => Some(u32::from_be_bytes([a, b, c, d])),
+            _ => None,
+        };
+        let (Some(command), Some(tag)) = (number(0), number(1)) else {
+            return Self::Other;
+        };
+        let first = number(2);
+        match (command, first) {
+            (REPLY, _) => {
+                let value = |i| number(i).unwrap_or(0);
+                Self::Reply { tag, values: [value(2), value(3), value(4)] }
+            }
+            (ERROR, Some(code)) => Self::Error { tag, code },
+            (REQUEST, Some(channel)) => match number(3) {
+                Some(bytes) => Self::Request { channel, bytes },
+                None => Self::Other,
+            },
+            (UNDERFLOW, Some(channel)) => Self::Underflow { channel },
+            (PLAYBACK_STREAM_KILLED, Some(channel)) => Self::Killed { channel },
+            _ => Self::Other,
+        }
+    }
+}
+
+/// Puts together the packets that arrive in pieces.
+///
+/// Only the start of the long ones is kept, which has all that's needed.
+#[derive(Debug)]
+pub(super) struct Inbox {
+    buf: [u8; Self::CAPACITY],
+    len: usize,
+    /// How much of a long packet is still to be discarded.
+    skip: usize,
+}
+impl Inbox {
+    const CAPACITY: usize = 256;
+
+    pub(super) const fn new() -> Self {
+        Self { buf: [0; Self::CAPACITY], len: 0, skip: 0 }
+    }
+    /// Returns the next command, reading with `receive` as much as needed.
+    ///
+    /// `receive` returns how many bytes it has put in the buffer, or `None`
+    /// if there aren't any yet, which makes this return `None` too.
+    pub(super) fn next<E>(
+        &mut self,
+        mut receive: impl FnMut(&mut [u8]) -> Result<Option<usize>, E>,
+    ) -> Result<Option<Incoming>, E> {
+        loop {
+            if self.skip > 0 {
+                let mut discarded = [0; 128];
+                let len = self.skip.min(discarded.len());
+                let Some(n) = receive(&mut discarded[..len])? else { return Ok(None) };
+                self.skip -= n;
+                continue;
+            }
+            let word = |i: usize| {
+                u32::from_be_bytes([self.buf[i], self.buf[i + 1], self.buf[i + 2], self.buf[i + 3]])
+            };
+            // How long the whole packet is, once its descriptor has arrived.
+            let total = is! { self.len < HEADER, HEADER, HEADER.saturating_add(word(0) as usize) };
+            let kept = total.min(Self::CAPACITY);
+            if self.len >= HEADER && self.len >= kept {
+                let command = is! { word(4) == CONTROL,
+                Incoming::parse(&self.buf[HEADER..kept]), Incoming::Other };
+                (self.skip, self.len) = (total - kept, 0);
+                return Ok(Some(command));
+            }
+            let Some(n) = receive(&mut self.buf[self.len..kept])? else { return Ok(None) };
+            self.len += n;
+        }
+    }
+}

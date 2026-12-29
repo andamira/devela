@@ -16,7 +16,7 @@ crate::mods_in! {
     #[cfg(all(feature = "alsa", not(feature = "safe_sys")))]
     mod_ alsa;
 
-    #[cfg(all(feature = "pulse", not(feature = "safe_sys")))]
+    #[cfg(all(any(feature = "pulse", feature = "pulse_wire"), not(feature = "safe_sys")))]
     mod_ pulse;
 }
 crate::mods_out! { // _mods, _crate_internals
@@ -25,7 +25,7 @@ crate::mods_out! { // _mods, _crate_internals
         pub use super::common::*;
         #[cfg(all(feature = "alsa", not(feature = "safe_sys")))]
         pub use super::alsa::_all::*;
-        #[cfg(all(feature = "pulse", not(feature = "safe_sys")))]
+        #[cfg(all(any(feature = "pulse", feature = "pulse_wire"), not(feature = "safe_sys")))]
         pub use super::pulse::_all::*;
     }
     _crate_internals {

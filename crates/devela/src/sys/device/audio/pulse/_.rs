@@ -11,35 +11,59 @@
 //! With `alloc`, a playback stream can also ask for its samples through a callback,
 //! from a thread of the library.
 //!
+//! # Without the library
+//! [`PulseWire`][crate::PulseWire] speaks the protocol of the server itself, so it links
+//! nothing and works in a static executable. It only plays, for now.
+//!
 //! # Features
 //! The `pulse` feature automatically enables: `device`, `pcm` and `unsafe_ffi`.
+//!
+//! The `pulse_wire` feature automatically enables: `device`, `linux` and `pcm`.
 //
 #![cfg_attr(any(miri, not(ffi_pulse··)), allow(dead_code, unused_imports))]
 
 crate::mods_in! {
-    #[cfg(all(test, not(miri)))]
+    #[cfg(all(test, feature = "pulse", not(miri)))]
     mod _test;
 
-    mod _raw; //
-
-    #[cfg(feature = "alloc")]
-    mod callback; // PulseCallbackHandle
     mod config; // PulseConfig
+
+    /* over the native library */
+
+    #[cfg(feature = "pulse")]
+    mod _raw; //
+    #[cfg(all(feature = "pulse", feature = "alloc"))]
+    mod callback; // PulseCallbackHandle
+    #[cfg(feature = "pulse")]
     mod convert; // shared audio types to their PulseAudio values
+    #[cfg(feature = "pulse")]
     mod error; // PulseError
+    #[cfg(feature = "pulse")]
     mod list; // Pulse device listing
+    #[cfg(feature = "pulse")]
     mod namespace; // Pulse
+    #[cfg(feature = "pulse")]
     mod pcm; // PulsePcmHandle
+
+    /* over the protocol of the server */
+
+    #[cfg(feature = "pulse_wire")]
+    #[crate::macro_apply(crate::_linux_syscall)]
+    mod_ wire; // PulseWire
 }
 crate::mods_out! { // _mods
     _mods {
-        #[cfg(feature = "alloc")]
+        pub use super::config::*;
+        #[cfg(all(feature = "pulse", feature = "alloc"))]
         pub use super::callback::*;
+        #[cfg(feature = "pulse")]
         pub use super::{
-            config::*,
             error::*,
             namespace::*,
             pcm::*,
         };
+        #[cfg(feature = "pulse_wire")]
+        #[crate::macro_apply(crate::_linux_syscall)]
+        pub use super::wire::_all::*;
     }
 }

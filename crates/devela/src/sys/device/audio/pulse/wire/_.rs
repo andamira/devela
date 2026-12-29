@@ -1,0 +1,28 @@
+// devela::sys::device::audio::pulse::wire
+//
+//! Playback through the native protocol of a PulseAudio server, without its library.
+//
+// The protocol is defined by the source of PulseAudio, in `src/pulsecore`:
+// `pstream.c` frames the packets, `tagstruct.c` encodes their values,
+// and `protocol-native.c` handles the commands.
+//
+
+crate::mods_in! {
+    #[cfg(all(test, not(miri)))]
+    mod _test;
+
+    mod codec; // the packets and their values
+    mod places; // where the server and the cookie are
+    mod error; // PulseWireError
+    mod namespace; // PulseWire
+    mod stream; // PulseWireStream
+}
+crate::mods_out! { // _mods
+    _mods {
+        pub use super::{
+            error::*,
+            namespace::*,
+            stream::*,
+        };
+    }
+}

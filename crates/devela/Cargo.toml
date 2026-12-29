@@ -398,10 +398,11 @@ sys_all = [
 ]
 	# arch
 	device = ["sys"]
-	device_all = ["alsa", "midi", "pulse", "x11"]
+	device_all = ["alsa", "midi", "pulse", "pulse_wire", "x11"]
 		# audio
 			alsa = ["device", "lang", "pcm", "unsafe_ffi"]
 			pulse = ["device", "lang", "pcm", "unsafe_ffi"]
+			pulse_wire = ["device", "linux", "pcm"] # without libpulse
 		# display
 			# cocoa = []
 			# gdi = []
@@ -784,6 +785,10 @@ required-features = ["alsa", "io", "std", "wav", "work"]
 name = "pulse"
 path = "examples/sys/device/audio/pulse.rs"
 required-features = ["pulse", "io", "std", "wav", "work"]
+[[example]]
+name = "pulse_wire"
+path = "examples/sys/device/audio/pulse_wire.rs"
+required-features = ["pulse_wire", "std"]
 # [[example]]
 # name = "alsa_linux"
 # path = "examples/sys/device/audio/alsa.rs"
