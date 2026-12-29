@@ -200,6 +200,42 @@ impl Linux {
     }
 }
 
+/// # Syscalls: Sockets.
+impl Linux {
+    #[must_use]
+    #[doc = _DOC_SYS_SOCKET!()]
+    pub unsafe fn sys_socket(domain: c_int, kind: c_int, protocol: c_int) -> c_int {
+        unsafe {
+            Self::syscall3(SYS::SOCKET, domain as usize, kind as usize, protocol as usize) as c_int
+        }
+    }
+    #[must_use]
+    #[doc = _DOC_SYS_CONNECT!()]
+    pub unsafe fn sys_connect(fd: c_int, address: *const c_uchar, len: usize) -> isize {
+        unsafe { Self::syscall3(SYS::CONNECT, fd as usize, address as usize, len) }
+    }
+    #[must_use]
+    #[doc = _DOC_SYS_SENDTO!()]
+    #[rustfmt::skip]
+    pub unsafe fn sys_sendto(fd: c_int, buf: *const c_uchar, count: usize, flags: c_int,
+        address: *const c_uchar, len: usize) -> isize {
+        unsafe {
+            Self::syscall6(SYS::SENDTO,
+                fd as usize, buf as usize, count, flags as usize, address as usize, len)
+        }
+    }
+    #[must_use]
+    #[doc = _DOC_SYS_RECVFROM!()]
+    #[rustfmt::skip]
+    pub unsafe fn sys_recvfrom(fd: c_int, buf: *mut c_uchar, count: usize, flags: c_int,
+        address: *mut c_uchar, len: *mut u32) -> isize {
+        unsafe {
+            Self::syscall6(SYS::RECVFROM,
+                fd as usize, buf as usize, count, flags as usize, address as usize, len as usize)
+        }
+    }
+}
+
 /// # Syscalls: IPC.
 impl Linux {
     #[must_use]

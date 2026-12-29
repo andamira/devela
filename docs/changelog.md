@@ -460,6 +460,8 @@ while making its foundations lighter and more independently usable.
   - fall back to the 32-bit syscalls on x86 and ARM before Linux 5.1.
 - add the `*_TIME64` syscall numbers to `LINUX_SYS` on x86 and RISC-V RV32,
   and remove the 32-bit time syscalls, `fstat`, `newfstatat` and `wait4` from RISC-V RV32.
+- add `Linux` methods for Unix sockets: `connect_unix`, `send_socket_all` and `recv_socket`,
+  and `sys_socket`, `sys_connect`, `sys_sendto` and `sys_recvfrom`.
 - add `Linux` methods `sys_fork`, `sys_execve`, `sys_wait4`, `sys_kill`,
   `sys_setsid` and `sys_ppoll`.
 - new type `LinuxPollFd`.

@@ -14,6 +14,8 @@ crate::mods_in! {
     mod file;
     #[crate::macro_apply(crate::_linux_syscall)]
     mod paths;
+    #[crate::macro_apply(crate::_linux_syscall)]
+    mod socket;
     #[cfg(feature = "term")]
     #[crate::macro_apply(crate::_linux_syscall)]
     mod term; // (LinuxTermModeGuard)

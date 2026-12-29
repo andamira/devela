@@ -282,6 +282,45 @@ This is a low-level ABI wrapper. Prefer a typed pipe wrapper when available.
 "#;
 
 
+/* Sockets */// socket, connect, sendto, recvfrom
+
+_DOC_SYS_SOCKET = r#"Performs a [socket] syscall.
+
+Returns a new file descriptor, or a negative error.
+
+[socket]: https://www.man7.org/linux/man-pages/man2/socket.2.html
+
+# Safety
+This syscall has no pointer preconditions. The caller owns the returned descriptor.
+"#;
+
+_DOC_SYS_CONNECT = r#"Performs a [connect] syscall.
+
+[connect]: https://www.man7.org/linux/man-pages/man2/connect.2.html
+
+# Safety
+- `fd` must be a socket.
+- `address` must be valid for reading `len` bytes, and hold an address of its family.
+"#;
+
+_DOC_SYS_SENDTO = r#"Performs a [sendto] syscall.
+
+[sendto]: https://www.man7.org/linux/man-pages/man2/sendto.2.html
+
+# Safety
+- `buf` must be valid for reading `count` bytes.
+- `address` must be null, or valid for reading `len` bytes.
+"#;
+
+_DOC_SYS_RECVFROM = r#"Performs a [recvfrom] syscall.
+
+[recvfrom]: https://www.man7.org/linux/man-pages/man2/recvfrom.2.html
+
+# Safety
+- `buf` must be valid for writing `count` bytes.
+- `address` and `len` must both be null, or valid for writing the sender's address.
+"#;
+
 /* Process control */// exit, getpid, getrandom
 
 _DOC_SYS_EXIT = r#"Performs an [exit] syscall.
