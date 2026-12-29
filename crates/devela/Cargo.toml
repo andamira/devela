@@ -663,7 +663,7 @@ dep_rand_core = ["dep:rand_core"]                                               
 dep_raw_cpuid = ["dep:raw-cpuid"]                                               # sys::arch
 dep_safe_arch = ["dep:safe_arch"]                                               # sys::arch
 dep_simdutf8 = ["dep:simdutf8"]                                                 # text::str
-dep_wide = ["dep:wide"]                                                         # num::grain::wide
+dep_wide = ["dep:wide"]                                                         # num::grain::simd
 
 
 [dependencies] # 12 (1 required, 11 optional)

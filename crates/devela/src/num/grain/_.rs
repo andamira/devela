@@ -1,6 +1,6 @@
 //
 #![doc = crate::_DOC_NUM_GRAIN!()] // public
-#![doc = crate::_doc!(modules: crate::num; grain: niche, prim, wide)]
+#![doc = crate::_doc!(modules: crate::num; grain: niche, prim, simd)]
 #![doc = crate::_doc!(flat:"num")]
 #![doc = crate::_doc!(extends: num)]
 //
@@ -11,7 +11,7 @@ crate::mods_in! {
         mod_ lim; // Boundary-aware integer representations and arithmetic
     pub mod_ niche; // Specialized numeric types and behaviors
     pub mod_ prim; // Primitive numeric types, families, and representations
-    pub mod_ wide; // Wide numeric types and parallel arithmetic
+    pub mod_ simd; // SIMD numeric types and parallel arithmetic
 }
 crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals, _hidden
     _mods {
@@ -26,7 +26,7 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals, _hidden
         pub use super::{
             niche::_all::*,
             prim::_all::*,
-            wide::_all::*,
+            simd::_all::*,
         };
     }
     _reexports {
@@ -46,7 +46,7 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals, _hidden
         pub use super::{
             lim::_hidden::*,
             niche::_hidden::*,
-            wide::_hidden::*,
+            simd::_hidden::*,
         };
     }
 }

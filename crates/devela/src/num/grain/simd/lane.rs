@@ -11,10 +11,10 @@
 ///
 /// It offers parallel APIs, depending on the method suffix.
 /// - `_plain`: A plain, compile-time friendly, unrolled fallback.
-/// - `_simd`:  A nightly-only portable SIMD implementation, that will stabilize some day.
-/// - `_wide`:  A stable SIMD implementation, leveraging the `wide` crate.
+/// - `_core_simd`:  A nightly-only portable SIMD implementation, that will stabilize some day.
+/// - `_dep_wide`:  A stable SIMD implementation, leveraging the `wide` crate.
 // And the method without a suffix chooses from the available XXX
-// in the following order of preference, from highest to lowest: simd → wide → plain.
+// in the following order of preference, from highest to lowest: core_simd → dep_wide → plain.
 ///
 /// Each section lists the primitives to implement:
 /// - `signed(..)`, `unsigned(..)`: integer methods.
@@ -182,14 +182,14 @@ macro_rules! lane· {
             #[doc = $crate::_ADD_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
             #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
-            pub fn add_assign_simd(&mut self, rhs: Self) {
-                $crate::_simd_use!($t, $L);
+            pub fn add_assign_core_simd(&mut self, rhs: Self) {
+                $crate::_core_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
                 self.0 = (a + b).to_array();
             }
             $crate::_dep_wide_compile! { for ALL_OR_ELSE $t, $L;
                 #[doc = $crate::_ADD_ASSIGN_SIMD!()]
-                pub fn add_assign_wide(&mut self, rhs: Self) {
+                pub fn add_assign_dep_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
                     let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a + b).into();
@@ -212,14 +212,14 @@ macro_rules! lane· {
             #[doc = $crate::_SUB_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
             #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
-            pub fn sub_assign_simd(&mut self, rhs: Self) {
-                $crate::_simd_use!($t, $L);
+            pub fn sub_assign_core_simd(&mut self, rhs: Self) {
+                $crate::_core_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
                 self.0 = (a - b).to_array();
             }
             $crate::_dep_wide_compile! { for ALL_OR_ELSE $t, $L;
                 #[doc = $crate::_SUB_ASSIGN_SIMD!()]
-                pub fn sub_assign_wide(&mut self, rhs: Self) {
+                pub fn sub_assign_dep_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
                     let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a - b).into();
@@ -242,14 +242,14 @@ macro_rules! lane· {
             #[doc = $crate::_MUL_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
             #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
-            pub fn mul_assign_simd(&mut self, rhs: Self) {
-                $crate::_simd_use!($t, $L);
+            pub fn mul_assign_core_simd(&mut self, rhs: Self) {
+                $crate::_core_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
                 self.0 = (a * b).to_array();
             }
             $crate::_dep_wide_compile! { for ALL_OR_ELSE $t, $L;
                 #[doc = $crate::_MUL_ASSIGN_SIMD!()]
-                pub fn mul_assign_wide(&mut self, rhs: Self) {
+                pub fn mul_assign_dep_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
                     let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a * b).into();
@@ -277,12 +277,12 @@ macro_rules! lane· {
             pub const fn div_assign_plain(&mut self, rhs: Self) {
                 $crate::punroll! { $L |i| self.0[i] /= rhs.0[i] }
             }
-            // NOTE: div_assign_wide only supports floats
+            // NOTE: div_assign_dep_wide only supports floats
             #[doc = $crate::_DIV_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
             #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
-            pub fn div_assign_simd(&mut self, rhs: Self) {
-                $crate::_simd_use!($t, $L);
+            pub fn div_assign_core_simd(&mut self, rhs: Self) {
+                $crate::_core_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
                 self.0 = (a / b).to_array();
             }
@@ -362,16 +362,16 @@ macro_rules! lane· {
             /// Returns the minimum lane value.
             #[doc = $crate::_LANE_AUTO!()]
             pub fn min(&mut self, rhs: Self) {
-                $crate::__lane_dispatch!(no_wide: self, min(rhs)); // BUG
+                $crate::__lane_dispatch!(no_dep_wide: self, min(rhs)); // BUG
             }
             /// Returns the minimum lane value.
             pub const fn min_plain(&mut self, rhs: Self) {
                 $crate::punroll! { $L |i| if rhs.0[i] < self.0[i] { self.0[i] = rhs.0[i]; } }
             }
-            // NOTE: min_simd has separate implementation for integer and floats
+            // NOTE: min_core_simd has separate implementation for integer and floats
             $crate::_dep_wide_compile! { for ALL_OR_ELSE $t, $L;
                 #[doc = $crate::_MIN_SIMD!()]
-                pub fn min_wide(&mut self, rhs: Self) {
+                pub fn min_dep_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
                     let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = a.min(b).into();
@@ -383,16 +383,16 @@ macro_rules! lane· {
             /// Returns the maximum lane value.
             #[doc = $crate::_LANE_AUTO!()]
             pub fn max(&mut self, rhs: Self) {
-                $crate::__lane_dispatch!(no_wide: self, max(rhs));
+                $crate::__lane_dispatch!(no_dep_wide: self, max(rhs));
             }
             /// Returns the maximum lane value.
             pub const fn max_plain(&mut self, rhs: Self) {
                 $crate::punroll! { $L |i| if rhs.0[i] > self.0[i] { self.0[i] = rhs.0[i]; } }
             }
-            // NOTE: max_simd has separate implementation for integer and floats
+            // NOTE: max_core_simd has separate implementation for integer and floats
             $crate::_dep_wide_compile! { for ALL_OR_ELSE $t, $L;
                 #[doc = $crate::_MAX_SIMD!()]
-                pub fn max_wide(&mut self, rhs: Self) {
+                pub fn max_dep_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
                     let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = a.max(b).into();
@@ -422,8 +422,8 @@ macro_rules! lane· {
                 $crate::punroll! { $L |i| if i != 0 && self.0[i] < m { m = self.0[i]; } }
                 m
             }
-            // TODO: max_reduce_simd → reduce_min (separate for int|float)
-            // CHECK: max_reduce_wide
+            // TODO: max_reduce_core_simd → reduce_min (separate for int|float)
+            // CHECK: max_reduce_dep_wide
 
             /// Returns the horizontal maximum of all lanes.
             pub const fn max_reduce_plain(&self) -> $t {
@@ -431,8 +431,8 @@ macro_rules! lane· {
                 $crate::punroll! { $L |i| if i != 0 && self.0[i] > m { m = self.0[i]; } }
                 m
             }
-            // TODO: min_reduce_simd → reduce_min (separate for int|float)
-            // CHECK: min_reduce_wide
+            // TODO: min_reduce_core_simd → reduce_min (separate for int|float)
+            // CHECK: min_reduce_dep_wide
 
             /// Returns the sum of all lanes.
             #[doc = $crate::_LANE_AUTO!()]
@@ -476,8 +476,8 @@ macro_rules! lane· {
             /// Divides each lane by the corresponding lane in `rhs` (truncating division).
             #[doc = $crate::_LANE_AUTO!()]
             pub fn div_assign(&mut self, rhs: Self) {
-                // NOTE: div_assign_wide impl does not support integers
-                $crate::__lane_dispatch!(no_wide: self, div_assign(rhs));
+                // NOTE: div_assign_dep_wide impl does not support integers
+                $crate::__lane_dispatch!(no_dep_wide: self, div_assign(rhs));
             }
 
             /// Negates each lane in place.
@@ -547,14 +547,14 @@ macro_rules! lane· {
             #[doc = $crate::_BITAND_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
             #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
-            pub fn bitand_assign_simd(&mut self, rhs: Self) {
-                $crate::_simd_use!($t, $L);
+            pub fn bitand_assign_core_simd(&mut self, rhs: Self) {
+                $crate::_core_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
                 self.0 = (a & b).to_array();
             }
             $crate::_dep_wide_compile! { for INT_OR_ELSE $t, $L;
                 #[doc = $crate::_BITAND_ASSIGN_SIMD!()]
-                pub fn bitand_assign_wide(&mut self, rhs: Self) {
+                pub fn bitand_assign_dep_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
                     let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a & b).into();
@@ -575,14 +575,14 @@ macro_rules! lane· {
             #[doc = $crate::_BITOR_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
             #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
-            pub fn bitor_assign_simd(&mut self, rhs: Self) {
-                $crate::_simd_use!($t, $L);
+            pub fn bitor_assign_core_simd(&mut self, rhs: Self) {
+                $crate::_core_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
                 self.0 = (a | b).to_array();
             }
             $crate::_dep_wide_compile! { for INT_OR_ELSE $t, $L;
                 #[doc = $crate::_BITOR_ASSIGN_SIMD!()]
-                pub fn bitor_assign_wide(&mut self, rhs: Self) {
+                pub fn bitor_assign_dep_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
                     let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a | b).into();
@@ -603,14 +603,14 @@ macro_rules! lane· {
             #[doc = $crate::_BITXOR_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
             #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
-            pub fn bitxor_assign_simd(&mut self, rhs: Self) {
-                $crate::_simd_use!($t, $L);
+            pub fn bitxor_assign_core_simd(&mut self, rhs: Self) {
+                $crate::_core_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
                 self.0 = (a ^ b).to_array();
             }
             $crate::_dep_wide_compile! { for INT_OR_ELSE $t, $L;
                 #[doc = $crate::_BITXOR_ASSIGN_SIMD!()]
-                pub fn bitxor_assign_wide(&mut self, rhs: Self) {
+                pub fn bitxor_assign_dep_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
                     let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a ^ b).into();
@@ -633,14 +633,14 @@ macro_rules! lane· {
             #[doc = $crate::_SHL_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
             #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
-            pub fn shl_assign_simd(&mut self, n: $t) {
-                $crate::_simd_use!($t, $L);
+            pub fn shl_assign_core_simd(&mut self, n: $t) {
+                $crate::_core_simd_use!($t, $L);
                 let a = Simd::from_array(self.0);
                 self.0 = (a << n).to_array();
             }
             $crate::_dep_wide_compile! { for SHIFT_OR_ELSE $t, $L;
                 #[doc = $crate::_SHL_ASSIGN_SIMD!()]
-                pub fn shl_assign_wide(&mut self, n: $t) {
+                pub fn shl_assign_dep_wide(&mut self, n: $t) {
                     $crate::_dep_wide_use!($t, $L);
                     let a = Wide::from(self.0);
                     self.0 = (a << n).into();
@@ -664,14 +664,14 @@ macro_rules! lane· {
             #[doc = $crate::_SHR_ASSIGN_SIMD!()]
             #[cfg(nightly_simd)]
             #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
-            pub fn shr_assign_simd(&mut self, n: $t) {
-                $crate::_simd_use!($t, $L);
+            pub fn shr_assign_core_simd(&mut self, n: $t) {
+                $crate::_core_simd_use!($t, $L);
                 let a = Simd::from_array(self.0);
                 self.0 = (a >> n).to_array();
             }
             $crate::_dep_wide_compile! { for SHIFT_OR_ELSE $t, $L;
                 #[doc = $crate::_SHR_ASSIGN_SIMD!()]
-                pub fn shr_assign_wide(&mut self, n: $t) {
+                pub fn shr_assign_dep_wide(&mut self, n: $t) {
                     $crate::_dep_wide_use!($t, $L);
                     let a = Wide::from(self.0);
                     self.0 = (a >> n).into();
@@ -686,8 +686,8 @@ macro_rules! lane· {
             #[doc = $crate::_MIN_SIMD!()]
             #[cfg(nightly_simd)]
             #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
-            pub fn min_simd(&mut self, rhs: Self) {
-                $crate::_simd_use!($t, $L);
+            pub fn min_core_simd(&mut self, rhs: Self) {
+                $crate::_core_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
                 self.0 = a.min(b).to_array();
             }
@@ -696,8 +696,8 @@ macro_rules! lane· {
             #[doc = $crate::_MAX_SIMD!()]
             #[cfg(nightly_simd)]
             #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
-            pub fn max_simd(&mut self, rhs: Self) {
-                $crate::_simd_use!($t, $L);
+            pub fn max_core_simd(&mut self, rhs: Self) {
+                $crate::_core_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
                 self.0 = a.max(b).to_array();
             }
@@ -715,10 +715,10 @@ macro_rules! lane· {
             pub fn div_assign(&mut self, rhs: Self) {
                 $crate::__lane_dispatch!(self, div_assign(rhs));
             }
-            // NOTE: div_assign_wide only support floats
+            // NOTE: div_assign_dep_wide only support floats
             $crate::_dep_wide_compile! { for ALL_OR_ELSE $t, $L;
                 #[doc = $crate::_DIV_ASSIGN_SIMD!()]
-                pub fn div_assign_wide(&mut self, rhs: Self) {
+                pub fn div_assign_dep_wide(&mut self, rhs: Self) {
                     $crate::_dep_wide_use!($t, $L);
                     let a = Wide::from(self.0); let b = Wide::from(rhs.0);
                     self.0 = (a / b).into();
@@ -748,8 +748,8 @@ macro_rules! lane· {
             #[doc = $crate::_MIN_SIMD!()]
             #[cfg(nightly_simd)]
             #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
-            pub fn min_simd(&mut self, rhs: Self) {
-                $crate::_simd_use!($t, $L);
+            pub fn min_core_simd(&mut self, rhs: Self) {
+                $crate::_core_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
                 self.0 = a.simd_min(b).to_array();
             }
@@ -757,8 +757,8 @@ macro_rules! lane· {
             #[doc = $crate::_MAX_SIMD!()]
             #[cfg(nightly_simd)]
             #[$crate::macro_apply($crate::__doc_show_devela(nightly_simd))]
-            pub fn max_simd(&mut self, rhs: Self) {
-                $crate::_simd_use!($t, $L);
+            pub fn max_core_simd(&mut self, rhs: Self) {
+                $crate::_core_simd_use!($t, $L);
                 let a = Simd::from_array(self.0); let b = Simd::from_array(rhs.0);
                 self.0 = a.simd_max(b).to_array();
             }
@@ -767,10 +767,10 @@ macro_rules! lane· {
     (%float_unary $L:literal for $t:ty, $fn:ident, $what:literal) => { $crate::paste! {
         #[doc = "Replaces each lane with its " $what "."]
         ///
-        /// Uses the `_wide` version when available, or else the `_plain` version.
+        /// Uses the `_dep_wide` version when available, or else the `_plain` version.
         #[inline]
         pub fn [<$fn _assign>](&mut self) {
-            $crate::__lane_dispatch!(no_simd: self, [<$fn _assign>]());
+            $crate::__lane_dispatch!(no_core_simd: self, [<$fn _assign>]());
         }
         #[doc = "Replaces each lane with its " $what "."]
         ///
@@ -784,7 +784,7 @@ macro_rules! lane· {
         $crate::_dep_wide_compile! { for FLOAT_OR_ELSE $t, $L;
             #[doc = "Replaces each lane with its " $what ", using `wide`."]
             #[inline]
-            pub fn [<$fn _assign_wide>](&mut self) {
+            pub fn [<$fn _assign_dep_wide>](&mut self) {
                 $crate::_dep_wide_use!($t, $L);
                 self.0 = Wide::from(self.0).$fn().into();
             } else {

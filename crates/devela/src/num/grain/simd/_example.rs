@@ -8,7 +8,7 @@ lane! {
     #[doc = crate::_tags!(example code num)]
     /// Example fixed-width pack of 4 × `i32` lanes.
     #[doc = crate::_doc_meta!{
-        location("num/grain/wide", struct Lane4_i32Example),
+        location("num/grain/simd", struct Lane4_i32Example),
     }]
     /// Generated with [`lane!`].
     ///
@@ -19,14 +19,14 @@ lane! {
     ///   - [from_slice](#method.from_slice).
     ///   - [splat](#method.splat).
     ///   - [add_assign](#method.add_assign) ([*plain*](#method.add_assign_plain),
-    ///     [*simd*](#method.add_assign_simd), [*wide*](#method.add_assign_wide)).
+    ///     [*core_simd*](#method.add_assign_core_simd), [*dep_wide*](#method.add_assign_dep_wide)).
     ///   - [sub_assign](#method.sub_assign) ([*plain*](#method.sub_assign_plain),
-    ///     [*simd*](#method.sub_assign_simd), [*wide*](#method.sub_assign_wide)).
+    ///     [*core_simd*](#method.sub_assign_core_simd), [*dep_wide*](#method.sub_assign_dep_wide)).
     ///   - [mul_assign](#method.mul_assign) ([*plain*](#method.mul_assign_plain),
-    ///     [*simd*](#method.mul_assign_simd), [*wide*](#method.mul_assign_wide)).
+    ///     [*core_simd*](#method.mul_assign_core_simd), [*dep_wide*](#method.mul_assign_dep_wide)).
     ///   - [rem_assign](#method.rem_assign) ([*plain*](#method.rem_assign_plain)).
     ///   - [div_assign](#method.div_assign) ([*plain*](#method.div_assign_plain),
-    ///     [*simd*](#method.div_assign_simd)).
+    ///     [*core_simd*](#method.div_assign_core_simd)).
     ///   - [neg_assign](#method.neg_assign).
     ///   - [add_scalar_assign](#method.add_scalar_assign)
     ///     ([*plain*](#method.add_scalar_assign_plain)).
@@ -38,8 +38,8 @@ lane! {
     ///     ([*plain*](#method.rem_scalar_assign_plain)).
     ///   - [div_scalar_assign](#method.div_scalar_assign)
     ///     ([*plain*](#method.div_scalar_assign_plain)).
-    ///   - [min](#method.min) ([*plain*](#method.min_plain), [*wide*](#method.min_wide)).
-    ///   - [max](#method.max) ([*plain*](#method.max_plain), [*wide*](#method.max_wide)).
+    ///   - [min](#method.min) ([*plain*](#method.min_plain), [*dep_wide*](#method.min_dep_wide)).
+    ///   - [max](#method.max) ([*plain*](#method.max_plain), [*dep_wide*](#method.max_dep_wide)).
     ///   - [clamp_assign](#method.clamp_assign) ([*plain*](#method.clamp_assign_plain)).
     ///   - [min_reduce](#method.min_reduce) ([*plain*](#method.min_reduce_plain)).
     ///   - [max_reduce](#method.max_reduce) ([*plain*](#method.max_reduce_plain)).
@@ -54,17 +54,17 @@ lane! {
     ///   - [wrapping_sub_assign_plain](#method.wrapping_sub_assign_plain).
     ///   - [wrapping_mul_assign_plain](#method.wrapping_mul_assign_plain).
     ///   - [bitand_assign](#method.bitand_assign) ([*plain*](#method.bitand_assign_plain),
-    ///     [*simd*](#method.bitand_assign_simd), [*wide*](#method.bitand_assign_wide)).
+    ///     [*core_simd*](#method.bitand_assign_core_simd), [*dep_wide*](#method.bitand_assign_dep_wide)).
     ///   - [bitor_assign](#method.bitor_assign) ([*plain*](#method.bitor_assign_plain),
-    ///     [*simd*](#method.bitor_assign_simd), [*wide*](#method.bitor_assign_wide)).
+    ///     [*core_simd*](#method.bitor_assign_core_simd), [*dep_wide*](#method.bitor_assign_dep_wide)).
     ///   - [bitxor_assign](#method.bitxor_assign) ([*plain*](#method.bitxor_assign_plain),
-    ///     [*simd*](#method.bitxor_assign_simd), [*wide*](#method.bitxor_assign_wide)).
+    ///     [*core_simd*](#method.bitxor_assign_core_simd), [*dep_wide*](#method.bitxor_assign_dep_wide)).
     ///   - [shl_assign](#method.shl_assign) ([*plain*](#method.shl_assign_plain),
-    ///     [*simd*](#method.shl_assign_simd), [*wide*](#method.shl_assign_wide)).
+    ///     [*core_simd*](#method.shl_assign_core_simd), [*dep_wide*](#method.shl_assign_dep_wide)).
     ///   - [shr_assign](#method.shr_assign) ([*plain*](#method.shr_assign_plain),
-    ///     [*simd*](#method.shr_assign_simd), [*wide*](#method.shr_assign_wide)).
-    ///   - [min_simd](#method.min_simd).
-    ///   - [max_simd](#method.max_simd).
+    ///     [*core_simd*](#method.shr_assign_core_simd), [*dep_wide*](#method.shr_assign_dep_wide)).
+    ///   - [min_core_simd](#method.min_core_simd).
+    ///   - [max_core_simd](#method.max_core_simd).
     ///
     #[derive(Clone, Copy, Debug, PartialEq)]
     #[allow(non_camel_case_types)]

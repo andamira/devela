@@ -25,12 +25,12 @@ fn prim() {
 fn simd_portable() {
     let mut i1 = TestLane4::<i32>::splat(10);
     let i2 = TestLane4::<i32>::splat(20);
-    i1.add_assign_simd(i2);
+    i1.add_assign_core_simd(i2);
     assert_eq![i1.0, [30, 30, 30, 30]];
 
     let mut f1 = TestLane4::<f32>::splat(10.);
     let f2 = TestLane4::<f32>::splat(5.);
-    f1.div_assign_simd(f2);
+    f1.div_assign_core_simd(f2);
     assert_eq![f1.0, [2., 2., 2., 2.]];
 }
 
@@ -72,19 +72,19 @@ mod dep_wipe {
     #[test]
     #[cfg(feature = "dep_wide")]
     // TODO: test systematically
-    fn wide() {
+    fn dep_wide() {
         /* 4 */
 
         let mut i1 = TestLane4::<i32>::splat(10);
         let i2 = TestLane4::<i32>::splat(20);
-        i1.add_assign_wide(i2);
+        i1.add_assign_dep_wide(i2);
         assert_eq![i1.0, [30, 30, 30, 30]];
 
         /* 32 */
 
         // let mut i1 = TestLane32::<u16>::splat(10);
         // let i2 = TestLane32::<u16>::splat(20);
-        // i1.add_assign_wide(i2);
+        // i1.add_assign_dep_wide(i2);
     }
 }
 

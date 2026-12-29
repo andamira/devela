@@ -1,6 +1,6 @@
 //
-#![doc = crate::_DOC_NUM_GRAIN_WIDE!()] // public
-#![doc = crate::_doc!(modules: crate::num::grain; wide)]
+#![doc = crate::_DOC_NUM_GRAIN_SIMD!()] // public
+#![doc = crate::_doc!(modules: crate::num::grain; simd)]
 #![doc = crate::_doc!(flat:"num")]
 #![doc = crate::_doc!(extends: simd)]
 //
@@ -26,15 +26,15 @@ crate::mods_out! { // _reexports, _hidden
         pub use super::_example::*;
     }
     _reexports {
-        pub use crate::boot::rust::num::grain_wide::*;
+        pub use crate::boot::rust::num::grain_simd::*;
     }
     _hidden {
         #[doc(hidden)]
         pub use super::{
             _docs::*,
             _helper::{
-                __lane_dispatch, __lane_dispatch_no_simd,
-                _dep_wide_compile, _dep_wide_use, _simd_use,
+                __lane_dispatch, __lane_dispatch_no_core_simd,
+                _dep_wide_compile, _dep_wide_use, _core_simd_use,
             },
             _math::__LaneMath,
         };

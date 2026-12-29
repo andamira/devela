@@ -1,6 +1,6 @@
 use crate::{_reexport, _tags};
 
-pub use {dom_float::*, fin_ord::*, grain_niche::*, grain_wide::*, quant_cont::*};
+pub use {dom_float::*, fin_ord::*, grain_niche::*, grain_simd::*, quant_cont::*};
 
 pub(crate) mod dom_float {
     use super::*;
@@ -125,7 +125,7 @@ pub(crate) mod grain_niche {
     }
 }
 
-pub(crate) mod grain_wide {
+pub(crate) mod grain_simd {
     use super::*;
 
     // DOCS: https://doc.rust-lang.org/stable/core/simd/
@@ -139,13 +139,13 @@ pub(crate) mod grain_wide {
         /* structs */
 
         // _reexport! { rust: core::simd,
-        //     location: "num/grain/wide" => struct Mask,
+        //     location: "num/grain/simd" => struct Mask,
         //     tag: _tags!(num),
         //     doc: "A SIMD vector mask for `N` elements of width specified by `Element`.",
         //     @Mask as SimdMask
         // }
         _reexport! { rust: core::simd,
-            location: "num/grain/wide" => struct Simd, tag: _tags!(num),
+            location: "num/grain/simd" => struct Simd, tag: _tags!(num),
             doc: "A SIMD vector with the shape of `[T; N]` but the operations of `T`.",
             Simd
         }
@@ -154,46 +154,46 @@ pub(crate) mod grain_wide {
 
         // cmp
         _reexport! { rust: core::simd::cmp,
-            location: "num/grain/wide" => trait SimdOrd, tag: _tags!(num ord),
+            location: "num/grain/simd" => trait SimdOrd, tag: _tags!(num ord),
             doc: "Parallel `Ord`.",
             SimdOrd
         }
         _reexport! { rust: core::simd::cmp,
-            location: "num/grain/wide" => trait SimdPartialEq, tag: _tags!(num),
+            location: "num/grain/simd" => trait SimdPartialEq, tag: _tags!(num),
             doc: "Parallel `PartialEq`.",
             SimdPartialEq
         }
         _reexport! { rust: core::simd::cmp,
-            location: "num/grain/wide" => trait SimdPartialOrd, tag: _tags!(num ord),
+            location: "num/grain/simd" => trait SimdPartialOrd, tag: _tags!(num ord),
             doc: "Parallel PartialOrd.",
             SimdPartialOrd
         }
 
         // num
         _reexport! { rust: core::simd::num,
-            location: "num/grain/wide" => trait SimdFloat, tag: _tags!(num),
+            location: "num/grain/simd" => trait SimdFloat, tag: _tags!(num),
             doc: "Operations on SIMD vectors of floats.",
             SimdFloat
         }
         _reexport! { rust: core::simd::num,
-            location: "num/grain/wide" => trait SimdInt, tag: _tags!(num),
+            location: "num/grain/simd" => trait SimdInt, tag: _tags!(num),
             doc: "Operations on SIMD vectors of signed integers.",
             SimdInt
         }
         _reexport! { rust: core::simd::num,
-            location: "num/grain/wide" => trait SimdUint, tag: _tags!(num),
+            location: "num/grain/simd" => trait SimdUint, tag: _tags!(num),
             doc: "Operations on SIMD vectors of unsigned integers.",
             SimdUint
         }
 
         // ptr
         _reexport! { rust: core::simd::ptr,
-            location: "num/grain/wide" => trait SimdConstPtr, tag: _tags!(num lifetime),
+            location: "num/grain/simd" => trait SimdConstPtr, tag: _tags!(num lifetime),
             doc: "Operations on SIMD vectors of constant pointers.",
             SimdConstPtr
         }
         _reexport! { rust: core::simd::ptr,
-            location: "num/grain/wide" => trait SimdMutPtr, tag: _tags!(num lifetime),
+            location: "num/grain/simd" => trait SimdMutPtr, tag: _tags!(num lifetime),
             doc: "Operations on SIMD vectors of mutable pointers.",
             SimdMutPtr
         }

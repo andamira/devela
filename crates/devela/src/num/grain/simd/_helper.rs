@@ -1,28 +1,28 @@
 //
-//! Defines [__lane_dispatch!], [`_simd_use!`], [`_dep_wide_compile!`], [`_dep_wide_use!`].
-//! Defines [__lane_dispatch_no_simd!].
+//! Defines [__lane_dispatch!], [`_core_simd_use!`], [`_dep_wide_compile!`], [`_dep_wide_use!`].
+//! Defines [__lane_dispatch_no_core_simd!].
 //
 
 /* __lane_dispatch! */
 
-// NOTE: the fallback order is: _simd, _wide, _plain
+// NOTE: the fallback order is: _core_simd, _dep_wide, _plain
 
-// calls the *_simd version
+// calls the *_core_simd version
 #[doc(hidden)]
 #[macro_export]
 #[cfg(nightly_simd)]
 macro_rules! __lane_dispatch· {
     // always plain
     (plain: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
-    // never wide
-    (no_wide: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _simd>]($($a)*) }};
-    // never simd
-    (no_simd: $s:ident, $fn:ident($($a:tt)*)) => { $crate::__lane_dispatch_no_simd!($s, $fn($($a)*)) };
+    // never dep_wide
+    (no_dep_wide: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _core_simd>]($($a)*) }};
+    // never core_simd
+    (no_core_simd: $s:ident, $fn:ident($($a:tt)*)) => { $crate::__lane_dispatch_no_core_simd!($s, $fn($($a)*)) };
     // preferred order
-    ($s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _simd>]($($a)*) }};
+    ($s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _core_simd>]($($a)*) }};
 }
 
-// calls the *_wide version
+// calls the *_dep_wide version
 #[doc(hidden)]
 #[macro_export]
 #[cfg(not(nightly_simd))]
@@ -30,12 +30,12 @@ macro_rules! __lane_dispatch· {
 macro_rules! __lane_dispatch· {
     // always plain
     (plain: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
-    // never wide
-    (no_wide: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
-    // never simd
-    (no_simd: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _wide>]($($a)*) }};
+    // never dep_wide
+    (no_dep_wide: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
+    // never core_simd
+    (no_core_simd: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _dep_wide>]($($a)*) }};
     // preferred order
-    ($s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _wide>]($($a)*) }};
+    ($s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _dep_wide>]($($a)*) }};
 }
 
 // calls the *_plain version
@@ -46,10 +46,10 @@ macro_rules! __lane_dispatch· {
 macro_rules! __lane_dispatch· {
     // always plain
     (plain: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
-    // never wide
-    (no_wide: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
-    // never simd
-    (no_simd: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
+    // never dep_wide
+    (no_dep_wide: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
+    // never core_simd
+    (no_core_simd: $s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
     // preferred order
     ($s:ident, $fn:ident ($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
 }
@@ -58,23 +58,23 @@ macro_rules! __lane_dispatch· {
 pub use __lane_dispatch· as __lane_dispatch;
 
 // For operations `core::simd` lacks, like `sin` or `exp`:
-// calls the *_wide version if available, or else the *_plain version.
+// calls the *_dep_wide version if available, or else the *_plain version.
 #[doc(hidden)]
 #[macro_export]
 #[cfg(feature = "dep_wide")]
-macro_rules! __lane_dispatch_no_simd· {
-    ($s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _wide>]($($a)*) }};
+macro_rules! __lane_dispatch_no_core_simd· {
+    ($s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _dep_wide>]($($a)*) }};
 }
 #[doc(hidden)]
 #[macro_export]
 #[cfg(not(feature = "dep_wide"))]
-macro_rules! __lane_dispatch_no_simd· {
+macro_rules! __lane_dispatch_no_core_simd· {
     ($s:ident, $fn:ident($($a:tt)*)) => { $crate::paste! { $s.[<$fn _plain>]($($a)*) }};
 }
 #[doc(hidden)]
-pub use __lane_dispatch_no_simd· as __lane_dispatch_no_simd;
+pub use __lane_dispatch_no_core_simd· as __lane_dispatch_no_core_simd;
 
-/* _simd_use */
+/* _core_simd_use */
 
 /// Defines a Simd alias over `core::simd::Simd` for the given element type and lane count.
 ///
@@ -82,7 +82,7 @@ pub use __lane_dispatch_no_simd· as __lane_dispatch_no_simd;
 #[doc(hidden)]
 #[macro_export]
 #[rustfmt::skip]
-macro_rules! _simd_use· {
+macro_rules! _core_simd_use· {
     ($t:ty, $L:literal) => {
         // type Simd = $crate::Simd<$t, $L>; // FIX: doctest
         type Simd = ::core::simd::Simd<$t, $L>;
@@ -102,7 +102,7 @@ macro_rules! _simd_use· {
     };
 }
 #[doc(hidden)]
-pub use _simd_use· as _simd_use;
+pub use _core_simd_use· as _core_simd_use;
 
 /* dep_wide_compile! */
 

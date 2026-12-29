@@ -28,7 +28,7 @@
 //! `Q` or close the window to quit.
 //
 
-#![cfg_attr(nightly_simd, feature(portable_simd))] // for lane! _simd methods
+#![cfg_attr(nightly_simd, feature(portable_simd))] // for lane! _core_simd methods
 
 use devela::{
     CanvasRasterExt, EventWindow, Key, KeyState, RasterFormat, RasterSlice, XError, XFrontend,

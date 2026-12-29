@@ -5,7 +5,7 @@ crate::CONST! { hidden macro_export,
 
 _LANE_AUTO = "
 
-This method is a thin wrapper over the best available alternative (simd→wide→plain)";
+This method is a thin wrapper over the best available alternative (core_simd → dep_wide → plain)";
 // MAYBE Refer to that method's documentation.
 
 /* simd docs */

@@ -317,7 +317,9 @@ while making its foundations lighter and more independently usable.
 - gate the `NonValue*` types over `u128`, `usize` and the signed integers with the `niche` feature,
   along with the less common `MaybeNiche` impls.
 
-#### num::grain::wide
+#### num::grain::simd
+- rename the module from `wide`.
+- rename the `lane!` method suffixes `_wide` to `_dep_wide`, and `_simd` to `_core_simd`.
 - add `lane!` float methods `abs`, `floor`, `sin`, `cos`, `exp` and `tanh`,
   with branch-free plain versions that vectorize, and `wide` versions.
 - implement the `+`, `-` and `*` operators for lanes, with lanes and scalars on either side,
