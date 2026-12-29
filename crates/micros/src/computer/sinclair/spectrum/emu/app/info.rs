@@ -112,7 +112,7 @@ impl Info<'_, '_> {
         };
         rows.push(Row::new(Item::Sound, value, notes));
         let joystick = host.keyboard.joystick();
-        let note = joystick::describe(joystick);
+        let note = joystick::describe(joystick, host.keyboard.has_gamepad());
         rows.push(Row::choice(Item::Joystick, joystick::choice(joystick), note));
         let Some(tape) = &host.machine.bus.tape else {
             rows.push(Row::new(Item::Tape, "none", ["Enter inserts one", ""]));
@@ -156,6 +156,7 @@ impl Info<'_, '_> {
                 Some(_) => key("Arrows, Tab", "Move the joystick, and fire"),
             }
             key("Escape", "Edit");
+            is! { host.keyboard.has_gamepad(), key("Gamepad", "Joystick. Start: pause, Back: menu") }
         } else {
             key("Escape", "Quit");
         }

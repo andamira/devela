@@ -7,7 +7,7 @@ use super::{
     host::prelude::*,
     menu::{Item, position},
 };
-use devela::UiChoice;
+use devela::{GamepadAxis, GamepadButton, GamepadState, UiChoice};
 use devela_micros::SpectrumJoystick as Joystick;
 
 pub(super) const OPTION: Opt = Opt::value(
@@ -33,9 +33,33 @@ pub(super) const fn chosen(choice: &UiChoice<'_>) -> Option<Joystick> {
 pub(super) fn from_text(value: &str) -> Result<Option<Joystick>, String> {
     position(&choice(None), OPTION.name, value).map(|index| KINDS[index])
 }
+/// Returns the bits of a Kempston joystick for the state of a gamepad.
+pub(super) fn from_gamepad(pad: &GamepadState) -> u8 {
+    use {GamepadAxis as Axis, GamepadButton as Button};
+    /// How much the stick has to be moved: a half.
+    const MOVED: i16 = i16::MAX / 2;
+    let [x, y] = [Axis::LeftX, Axis::LeftY].map(|axis| pad.axis(axis));
+    let fire = [
+        Button::South,
+        Button::East,
+        Button::West,
+        Button::North,
+        Button::LeftShoulder,
+        Button::RightShoulder,
+    ];
+    let bits = [
+        pad.is_held(Button::DPadRight) || x > MOVED,
+        pad.is_held(Button::DPadLeft) || x < -MOVED,
+        pad.is_held(Button::DPadDown) || y > MOVED,
+        pad.is_held(Button::DPadUp) || y < -MOVED,
+        fire.into_iter().any(|button| pad.is_held(button)),
+    ];
+    bits.into_iter().enumerate().fold(0, |bits, (i, held)| bits | u8::from(held) << i)
+}
 /// Tells how it's used.
-pub(super) const fn describe(joystick: Option<Joystick>) -> &'static str {
+pub(super) const fn describe(joystick: Option<Joystick>, gamepad: bool) -> &'static str {
     match joystick {
+        None if gamepad => "The arrows move the cursor. The gamepad, Kempston",
         None => "The arrows move the cursor",
         Some(Joystick::Kempston) => "The arrows move it, and Tab fires",
         Some(Joystick::Sinclair) => "Arrows and Tab press 6, 7, 8, 9 and 0 to fire",

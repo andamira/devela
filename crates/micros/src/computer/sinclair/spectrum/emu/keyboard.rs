@@ -53,6 +53,7 @@ pub struct SpectrumKeyboard {
     held: [Option<Held>; CAP],
     symbols: bool,
     joystick: Option<SpectrumJoystick>,
+    gamepad: Option<u8>,
 }
 
 /// A host key, and what it presses.
@@ -71,7 +72,12 @@ impl SpectrumKeyboard {
     /// Returns a keyboard without any key held.
     #[must_use]
     pub const fn new() -> Self {
-        Self { held: [None; CAP], symbols: false, joystick: None }
+        Self {
+            held: [None; CAP],
+            symbols: false,
+            joystick: None,
+            gamepad: None,
+        }
     }
 
     /// Chooses what the digits of the top row do with <kbd>Shift</kbd>.
@@ -93,12 +99,30 @@ impl SpectrumKeyboard {
         self.joystick
     }
 
-    /// Returns the state of the Kempston joystick, if it's the chosen one.
+    /// Sets the state of a gamepad, or `None` without one, with the bits of a Kempston joystick.
+    ///
+    /// It moves the joystick that was chosen, or a Kempston one if there isn't any,
+    /// so that the arrows can still move the cursor.
+    pub const fn set_gamepad(&mut self, gamepad: Option<u8>) {
+        self.gamepad = gamepad;
+    }
+    /// Returns whether there's a gamepad.
+    #[must_use]
+    pub const fn has_gamepad(&self) -> bool {
+        self.gamepad.is_some()
+    }
+
+    /// Returns the state of the Kempston joystick, if it's the chosen one,
+    /// or if there's a gamepad without choosing any.
     ///
     /// It's the one that [`Spectrum48Bus`][crate::Spectrum48Bus] expects.
     #[must_use]
     pub fn kempston(&self) -> Option<u8> {
-        is! { self.joystick != Some(SpectrumJoystick::Kempston), return None }
+        match self.joystick {
+            Some(SpectrumJoystick::Kempston) => {}
+            None if self.gamepad.is_some() => {}
+            _ => return None,
+        }
         let bits = self
             .pressed()
             .fold(0, |bits, pressed| is![let Pressed::Kempston(bit) = pressed, bits | bit, bits]);
@@ -128,12 +152,20 @@ impl SpectrumKeyboard {
     }
     /// Returns what is pressed now.
     fn pressed(&self) -> impl Iterator<Item = Pressed> {
-        self.held.iter().flatten().filter(|held| held.gap == 0).map(|held| held.pressed)
+        let joystick = self.joystick.unwrap_or(SpectrumJoystick::Kempston);
+        let gamepad = self.gamepad.unwrap_or(0);
+        let held = self.held.iter().flatten().filter(|held| held.gap == 0);
+        held.map(|held| held.pressed).chain(
+            (0..5)
+                .filter(move |bit| gamepad >> bit & 1 != 0)
+                .map(move |bit| joystick.press_bit(bit)),
+        )
     }
 
     /// Releases every key. Useful when the host loses the focus.
     pub fn release_all(&mut self) {
         self.held = [None; CAP];
+        self.gamepad = self.gamepad.map(|_| 0);
     }
 
     /// Presses or releases a key, from a host that tells both things.
@@ -492,6 +524,28 @@ mod _test {
                 keyboard.update(release(host));
             }
         }
+    }
+    #[test]
+    fn gamepad() {
+        let mut keyboard = SpectrumKeyboard::new();
+        // without choosing a joystick it's a Kempston, and the arrows are the ones of always
+        keyboard.set_gamepad(Some(0x11));
+        keyboard.update(press(Key::Up));
+        assert_eq!(keyboard.kempston(), Some(0x11));
+        assert_eq!(keyboard.keys(), SpectrumKeys::NONE.with(K::CapsShift).with(K::Num7));
+        keyboard.release_all();
+        assert_eq!((keyboard.kempston(), keyboard.has_gamepad()), (Some(0), true));
+        // otherwise it's the chosen one, along with the arrows
+        keyboard.set_joystick(Some(SpectrumJoystick::Kempston));
+        keyboard.set_gamepad(Some(0x10));
+        keyboard.update(press(Key::Up));
+        assert_eq!(keyboard.kempston(), Some(0x18));
+        keyboard.release_all();
+        keyboard.set_joystick(Some(SpectrumJoystick::Sinclair));
+        keyboard.set_gamepad(Some(0x12));
+        assert_eq!(keyboard.keys(), SpectrumKeys::NONE.with(K::Num6).with(K::Num0));
+        keyboard.set_gamepad(None);
+        assert_eq!((keyboard.keys(), keyboard.kempston()), (SpectrumKeys::NONE, None));
     }
     #[test]
     fn tapped_joystick() {

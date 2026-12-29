@@ -11,7 +11,8 @@ use devela::Key;
     location("computer/sinclair/spectrum/emu", enum SpectrumJoystick),
     test_size_of(SpectrumJoystick = 1|8; niche Option),
 }]
-/// They are moved with the arrows of the host, and <kbd>Tab</kbd> is the fire button.
+/// They are moved with the arrows of the host, and <kbd>Tab</kbd> is the fire button,
+/// or with a gamepad.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SpectrumJoystick {
     /// The Kempston interface, that is read in its own port.
@@ -44,21 +45,23 @@ impl SpectrumJoystick {
     }
     /// Returns what a host key presses, if it's one of the joystick.
     pub(super) const fn press(self, host: Key) -> Option<Pressed> {
-        // In the order of the bits of Kempston.
-        let bit = match host {
+        Some(self.press_bit(match host {
             Key::Right => 0,
             Key::Left => 1,
             Key::Down => 2,
             Key::Up => 3,
             _ => is![Self::is_fire(host), 4, return None],
-        };
-        Some(match self {
+        }))
+    }
+    /// Returns what is pressed by each of the 5 bits of a Kempston joystick.
+    pub(super) const fn press_bit(self, bit: usize) -> Pressed {
+        match self {
             Self::Kempston => Pressed::Kempston(1 << bit),
             Self::Sinclair => {
                 Pressed::Keys([K::Num7, K::Num6, K::Num8, K::Num9, K::Num0][bit], None)
             }
             Self::Cursor => Pressed::Keys([K::Num8, K::Num5, K::Num6, K::Num7, K::Num0][bit], None),
-        })
+        }
     }
     /// Removes the directions that are opposite, impossible in the real one.
     pub(super) const fn without_opposites(mut bits: u8) -> u8 {

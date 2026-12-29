@@ -17,7 +17,8 @@ use super::{
     volume::Volume,
 };
 use core::mem;
-use devela::{Duration, EventKey, Key, KeyState, UiChoice, is};
+use devela::{Duration, EventGamepad, EventKey, GamepadButton, GamepadState};
+use devela::{Key, KeyState, UiChoice, is};
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48BorderFrame, Spectrum48Host, Spectrum48Picture,
     SpectrumAttribute, SpectrumColor, SpectrumJoystick, SpectrumSound, SpectrumTape,
@@ -145,6 +146,8 @@ pub struct Spectrum48Session<'a> {
     /// What is told, and until when.
     message: Option<(String, Duration)>,
     releases: bool,
+    /// Every gamepad, as if they were only one.
+    pad: GamepadState,
     /// When it advanced.
     last: Duration,
     /// The second where the tape was.
@@ -211,6 +214,7 @@ impl<'a> Spectrum48Session<'a> {
             player: None,
             message: None,
             releases: true,
+            pad: GamepadState::new(),
             last: host::now(),
             second: 0,
         }
@@ -439,6 +443,41 @@ impl<'a> Spectrum48Session<'a> {
             }
         }
         self.machine_key(key, function)
+    }
+    /// Handles a change of a gamepad. If there are several they act like a single one.
+    ///
+    /// It moves the joystick, and also the menus. Start pauses the machine, and Back opens the menu.
+    pub fn gamepad(&mut self, event: EventGamepad) -> Change {
+        use {EventGamepad as Pad, GamepadButton as Button};
+        is! { self.host().is_none(), return Change::None }
+        self.pad.apply(event);
+        let change = match (event, &self.overlay) {
+            (Pad::Connected, _) => self.tell("Gamepad connected"),
+            (Pad::Disconnected, _) => self.tell("Gamepad disconnected"),
+            (Pad::Pressed(Button::Start), Overlay::None) => self.pause(!self.paused),
+            (Pad::Pressed(Button::Back), Overlay::None) => self.key(EventKey::press(Key::Fn(1))),
+            (Pad::Pressed(button), overlay) if self.is_stopped() => {
+                let asking = matches!(overlay, Overlay::Quit);
+                let key = match button {
+                    Button::DPadUp => Key::Up,
+                    Button::DPadDown => Key::Down,
+                    Button::DPadLeft => Key::Left,
+                    Button::DPadRight => Key::Right,
+                    Button::South => is![asking, Key::Char('y'), Key::Enter],
+                    Button::East | Button::Back | Button::Start => Key::Escape,
+                    _ => return Change::None,
+                };
+                let change = self.key(EventKey::press(key));
+                // The one that closes a menu shouldn't also fire.
+                self.pad.clear();
+                change
+            }
+            _ => Change::None,
+        };
+        let bits = is![self.is_stopped() || self.paused, 0, joystick::from_gamepad(&self.pad)];
+        let bits = (event != Pad::Disconnected).then_some(bits);
+        is! { let Some(host) = self.host_mut(), host.keyboard.set_gamepad(bits) }
+        change
     }
     /// Changes the volume, if it's one of its keys.
     fn volume_key(&mut self, key: EventKey) -> bool {
@@ -833,6 +872,58 @@ mod _test {
         assert!(session.page([80, 40]).unwrap().iter().any(|line| line.starts_with("> Reset")));
         press(&mut session, Key::Fn(10));
         assert!(session.is_asking());
+    }
+    #[test]
+    fn gamepads() {
+        use {EventGamepad as Pad, GamepadButton as Button};
+        let (rom, mut ram) = ([0; 0x4000], [0; 0xC000]);
+        let shelf = Shelf::default();
+        let media = Media {
+            name: "BASIC",
+            tape: None,
+            snapshot: None,
+            shelf: &shelf,
+            volume: Volume::default(),
+        };
+        let host = Spectrum48Host::new(Spectrum48Machine::boot(&rom, &mut ram));
+        let mut session = Session::live(host, media, None, Options::default());
+        let kempston = |s: &Session<'_>| s.host().unwrap().keyboard.kempston();
+        assert_eq!(kempston(&session), None);
+        session.gamepad(Pad::Connected);
+        assert_eq!((session.message(), kempston(&session)), (Some("Gamepad connected"), Some(0)));
+        for (event, bits) in [
+            (Pad::Pressed(Button::DPadLeft), 0x02),
+            (Pad::Pressed(Button::South), 0x12),
+            (Pad::Axis(devela::GamepadAxis::LeftY, i16::MIN), 0x1A),
+            (Pad::Axis(devela::GamepadAxis::LeftX, 9_000), 0x1A),
+            (Pad::Released(Button::DPadLeft), 0x18),
+            (Pad::Axis(devela::GamepadAxis::LeftY, 0), 0x10),
+        ] {
+            assert_eq!(session.gamepad(event), Change::None);
+            assert_eq!(kempston(&session), Some(bits), "{event:?}");
+        }
+        // the menu is moved with it, and what closes it doesn't fire
+        let mut button = |button| {
+            let change = session.gamepad(Pad::Pressed(button));
+            session.gamepad(Pad::Released(button));
+            let page = session.page([80, 40]).unwrap_or_default();
+            let row = page.into_iter().find(|line| line.starts_with('>')).unwrap_or_default();
+            (change, row.get(2..7).unwrap_or_default().trim().to_owned(), kempston(&session))
+        };
+        let row = |change, row: &str| (change, row.to_owned(), Some(0));
+        assert_eq!(button(Button::Back), row(Change::Layout, "Scale"));
+        assert_eq!(button(Button::DPadUp), row(Change::Picture, "Quit"));
+        assert_eq!(button(Button::South), row(Change::Layout, ""));
+        assert_eq!(button(Button::East), row(Change::Layout, ""));
+        assert_eq!(button(Button::Start), row(Change::Layout, ""));
+        assert!(session.paused);
+        session.gamepad(Pad::Pressed(Button::Start));
+        assert!(!session.paused);
+        session.gamepad(Pad::Disconnected);
+        assert_eq!(kempston(&session), None);
+        // and it can also close it
+        session.key(EventKey::press(Key::Fn(10)));
+        assert_eq!(session.gamepad(Pad::Pressed(Button::South)), Change::Quit);
     }
     #[test]
     fn snapshots() {
