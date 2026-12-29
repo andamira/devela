@@ -28,6 +28,8 @@ pub(super) struct Info<'a, 'h> {
     pub(super) host: Option<&'a Spectrum48Host<'h>>,
     /// The volume, if there's sound.
     pub(super) volume: Option<Volume>,
+    /// Why it isn't heard, if it was lost, and whether it will be tried again.
+    pub(super) lost: Option<(&'a str, bool)>,
     /// Whether it's known when the keys are released.
     pub(super) releases: bool,
 }
@@ -78,6 +80,10 @@ impl Info<'_, '_> {
                 key("Volume", &volume.describe());
                 key("PgUp, PgDn", "Louder, softer");
                 key("End", "Mute");
+                if let Some((error, again)) = self.lost {
+                    let again = is![again, ", trying again", ""];
+                    key("Sound", &format!("None: {error}{again}"));
+                }
             }
             None => key("Sound", "None"),
         }
@@ -194,6 +200,7 @@ mod _test {
                 style: None,
                 host: Some(host),
                 volume: Some(Volume::default()),
+                lost: None,
                 releases: true,
             }
         }

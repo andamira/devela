@@ -728,7 +728,7 @@ while making its foundations lighter and more independently usable.
   - change the tape while running, and load it at its pace or in turbo.
   - show the border as it changes, with its size and the scale as options.
   - play sound with PulseAudio or PipeWire, through libpulse with `emu_pulse`,
-    or without it with `emu_pulse_wire`.
+    or without it with `emu_pulse_wire`. It comes back when the server restarts.
   - save the screen as `.ppm` or `.scr`, or the sound as `.wav`, without showing anything.
   - show the keys and the options with `F1` and `--help`.
 - `devela-spectrum-x11`: runs in a Linux X11 window. Needs `std`.

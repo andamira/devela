@@ -14,40 +14,31 @@ use devela_micros::{
 };
 
 fn main() -> std::process::ExitCode {
-    let front = Front {
-        term: Spectrum48Term::new(TermCrossterm::open),
-        #[cfg(feature = "cpal")]
-        stream: None,
-    };
+    let front = Front(Spectrum48Term::new(TermCrossterm::open));
     Spectrum48App::run(env!("CARGO_BIN_NAME"), front).into()
 }
 
 type Term = Spectrum48Term<TermCrossterm>;
 
-struct Front {
-    term: Term,
-    /// It plays until it's dropped.
-    #[cfg(feature = "cpal")]
-    stream: Option<devela_extend::CpalStream>,
-}
+struct Front(Term);
 impl Spectrum48Frontend for Front {
     const PLACE: &str = Term::PLACE;
     const OPTIONS: &[Spectrum48Option] = Term::OPTIONS;
     const LATE_FRAMES: u32 = Term::LATE_FRAMES;
 
     fn option(&mut self, name: &str, value: &str) -> Result<(), String> {
-        self.term.option(name, value)
+        self.0.option(name, value)
     }
     #[cfg(feature = "cpal")]
-    fn play(&mut self, queue: devela_micros::SpectrumSoundQueue) -> bool {
+    fn play(queue: devela_micros::SpectrumSoundQueue) -> bool {
         match sound::play(&queue) {
-            Ok(stream) => self.stream = Some(stream),
+            Ok(stream) => queue.keep(stream),
             Err(error) => queue.fail(error.to_string()),
         }
         true
     }
     fn run(&mut self, session: Spectrum48Session<'_>) -> Result<(), String> {
-        self.term.run(session)
+        self.0.run(session)
     }
 }
 

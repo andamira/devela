@@ -8,7 +8,7 @@ use super::{
     host::{self, prelude::*},
     program::{self, BUILTIN, Rom},
     session::{self, Spectrum48Session},
-    sound::{Output, SpectrumSoundQueue},
+    sound::{Player, SpectrumSoundQueue},
     tapes::{Media, Shelf, is_tape},
     volume::Volume,
 };
@@ -62,12 +62,16 @@ pub trait Spectrum48Frontend {
         Err(format!("unknown option {name}"))
     }
 
-    /// Plays the sound from now on. Returns whether it can.
+    /// Plays the sound from now on. Returns whether there's any way of doing it.
     ///
-    /// The output can take the samples from another thread, at its own pace.
+    /// The output can take the samples from another thread, at its own pace,
+    /// and the queue [keeps][SpectrumSoundQueue::keep] it.
+    ///
+    /// It's called again when an output that was playing [fails][SpectrumSoundQueue::fail],
+    /// like when its server restarts.
     ///
     /// By default it uses PulseAudio, with the feature `emu_pulse` or `emu_pulse_wire`.
-    fn play(&mut self, queue: SpectrumSoundQueue) -> bool {
+    fn play(queue: SpectrumSoundQueue) -> bool {
         play(queue)
     }
 
@@ -351,13 +355,13 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
 /// Shows a machine until it's closed.
 fn live<'a, F: Frontend>(
     front: &mut F,
-    host: Spectrum48Host<'a>,
+    machine: Spectrum48Host<'a>,
     media: Media<'a>,
     options: session::Options,
 ) -> Result<(), String> {
-    let host = host.with_late_frames(F::LATE_FRAMES);
-    let output = Some(Output::new()).filter(|output| front.play(output.queue()));
-    front.run(Spectrum48Session::live(host, media, output, options))
+    let machine = machine.with_late_frames(F::LATE_FRAMES);
+    let player = Player::new(F::play);
+    front.run(Spectrum48Session::live(machine, media, player, options))
 }
 
 /// Shows a display file, or runs a program directly.

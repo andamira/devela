@@ -151,9 +151,8 @@ impl SpectrumSoundQueue {
     fn lock(&self) -> impl DerefMut<Target = State> {
         self.0.lock()
     }
-    /// Keeps an output that plays by itself, until the machine is closed.
-    #[cfg(feature = "emu_pulse")]
-    pub(super) fn keep(&self, output: impl Send + 'static) {
+    /// Keeps an output that plays by itself, until the machine is closed or it fails.
+    pub fn keep(&self, output: impl Send + 'static) {
         self.lock().output = Some(Box::new(output));
     }
     /// Keeps an output that has to be fed from the loop of the emulator,
@@ -185,7 +184,10 @@ impl SpectrumSoundQueue {
         }
         !state.closed
     }
-    /// Tells why it can't play, for the emulator to show it. It goes on without sound.
+    /// Tells why it can't play, for the emulator to show it.
+    ///
+    /// It goes on without sound. If it had been playing, it will be asked again to do it
+    /// for around a minute, with another queue.
     pub fn fail(&self, reason: impl Into<String>) {
         self.lock().failure = Some(reason.into());
     }

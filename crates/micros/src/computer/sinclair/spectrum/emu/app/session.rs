@@ -10,7 +10,7 @@ use super::{
     host::{self, file_name, prelude::*},
     info::{Info, describe_new_tape},
     layout::Framing,
-    sound::{self, Output},
+    sound::{self, Player},
     tapes::{Choice, Media, Menu},
     volume::Volume,
 };
@@ -129,8 +129,8 @@ pub struct Spectrum48Session<'a> {
     status: bool,
     overlay: Overlay,
     volume: Volume,
-    /// Where it's heard, if it can.
-    output: Option<Output>,
+    /// Where it's heard, if there's any way.
+    player: Option<Player>,
     /// What is told, and until when.
     message: Option<(String, Duration)>,
     releases: bool,
@@ -148,7 +148,7 @@ impl<'a> Spectrum48Session<'a> {
     pub(super) fn live(
         host: Spectrum48Host<'a>,
         media: Media<'a>,
-        output: Option<Output>,
+        player: Option<Player>,
         options: Options,
     ) -> Self {
         let name = media.tape.map_or(media.name, file_name).into();
@@ -156,12 +156,8 @@ impl<'a> Spectrum48Session<'a> {
         session.tape = media.tape.map(String::from);
         session.volume = media.volume;
         session.media = Some(media);
-        session.output = output;
-        let sound = session.output.as_ref().and_then(|_| SpectrumSound::new(sound::RATE));
-        if let Some(host) = session.host_mut() {
-            host.keyboard.set_symbols(true);
-            host.sound = sound;
-        }
+        session.player = player;
+        is! { let Some(host) = session.host_mut(), host.keyboard.set_symbols(true) }
         session
     }
     /// Shows a display.
@@ -192,7 +188,7 @@ impl<'a> Spectrum48Session<'a> {
             status: !options.no_status,
             overlay: Overlay::None,
             volume: Volume::default(),
-            output: None,
+            player: None,
             message: None,
             releases: true,
             last: host::now(),
@@ -273,7 +269,8 @@ impl<'a> Spectrum48Session<'a> {
             framing,
             style,
             host: self.host(),
-            volume: self.output.as_ref().map(|_| self.volume),
+            volume: self.player.as_ref().map(|_| self.volume),
+            lost: self.player.as_ref().and_then(Player::error),
             releases,
         }
     }
@@ -291,9 +288,20 @@ impl<'a> Spectrum48Session<'a> {
         is![shown, Change::Picture, Change::Layout]
     }
 
-    /// Gives the sound to an output that doesn't ask for it from another thread.
-    fn feed_sound(&mut self) {
-        is! { let Some(output) = &mut self.output, { output.feed(); } }
+    /// Keeps the sound working, and returns what there is to tell about it.
+    fn update_sound(&mut self, now: Duration) -> Option<String> {
+        let player = self.player.as_mut()?;
+        let message = player.update(now);
+        let output = player.output();
+        let open = output.is_some();
+        // Also while the machine is stopped, to hear how it ends.
+        is! { let Some(output) = output, { output.feed(); } }
+        if let Some(host) = self.host_mut()
+            && host.sound.is_some() != open
+        {
+            host.sound = is![open, SpectrumSound::new(sound::RATE), None];
+        }
+        message
     }
 
     /// Runs until now, at the pace of the machine.
@@ -308,19 +316,16 @@ impl<'a> Spectrum48Session<'a> {
             self.message = None;
             change = is![self.status, Change::Picture, Change::Layout];
         }
-        if let Some(error) = self.output.as_mut().and_then(Output::failure) {
-            self.output = None;
-            is! { let Some(host) = self.host_mut(), host.sound = None }
-            change = change.max(self.tell(format!("No sound: {error}")));
+        if let Some(message) = self.update_sound(now) {
+            change = change.max(self.tell(message));
         }
-        // Also while the machine is stopped, to hear how it ends.
-        self.feed_sound();
         // The time that it's stopped doesn't count.
         is! { self.is_stopped(), return Ok(change) }
         let changed = match &mut self.guest {
             Guest::Live(host) => {
                 host.advance(elapsed).map_err(|e| e.to_string())?;
-                if let (Some(sound), Some(output)) = (&mut host.sound, &mut self.output)
+                let output = self.player.as_mut().and_then(Player::output);
+                if let (Some(sound), Some(output)) = (&mut host.sound, output)
                     && !sound.is_empty()
                 {
                     let mut samples = [0; SpectrumSound::CAPACITY];
@@ -348,9 +353,9 @@ impl<'a> Spectrum48Session<'a> {
             Guest::Live(host) => host.wait(),
             Guest::Still(still) => still.wait(),
         };
-        let left = |end: &Duration| end.saturating_sub(host::now());
-        let message = self.message.as_ref().map(|(_, end)| left(end));
-        let sound = self.output.as_ref().and_then(Output::feed_interval);
+        let now = host::now();
+        let message = self.message.as_ref().map(|(_, end)| end.saturating_sub(now));
+        let sound = self.player.as_ref().and_then(|player| player.wait(now));
         guest.into_iter().chain(message).chain(sound).min()
     }
 
@@ -408,7 +413,7 @@ impl<'a> Spectrum48Session<'a> {
         }
         // The ones of the keypad are digits of the Spectrum, also without Num Lock.
         let keypad = matches!(key.physical, Key::Pad(_));
-        if !keypad && key.state != KeyState::Release && self.output.is_some() {
+        if !keypad && key.state != KeyState::Release && self.player.is_some() {
             match key.semantic {
                 Key::PageUp | Key::PageDown => self.volume.change(key.semantic == Key::PageUp),
                 Key::End if pressed => self.volume.mute(),

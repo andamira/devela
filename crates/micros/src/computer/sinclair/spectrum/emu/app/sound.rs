@@ -13,11 +13,13 @@ mod pulse;
     any(target_os = "linux", target_os = "none")
 ))]
 mod pulse_wire;
+mod player;
 mod queue;
 
 /// The samples per second.
 pub(super) const RATE: u32 = 48_000;
 
+pub(super) use player::Player;
 #[cfg(feature = "emu_pulse")]
 pub(super) use pulse::play;
 #[cfg(all(

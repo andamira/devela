@@ -63,6 +63,8 @@ It sounds around 80 ms late. When the terminal is so slow that the sound is cut,
 it waits for some more. There's no sound while a tape plays in turbo, or while the
 machine is stopped.
 
+If the server restarts, the sound comes back by itself. It's tried for around a minute.
+
 ### Without the library
 
 The feature `emu_pulse_wire` speaks the protocol of the server itself, so it needs
