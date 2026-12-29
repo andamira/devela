@@ -44,6 +44,7 @@ pub struct PulseWireStream {
     /// The bytes that the server has asked for, and haven't been sent.
     requested: usize,
     underflows: u32,
+    paused: bool,
     /// The tag of the last command.
     tag: u32,
     inbox: Inbox,
@@ -57,6 +58,27 @@ impl PulseWireStream {
     /// Returns how many times it has run out of samples.
     pub const fn underflows(&self) -> u32 {
         self.underflows
+    }
+
+    /// Returns whether it has been paused with [`set_paused`](Self::set_paused).
+    pub const fn is_paused(&self) -> bool {
+        self.paused
+    }
+    /// Pauses or resumes the playback, keeping what is queued.
+    /// It doesn't wait for the server to answer.
+    ///
+    /// While paused the server stops asking for samples once its buffer is full,
+    /// so a call that waits to write more than that fails with a timeout.
+    ///
+    /// # Errors
+    /// The same as [`set_latency_ms`](Self::set_latency_ms).
+    pub fn set_paused(&mut self, paused: bool) -> Result<(), PulseWireError> {
+        let mut packet = self.command(CORK_PLAYBACK_STREAM);
+        packet.u32(self.channel);
+        packet.bool(paused);
+        self.request(packet)?;
+        self.paused = paused;
+        Ok(())
     }
 
     /// Returns how many frames the server is waiting for, without waiting for it.
@@ -209,11 +231,13 @@ impl PulseWireStream {
         self.call(packet).map(|_| ())
     }
 
-    /// Waits until the written frames have been played.
+    /// Waits until the written frames have been played,
+    /// resuming the playback if it was paused.
     ///
     /// # Errors
     /// Returns [`PulseWireError`] if the connection fails.
     pub fn drain(&mut self) -> Result<(), PulseWireError> {
+        is! { self.paused, self.set_paused(false)? }
         let mut packet = self.command(DRAIN_PLAYBACK_STREAM);
         packet.u32(self.channel);
         // Running out of samples is expected now, so it isn't counted.
@@ -282,6 +306,7 @@ impl PulseWireStream {
             channel: CONTROL,
             requested: 0,
             underflows: 0,
+            paused: false,
             tag: 0,
             inbox,
         };

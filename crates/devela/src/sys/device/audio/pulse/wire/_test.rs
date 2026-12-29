@@ -254,6 +254,26 @@ fn pulse_wire_stream_planar() {
 }
 
 #[test]
+fn pulse_wire_stream_pause() {
+    let (mut server, mut stream) = opened();
+    let corks = |server: &mut Server| {
+        // the last byte of each command tells whether to pause
+        let heard = server.heard().into_iter();
+        heard
+            .map(|(_, payload)| (command(&payload).0, *payload.last().unwrap()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!((stream.set_paused(true), stream.is_paused()), (Ok(()), true));
+    assert_eq!(corks(&mut server), [(CORK_PLAYBACK_STREAM, b'1')]);
+    // draining resumes it, or it would never end
+    server.say(REPLY, 6, &[]);
+    assert_eq!((stream.drain(), stream.is_paused()), (Ok(()), false));
+    let heard = corks(&mut server);
+    assert_eq!(heard[0], (CORK_PLAYBACK_STREAM, b'0'));
+    assert_eq!(heard[1].0, DRAIN_PLAYBACK_STREAM);
+}
+
+#[test]
 fn pulse_wire_stream_drain() {
     let (mut server, mut stream) = opened();
     // running out of samples is expected then
