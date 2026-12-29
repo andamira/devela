@@ -34,6 +34,9 @@ pub struct Spectrum48Bus<'a> {
     pub ram: &'a mut [u8; S::RAM_LEN as usize],
     /// Physical keyboard matrix sampled by both the guest and ROM.
     pub keys: SpectrumKeys,
+    /// The Kempston joystick, if there's one, as it's read: `000FUDLR`,
+    /// with a bit for the fire button and each direction, set while it's pressed.
+    pub kempston: Option<u8>,
     /// Mounted tape, if any.
     pub tape: Option<SpectrumTape<'a>>,
     /// Last value written to an even port.
@@ -77,6 +80,11 @@ impl Z80Bus for Spectrum48Bus<'_> {
         if port & 1 == 0 {
             let ear = self.tape.as_mut().is_none_or(SpectrumTape::read_ear);
             0xA0 | (u8::from(ear) << 6) | self.keys.read_rows(port)
+        } else if port & 0x20 == 0
+            && let Some(kempston) = self.kempston
+        {
+            // The interface only looks at that line, although programs use the port 31.
+            kempston
         } else {
             0xFF
         }
@@ -102,12 +110,20 @@ mod _test {
             tape: None,
             ula: SpectrumUlaOut::default(),
             keys: SpectrumKeys::NONE,
+            kempston: None,
         };
         use crate::SpectrumKey::{A, W};
         bus.keys = SpectrumKeys::NONE.with(A).with(W);
         assert_eq!(bus.input(0xF9FE), 0xFC);
         assert_eq!(bus.input(0xFDFE), 0xFE);
         assert_eq!(bus.input(0xF9FF), 0xFF);
+        // the joystick is only in its port
+        assert_eq!(bus.input(0x001F), 0xFF);
+        bus.kempston = Some(0x12);
+        assert_eq!(
+            [0x001F, 0xFFDF, 0xF9FF, 0xF9FE].map(|port| bus.input(port)),
+            [0x12, 0x12, 0xFF, 0xFC]
+        );
         let mut tape = SpectrumTape::new(&[2, 0, 0, 0]).unwrap();
         tape.play();
         tape.advance(2168);

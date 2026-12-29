@@ -2,7 +2,8 @@
 //! Defines [`SpectrumKeyboard`].
 //
 
-use crate::{SpectrumKey as K, SpectrumKeys, is};
+use super::joystick::Pressed;
+use crate::{SpectrumJoystick, SpectrumKey as K, SpectrumKeys, is};
 use devela::{EventKey, Key, KeyMod, KeyPad, KeyState};
 
 /// The most host keys that can be held at once. The rest are ignored.
@@ -33,6 +34,8 @@ const REPEAT: u8 = 4;
 /// - Use [`tap`][Self::tap] if it doesn't, like most terminals,
 ///   and call [`tick`][Self::tick] after each frame.
 ///
+/// With [`set_joystick`][Self::set_joystick] the arrows and <kbd>Tab</kbd> are a joystick.
+///
 /// # Example
 /// ```
 /// use devela::{EventKey, Key};
@@ -49,15 +52,15 @@ const REPEAT: u8 = 4;
 pub struct SpectrumKeyboard {
     held: [Option<Held>; CAP],
     symbols: bool,
+    joystick: Option<SpectrumJoystick>,
 }
 
-/// A host key, and the one or two Spectrum keys it presses.
+/// A host key, and what it presses.
 // Several host keys can share one Spectrum key (e.g. Left and 5).
 #[derive(Clone, Copy, Debug)]
 struct Held {
     host: Key,
-    key: K,
-    extra: Option<K>,
+    pressed: Pressed,
     /// Frames until it's pressed.
     gap: u8,
     /// Frames until it's released, for the ones that were tapped.
@@ -68,7 +71,7 @@ impl SpectrumKeyboard {
     /// Returns a keyboard without any key held.
     #[must_use]
     pub const fn new() -> Self {
-        Self { held: [None; CAP], symbols: false }
+        Self { held: [None; CAP], symbols: false, joystick: None }
     }
 
     /// Chooses what the digits of the top row do with <kbd>Shift</kbd>.
@@ -79,22 +82,53 @@ impl SpectrumKeyboard {
         self.symbols = symbols;
     }
 
+    /// Chooses the joystick that the arrows and <kbd>Tab</kbd> act as,
+    /// or by default `None`, for the arrows to move the cursor.
+    pub const fn set_joystick(&mut self, joystick: Option<SpectrumJoystick>) {
+        self.joystick = joystick;
+    }
+    /// Returns the joystick that was chosen.
+    #[must_use]
+    pub const fn joystick(&self) -> Option<SpectrumJoystick> {
+        self.joystick
+    }
+
+    /// Returns the state of the Kempston joystick, if it's the chosen one.
+    ///
+    /// It's the one that [`Spectrum48Bus`][crate::Spectrum48Bus] expects.
+    #[must_use]
+    pub fn kempston(&self) -> Option<u8> {
+        is! { self.joystick != Some(SpectrumJoystick::Kempston), return None }
+        let bits = self
+            .pressed()
+            .fold(0, |bits, pressed| is![let Pressed::Kempston(bit) = pressed, bits | bit, bits]);
+        Some(SpectrumJoystick::without_opposites(bits))
+    }
     /// Returns the Spectrum keys that are pressed.
     #[must_use]
     pub fn keys(&self) -> SpectrumKeys {
-        let held = || self.held.iter().flatten().filter(|held| held.gap == 0);
+        let held = || {
+            self.pressed().filter_map(|pressed| match pressed {
+                Pressed::Keys(key, extra) => Some((key, extra)),
+                Pressed::Kempston(_) => None,
+            })
+        };
         let mut keys = SpectrumKeys::NONE;
         // A host Shift used to produce punctuation must not accidentally turn
         // a synthesized Symbol Shift chord into Extended Mode.
-        let symbol = held().any(|held| held.extra == Some(K::SymbolShift));
-        for held in held() {
-            is! { symbol && held.key == K::CapsShift && held.extra.is_none(), continue }
-            keys = keys.with(held.key);
-            if let Some(extra) = held.extra {
+        let symbol = held().any(|(_, extra)| extra == Some(K::SymbolShift));
+        for (key, extra) in held() {
+            is! { symbol && key == K::CapsShift && extra.is_none(), continue }
+            keys = keys.with(key);
+            if let Some(extra) = extra {
                 keys = keys.with(extra);
             }
         }
         keys
+    }
+    /// Returns what is pressed now.
+    fn pressed(&self) -> impl Iterator<Item = Pressed> {
+        self.held.iter().flatten().filter(|held| held.gap == 0).map(|held| held.pressed)
     }
 
     /// Releases every key. Useful when the host loses the focus.
@@ -108,15 +142,15 @@ impl SpectrumKeyboard {
         if event.state == KeyState::Release {
             self.release(|held| held.host == host);
         } else if self.find(host).is_none()
-            && let Some((key, extra)) = self.mapping(host, event.semantic)
+            && let Some(pressed) = self.mapping(host, event.semantic)
         {
-            self.hold(Held { host, key, extra, gap: 0, left: None });
+            self.hold(Held { host, pressed, gap: 0, left: None });
         }
     }
 
     /// Presses a key for some frames, from a host that doesn't tell when it's released.
     ///
-    /// The keys tapped before are released. While the host repeats the event the key stays
+    /// The keys tapped before are released, but the joystick can fire while it moves. While the host repeats the event the key stays
     /// pressed. With Control it also presses <kbd>Symbol Shift</kbd>,
     /// except Control+C, which is <kbd>Break</kbd>.
     pub fn tap(&mut self, event: EventKey) {
@@ -132,17 +166,22 @@ impl SpectrumKeyboard {
             }
             gap = GAP;
         }
-        let Some((mut key, mut extra)) = self.mapping(host, event.semantic) else {
+        let Some(mut pressed) = self.mapping(host, event.semantic) else {
             return;
         };
-        if event.mods.has_control() {
-            (key, extra) = match key {
-                K::C => (K::Space, Some(K::CapsShift)),
-                _ => (key, Some(K::SymbolShift)),
+        if event.mods.has_control()
+            && let Pressed::Keys(key, _) = pressed
+        {
+            pressed = match key {
+                K::C => Pressed::Keys(K::Space, Some(K::CapsShift)),
+                _ => Pressed::Keys(key, Some(K::SymbolShift)),
             };
         }
-        self.release(|held| held.left.is_some());
-        self.hold(Held { host, key, extra, gap, left: Some(TAP) });
+        let fires = self.joystick.is_some() && SpectrumJoystick::is_fire(host);
+        self.release(|held| {
+            held.left.is_some() && !(fires && SpectrumJoystick::is_direction(held.host))
+        });
+        self.hold(Held { host, pressed, gap, left: Some(TAP) });
     }
 
     /// Counts a frame, releasing the tapped keys when it's time.
@@ -157,14 +196,17 @@ impl SpectrumKeyboard {
         self.release(|held| held.left == Some(0));
     }
 
-    fn mapping(&self, host: Key, semantic: Key) -> Option<(K, Option<K>)> {
+    fn mapping(&self, host: Key, semantic: Key) -> Option<Pressed> {
+        if let Some(pressed) = self.joystick.and_then(|joystick| joystick.press(host)) {
+            return Some(pressed);
+        }
         if self.symbols
             && is_digit(host)
             && let Some(key) = punctuation(semantic)
         {
-            return Some((key, Some(K::SymbolShift)));
+            return Some(Pressed::Keys(key, Some(K::SymbolShift)));
         }
-        mapping(host, semantic)
+        mapping(host, semantic).map(|(key, extra)| Pressed::Keys(key, extra))
     }
     fn host_key(event: EventKey) -> Key {
         is![event.physical == Key::Unknown, event.semantic, event.physical]
@@ -411,6 +453,61 @@ mod _test {
         keyboard.tap(typed('B'));
         frames(&mut keyboard, SpectrumKeys::NONE.with(K::CapsShift).with(K::B), TAP as usize);
         assert_eq!(keyboard.keys(), SpectrumKeys::NONE);
+    }
+    #[test]
+    fn joysticks() {
+        let mut keyboard = SpectrumKeyboard::new();
+        let arrows = [Key::Right, Key::Left, Key::Down, Key::Up, Key::Tab];
+        assert_eq!(keyboard.kempston(), None);
+        keyboard.set_joystick(Some(SpectrumJoystick::Kempston));
+        for (i, host) in arrows.into_iter().enumerate() {
+            keyboard.update(press(host));
+            assert_eq!(keyboard.kempston(), Some(1 << i));
+            assert_eq!(keyboard.keys(), SpectrumKeys::NONE);
+            keyboard.update(release(host));
+        }
+        // the rest are the ones of always, and it has diagonals but not opposites
+        keyboard.update(press(Key::A));
+        for (host, bits) in
+            [(Key::Up, 0x08), (Key::Left, 0x0A), (Key::Tab, 0x1A), (Key::Right, 0x18)]
+        {
+            keyboard.update(press(host));
+            assert_eq!(keyboard.kempston(), Some(bits));
+        }
+        assert_eq!(keyboard.keys(), SpectrumKeys::NONE.with(K::A));
+        keyboard.update(release(Key::Left));
+        assert_eq!(keyboard.kempston(), Some(0x19));
+        keyboard.release_all();
+        assert_eq!(keyboard.kempston(), Some(0));
+
+        for (joystick, keys) in [
+            (SpectrumJoystick::Sinclair, [K::Num7, K::Num6, K::Num8, K::Num9, K::Num0]),
+            (SpectrumJoystick::Cursor, [K::Num8, K::Num5, K::Num6, K::Num7, K::Num0]),
+        ] {
+            keyboard.set_joystick(Some(joystick));
+            assert_eq!(keyboard.kempston(), None);
+            for (host, key) in arrows.into_iter().zip(keys) {
+                keyboard.update(press(host));
+                assert_eq!(keyboard.keys(), SpectrumKeys::NONE.with(key));
+                keyboard.update(release(host));
+            }
+        }
+    }
+    #[test]
+    fn tapped_joystick() {
+        let mut keyboard = SpectrumKeyboard::new();
+        keyboard.set_joystick(Some(SpectrumJoystick::Kempston));
+        keyboard.tap(press(Key::Right));
+        keyboard.tick();
+        // it fires while it moves, but a direction replaces another one
+        keyboard.tap(press(Key::Tab));
+        assert_eq!(keyboard.kempston(), Some(0x11));
+        (1..TAP).for_each(|_| keyboard.tick());
+        assert_eq!(keyboard.kempston(), Some(0x10));
+        keyboard.tap(press(Key::Up));
+        assert_eq!(keyboard.kempston(), Some(0x08));
+        keyboard.tap(press(Key::Left));
+        assert_eq!(keyboard.kempston(), Some(0x02));
     }
     #[test]
     fn taps_with_control() {

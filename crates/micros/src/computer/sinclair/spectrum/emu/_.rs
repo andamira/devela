@@ -11,7 +11,7 @@
 //!   with the timing of the ULA, the border, and a [`SpectrumTape`].
 //!   Its state can be saved, and restored from a [`SpectrumSnapshot`].
 //! - [`Spectrum48Host`] runs a machine at its pace, with a [`SpectrumKeyboard`]
-//!   that maps the keys of the host, a [`Spectrum48Picture`] and a [`SpectrumSound`].
+//!   that maps the keys of the host, also to a [`SpectrumJoystick`], a [`Spectrum48Picture`] and a [`SpectrumSound`].
 //!
 //! They don't need `std`, or to allocate.
 #![cfg_attr(
@@ -23,6 +23,7 @@
 //
 
 crate::mods_in! {
+    mod joystick;
     mod keyboard;
     mod sound;
     mod tape;
@@ -35,6 +36,7 @@ crate::mods_in! {
 crate::mods_out! { // _mods
     _mods {
         pub use super::{
+            joystick::SpectrumJoystick,
             keyboard::SpectrumKeyboard,
             s48::{
                 Spectrum48Border, Spectrum48BorderFrame, Spectrum48Bus, Spectrum48Host,

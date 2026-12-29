@@ -46,6 +46,7 @@ impl<'a> Spectrum48Machine<'a> {
             rom,
             ram,
             keys: SpectrumKeys::NONE,
+            kempston: None,
             tape: None,
             ula: SpectrumUlaOut::default(),
         };
@@ -298,6 +299,7 @@ mod _test {
             rom: &rom,
             ram: &mut ram,
             keys: SpectrumKeys::NONE,
+            kempston: None,
             tape: None,
             ula: SpectrumUlaOut::default(),
         };

@@ -154,6 +154,7 @@ impl<'a> Spectrum48Host<'a> {
     /// Runs a frame, or until the exit.
     fn frame(&mut self) -> Result<(), Z80Unsupported> {
         self.machine.bus.keys = self.keyboard.keys();
+        self.machine.bus.kempston = self.keyboard.kempston();
         let accelerated = self.is_accelerated();
         loop {
             let (phase, level) = (self.machine.phase(), self.machine.bus.sound_level());

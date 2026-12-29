@@ -65,6 +65,7 @@ pub(super) fn machine<'a>(
         rom,
         ram,
         keys: SpectrumKeys::NONE,
+        kempston: None,
         tape: None,
         ula: SpectrumUlaOut::default(),
     };
@@ -86,6 +87,7 @@ pub(super) fn run(
         rom,
         ram,
         keys: SpectrumKeys::NONE,
+        kempston: None,
         tape: None,
         ula: SpectrumUlaOut::default(),
     };
