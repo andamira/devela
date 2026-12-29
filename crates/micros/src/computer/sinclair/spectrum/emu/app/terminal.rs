@@ -23,7 +23,7 @@ use devela_micros::Spectrum48Host;
 const PIECE: usize = 4096;
 
 const STYLES: &str = "How to draw it. By default, the best one that is safe:
-  kitty, sixel                      images
+  kitty, sixel                      images (in tmux, sixel first)
   octant, sextant, quadrant, half   characters";
 
 #[doc = crate::_tags!(term runtime)]
@@ -87,7 +87,8 @@ where
         let screen = term.session(is![releases, mode.kitty_keyboard_all(), mode])?;
         session.set_releases(releases);
 
-        let mut style = self.style.unwrap_or_else(|| Style::best(caps));
+        let in_tmux = host::variable("TMUX").is_some();
+        let mut style = self.style.unwrap_or_else(|| Style::best(caps, in_tmux));
         let shape = |style, session: &Session<'_>| Shape { style, framing: session.framing() };
         let mut view = View::new(size, shape(style, &session))?;
         let mut next_draw = host::now();

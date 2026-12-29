@@ -2,7 +2,7 @@
 //! The ways of showing a picture in a terminal.
 //
 
-use devela::{TermCap, TermCaps, TermTile};
+use devela::{TermCap, TermCaps, TermTile, is};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Style {
@@ -48,8 +48,12 @@ impl Style {
         }
     }
     /// Returns the best style that is sure to work.
-    pub(super) fn best(caps: TermCaps) -> Self {
-        let images = [Self::Kitty, Self::Sixel].into_iter();
+    ///
+    /// Inside tmux sixel goes first: tmux has to translate the Kitty images, which
+    /// takes it a lot of work, and makes everything slow.
+    pub(super) fn best(caps: TermCaps, in_tmux: bool) -> Self {
+        let images = is![in_tmux, [Self::Sixel, Self::Kitty], [Self::Kitty, Self::Sixel]];
+        let images = images.into_iter();
         // Many fonts still don't have the octants.
         images.clone().find(|s| s.is_supported(caps)).unwrap_or(Self::Tile(TermTile::Quadrant))
     }
@@ -65,7 +69,10 @@ impl Style {
 #[test]
 fn styles() {
     let (none, sixel) = (TermCaps::new(), TermCaps::new().with_cap(TermCap::Sixel));
-    assert_eq!([Style::best(none), Style::best(sixel)].map(Style::name), ["quadrant", "sixel"]);
+    let best = |caps, in_tmux| Style::best(caps, in_tmux).name();
+    assert_eq!([best(none, false), best(sixel, false)], ["quadrant", "sixel"]);
+    let both = sixel.with_cap(TermCap::KittyImage);
+    assert_eq!([best(both, false), best(both, true)], ["kitty", "sixel"]);
     assert_eq!(Style::Tile(TermTile::Half).next(none).name(), "octant");
     assert_eq!(Style::Tile(TermTile::Half).next(sixel).name(), "sixel");
     for style in Style::ALL {
