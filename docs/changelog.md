@@ -742,6 +742,8 @@ while making its foundations lighter and more independently usable.
 - add `Sdl3Backend` implementing `RunBackend` and `RunWait` with RGB8 presentation.
 - return addressed `Event`s from `Sdl3Backend` and add opt-in gamepad input.
 - accept `RGBX8` and `BGRX8` rasters in `Sdl3Backend::present`.
+- give the position of the keys in `Sdl3Backend`, the modifiers pressed on their own,
+  and the characters as they are typed. Add `Sdl3Backend::set_title`.
 
 ##### sys::device::midi
 

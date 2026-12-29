@@ -13,6 +13,9 @@ use devela::{RasterByteSlice, RasterFormat};
 #[doc = crate::_doc_meta!{ location("sys/device/display", struct Sdl3Backend) }]
 /// Use on the main thread. This host owns the single SDL event pump.
 /// Mouse coordinates and resize events use window units, independent of raster size.
+///
+/// The keys have their position as the physical one, and as the semantic one what they give
+/// in the layout of the user, with the modifiers. Shift and the like are also keys.
 pub struct Sdl3Backend {
     frame: Option<Surface<'static>>,
     window: Window,
@@ -41,6 +44,11 @@ impl Sdl3Backend {
             buttons: devela::EventButtons::new(),
             mods: devela::KeyMods::new(),
         })
+    }
+
+    /// Changes the title of the window. It can't have a nul character.
+    pub fn set_title(&mut self, title: &str) -> IoResult<()> {
+        self.window.set_title(title).map_err(IoError::other)
     }
 
     /// Returns the current window width and height.
