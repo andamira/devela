@@ -26,6 +26,9 @@
 //! types preserve those distinctions even though their current representations
 //! are similarly compact.
 //!
+//! [`RouteList`] moves a [`RouteFocus`] between the identities of a list,
+//! and scrolls it to keep the focused row in view.
+//!
 //! # Boundaries
 //!
 //! - Identity is supplied by [`ui::frame`][crate::ui::frame].
@@ -47,12 +50,14 @@ crate::mods_in! {
     mod _test;
 
     mod hit; // HitRegion
+    mod list; // RouteList
     mod state; // RouteActive, RouteCapture, RouteFocus, RouteHot
 }
 crate::mods_out! { // _mods
     _mods {
         pub use super::{
             hit::*,
+            list::*,
             state::*,
         };
     }

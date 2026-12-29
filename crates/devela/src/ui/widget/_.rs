@@ -19,8 +19,8 @@
 //!     └── frame outcome ── ACTIVATED | CHANGED
 //! ```
 //!
-//! The module is intentionally incomplete. [`UiButton`] is its first concrete
-//! control, not an exhaustive widget set. Additional controls and shared
+//! The module is intentionally incomplete. [`UiButton`] and [`UiChoice`] are its first
+//! concrete controls, not an exhaustive widget set. Additional controls and shared
 //! composition patterns remain to be established.
 //!
 //! [`UiButton`] carries an author-provided [`UiKey`] with its human-facing
@@ -35,6 +35,9 @@
 //!
 //! UiButton + UiId ──> UiEntry + UiText
 //! ```
+//!
+//! [`UiChoice`] adds some options and which one is chosen. It doesn't own the value:
+//! it's made from it, and gives the next one.
 //!
 //! A response reports the result of interaction processing; it does not
 //! perform hit testing or determine ownership.
@@ -62,12 +65,14 @@ crate::mods_in! {
     mod _test;
 
     mod button; // UiButton
+    mod choice; // UiChoice
     mod response; // UiResponse, UiResponseFlags
 }
 crate::mods_out! { // _mods
     _mods {
         pub use super::{
             button::UiButton,
+            choice::UiChoice,
             response::{UiResponse, UiResponseFlags},
         };
     }

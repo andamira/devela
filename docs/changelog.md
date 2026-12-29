@@ -628,12 +628,17 @@ while making its foundations lighter and more independently usable.
 
 ### ui::route
 - add `HitRegion::from_receipt` and impl `From<LayoutReceipt>` for `HitRegion`.
+- new type `RouteList`: moves the focus between the rows of a list by their identities,
+  and scrolls it to keep the focused one in view.
 
 ### ui::view
 - new method `UiCellMetric::from_text_cell`.
 - add `UiDraw` methods `text_run` and `set_rect`.
 - new type `RasterUi`: draws UI draw lists on borrowed raster bytes,
   with the software renderer previously private to X11 and Android.
+
+### ui::widget
+- new type `UiChoice`: a control to choose one of some options, skipping the disabled ones.
 
 ### yard
 - add the `android` documentation tag.
