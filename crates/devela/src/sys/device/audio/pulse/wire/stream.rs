@@ -9,6 +9,8 @@ use crate::{PulseConfig, PulseWireError, is, whilst};
 
 /// The volume that leaves the samples as they are.
 const NORMAL_VOLUME: u32 = 0x10000;
+/// The loudest volume of the protocol.
+const MOST_VOLUME: u32 = u32::MAX / 2;
 /// The most channels of a stream of this client.
 const CHANNELS: usize = 8;
 /// The samples interleaved per transfer of a planar buffer.
@@ -41,6 +43,8 @@ pub struct PulseWireStream {
     spec: PcmSpec,
     /// The channel of the packets with its samples.
     channel: u32,
+    /// Its index among what plays in the sinks, as mixers know it.
+    index: u32,
     /// The bytes that the server has asked for, and haven't been sent.
     requested: usize,
     underflows: u32,
@@ -79,6 +83,23 @@ impl PulseWireStream {
         self.request(packet)?;
         self.paused = paused;
         Ok(())
+    }
+
+    /// Sets the volume of the stream, in the percentage that mixers show.
+    /// It doesn't wait for the server to answer.
+    ///
+    /// The samples are left as they are with 100, and the server may remember
+    /// the volume for the next streams of the application.
+    ///
+    /// # Errors
+    /// The same as [`set_latency_ms`](Self::set_latency_ms).
+    pub fn set_volume_percent(&mut self, percent: u32) -> Result<(), PulseWireError> {
+        let volume = u64::from(percent) * u64::from(NORMAL_VOLUME) / 100;
+        let mut packet = self.command(SET_SINK_INPUT_VOLUME);
+        packet.u32(self.index);
+        let volume = volume.min(u64::from(MOST_VOLUME)) as u32;
+        packet.volume(self.spec.channel_count() as u8, volume);
+        self.request(packet)
     }
 
     /// Returns how many frames the server is waiting for, without waiting for it.
@@ -305,6 +326,7 @@ impl PulseWireStream {
             socket,
             spec,
             channel: CONTROL,
+            index: CONTROL,
             requested: 0,
             underflows: 0,
             paused: false,
@@ -355,11 +377,12 @@ impl PulseWireStream {
         packet.bool(false); // set the volume above
         packet.bool(false); // early requests
         let reply = self.call(packet)?;
-        // The second number is the index of the stream in the sink.
-        let (Some(channel), Some(requested)) = (reply.u32(0), reply.u32(2)) else {
+        let (Some(channel), Some(index), Some(requested)) =
+            (reply.u32(0), reply.u32(1), reply.u32(2))
+        else {
             return Err(PulseWireError::Protocol);
         };
-        (self.channel, self.requested) = (channel, requested as usize);
+        (self.channel, self.index, self.requested) = (channel, index, requested as usize);
         Ok(())
     }
 }

@@ -29,6 +29,7 @@ pub(super) const AUTH: u32 = 8;
 pub(super) const SET_CLIENT_NAME: u32 = 9;
 pub(super) const DRAIN_PLAYBACK_STREAM: u32 = 12;
 pub(super) const GET_PLAYBACK_LATENCY: u32 = 14;
+pub(super) const SET_SINK_INPUT_VOLUME: u32 = 37;
 pub(super) const CORK_PLAYBACK_STREAM: u32 = 41;
 pub(super) const FLUSH_PLAYBACK_STREAM: u32 = 42;
 pub(super) const SET_PLAYBACK_STREAM_BUFFER_ATTR: u32 = 72;

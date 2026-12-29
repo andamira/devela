@@ -176,7 +176,7 @@ fn opened() -> (Server, PulseWireStream) {
     let (mut server, socket) = Server::pair();
     server.say(REPLY, 1, &[35]);
     server.say(REPLY, 2, &[0]);
-    server.say(REPLY, 3, &[CHANNEL, 0, 400]);
+    server.say(REPLY, 3, &[CHANNEL, 9, 400]);
     let format = sample_format(SPEC.sample).unwrap();
     let stream = PulseWireStream::connect(socket, SPEC, format, PulseConfig::INIT).unwrap();
     let commands: Vec<_> = server.heard().iter().map(|(_, payload)| command(payload)).collect();
@@ -189,7 +189,7 @@ fn pulse_wire_stream_leaves_the_volume() {
     let (mut server, socket) = Server::pair();
     server.say(REPLY, 1, &[35]);
     server.say(REPLY, 2, &[0]);
-    server.say(REPLY, 3, &[CHANNEL, 0, 400]);
+    server.say(REPLY, 3, &[CHANNEL, 9, 400]);
     let format = sample_format(SPEC.sample).unwrap();
     let _stream = PulseWireStream::connect(socket, SPEC, format, PulseConfig::INIT).unwrap();
     // it ends without setting it, nor asking for early requests
@@ -283,6 +283,18 @@ fn pulse_wire_stream_pause() {
     let heard = corks(&mut server);
     assert_eq!(heard[0], (CORK_PLAYBACK_STREAM, b'0'));
     assert_eq!(heard[1].0, DRAIN_PLAYBACK_STREAM);
+}
+
+#[test]
+fn pulse_wire_stream_volume() {
+    let (mut server, mut stream) = opened();
+    assert_eq!(stream.set_volume_percent(50), Ok(()));
+    assert_eq!(stream.set_volume_percent(u32::MAX), Ok(()));
+    let heard = server.heard();
+    assert_eq!(command(&heard[0].1), (SET_SINK_INPUT_VOLUME, 4));
+    // the index of the stream, and then the same volume for both channels
+    assert_eq!(&heard[0].1[10..], b"L\0\0\0\x09v\x02\0\0\x80\0\0\0\x80\0");
+    assert!(heard[1].1.ends_with(&[0x7f, 0xff, 0xff, 0xff]));
 }
 
 #[test]

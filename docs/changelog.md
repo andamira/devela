@@ -381,7 +381,7 @@ while making its foundations lighter and more independently usable.
 - add PulseAudio playback that speaks the protocol of the server, linking no library:
   `PulseWire`, `PulseWireStream` and `PulseWireError`, with the `pulse_wire` feature.
 - add `PulseWireStream` methods `write`, `write_planar`, `write_all_planar`, `latency_micros`,
-  `set_latency_ms`, `set_paused` and `discard`, implement `PcmSink`, `PcmSinkPlanar` and `PcmDrain`
+  `set_latency_ms`, `set_paused`, `set_volume_percent` and `discard`, implement `PcmSink`, `PcmSinkPlanar` and `PcmDrain`
   for it, and give up when the server stops answering.
   They open with the volume that the server remembers for the application.
 - add planar PulseAudio playback and capture, implementing `PcmSinkPlanar`
