@@ -40,7 +40,7 @@ crate::mods_out! { // _pub_mods, _reexports, _crate_internals
     _reexports {
         #[doc(inline)]
         #[cfg(all(feature = "android", not(feature = "safe_sys")))]
-        pub use super::android::{AndroidSurfaceFrame, AndroidWindow, AndroidWindowError};
+        pub use super::android::{AndroidSurfaceFrame, AndroidWindow};
         #[doc(inline)]
         #[cfg(all(unix, feature = "x11", not(feature = "safe_sys")))]
         pub use super::x11::{XDisplay, XFrontend, XWindow};

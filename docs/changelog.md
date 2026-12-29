@@ -347,6 +347,9 @@ while making its foundations lighter and more independently usable.
 - new trait `RunWait`: let a host wait for an event or an absolute deadline.
 
 ##### sys::device::audio
+- make `audio::alsa` and `audio::pulse` public modules, leaving in `audio` what they share
+  and the main items of each: `Alsa`, `AlsaPcmHandle`, `Pulse`, `PulsePcmHandle`,
+  `PulseWire` and `PulseWireStream`.
 - add ALSA latency control and query: `AlsaConfig`, `Alsa::open_pcm_with`
   and `AlsaPcmHandle::latency_micros`.
 - add native PulseAudio playback and capture: `Pulse`, `PulsePcmHandle`, `PulseConfig`

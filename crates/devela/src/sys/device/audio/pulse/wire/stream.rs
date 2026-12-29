@@ -14,7 +14,7 @@ const CHANNELS: usize = 8;
 #[doc = crate::_tags!(audio linux guard)]
 /// Owned playback stream, over its own connection to the server.
 #[doc = crate::_doc_meta!{
-    location("sys/device/audio", struct PulseWireStream),
+    location("sys/device/audio/pulse", struct PulseWireStream),
 }]
 /// It is opened by [`PulseWire`][crate::PulseWire], with a fixed spec.
 /// The frames are interleaved.

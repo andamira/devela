@@ -13,7 +13,7 @@ use crate::{CStr, ConstInit, Ptr};
 #[doc = crate::_tags!(audio linux namespace)]
 /// ALSA operations.
 #[doc = crate::_doc_meta!{
-    location("sys/device/audio", struct Alsa),
+    location("sys/device/audio/alsa", struct Alsa),
     test_size_of(Alsa = 0),
 }]
 /// # Availability

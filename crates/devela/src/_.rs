@@ -166,7 +166,7 @@
 #![cfg_attr(nightly_doc, doc(auto_cfg(
     // rustc flags:
     hide(
-        miri, ffi··, ffi_alsa··, ffi_pulse··, ffi_xcb_shm··,
+        miri, ffi··, ffi_alsa··, ffi_pulse··, ffi_xcb_shm··, linux_syscall_target,
         root_code, root_data, root_error, root_geom, root_lang,
         root_media, root_num, root_phys, root_run, root_sys,
         root_text, root_ui, root_work, root_yard,

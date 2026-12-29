@@ -20,7 +20,7 @@ const CALLBACK_SAMPLES: usize = 1024;
 #[doc = crate::_tags!(audio linux guard)]
 /// Owned PulseAudio playback stream that asks for its samples.
 #[doc = crate::_doc_meta!{
-    location("sys/device/audio", struct PulseCallbackHandle),
+    location("sys/device/audio/pulse", struct PulseCallbackHandle),
 }]
 /// It is opened by [`Pulse::open_playback_callback`]. The library runs its own
 /// thread, which calls back whenever the server needs more frames,

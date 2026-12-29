@@ -38,7 +38,7 @@ const PERIODS: c_uint = 4;
 /// After [`drain`](Self::drain) or [`discard`](Self::discard),
 /// the next transfer starts the stream again.
 #[doc = crate::_doc_meta!{
-    location("sys/device/audio", struct AlsaPcmHandle),
+    location("sys/device/audio/alsa", struct AlsaPcmHandle),
     #[cfg(target_pointer_width = "32")]
     test_size_of(AlsaPcmHandle = 32|256),
     #[cfg(target_pointer_width = "64")]

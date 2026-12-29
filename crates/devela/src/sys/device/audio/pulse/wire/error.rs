@@ -7,7 +7,7 @@ use crate::{LinuxError, PcmSample, PcmSpec, impl_trait};
 #[doc = crate::_tags!(audio linux error)]
 /// Error of a playback through the protocol of PulseAudio.
 #[doc = crate::_doc_meta!{
-    location("sys/device/audio", enum PulseWireError),
+    location("sys/device/audio/pulse", enum PulseWireError),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[allow(missing_docs)]

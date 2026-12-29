@@ -1,7 +1,7 @@
 //
 // #![doc = crate::_DOC_SYS_DEVICE_AUDIO!()]
 //! Advanced Linux Sound Architecture (ALSA).
-#![doc = crate::_doc!(modules: crate::sys::device; audio)]
+#![doc = crate::_doc!(modules: crate::sys::device::audio; alsa)]
 #![doc = crate::_doc!(flat:"sys")]
 #![doc = crate::_doc!(hr)]
 //!

@@ -11,7 +11,7 @@ use crate::{PcmSample, PcmSpec, c_int, impl_trait};
 #[doc = crate::_tags!(audio linux error)]
 /// PulseAudio PCM error.
 #[doc = crate::_doc_meta!{
-    location("sys/device/audio", enum PulseError),
+    location("sys/device/audio/pulse", enum PulseError),
     test_size_of(PulseError = 16|128),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

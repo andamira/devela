@@ -1,6 +1,6 @@
 //
 //! PulseAudio, also served by PipeWire through `pipewire-pulse`.
-#![doc = crate::_doc!(modules: crate::sys::device; audio)]
+#![doc = crate::_doc!(modules: crate::sys::device::audio; pulse)]
 #![doc = crate::_doc!(flat:"sys")]
 #![doc = crate::_doc!(hr)]
 //!
@@ -26,6 +26,7 @@ crate::mods_in! {
     #[cfg(all(test, feature = "pulse", not(miri)))]
     mod _test;
 
+    #[cfg(any(feature = "pulse", feature = "pulse_wire"))]
     mod config; // PulseConfig
 
     /* over the native library */
@@ -49,10 +50,12 @@ crate::mods_in! {
 
     #[cfg(feature = "pulse_wire")]
     #[crate::macro_apply(crate::_linux_syscall)]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "pulse_wire")))]
     mod_ wire; // PulseWire
 }
 crate::mods_out! { // _mods
     _mods {
+        #[cfg(any(feature = "pulse", feature = "pulse_wire"))]
         pub use super::config::*;
         #[cfg(all(feature = "pulse", feature = "alloc"))]
         pub use super::callback::*;
@@ -64,6 +67,7 @@ crate::mods_out! { // _mods
         };
         #[cfg(feature = "pulse_wire")]
         #[crate::macro_apply(crate::_linux_syscall)]
+        #[cfg_attr(nightly_doc, doc(cfg(feature = "pulse_wire")))]
         pub use super::wire::_all::*;
     }
 }

@@ -17,7 +17,7 @@ const PLANAR_SAMPLES: usize = 1024;
 #[doc = crate::_tags!(audio linux guard)]
 /// Owned PulseAudio PCM stream.
 #[doc = crate::_doc_meta!{
-    location("sys/device/audio", struct PulsePcmHandle),
+    location("sys/device/audio/pulse", struct PulsePcmHandle),
     #[cfg(target_pointer_width = "64")]
     test_size_of(PulsePcmHandle = 16|128),
 }]

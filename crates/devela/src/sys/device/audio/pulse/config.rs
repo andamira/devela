@@ -7,7 +7,7 @@ use crate::{CStr, ConstInit};
 #[doc = crate::_tags!(audio linux)]
 /// How a PulseAudio stream presents itself and buffers its frames.
 #[doc = crate::_doc_meta!{
-    location("sys/device/audio", struct PulseConfig),
+    location("sys/device/audio/pulse", struct PulseConfig),
     #[cfg(target_pointer_width = "64")]
     test_size_of(PulseConfig = 40|320),
 }]
