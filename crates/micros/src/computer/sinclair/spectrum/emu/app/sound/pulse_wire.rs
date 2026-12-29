@@ -8,10 +8,13 @@ use super::{RATE, SpectrumSoundQueue};
 use alloc::string::ToString;
 use devela::{AudioChannels, PcmSample, PcmSpec, PulseConfig, PulseWire, PulseWireError, is};
 
-/// The milliseconds that the server keeps.
+/// The milliseconds that the server keeps at first.
+const LATENCY: u32 = 30;
+/// How many more each time that they run out, and until when.
 ///
-/// More than with the library, because the loop can be busy drawing.
-const LATENCY: u32 = 60;
+/// Without a thread, a loop that is busy drawing can be late.
+const MORE: u32 = 30;
+const MOST_LATENCY: u32 = 150;
 
 /// Plays the samples of a queue, giving them to the server each time that it's fed.
 ///
@@ -30,10 +33,19 @@ pub(crate) fn play(queue: SpectrumSoundQueue) -> bool {
             return true;
         }
     };
+    let (mut latency, mut underflows) = (LATENCY, 0);
     queue.feed_with(move |queue| {
         let mut samples = [0; 512];
         let mut feed = || -> Result<(), PulseWireError> {
             let mut frames = stream.writable_frames()?;
+            if stream.underflows() != underflows {
+                underflows = stream.underflows();
+                if latency < MOST_LATENCY {
+                    latency = (latency + MORE).min(MOST_LATENCY);
+                    stream.set_latency_ms(latency)?;
+                    frames = stream.writable_frames()?;
+                }
+            }
             while frames > 0 {
                 let count = frames.min(samples.len());
                 // When the machine is closed it's left silent, until it's dropped.

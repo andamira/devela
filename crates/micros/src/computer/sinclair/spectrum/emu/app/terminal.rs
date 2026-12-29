@@ -19,6 +19,9 @@ use devela::{Duration, TermBackend, TermCap, TermCaps, TermMode, is};
 use devela::{Error, EventKey, EventKind, EventWindow, Key, KeyState, RunWait};
 use devela_micros::Spectrum48Host;
 
+/// The most bytes written to the terminal at once.
+const PIECE: usize = 4096;
+
 const STYLES: &str = "How to draw it. By default, the best one that is safe:
   kitty, sixel                      images
   octant, sextant, quadrant, half   characters";
@@ -89,7 +92,7 @@ where
         let mut view = View::new(size, shape(style, &session))?;
         let mut next_draw = host::now();
         let mut pending = Change::Layout;
-        let result = loop {
+        let result = 'show: loop {
             pending = pending.max(session.advance()?);
             is! { pending == Change::Quit, break Ok(()) }
             if pending == Change::Layout {
@@ -98,14 +101,21 @@ where
             }
             let now = host::now();
             if pending == Change::Picture && now >= next_draw {
-                if let Err(e) = term.print(view.draw(&session)?) {
-                    break Err(e.into());
+                let drawn = view.draw(&session)?;
+                pending = Change::None;
+                // A slow terminal can take long to accept it all. In pieces,
+                // the machine and its sound go on in between.
+                for piece in drawn.chunks(PIECE) {
+                    if let Err(e) = term.print(piece) {
+                        break 'show Err(e.into());
+                    }
+                    pending = pending.max(session.advance()?);
                 }
                 // Leaves at least as much time for the rest, however slow the terminal is,
                 // and doesn't draw more often than the machine does.
                 let end = host::now();
                 next_draw = end + (end - now).max(Spectrum48Host::FRAME / 2);
-                pending = Change::None;
+                is! { pending == Change::Quit, break Ok(()) }
             }
             // There can be many events together, like while the size changes.
             let mut wait = session.wait();

@@ -73,6 +73,8 @@ neither libpulse nor its headers, and works in the static executable too:
 ```
 
 It has no threads: the loop of the emulator sends the sound, so a slow terminal can cut it.
+The server starts with 30 ms of it, and each time that they aren't enough it keeps 30 more,
+up to 150 ms.
 When `emu_pulse` is also enabled, the library is used.
 
 ## Without `std`
