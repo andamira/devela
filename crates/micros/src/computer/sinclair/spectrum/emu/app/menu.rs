@@ -20,6 +20,10 @@ pub(super) enum Item {
     Tape,
     TapeSpeed,
     TapeStart,
+    /// The state of the machine, to come back to it.
+    Snapshot,
+    Restore,
+    /// The picture.
     Save,
     Reset,
     Quit,
@@ -62,6 +66,8 @@ impl Item {
             Self::Tape => "Tape",
             Self::TapeSpeed => "Tape speed",
             Self::TapeStart => "Tape starts",
+            Self::Snapshot => "Save the game",
+            Self::Restore => "Restore the game",
             Self::Save => "Save the picture",
             Self::Reset => "Reset the machine",
             Self::Quit => "Quit",
@@ -79,7 +85,7 @@ impl Item {
             Self::TapeStart => "F7",
             Self::Save => "F11",
             Self::Quit => "F10",
-            Self::Sound | Self::Reset => "",
+            Self::Sound | Self::Snapshot | Self::Restore | Self::Reset => "",
         }
     }
     /// Returns what a frontend has to do after its value changes.
@@ -303,6 +309,8 @@ mod _test {
             Item::Tape,
             Item::TapeSpeed,
             Item::TapeStart,
+            Item::Snapshot,
+            Item::Restore,
             Item::Save,
             Item::Reset,
             Item::Quit,

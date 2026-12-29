@@ -147,6 +147,17 @@ name to find it, or move with the arrows: left goes to the directory above.
 
 `Home` pauses the machine, and lets it go on.
 
+The menu can also save the game, in a new snapshot like `game-001.z80`, and restore the last one.
+Other snapshots can be opened with `F12`, or from the command line. They have all the machine,
+but not the tape, so for the games that continue loading it has to be inserted too:
+
+```sh
+devela-spectrum-tui game-001.z80 --tape game.tap
+```
+
+It reads the `.z80` files of any version and the `.sna` ones, if they are for a 48K,
+and other emulators can open the ones that it saves.
+
 `F11` saves the picture in the current directory, with a new name each time, like `game-001.png`.
 It has the border of a television, except with `--border none`.
 
@@ -227,7 +238,7 @@ as long as the terminal repeats it. Only one key can be held at a time, and Ctrl
 | End | Mute |
 | Home | Pause, or go on |
 | F11 | Save the picture |
-| F12 / Insert | Insert or take out a tape |
+| F12 / Insert | Open a tape or a snapshot, or take out the tape |
 | F10 | Close a live machine, after asking |
 
 Letters and digits are the ones of the Spectrum. The symbols are typed like in the

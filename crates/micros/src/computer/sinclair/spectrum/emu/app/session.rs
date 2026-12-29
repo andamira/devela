@@ -6,13 +6,13 @@
 
 use super::{
     args::Spectrum48Option as Opt,
-    export::{Screen, save_picture},
+    export::{Screen, save_picture, save_snapshot},
     host::{self, file_name, prelude::*},
     info::{Info, describe_new_tape},
     layout::{Border, Framing},
     menu::{self, Item, turn},
     sound::{self, Player},
-    tapes::{self, Choice, Media},
+    tapes::{self, Choice, Media, snapshot_format},
     volume::Volume,
 };
 use core::mem;
@@ -125,6 +125,8 @@ pub struct Spectrum48Session<'a> {
     name: String,
     /// The last tape.
     tape: Option<String>,
+    /// The last snapshot.
+    snapshot: Option<String>,
     framing: Framing,
     /// Whether the status is always shown.
     status: bool,
@@ -157,9 +159,10 @@ impl<'a> Spectrum48Session<'a> {
         player: Option<Player>,
         options: Options,
     ) -> Self {
-        let name = media.tape.map_or(media.name, file_name).into();
+        let name = media.snapshot.or(media.tape).map_or(media.name, file_name).into();
         let mut session = Self::new(Guest::Live(Box::new(host)), name, options);
         session.tape = media.tape.map(String::from);
+        session.snapshot = media.snapshot.map(String::from);
         session.volume = media.volume;
         session.media = Some(media);
         session.player = player;
@@ -190,6 +193,7 @@ impl<'a> Spectrum48Session<'a> {
             media: None,
             name,
             tape: None,
+            snapshot: None,
             framing: options.framing,
             status: !options.no_status,
             styles: None,
@@ -278,6 +282,7 @@ impl<'a> Spectrum48Session<'a> {
             styles: self.styles,
             status,
             host: self.host(),
+            snapshot: self.snapshot.as_deref().map(file_name),
             paused: self.paused,
             volume: self.player.as_ref().map(|_| self.volume),
             lost: self.player.as_ref().and_then(Player::error),
@@ -535,9 +540,34 @@ impl<'a> Spectrum48Session<'a> {
                     Err(error) => format!("Not saved: {error}"),
                 });
             }
+            Item::Snapshot => {
+                let Some(host) = self.host() else { return Change::None };
+                return match save_snapshot(&self.name, &host.machine) {
+                    Ok(path) => {
+                        let message = format!("Saved {path}");
+                        self.snapshot = Some(path);
+                        self.tell(message)
+                    }
+                    Err(error) => self.tell(format!("Not saved: {error}")),
+                };
+            }
+            Item::Restore => {
+                let Some(path) = self.snapshot.clone() else { return Change::None };
+                match self.open_snapshot(path) {
+                    Ok(message) => {
+                        self.overlay = Overlay::None;
+                        self.tell(message);
+                    }
+                    Err(error) => {
+                        self.tell(format!("Not restored: {error}"));
+                    }
+                }
+                return Change::Layout;
+            }
             Item::Reset => {
                 is! { let Some(host) = self.host_mut(), host.reset() }
                 (self.overlay, self.paused) = (Overlay::None, false);
+                self.name = self.media_name();
                 self.tell("The machine starts again");
                 return Change::Layout;
             }
@@ -571,7 +601,7 @@ impl<'a> Spectrum48Session<'a> {
             Choice::None => return Change::None,
             Choice::Show => return Change::Picture,
             Choice::Close => None,
-            Choice::Insert { path, load } => match self.insert(path, load) {
+            Choice::Insert { path, load } => match self.open(path, load) {
                 Ok(message) => Some(message),
                 Err(error) => {
                     is! { let Overlay::Tape(menu) = &mut self.overlay, menu.tell(error) }
@@ -579,14 +609,37 @@ impl<'a> Spectrum48Session<'a> {
                 }
             },
             Choice::Remove => {
+                let named = self.name == self.media_name();
                 is! { let Some(host) = self.host_mut(), host.machine.bus.tape = None }
-                self.name = self.media.as_ref().map_or_default(|media| media.name.into());
+                // It could be the one of a snapshot.
+                is! { named, self.name = self.media_name() }
                 Some("The tape is out".into())
             }
         };
         self.overlay = Overlay::None;
         is! { let Some(message) = message, { self.tell(message); } }
         Change::Layout
+    }
+    /// Returns the name of the tape that is inserted, or of what runs without one.
+    fn media_name(&self) -> String {
+        let inserted = self.host().is_some_and(|host| host.machine.bus.tape.is_some());
+        let tape = self.tape.as_deref().filter(|_| inserted).map(file_name);
+        tape.or(self.media.as_ref().map(|media| media.name)).unwrap_or_default().into()
+    }
+    /// Opens a snapshot, or inserts a tape, returning what to tell about it.
+    fn open(&mut self, path: String, load: bool) -> Result<String, String> {
+        is![snapshot_format(&path).is_some(), self.open_snapshot(path), self.insert(path, load)]
+    }
+    /// Leaves the machine as in a snapshot, returning what to tell about it.
+    fn open_snapshot(&mut self, path: String) -> Result<String, String> {
+        let format = snapshot_format(&path).ok_or("It isn't a snapshot")?;
+        let data = host::read(&path)?;
+        let host = self.host_mut().ok_or("There isn't a machine")?;
+        host.load_snapshot(format, &data).map_err(|e| e.to_string())?;
+        self.name = file_name(&path).into();
+        let message = format!("Now in {}", self.name);
+        (self.snapshot, self.paused) = (Some(path), false);
+        Ok(message)
     }
     /// Inserts a tape, returning what to tell about it.
     fn insert(&mut self, path: String, load: bool) -> Result<String, String> {
@@ -646,6 +699,7 @@ mod _test {
         let media = Media {
             name: "BASIC",
             tape: None,
+            snapshot: None,
             shelf: &shelf,
             volume: Volume::default(),
         };
@@ -678,6 +732,7 @@ mod _test {
         let media = Media {
             name: "BASIC",
             tape: Some("a.tap"),
+            snapshot: None,
             shelf: &shelf,
             volume: Volume::default(),
         };
@@ -753,6 +808,69 @@ mod _test {
         assert!(session.is_asking());
     }
     #[test]
+    fn snapshots() {
+        let dir = env::temp_dir().join(format!("devela-snapshots-{}", process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = |name: &str| dir.join(name).to_str().unwrap().to_owned();
+
+        let (rom, mut ram) = ([0; 0x4000], [0; 0xC000]);
+        let mut machine = Spectrum48Machine::boot(&rom, &mut ram);
+        machine.bus.tape = Some(SpectrumTape::new(&[2, 0, 0, 0]).unwrap());
+        let shelf = Shelf::default();
+        let media = Media {
+            name: "BASIC",
+            tape: Some("a.tap"),
+            snapshot: None,
+            shelf: &shelf,
+            volume: Volume::default(),
+        };
+        let host = Spectrum48Host::new(machine);
+        let mut session = Session::live(host, media, None, Options::default());
+        let has = |session: &Session<'_>, item| {
+            session.info("").rows().iter().find(|row| row.item == item).map(|row| row.value.clone())
+        };
+        assert_eq!(has(&session, Item::Restore), None);
+
+        // it's saved with the machine stopped by the menu
+        session.name = path("a.tap");
+        press(&mut session, Key::Fn(1));
+        session.host_mut().unwrap().machine.bus.ram[0x5000] = 7;
+        session.act(Item::Snapshot);
+        assert!(session.message().unwrap().ends_with("a-001.z80") && session.is_stopped());
+        assert_eq!(has(&session, Item::Restore).as_deref(), Some("a-001.z80"));
+        session.host_mut().unwrap().machine.bus.ram[0x5000] = 8;
+        session.act(Item::Restore);
+        assert_eq!(session.message(), Some("Now in a-001.z80"));
+        assert_eq!((session.name(), session.is_stopped()), ("a-001.z80", false));
+        assert_eq!(session.host().unwrap().machine.bus.ram[0x5000], 7);
+        // the next one has the next number, although it comes from another one
+        session.name = path("a-001.z80");
+        session.act(Item::Snapshot);
+        assert_eq!(session.snapshot, Some(path("a-002.z80")));
+
+        // taking out the tape doesn't change what is running, and a reset does
+        session.name = "a-001.z80".into();
+        session.choose(Choice::Remove);
+        assert_eq!(session.name(), "a-001.z80");
+        session.act(Item::Reset);
+        assert_eq!(session.name(), "BASIC");
+
+        // it's opened with the menu of the tapes, that tells what is wrong
+        fs::write(path("bad.z80"), "nothing").unwrap();
+        press(&mut session, Key::Fn(12));
+        session.choose(Choice::Insert { path: path("bad.z80"), load: false });
+        assert!(session.is_stopped() && session.name() == "BASIC");
+        let page = session.page([80, 40]).unwrap();
+        assert!(page.iter().any(|line| line.contains("the snapshot is damaged")));
+        session.choose(Choice::Insert { path: path("a-002.z80"), load: true });
+        assert_eq!((session.name(), session.is_stopped()), ("a-002.z80", false));
+        // when it isn't there anymore everything stays as it is
+        fs::remove_dir_all(dir).unwrap();
+        session.act(Item::Restore);
+        assert!(session.message().unwrap().starts_with("Not restored: "));
+        assert_eq!(session.host().unwrap().machine.bus.ram[0x5000], 7);
+    }
+    #[test]
     fn paused_machine() {
         let (rom, mut ram) = ([0; 0x4000], [0; 0xC000]);
         let host = Spectrum48Host::new(Spectrum48Machine::boot(&rom, &mut ram));
@@ -760,6 +878,7 @@ mod _test {
         let media = Media {
             name: "BASIC",
             tape: None,
+            snapshot: None,
             shelf: &shelf,
             volume: Volume::default(),
         };
@@ -795,6 +914,7 @@ mod _test {
         let media = Media {
             name: "BASIC",
             tape: Some("b/a.tap"),
+            snapshot: None,
             shelf: &shelf,
             volume: Volume::default(),
         };
@@ -827,6 +947,7 @@ mod _test {
         let media = Media {
             name: "BASIC",
             tape: path.to_str(),
+            snapshot: None,
             shelf: &shelf,
             volume: Volume::default(),
         };

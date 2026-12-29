@@ -30,6 +30,8 @@ pub(super) struct Info<'a, 'h> {
     pub(super) status: bool,
     /// The machine, if it's running.
     pub(super) host: Option<&'a Spectrum48Host<'h>>,
+    /// The name of the last snapshot, if there's any.
+    pub(super) snapshot: Option<&'a str>,
     /// Whether it's stopped with the picture at sight.
     pub(super) paused: bool,
     /// The volume, if there's sound.
@@ -79,6 +81,12 @@ impl Info<'_, '_> {
         rows.push(Row::choice(Item::Status, status, note));
         if let Some(host) = self.host {
             self.machine_rows(host, &mut rows);
+            let note = "In a new .z80 file of the current directory";
+            rows.push(Row::new(Item::Snapshot, "", [note, "F12 can open it at any time"]));
+        }
+        if let Some(snapshot) = self.snapshot {
+            let note = "What is running now is lost. The tape stays";
+            rows.push(Row::new(Item::Restore, snapshot, ["The last one saved or opened", note]));
         }
         let note = "In the current directory, with a new name each time";
         rows.push(Row::new(Item::Save, "", [note, ""]));
@@ -130,7 +138,7 @@ impl Info<'_, '_> {
             key("Home", "Pause, or go on");
             key("F5, F6", "Play or pause the tape, rewind it");
             key("F7, F8", "How the tape starts, its speed");
-            key("F12, Insert", "Change the tape");
+            key("F12, Insert", "Open a tape or a snapshot");
             if self.volume.is_some() {
                 key("PgUp, PgDn", "Louder, softer");
                 key("End", "Mute");
@@ -253,6 +261,7 @@ mod _test {
                 styles: None,
                 status: true,
                 host: Some(host),
+                snapshot: None,
                 paused: false,
                 volume: Some(Volume::default()),
                 lost: None,

@@ -8,7 +8,7 @@ use super::{
 };
 use devela::{AudioChannels, PcmSample, PcmSpec, PcmWav, Png, Pnm, RasterFormat, is};
 use devela_micros::{ComputerSpectrum48 as S, Spectrum48BorderFrame, Spectrum48Machine};
-use devela_micros::{Spectrum48Picture, SpectrumColor, SpectrumSound};
+use devela_micros::{Spectrum48Picture, SpectrumColor, SpectrumSnapshot, SpectrumSound};
 
 pub(super) type Screen = [u8; S::SCREEN_LEN as usize];
 
@@ -109,12 +109,28 @@ pub(super) fn save_picture(
     picture: &Spectrum48Picture,
     border: [u16; 2],
 ) -> Result<String, String> {
-    let extension = host::extension(name).map_or(0, |ext| ext.len() + 1);
-    let stem = &name[..name.len() - extension];
-    let mut paths = (1..1000).map(|i| format!("{stem}-{i:03}.png"));
+    save_new(name, "png", &png(picture, border)?)
+}
+/// Saves the state of a machine, in the same way.
+pub(super) fn save_snapshot(name: &str, machine: &Spectrum48Machine<'_>) -> Result<String, String> {
+    let mut data = Box::new([0; SpectrumSnapshot::MAX_Z80_LEN]);
+    let len = machine.save_z80(&mut data);
+    save_new(name, "z80", &data[..len])
+}
+/// Writes a new file in the current directory, returning its name.
+fn save_new(name: &str, extension: &str, data: &[u8]) -> Result<String, String> {
+    let mut stem = &name[..name.len() - host::extension(name).map_or(0, |ext| ext.len() + 1)];
+    // Without the number of the one that it comes from.
+    if let Some((start, number)) = stem.rsplit_once('-')
+        && number.len() == 3
+        && number.bytes().all(|b| b.is_ascii_digit())
+    {
+        stem = start;
+    }
+    let mut paths = (1..1000).map(|i| format!("{stem}-{i:03}.{extension}"));
     let path = paths.find(|path| !host::is_same_file(path, path));
-    let path = path.ok_or_else(|| format!("there are too many {stem}-*.png"))?;
-    host::write(&path, &png(picture, border)?).map_err(|e| format!("{path}: {e}"))?;
+    let path = path.ok_or_else(|| format!("there are too many {stem}-*.{extension}"))?;
+    host::write(&path, data).map_err(|e| format!("{path}: {e}"))?;
     Ok(path)
 }
 

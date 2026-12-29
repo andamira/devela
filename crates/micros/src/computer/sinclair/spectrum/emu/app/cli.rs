@@ -9,7 +9,7 @@ use super::{
     program::{self, BUILTIN, Rom},
     session::{self, Spectrum48Session},
     sound::{Player, SpectrumSoundQueue},
-    tapes::{Media, Shelf, is_tape},
+    tapes::{Media, Shelf, is_tape, snapshot_format},
     volume::Volume,
 };
 use Spectrum48Frontend as Frontend;
@@ -151,6 +151,7 @@ enum Request<'a> {
 struct Options<'a> {
     rom: Option<&'a str>,
     tape: Option<&'a str>,
+    snapshot: Option<&'a str>,
     boot: bool,
     live: bool,
     autoload: bool,
@@ -197,7 +198,15 @@ impl<'a> Request<'a> {
             o.autoload = true;
             o.paths.remove(0);
         }
-        o.boot |= o.tape.is_some();
+        if let [file, ..] = o.paths[..]
+            && snapshot_format(file).is_some()
+        {
+            is! { o.live, return Err("--live needs a program.bin".into()) }
+            is! { o.autoload, return Err("a snapshot can't load a tape at the same time".into()) }
+            o.snapshot = Some(file);
+            o.paths.remove(0);
+        }
+        o.boot |= o.tape.is_some() || o.snapshot.is_some();
         // Without any file it boots into BASIC, if there's a ROM.
         let rom = o.rom.is_some() || BUILTIN.is_some();
         o.boot |= o.paths.is_empty() && rom && !o.live && o.frames.is_none();
@@ -216,6 +225,7 @@ fn help<F: Frontend>(name: &str, styles: [&str; 2]) -> String {
 
   Without a file it starts in BASIC. It can be:
     game.tap     A tape, to load it and run it
+    game.z80     A snapshot, to go on from there. Also a .sna
     program.bin  Machine code, to run it at 32768
     picture.scr  A screen, to show it
 
@@ -289,7 +299,7 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
             "--turbo-tape isn't needed with --frames, which always runs at full speed".into()
         );
     }
-    if o.tape.is_some() && o.frames.is_some() && !o.autoload {
+    if o.tape.is_some() && o.frames.is_some() && !o.autoload && o.snapshot.is_none() {
         return Err("--frames with --tape requires --autoload".into());
     }
     let headless_load = o.fast_load && o.frames.is_some();
@@ -324,16 +334,23 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
             host::tell("End of tape");
         }
     }
+    if let Some(path) = o.snapshot
+        && let Some(format) = snapshot_format(path)
+    {
+        machine.load_snapshot(format, &read(path)?).map_err(|e| format!("{path}: {e}"))?;
+    }
     let Some(n) = o.frames else {
         if !o.paths.is_empty() {
             return Err(
-                "a tape or --boot don't go with another file, except with --frames N".into()
+                "a tape, a snapshot or --boot don't go with another file, except with --frames N"
+                    .into(),
             );
         }
         let host = Spectrum48Host::new(machine).with_tape_turbo(o.turbo_tape || o.fast_load);
         let media = Media {
             name: "BASIC",
             tape: o.tape,
+            snapshot: o.snapshot,
             shelf: &shelf,
             volume: o.volume,
         };
@@ -344,6 +361,7 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     };
     check_output(output, o.rom, "ROM")?;
     check_output(output, o.tape, "tape")?;
+    check_output(output, o.snapshot, "snapshot")?;
     let mut export = Export::new(output, o.volume)?;
     for _ in 0..n {
         export.frame(&mut machine, |_| false)?;
@@ -409,7 +427,13 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
                 let (pc, sp) = program::EXIT;
                 let machine = program::machine(&bytes, rom, &mut ram)?;
                 let host = Spectrum48Host::new(machine).with_exit(pc, sp);
-                let media = Media { name, tape: None, shelf: &shelf, volume: o.volume };
+                let media = Media {
+                    name,
+                    tape: None,
+                    snapshot: None,
+                    shelf: &shelf,
+                    volume: o.volume,
+                };
                 return live(front, host, media, o.session);
             }
             let ula = match o.frames {
@@ -434,7 +458,7 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
             };
             (ram.first_chunk().unwrap(), ula)
         }
-        _ => return Err("expected a .tap, .bin or .scr file".into()),
+        _ => return Err("expected a .tap, .z80, .sna, .bin or .scr file".into()),
     };
     match export {
         Some(export) => export.save(screen),

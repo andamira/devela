@@ -1,5 +1,5 @@
 //
-//! The tapes that are opened while the machine runs, and the menu to choose them.
+//! The tapes and snapshots that are opened while the machine runs, and the menu to choose them.
 //
 
 use super::{
@@ -8,6 +8,7 @@ use super::{
 };
 use core::cell::OnceCell;
 use devela::{EventKey, Key, KeyPad, KeyState, RouteList, is};
+use devela_micros::SpectrumSnapshot;
 
 /// The extension of the tapes.
 const TAP: &str = "tap";
@@ -15,6 +16,11 @@ const TAP: &str = "tap";
 /// Returns whether the file is a tape, by its extension.
 pub(super) fn is_tape(path: &str) -> bool {
     host::extension(path).is_some_and(|ext| ext.eq_ignore_ascii_case(TAP))
+}
+
+/// Returns the format of the snapshot, if the file is one, by its extension.
+pub(super) fn snapshot_format(path: &str) -> Option<SpectrumSnapshot> {
+    SpectrumSnapshot::from_extension(host::extension(path)?)
 }
 
 /// Keeps the contents of every tape that is opened.
@@ -38,6 +44,8 @@ pub(super) struct Media<'a> {
     pub(super) name: &'a str,
     /// Where the inserted tape is from.
     pub(super) tape: Option<&'a str>,
+    /// The snapshot that is running.
+    pub(super) snapshot: Option<&'a str>,
     /// Where to keep the next ones.
     pub(super) shelf: &'a Shelf,
     pub(super) volume: Volume,
@@ -50,7 +58,7 @@ pub(super) enum Choice {
     /// The menu has changed.
     Show,
     Close,
-    /// Insert a tape, and also start again and load it.
+    /// Insert a tape, and also start again and load it. Or open a snapshot.
     Insert {
         path: String,
         load: bool,
@@ -64,10 +72,11 @@ enum Entry {
     Remove,
     Parent,
     Directory(String),
-    Tape(String),
+    /// A tape or a snapshot.
+    File(String),
 }
 
-/// A menu to choose a tape, by going around the directories or by writing its path.
+/// A menu to choose a file, by going around the directories or by writing its path.
 pub(super) struct Menu {
     /// The path. What goes after the last slash filters the entries.
     text: String,
@@ -86,8 +95,8 @@ impl Menu {
     /// The most entries at the same time.
     const ENTRIES: usize = 14;
     const HELP: [&str; 4] = [
-        "Enter   Insert the tape, or open the directory",
-        "F5      Start the machine again, and load it",
+        "Enter   Open it. A tape is only inserted",
+        "F5      Start the machine again, and load the tape",
         "Tab     Complete what is written",
         "Escape  Close",
     ];
@@ -105,7 +114,7 @@ impl Menu {
             note: None,
         };
         menu.read();
-        if let Some(at) = menu.entries.iter().position(|e| *e == Entry::Tape(name.clone())) {
+        if let Some(at) = menu.entries.iter().position(|e| *e == Entry::File(name.clone())) {
             menu.selected = at;
         }
         menu
@@ -127,14 +136,14 @@ impl Menu {
         let visited = host::visit_directory(directory, |name, is_directory| {
             if is_directory {
                 self.files.push(Entry::Directory(name));
-            } else if is_tape(&name) {
-                self.files.push(Entry::Tape(name));
+            } else if is_tape(&name) || snapshot_format(&name).is_some() {
+                self.files.push(Entry::File(name));
             }
         });
         self.note = visited.err();
         self.files.sort_by_cached_key(|entry| match entry {
             Entry::Directory(name) => (0, name.to_lowercase()),
-            Entry::Tape(name) => (1, name.to_lowercase()),
+            Entry::File(name) => (1, name.to_lowercase()),
             _ => (2, String::new()),
         });
         self.filter();
@@ -149,7 +158,7 @@ impl Menu {
         }
         let first = self.entries.len();
         let shown = self.files.iter().filter(|entry| match entry {
-            Entry::Directory(name) | Entry::Tape(name) => {
+            Entry::Directory(name) | Entry::File(name) => {
                 name.to_lowercase().contains(&filter)
                     && (!name.starts_with('.') || filter.starts_with('.'))
             }
@@ -211,7 +220,7 @@ impl Menu {
                 self.text += &name;
                 self.write('/');
             }
-            Some(Entry::Tape(name)) => {
+            Some(Entry::File(name)) => {
                 self.text.truncate(self.parts().0.len());
                 self.text += &name;
                 self.filter();
@@ -243,7 +252,7 @@ impl Menu {
             Some(Entry::Remove) => return Choice::Remove,
             Some(Entry::Parent) => self.open_parent(),
             Some(Entry::Directory(_)) => self.complete(),
-            Some(Entry::Tape(name)) => {
+            Some(Entry::File(name)) => {
                 let path = expand(self.parts().0) + name;
                 return Choice::Insert { path, load };
             }
@@ -264,7 +273,7 @@ impl Menu {
         let first = RouteList::visible_around(self.selected, self.entries.len(), shown).start;
 
         let of = is![self.entries.is_empty(), 0, self.selected + 1];
-        let title = format!("Insert a tape ({of} of {})", self.entries.len());
+        let title = format!("Open a tape or a snapshot ({of} of {})", self.entries.len());
         // Always as wide, so that it doesn't move.
         let mut lines = vec![format!("{:<width$}", cut_end(&title, width))];
         lines.push(String::new());
@@ -275,7 +284,7 @@ impl Menu {
                 Some(Entry::Remove) => "(take out the tape)",
                 Some(Entry::Parent) => "../",
                 Some(Entry::Directory(name)) => &format!("{name}/"),
-                Some(Entry::Tape(name)) => name,
+                Some(Entry::File(name)) => name,
                 None if i == 0 => "(nothing)",
                 None => "",
             };
@@ -405,7 +414,7 @@ mod _test {
     #[test]
     fn page_fits() {
         let mut menu = Menu::new(None, false);
-        menu.files = (0..99).map(|i| Entry::Tape(format!("{i}{}", "ñ".repeat(90)))).collect();
+        menu.files = (0..99).map(|i| Entry::File(format!("{i}{}", "ñ".repeat(90)))).collect();
         menu.text = "é".repeat(90);
         menu.tell("no".repeat(90));
         menu.text += "/";
