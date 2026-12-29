@@ -3,13 +3,14 @@
 //
 
 use super::{
-    export::{Export, Screen, ppm},
+    export::{Export, Screen, png, ppm, save_picture},
     host::prelude::*,
     program::{BLANK, BUILTIN, Run, has_returned, machine, run},
     volume::Volume,
 };
-use devela::{AudioChannels, PcmSample, PcmSpec, PcmWav};
+use devela::{AudioChannels, Crc, PcmSample, PcmSpec, PcmWav, Zlib};
 use devela_micros::{ComputerSpectrum48 as S, Spectrum48Machine, SpectrumColor, SpectrumKeys};
+use devela_micros::{Spectrum48BorderFrame, Spectrum48Picture};
 use std::{env, fs};
 
 // CODE block from examples/computer/sinclair/spectrum48/demo/screen.tap.
@@ -41,6 +42,50 @@ fn screen_program() {
         let color = if i % 2 == 0 { 7 } else { i % 256 / 32 };
         assert_eq!(pixel, [2, 4, 1].map(|mask| if color & mask != 0 { 255 } else { 0 }));
     }
+}
+
+#[test]
+fn saved_pictures() {
+    let mut screen = [0; S::SCREEN_LEN as usize];
+    screen[0] = 0x80;
+    screen[6144] = 0b0100_0010; // bright red ink over black
+    let mut picture = Spectrum48Picture::new();
+    picture.draw(&screen, &Spectrum48BorderFrame::new(SpectrumColor::Blue), false);
+    for border in [[0, 0], [32, 24]] {
+        let image = png(&picture, border).unwrap();
+        // the header, and where each chunk should be
+        assert_eq!(&image[..8], b"\x89PNG\r\n\x1a\n");
+        let (mut chunks, mut rest) = (vec![], &image[8..]);
+        while let [a, b, c, d, more @ ..] = rest {
+            let len = u32::from_be_bytes([*a, *b, *c, *d]) as usize;
+            let (chunk, more) = more.split_at(4 + len);
+            assert_eq!(more[..4], Crc::<u32>::checksum_bytes(chunk).to_be_bytes());
+            chunks.push(chunk.split_at(4));
+            rest = &more[4..];
+        }
+        let names: Vec<_> = chunks.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names, [b"IHDR", b"PLTE", b"IDAT", b"IEND"]);
+        let [w, h] = [256 + border[0] * 2, 192 + border[1] * 2].map(usize::from);
+        assert_eq!(chunks[0].1[..8], [0, 0, (w >> 8) as u8, w as u8, 0, 0, 0, h as u8]);
+        assert_eq!(chunks[1].1[30..33], [255, 0, 0]);
+        let mut rows = vec![1; (w / 2 + 1) * h];
+        assert_eq!(Zlib::decode_from_slice(chunks[2].1, &mut rows), Ok(rows.len()));
+        // the first pixel of the screen is in the higher half
+        let (x, y) = (usize::from(border[0]), usize::from(border[1]));
+        assert_eq!(rows[y * (w / 2 + 1) + 1 + x / 2], 0xA8);
+        assert_eq!(rows[..2], [0, if x == 0 { 0xA8 } else { 0x11 }]);
+    }
+    // each one with its name
+    let dir = env::temp_dir().join(format!("devela-pictures-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let name = |name: &str| dir.join(name).to_str().unwrap().to_owned();
+    for expected in ["a.b-001.png", "a.b-002.png"] {
+        let saved = save_picture(&name("a.b.tap"), &picture, [0; 2]);
+        assert_eq!(saved, Ok(name(expected)));
+        assert!(fs::read(name(expected)).unwrap().len() < 2000);
+    }
+    assert!(save_picture(&name("none/a"), &picture, [0; 2]).is_err());
+    fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

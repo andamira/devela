@@ -6,10 +6,10 @@
 
 use super::{
     args::Spectrum48Option as Opt,
-    export::Screen,
+    export::{Screen, save_picture},
     host::{self, file_name, prelude::*},
     info::{Info, describe_new_tape},
-    layout::Framing,
+    layout::{Border, Framing},
     sound::{self, Player},
     tapes::{Choice, Media, Menu},
     volume::Volume,
@@ -128,6 +128,8 @@ pub struct Spectrum48Session<'a> {
     /// Whether the status is always shown.
     status: bool,
     overlay: Overlay,
+    /// Whether it's stopped with the picture at sight.
+    paused: bool,
     volume: Volume,
     /// Where it's heard, if there's any way.
     player: Option<Player>,
@@ -187,6 +189,7 @@ impl<'a> Spectrum48Session<'a> {
             framing: options.framing,
             status: !options.no_status,
             overlay: Overlay::None,
+            paused: false,
             volume: Volume::default(),
             player: None,
             message: None,
@@ -242,7 +245,7 @@ impl<'a> Spectrum48Session<'a> {
     /// The frontend describes how the `picture` is shown.
     #[must_use]
     pub fn status(&self, picture: &str) -> String {
-        let shown = self.status || self.message.is_some();
+        let shown = self.is_status_shown();
         is![shown, self.info(picture, None).status(), String::new()]
     }
     /// Returns the lines to show instead of the picture, if any: the help or a menu.
@@ -261,6 +264,9 @@ impl<'a> Spectrum48Session<'a> {
             Overlay::None | Overlay::Quit => None,
         }
     }
+    fn is_status_shown(&self) -> bool {
+        self.status || self.paused || self.message.is_some()
+    }
     fn info<'b>(&'b self, picture: &'b str, style: Option<&'b str>) -> Info<'b, 'a> {
         let Self { ref name, framing, releases, .. } = *self;
         Info {
@@ -269,6 +275,7 @@ impl<'a> Spectrum48Session<'a> {
             framing,
             style,
             host: self.host(),
+            paused: self.paused,
             volume: self.player.as_ref().map(|_| self.volume),
             lost: self.player.as_ref().and_then(Player::error),
             releases,
@@ -283,7 +290,7 @@ impl<'a> Spectrum48Session<'a> {
     }
     /// Shows a message for a while.
     pub fn tell(&mut self, message: impl Into<String>) -> Change {
-        let shown = self.status || self.message.is_some();
+        let shown = self.is_status_shown();
         self.message = Some((message.into(), host::now() + MESSAGE));
         is![shown, Change::Picture, Change::Layout]
     }
@@ -314,13 +321,13 @@ impl<'a> Spectrum48Session<'a> {
         let mut change = Change::None;
         if self.message.as_ref().is_some_and(|(_, end)| now >= *end) {
             self.message = None;
-            change = is![self.status, Change::Picture, Change::Layout];
+            change = is![self.is_status_shown(), Change::Picture, Change::Layout];
         }
         if let Some(message) = self.update_sound(now) {
             change = change.max(self.tell(message));
         }
         // The time that it's stopped doesn't count.
-        is! { self.is_stopped(), return Ok(change) }
+        is! { self.is_stopped() || self.paused, return Ok(change) }
         let changed = match &mut self.guest {
             Guest::Live(host) => {
                 host.advance(elapsed).map_err(|e| e.to_string())?;
@@ -349,7 +356,7 @@ impl<'a> Spectrum48Session<'a> {
     #[must_use]
     pub fn wait(&self) -> Option<Duration> {
         let guest = match &self.guest {
-            _ if self.is_stopped() => None,
+            _ if self.is_stopped() || self.paused => None,
             Guest::Live(host) => host.wait(),
             Guest::Still(still) => still.wait(),
         };
@@ -405,6 +412,13 @@ impl<'a> Spectrum48Session<'a> {
                     });
                     return Change::Layout;
                 }
+                Key::Fn(11) => {
+                    let message = match self.save_picture() {
+                        Ok(path) => format!("Saved {path}"),
+                        Err(error) => format!("Not saved: {error}"),
+                    };
+                    return self.tell(message);
+                }
                 Key::Fn(10) if self.host().is_some() => return self.stop(Overlay::Quit),
                 Key::Fn(10) => return Change::Quit,
                 Key::Escape | Key::Char('q') if self.host().is_none() => return Change::Quit,
@@ -413,6 +427,9 @@ impl<'a> Spectrum48Session<'a> {
         }
         // The ones of the keypad are digits of the Spectrum, also without Num Lock.
         let keypad = matches!(key.physical, Key::Pad(_));
+        if !keypad && pressed && key.semantic == Key::Home && self.host().is_some() {
+            return self.pause(!self.paused);
+        }
         if !keypad && key.state != KeyState::Release && self.player.is_some() {
             match key.semantic {
                 Key::PageUp | Key::PageDown => self.volume.change(key.semantic == Key::PageUp),
@@ -432,11 +449,12 @@ impl<'a> Spectrum48Session<'a> {
             let menu = Menu::new(self.tape.as_deref(), inserted);
             return self.stop(Overlay::Tape(Box::new(menu)));
         }
-        let releases = self.releases;
+        let (releases, paused) = (self.releases, self.paused);
         let Some(host) = self.host_mut() else { return Change::None };
         if pressed && let Some(message) = host.tape_key(function) {
             return self.tell(message);
         }
+        is! { paused, return Change::None }
         is![releases, host.keyboard.update(key), host.keyboard.tap(key)];
         Change::None
     }
@@ -478,7 +496,21 @@ impl<'a> Spectrum48Session<'a> {
         is! { load, host.load_tape().map_err(|e| e.to_string())? }
         self.name = name.into();
         self.tape = Some(path);
+        self.paused &= !load;
         Ok(message)
+    }
+    /// Stops the machine with the picture at sight, or lets it go on.
+    fn pause(&mut self, paused: bool) -> Change {
+        self.focus_lost();
+        self.message = None;
+        self.paused = paused;
+        // To show the status, or to hide it.
+        Change::Layout
+    }
+    /// Saves the picture with the border of a television, or without it if it isn't shown.
+    fn save_picture(&self) -> Result<String, String> {
+        let border = is![self.framing.border == Border::None, [0; 2], Border::FULL];
+        save_picture(&self.name, self.picture(), border)
     }
     fn stop(&mut self, overlay: Overlay) -> Change {
         self.focus_lost();
@@ -529,6 +561,40 @@ mod _test {
         }
         press(&mut session, Key::Fn(10));
         assert_eq!(press(&mut session, Key::Char('y')), Change::Quit);
+    }
+    #[test]
+    fn paused_machine() {
+        let (rom, mut ram) = ([0; 0x4000], [0; 0xC000]);
+        let host = Spectrum48Host::new(Spectrum48Machine::boot(&rom, &mut ram));
+        let shelf = Shelf::default();
+        let media = Media {
+            name: "BASIC",
+            tape: None,
+            shelf: &shelf,
+            volume: Volume::default(),
+        };
+        let mut options = Options::default();
+        options.option("--no-status", "").unwrap();
+        let mut session = Session::live(host, media, None, options);
+        assert_eq!(session.status("1x"), "");
+        assert_eq!(press(&mut session, Key::Home), Change::Layout);
+        // it's told, although the status is hidden
+        assert_eq!(session.status("1x"), "BASIC · paused, Home continues · F1 help · 1x");
+        assert_eq!((session.wait(), session.is_stopped()), (None, false));
+        press(&mut session, Key::Char('a'));
+        thread::sleep(Spectrum48Host::FRAME * 2);
+        assert_eq!(session.advance(), Ok(Change::None));
+        let host = session.host().unwrap();
+        assert_eq!((host.frames(), host.keyboard.keys()), (0, SpectrumKeys::NONE));
+        // it's still paused after the help
+        press(&mut session, Key::Fn(1));
+        press(&mut session, Key::Escape);
+        assert_eq!(session.wait(), None);
+        // and it doesn't catch up
+        assert_eq!(press(&mut session, Key::Home), Change::Layout);
+        assert_eq!((session.status("1x").as_str(), session.wait().is_some()), ("", true));
+        session.advance().unwrap();
+        assert!(session.host().unwrap().frames() <= 1);
     }
     #[test]
     fn messages_and_status() {

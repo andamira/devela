@@ -219,7 +219,7 @@ fn help<F: Frontend>(name: &str, styles: [&str; 2]) -> String {
     program.bin  Machine code, to run it at 32768
     picture.scr  A screen, to show it
 
-  With an output.ppm or output.scr it saves the screen instead of showing it.
+  With an output.png, .ppm or .scr it saves the screen instead of showing it.
   With an output.wav and --frames it saves the sound.
 ",
         F::PLACE
@@ -340,7 +340,7 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
         return live(front, host, media, o.session);
     };
     let [output] = o.paths[..] else {
-        return Err("--frames needs an output.ppm, output.scr or output.wav".into());
+        return Err("--frames needs an output.png, .ppm, .scr or .wav".into());
     };
     check_output(output, o.rom, "ROM")?;
     check_output(output, o.tape, "tape")?;

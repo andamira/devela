@@ -26,6 +26,8 @@ pub(super) struct Info<'a, 'h> {
     pub(super) style: Option<&'a str>,
     /// The machine, if it's running.
     pub(super) host: Option<&'a Spectrum48Host<'h>>,
+    /// Whether it's stopped with the picture at sight.
+    pub(super) paused: bool,
     /// The volume, if there's sound.
     pub(super) volume: Option<Volume>,
     /// Why it isn't heard, if it was lost, and whether it will be tried again.
@@ -36,7 +38,9 @@ pub(super) struct Info<'a, 'h> {
 impl Info<'_, '_> {
     /// Returns the status. What matters most goes first, as it can be cut.
     pub(super) fn status(&self) -> String {
-        let mut parts = vec![self.name.to_owned(), "F1 help".into()];
+        let mut parts = vec![self.name.to_owned()];
+        is! { self.paused, parts.push("paused, Home continues".into()) }
+        parts.push("F1 help".into());
         if let Some(tape) = self.host.and_then(|host| host.machine.bus.tape.as_ref()) {
             let [at, end] = [tape.position(), tape.duration()].map(clock);
             let playing = is![tape.is_playing(), " playing", ""];
@@ -57,10 +61,12 @@ impl Info<'_, '_> {
         key("F4", &format!("Border: {}", self.framing.border.name()));
         is! { let Some(style) = self.style, key("F9", &format!("Style: {style}")) }
         key("F10", "Quit");
+        key("F11", "Save the picture in a file");
         let Some(host) = self.host else {
             key("Escape", "Quit");
             return lines;
         };
+        key("Home", is![self.paused, "Continue", "Pause"]);
         key("", "");
         if let Some(tape) = &host.machine.bus.tape {
             let on = |on: bool| is![on, "on", "off"];
@@ -199,6 +205,7 @@ mod _test {
                 framing: Framing::default(),
                 style: None,
                 host: Some(host),
+                paused: false,
                 volume: Some(Volume::default()),
                 lost: None,
                 releases: true,

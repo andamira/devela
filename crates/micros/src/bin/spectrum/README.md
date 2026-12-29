@@ -44,6 +44,7 @@ For manual transport, add `--manual-tape`. Headless `--frames` with
 
 Both can also export the display without showing it, with `--frames N OUTPUT.ppm`,
 or the sound of those frames, with `--frames N OUTPUT.wav`.
+The screen can also be a `.png`, or a `.scr` with the bytes of its memory.
 
 ## Sound
 
@@ -127,6 +128,11 @@ name to find it, or move with the arrows: left goes to the directory above.
 - `Enter` inserts it, without touching the machine. Useful when a program asks for another tape.
 - `F5` also starts the machine again and loads it, as when it's given in the command line.
 
+`Home` pauses the machine, and lets it go on.
+
+`F11` saves the picture in the current directory, with a new name each time, like `game-001.png`.
+It has the border of a television, except with `--border none`.
+
 `F2` or `--no-status` hides the status, which still appears for a while when something changes:
 `game.tap · F1 help · tape 0:12/4:38 playing turbo · 3x · 960×720`
 - What is running, and where the tape is.
@@ -202,6 +208,8 @@ as long as the terminal repeats it. Only one key can be held at a time, and Ctrl
 | F9 | Style, in the terminal |
 | PageUp / PageDown | Louder / softer |
 | End | Mute |
+| Home | Pause, or go on |
+| F11 | Save the picture |
 | F12 / Insert | Insert or take out a tape |
 | F10 | Close a live machine, after asking |
 

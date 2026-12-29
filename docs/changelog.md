@@ -729,7 +729,8 @@ while making its foundations lighter and more independently usable.
   - show the border as it changes, with its size and the scale as options.
   - play sound with PulseAudio or PipeWire, through libpulse with `emu_pulse`,
     or without it with `emu_pulse_wire`. It comes back when the server restarts.
-  - save the screen as `.ppm` or `.scr`, or the sound as `.wav`, without showing anything.
+  - save the screen as `.png`, `.ppm` or `.scr`, or the sound as `.wav`, without showing anything.
+  - pause the machine, and save the picture as `.png`, while running.
   - show the keys and the options with `F1` and `--help`.
 - `devela-spectrum-x11`: runs in a Linux X11 window. Needs `std`.
 - `devela-spectrum-tui`: runs in a Linux terminal.

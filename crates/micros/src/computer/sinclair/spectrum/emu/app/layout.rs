@@ -12,8 +12,8 @@ use devela_micros::Spectrum48Picture;
 
 /// The size of the screen inside the border, in pixels.
 const SCREEN: [usize; 2] = [256, 192];
-/// The border that a television usually shows, in pixels.
-const FULL: [usize; 2] = [32, 24];
+/// The full border, in pixels.
+const FULL: [usize; 2] = [Border::FULL[0] as usize, Border::FULL[1] as usize];
 /// All the border that the picture has, in pixels.
 const MOST: usize = Spectrum48Picture::BORDER as usize;
 
@@ -74,6 +74,8 @@ pub(super) enum Border {
     None,
 }
 impl Border {
+    /// The border that a television usually shows, in pixels.
+    pub(super) const FULL: [u16; 2] = [32, 24];
     pub(super) const ALL: [Self; 4] = [Self::Auto, Self::Full, Self::Thin, Self::None];
 
     pub(super) const fn name(self) -> &'static str {
