@@ -79,7 +79,7 @@ while making its foundations lighter and more independently usable.
 - add code-related features: `build`, `call`, `init`, `source`.
 - add data-related features: `access_all`, `codec_all`, `integrity_all`, `layout_all`, `pack_all`,
   `radix_all`, `symbol_all`, `value_all`, `adler`, `base32`, `base64`, `braille`, `buffer`, `byte`,
-  `crc`, `crypto`, `deflate`, `ean`, `riff`, `sort`, `strided`, `table`, `unitile`, `uuid`, `value`, `yijing`, `zlib`.
+  `crc`, `crc_tables`, `crypto`, `deflate`, `ean`, `riff`, `sort`, `strided`, `table`, `unitile`, `uuid`, `value`, `yijing`, `zlib`.
 - add geom-related features: `angle`, `measure`, `turn`.
 - add lang-related features: `ffi_all`.
 - add media-related features: `audio_all`, `font_all`, `image_all`, `bdf`, `bitfont`, `dvbf`,
@@ -180,6 +180,9 @@ while making its foundations lighter and more independently usable.
 ### data::codec
 - update `Radix`: gate Base32 and Base64 codecs.
 - gate the `crypto` module with the `crypto` feature.
+
+#### data::codec::integrity
+- add the `crc_tables` feature, for `Crc<u32>` to process 8 bytes at a time.
 
 #### data::codec::pack
 - add `ByteRuns` to iterate over consecutive bytes, also in const contexts.

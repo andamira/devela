@@ -105,7 +105,7 @@ targets = [ ## +std:
 ]
 
 
-[features] # 214/300 (86 remaining), 186 visible, 28 hidden
+[features] # 215/300 (85 remaining), 187 visible, 28 hidden
 # ==============================================================================
 # https://doc.rust-lang.org/cargo/reference/features.html
 
@@ -230,9 +230,10 @@ data_all = [
 		crypto = ["data", "num"] # Digest, Otp, ShareVisual
 		hash = ["data", "num"] # HashFnv, HashPengy
 
-		integrity_all = ["adler", "crc"]
+		integrity_all = ["adler", "crc", "crc_tables"]
 			adler = ["data", "num", "sys"]
 			crc = ["data"]
+			crc_tables = ["crc"] # faster Crc<u32>, with 8 KiB of lookup tables
 
 		pack_all = ["deflate", "riff", "zlib"]
 			deflate = ["data"] # Deflate

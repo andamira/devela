@@ -27,10 +27,67 @@ use crate::{ConstInit, Hasher, is, whilst};
 /// of input bytes. When used through Rust's [`Hash`][core::hash::Hash] trait,
 /// results may therefore differ between targets unless values are serialized
 /// to a fixed byte order first.
+///
+/// With the `crc_tables` feature, `Crc<u32>` processes 8 bytes at a time
+/// using 8 KiB of lookup tables, which is several times faster.
 #[must_use]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Crc<T> {
     state: T,
+}
+
+/* lookup tables (slicing-by-8) for CRC-32 */
+
+/// Entry `[n][b]` is the effect of the byte `b` followed by `n` zero bytes.
+#[cfg(feature = "crc_tables")]
+static CRC32_TABLES: [[u32; 256]; 8] = {
+    let polynomial = Crc::<u32>::POLYNOMIAL.reverse_bits();
+    let mut tables = [[0; 256]; 8];
+    whilst! { byte in 0..256; {
+        let mut state = byte as u32;
+        whilst! { _bit in 0..8; {
+            state = is![state & 1 != 0, (state >> 1) ^ polynomial, state >> 1];
+        }}
+        tables[0][byte] = state;
+    }}
+    whilst! { n in 1..8; {
+        whilst! { byte in 0..256; {
+            let previous = tables[n - 1][byte];
+            tables[n][byte] = (previous >> 8) ^ tables[0][(previous & 0xFF) as usize];
+        }}
+    }}
+    tables
+};
+
+/// Updates the reflected CRC-32 register with all the bytes, returning none left.
+#[cfg(feature = "crc_tables")]
+const fn crc32_tables<'a>(register: &mut u32, mut bytes: &'a [u8]) -> &'a [u8] {
+    let t = &CRC32_TABLES;
+    let mut state = *register;
+    while let Some((block, rest)) = bytes.split_first_chunk::<8>() {
+        let [b0, b1, b2, b3, b4, b5, b6, b7] = *block;
+        let [s0, s1, s2, s3] = (state ^ u32::from_le_bytes([b0, b1, b2, b3])).to_le_bytes();
+        state = t[7][s0 as usize]
+            ^ t[6][s1 as usize]
+            ^ t[5][s2 as usize]
+            ^ t[4][s3 as usize]
+            ^ t[3][b4 as usize]
+            ^ t[2][b5 as usize]
+            ^ t[1][b6 as usize]
+            ^ t[0][b7 as usize];
+        bytes = rest;
+    }
+    while let Some((&byte, rest)) = bytes.split_first() {
+        state = (state >> 8) ^ t[0][((state ^ byte as u32) & 0xFF) as usize];
+        bytes = rest;
+    }
+    *register = state;
+    bytes
+}
+/// Without tables all the bytes are left for the caller.
+#[cfg(not(feature = "crc_tables"))]
+const fn crc32_tables<'a>(_register: &mut u32, bytes: &'a [u8]) -> &'a [u8] {
+    bytes
 }
 
 macro_rules! impl_crc {
@@ -44,6 +101,7 @@ macro_rules! impl_crc {
         xorout: $xorout:expr;
         check: $check:expr;
         residue: $residue:expr;
+        $(bulk: $bulk:ident;)?
     ) => {
         crate::sf! {
             impl ConstInit for Crc<$t> { const INIT: Self = Self::new(); }
@@ -140,6 +198,7 @@ macro_rules! impl_crc {
             }
             /// Updates the CRC with a byte slice.
             pub const fn write_bytes(&mut self, bytes: &[u8]) {
+                $(let bytes = $bulk(&mut self.state, bytes);)?
                 whilst! { i in 0..bytes.len(); {
                     self.write_byte(bytes[i]);
                 }}
@@ -180,6 +239,7 @@ impl_crc! {
     xorout: 0xFFFF_FFFF;
     check: 0xCBF4_3926;
     residue: 0xDEBB_20E3;
+    bulk: crc32_tables;
 }
 impl_crc! {
     u64;
@@ -229,6 +289,20 @@ mod _test{
         let mut crc = Crc::<u32>::from_checksum(first);
         crc.write_bytes(b"World");
         assert_eq![full, crc.checksum()];
+    }
+    #[test]
+    fn slices_match_bytes() {
+        // every length around the 8-byte blocks, from every alignment
+        let data: [u8; 80] = core::array::from_fn(|i| (i * 151 + 43) as u8);
+        for start in 0..8 {
+            for end in start..data.len() {
+                let mut bytewise = Crc::<u32>::new();
+                for &byte in &data[start..end] {
+                    bytewise.write_byte(byte);
+                }
+                assert_eq![Crc::<u32>::checksum_bytes(&data[start..end]), bytewise.checksum()];
+            }
+        }
     }
     #[test]
     fn const_checksum() {
