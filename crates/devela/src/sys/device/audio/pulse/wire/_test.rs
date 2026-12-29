@@ -1,6 +1,6 @@
 use super::{codec::*, places::unix_server, stream::*};
 use crate::{AudioChannels, ConstInit, LinuxFd, PcmSample, PcmSpec, PulseConfig};
-use crate::{PulseWire, PulseWireError, PulseWireStream, is};
+use crate::{PcmBuf, PulseWire, PulseWireError, PulseWireStream, is};
 extern crate std;
 use std::io::{Read, Write};
 use std::os::{fd::IntoRawFd, unix::net::UnixStream};
@@ -231,6 +231,26 @@ fn pulse_wire_stream_latency_change() {
     assert_eq!(stream.set_latency_ms(90), Ok(()));
     server.say(ERROR, 6, &[3]);
     assert_eq!(stream.writable_frames(), Err(PulseWireError::Server(3)));
+}
+
+#[test]
+fn pulse_wire_stream_planar() {
+    let (mut server, mut stream) = opened();
+    server.say(REQUEST, u32::MAX, &[CHANNEL, 4000]);
+    // more than what is interleaved at once
+    let (left, right) = ([1i16; 600], [2i16; 600]);
+    let planes: [&[i16]; 2] = [&left, &right];
+    assert_eq!(stream.write_planar(PcmBuf::new(&planes[..], SPEC)), Ok(600));
+    let sent: Vec<u8> = server.heard().into_iter().flat_map(|(_, payload)| payload).collect();
+    let frame = [1i16.to_ne_bytes(), 2i16.to_ne_bytes()].concat();
+    assert_eq!(sent, frame.repeat(600));
+
+    // planes of different lengths don't make frames
+    let uneven: [&[i16]; 2] = [&left, &right[1..]];
+    assert_eq!(
+        stream.write_planar(PcmBuf::new(&uneven[..], SPEC)),
+        Err(PulseWireError::IncompleteFrames)
+    );
 }
 
 #[test]

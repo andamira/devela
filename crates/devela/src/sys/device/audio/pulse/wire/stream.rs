@@ -11,6 +11,8 @@ use crate::{PulseConfig, PulseWireError, is, whilst};
 const NORMAL_VOLUME: u32 = 0x10000;
 /// The most channels of a stream of this client.
 const CHANNELS: usize = 8;
+/// The samples interleaved per transfer of a planar buffer.
+const PLANAR_SAMPLES: usize = 1024;
 /// How long the server can take to say something that's awaited, in nanoseconds.
 ///
 /// It's more than what the longest buffers take to be played.
@@ -22,7 +24,7 @@ const TIMEOUT: u64 = 30_000_000_000;
     location("sys/device/audio/pulse", struct PulseWireStream),
 }]
 /// It is opened by [`PulseWire`][crate::PulseWire], with a fixed spec.
-/// The frames are interleaved.
+/// Its frames travel interleaved, so planar buffers are converted on the way.
 ///
 /// The server asks for samples as it needs them. [`write_from`](Self::write_from)
 /// waits for it, while [`try_write_from`](Self::try_write_from) never waits,
@@ -114,6 +116,47 @@ impl PulseWireStream {
         self.write_from(pcm.data())
     }
 
+    /// Writes all the planar frames, waiting for the server to ask for them.
+    /// Returns their number.
+    ///
+    /// # Errors
+    /// The same as [`write`](Self::write).
+    pub fn write_planar<T: PcmSampleType>(
+        &mut self,
+        pcm: PcmBuf<T, &[&[T]]>,
+    ) -> Result<usize, PulseWireError> {
+        is! { pcm.spec.sample != T::SAMPLE,
+        return Err(PulseWireError::SampleMismatch { pcm: pcm.spec.sample, ty: T::SAMPLE }) }
+        is! { pcm.spec != self.spec, return Err(PulseWireError::SpecMismatch {
+        buffer: pcm.spec, stream: self.spec }) }
+        let frames = pcm.frames().ok_or(PulseWireError::IncompleteFrames)?;
+        let channels = self.spec.channel_count();
+        let mut samples = [T::SILENCE; PLANAR_SAMPLES];
+        let mut done = 0;
+        while done < frames {
+            let count = (frames - done).min(PLANAR_SAMPLES / channels);
+            let chunk = &mut samples[..count * channels];
+            for (offset, frame) in chunk.chunks_exact_mut(channels).enumerate() {
+                for (sample, plane) in frame.iter_mut().zip(pcm.data) {
+                    *sample = plane[done + offset];
+                }
+            }
+            self.write_from(chunk)?;
+            done += count;
+        }
+        Ok(frames)
+    }
+    /// Writes all the planar frames.
+    ///
+    /// # Errors
+    /// The same as [`write`](Self::write).
+    pub fn write_all_planar<T: PcmSampleType>(
+        &mut self,
+        pcm: PcmBuf<T, &[&[T]]>,
+    ) -> Result<(), PulseWireError> {
+        self.write_planar(pcm).map(|_| ())
+    }
+
     /// Returns how long it is until a frame written now is heard, in microseconds.
     ///
     /// It's an estimate, of what the server has queued plus the latency of the sink.
@@ -184,7 +227,7 @@ impl PulseWireStream {
 #[rustfmt::skip]
 mod impl_traits {
     use super::*;
-    use crate::{PcmDrain, PcmLayout, PcmSink, PcmStream};
+    use crate::{PcmDrain, PcmLayout, PcmSink, PcmSinkPlanar, PcmStream};
 
     impl PcmStream for PulseWireStream {
         type Error = PulseWireError;
@@ -200,6 +243,14 @@ mod impl_traits {
         }
         fn write_all(&mut self, pcm: PcmBuf<T, &[T]>) -> Result<(), PulseWireError> {
             self.write(pcm).map(|_| ())
+        }
+    }
+    impl<T: PcmSampleType> PcmSinkPlanar<T> for PulseWireStream {
+        fn write_planar(&mut self, pcm: PcmBuf<T, &[&[T]]>) -> Result<usize, PulseWireError> {
+            self.write_planar(pcm)
+        }
+        fn write_all_planar(&mut self, pcm: PcmBuf<T, &[&[T]]>) -> Result<(), PulseWireError> {
+            self.write_all_planar(pcm)
         }
     }
 }
