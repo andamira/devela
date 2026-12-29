@@ -223,17 +223,22 @@ mod _test {
     }
     #[test]
     fn accel_matches_const() {
+        // under miri, only around the chunks of 32 bytes, and just past a block of 5536
+        const MIRI_LENS: [usize; 8] = [0, 1, 31, 32, 33, 63, 95, 5569];
         // short lengths from every alignment, and long ones over several blocks
-        let data: [u8; 20_000] = core::array::from_fn(|i| (i * 151 + i / 251) as u8);
-        for start in 0..32 {
-            for len in (0..200).chain([5535, 5536, 5537, 11_072, 19_000]) {
+        let data: [u8; if cfg!(miri) { 5600 } else { 20_000 }] =
+            core::array::from_fn(|i| (i * 151 + i / 251) as u8);
+        for start in (0..32).step_by(if cfg!(miri) { 31 } else { 1 }) {
+            let lens = (0..200).chain([5535, 5536, 5537, 5569, 11_072, 19_000]);
+            for len in lens.filter(|len| !cfg!(miri) || MIRI_LENS.contains(len)) {
                 let slice = &data[start..start + len];
                 assert_eq![Adler32::checksum_bytes_accel(slice), Adler32::checksum_bytes(slice)];
             }
         }
-        // the largest sums, from the largest states
-        let ones = [0xFF; 20_000];
-        for sum in [1, 0xFFF0_FFF0, 0xFFFF_FFFF] {
+        // the largest sums, from the largest states,
+        // natively past two of the portable code's outer chunks of 22208 bytes
+        let ones = [0xFF; if cfg!(miri) { 5569 } else { 50_000 }];
+        for sum in [0xFFF0_FFF0, 0xFFFF_FFFF] {
             let (mut plain, mut accel) =
                 (Adler32::from_checksum(sum), Adler32::from_checksum(sum));
             plain.write_bytes(&ones);

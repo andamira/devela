@@ -148,8 +148,9 @@ fn decode_at_compile_time() {
 #[test]
 fn every_period_and_length() {
     // repetitions that overlap or not, ending at every position within a word
-    for distance in 1..=20 {
-        for len in 0..80 {
+    // (under miri, the ones around the sizes of a word and of its multiples)
+    for distance in (1..=20).filter(|n| !cfg!(miri) || matches!(n, 1..=3 | 7..=9 | 16 | 20)) {
+        for len in (0..80).filter(|n| !cfg!(miri) || matches!(n, 0..=17 | 31..=33 | 79)) {
             let mut data = [0; 100];
             let data = &mut data[..distance + len + 1];
             for (i, byte) in data.iter_mut().enumerate() {

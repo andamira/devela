@@ -326,8 +326,11 @@ mod _test{
     fn accel_matches_const() {
         // lengths around the 8, 16 and 64-byte chunks, from every alignment
         let data: [u8; 5000] = core::array::from_fn(|i| (i * 151 + i / 251) as u8);
-        for start in 0..16 {
-            for len in (0..300).chain([1023, 1024, 4096]) {
+        // under miri, only around the chunks, with the kernels starting at 64 bytes
+        const MIRI_LENS: [usize; 11] = [0, 7, 8, 63, 64, 65, 79, 80, 128, 129, 300];
+        for start in (0..16).step_by(if cfg!(miri) { 15 } else { 1 }) {
+            let lens = (0..300).chain([300, 1023, 1024, 4096]);
+            for len in lens.filter(|len| !cfg!(miri) || MIRI_LENS.contains(len)) {
                 let slice = &data[start..start + len];
                 let expected = Crc::<u32>::checksum_bytes(slice);
                 assert_eq![Crc::<u32>::checksum_bytes_accel(slice), expected];
