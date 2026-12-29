@@ -344,7 +344,7 @@ while making its foundations lighter and more independently usable.
 ### run::time
 - new type `RunClock`: fixed simulation steps apart from presentation,
   with exact speed ratios, pause, requested steps, a catch-up limit and an interpolation fraction.
-- new trait `RunWait`: for hosts than can wait for one event or an absolute deadline.
+- new trait `RunWait`: let a host wait for an event or an absolute deadline.
 
 ##### sys::device::audio
 - add ALSA latency control and query: `AlsaConfig`, `Alsa::open_pcm_with`
@@ -823,5 +823,10 @@ while making its foundations lighter and more independently usable.
 
 ## Crate
 
+### probes
+- add `boot` to check public paths and macros without selecting any domain modules.
+- add `linux` to check the syscall ABI and `Linux::sys_*` wrappers on native and emulated targets.
+  - inspect the generated assembly for calls with zero to six arguments.
+  - run programs in a pseudoterminal and check their output on a virtual terminal screen.
 
 [0.31.0]: https://github.com/andamira/devela/releases/tag/v0.31.0

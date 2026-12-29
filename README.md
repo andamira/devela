@@ -24,7 +24,7 @@ It is still becoming, and growing from small parts. You're welcome to look aroun
  | [`devela_macros`][c2] | procedural macros                 | [source][s2] | [latest][d2] · [wip][w2] | 4 | 5 |
  | [`devela_bridge`][c3] | foreign-language and ABI bridges  | [source][s3] | [latest][d3] · [wip][w3] | 2 | 1 |
  | [`devela_extend`][c4] | ecosystem extensions and adapters | [source][s4] | [latest][d4] · [wip][w4] | 2 | 3 |
- | [`devela_micros`][c5] | embedded hardware support         | [source][s5] | [latest][d5] · [wip][w5] | 3 | 2 |
+ | [`devela_micros`][c5] | embedded hardware and emulation   | [source][s5] | [latest][d5] · [wip][w5] | 3 | 2 |
  |  `devela_sentry`      | downstream validation and probes  | [source][s6] | —                        | 3 | 2 |
 
 Before 1.0, APIs remain free to evolve.
@@ -36,10 +36,15 @@ Before 1.0, APIs remain free to evolve.
 
 - [`devela` examples](crates/devela/examples/) explore the library,
   platforms, and user interfaces.
+- [`devela_extend` examples](crates/extend/examples/) use external libraries
+  for graphics, sound, MIDI, and input.
 - [`devela_micros` examples](crates/micros/examples/) run directly on
   microcontrollers, boards, and microcomputers.
 - [`devela_bridge` examples](crates/bridge/examples/) show interfaces
   with C and Odin.
+
+The [ZX Spectrum emulator](crates/micros/src/bin/spectrum/README.md) runs
+the same 48K machine in a terminal or an X11 window.
 
 [c1]: https://crates.io/crates/devela
 [s1]: crates/devela

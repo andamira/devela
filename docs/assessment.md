@@ -42,11 +42,12 @@ display, clipboard, gamepad, image, font, audio and MIDI use cases.
 Most cover a narrow set of operations. The APIs are young and testing
 across platforms and physical devices remains limited.
 
-**`devela_micros` (3, 2).** Rapidly maturing hardware support,
-with working implementations and a particularly strong set of examples.
-Significant gaps remain across devices, MCUs, boards, and computers;
-maturity may already be approaching 4.
+**`devela_micros` (3, 2).** Hardware support includes a wide range
+of bare-metal examples. The ZX Spectrum 48K has both native examples
+and an emulator with several frontends. Coverage varies considerably
+across devices, MCUs, boards, and computers.
 
-**`devela_sentry` (3, 2).** Working downstream validation
-and compiler/target probing infrastructure. Coverage of
-public contracts, targets, and scenarios remains limited.
+**`devela_sentry` (3, 2).** Downstream probes check the public API
+with no domain modules selected, inspect generated code, and exercise
+Linux syscalls across architectures. Most public contracts still lack
+dedicated downstream checks.

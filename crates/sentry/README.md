@@ -22,10 +22,20 @@ modules or binaries with the same dependency and feature requirements.
 Current probe environments:
 
 - `probes/arch` — architecture-specific instruction experiments.
-- `probes/linux` — Linux syscall ABI checks, run on every supported architecture.
+- `probes/boot` — public paths and macros without any domain modules.
+- `probes/linux` — Linux syscall ABI, wrappers, and pseudoterminals.
 - `probes/log` — cross-platform diagnostic-output portability.
 - `probes/num` — numeric code-generation experiments.
 
+
+## Checking boot in isolation
+
+From `crates/sentry`, run the boot probe on its own so other packages
+cannot enable additional devela features through Cargo feature unification.
+
+```sh
+cargo test -p sentry-boot
+```
 
 ## Inspecting probes
 
@@ -89,6 +99,10 @@ rustup target add i686-unknown-linux-gnu armv7-unknown-linux-gnueabihf \
   riscv64gc-unknown-linux-gnu riscv32imac-unknown-none-elf
 sudo apt install qemu-user    # or your distribution's equivalent
 ```
+
+The pseudoterminal checks need `/dev/ptmx`, `/dev/pts`, and `/bin/sh`.
+They run a child process and feed its output through `TermOutputParser`
+into a `TermScreen`.
 
 Targets missing a component or an emulator are skipped and listed as such.
 

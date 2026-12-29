@@ -1,9 +1,9 @@
 # devela_micros
 
-Microcontroller, board, and embedded hardware support for devela.
+Microcontrollers, boards, and microcomputers for devela.
 
-This crate contains concrete hardware realizations built on devela's
-portable abstractions and low-level mechanisms.
+Use devela to write programs for the hardware or to emulate it.
+For the ZX Spectrum 48K, you can do both.
 
 ## Structure
 
@@ -18,11 +18,14 @@ portable abstractions and low-level mechanisms.
 - `ProcessorMos6502` + `ComputerAtari800XL`: Atari DOS `.xex` example
   with Rust-MOS and LLVM-MOS SDK at
   [`examples/computer/atari/atari800xl`](examples/computer/atari/atari800xl/).
-- `ProcessorZ80` + `ComputerSpectrum48`: bare-metal Spectrum examples.
+- `ProcessorZ80` + `ComputerSpectrum48`: [bare-metal Spectrum examples](examples/computer/sinclair/spectrum48/).
 
 ## Binaries
 
-- [Spectrum emulator](src/bin/spectrum/README.md): 48K ROM boot, tape and X11.
+The [Spectrum emulator](src/bin/spectrum/README.md) boots a 48K ROM,
+loads TAP files, and plays sound. Run it in a Linux terminal
+(`devela-spectrum-tui`) or an X11 window (`devela-spectrum-x11`).
+A third frontend uses [Crossterm](../extend/README.md#zx-spectrum-emulator).
 
 ## Documentation
 
