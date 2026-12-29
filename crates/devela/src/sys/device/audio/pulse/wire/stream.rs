@@ -135,6 +135,24 @@ impl PulseWireStream {
         Ok(sink + frames * 1_000_000 / u64::from(self.spec.sample_rate))
     }
 
+    /// Changes how much the server keeps, like [`PulseConfig::latency_ms`] when opening.
+    ///
+    /// More of it takes longer to be heard, and runs out less often.
+    ///
+    /// # Errors
+    /// Returns [`PulseWireError`] if the connection fails.
+    pub fn set_latency_ms(&mut self, latency_ms: u32) -> Result<(), PulseWireError> {
+        let target = target_bytes(self.spec, latency_ms);
+        let mut packet = self.command(SET_PLAYBACK_STREAM_BUFFER_ATTR);
+        packet.u32(self.channel);
+        packet.u32(u32::MAX); // maximum length
+        packet.u32(target);
+        packet.u32(u32::MAX); // prebuffering
+        packet.u32(u32::MAX); // minimum request
+        packet.bool(true); // adjust the latency of the sink
+        self.call(packet).map(|_| ())
+    }
+
     /// Discards the queued frames.
     ///
     /// # Errors
