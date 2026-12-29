@@ -402,7 +402,7 @@ sys_all = [
 		# audio
 			alsa = ["device", "lang", "pcm", "unsafe_ffi"]
 			pulse = ["device", "lang", "pcm", "unsafe_ffi"]
-			pulse_wire = ["device", "linux", "pcm"] # without libpulse
+			pulse_wire = ["device", "linux", "pcm", "time"] # without libpulse
 		# display
 			# cocoa = []
 			# gdi = []

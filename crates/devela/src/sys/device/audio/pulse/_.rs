@@ -18,7 +18,7 @@
 //! # Features
 //! The `pulse` feature automatically enables: `device`, `pcm` and `unsafe_ffi`.
 //!
-//! The `pulse_wire` feature automatically enables: `device`, `linux` and `pcm`.
+//! The `pulse_wire` feature automatically enables: `device`, `linux`, `pcm` and `time`.
 //
 #![cfg_attr(any(miri, not(ffi_pulse··)), allow(dead_code, unused_imports))]
 

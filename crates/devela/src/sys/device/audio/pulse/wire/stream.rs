@@ -3,13 +3,18 @@
 //
 
 use super::{codec::*, places};
-use crate::{AudioChannel, AudioChannels, Linux, LinuxFd, PcmSample, PcmSampleType, PcmSpec};
+use crate::{AudioChannel, AudioChannels, PcmBuf, PcmSample, PcmSampleType, PcmSpec};
+use crate::{Duration, Linux, LinuxFd, LinuxInstant, LinuxPollFd, TimeSource};
 use crate::{PulseConfig, PulseWireError, is, whilst};
 
 /// The volume that leaves the samples as they are.
 const NORMAL_VOLUME: u32 = 0x10000;
 /// The most channels of a stream of this client.
 const CHANNELS: usize = 8;
+/// How long the server can take to say something that's awaited, in nanoseconds.
+///
+/// It's more than what the longest buffers take to be played.
+const TIMEOUT: u64 = 30_000_000_000;
 
 #[doc = crate::_tags!(audio linux guard)]
 /// Owned playback stream, over its own connection to the server.
@@ -22,6 +27,9 @@ const CHANNELS: usize = 8;
 /// The server asks for samples as it needs them. [`write_from`](Self::write_from)
 /// waits for it, while [`try_write_from`](Self::try_write_from) never waits,
 /// so that a program with a single thread can feed it from its own loop.
+///
+/// A call that waits fails with [`PulseWireError::Timeout`]
+/// if the server says nothing for 30 seconds.
 ///
 /// Dropping it closes the connection, discarding what is still queued,
 /// so call [`drain`](Self::drain) to hear the end.
@@ -92,6 +100,51 @@ impl PulseWireStream {
         Ok(data.len() / channels)
     }
 
+    /// Writes all the interleaved frames of the buffer. Returns their number.
+    ///
+    /// # Errors
+    /// Returns [`PulseWireError`] if the buffer doesn't match the stream,
+    /// or if the connection fails.
+    pub fn write<T: PcmSampleType>(
+        &mut self,
+        pcm: PcmBuf<T, &[T]>,
+    ) -> Result<usize, PulseWireError> {
+        is! { pcm.spec != self.spec, return Err(PulseWireError::SpecMismatch {
+        buffer: pcm.spec, stream: self.spec }) }
+        self.write_from(pcm.data())
+    }
+
+    /// Returns how long it is until a frame written now is heard, in microseconds.
+    ///
+    /// It's an estimate, of what the server has queued plus the latency of the sink.
+    ///
+    /// # Errors
+    /// Returns [`PulseWireError`] if the connection fails.
+    pub fn latency_micros(&mut self) -> Result<u64, PulseWireError> {
+        let mut packet = self.command(GET_PLAYBACK_LATENCY);
+        packet.u32(self.channel);
+        packet.timeval(0, 0); // it comes back in the reply, and isn't needed
+        let reply = self.call(packet)?;
+        // The sink and source times, whether it runs, two clock times and two indices.
+        let (Some(sink), Some(written), Some(read)) = (reply.usec(0), reply.i64(37), reply.i64(46))
+        else {
+            return Err(PulseWireError::Protocol);
+        };
+        let queued = written.saturating_sub(read).max(0) as u64;
+        let frames = queued / self.spec.frame_bytes() as u64;
+        Ok(sink + frames * 1_000_000 / u64::from(self.spec.sample_rate))
+    }
+
+    /// Discards the queued frames.
+    ///
+    /// # Errors
+    /// Returns [`PulseWireError`] if the connection fails.
+    pub fn discard(&mut self) -> Result<(), PulseWireError> {
+        let mut packet = self.command(FLUSH_PLAYBACK_STREAM);
+        packet.u32(self.channel);
+        self.call(packet).map(|_| ())
+    }
+
     /// Waits until the written frames have been played.
     ///
     /// # Errors
@@ -104,6 +157,29 @@ impl PulseWireStream {
         let done = self.call(packet).map(|_| ());
         self.underflows = underflows;
         done
+    }
+}
+
+#[rustfmt::skip]
+mod impl_traits {
+    use super::*;
+    use crate::{PcmDrain, PcmLayout, PcmSink, PcmStream};
+
+    impl PcmStream for PulseWireStream {
+        type Error = PulseWireError;
+        fn pcm_spec(&self) -> Option<PcmSpec> { Some(self.spec) }
+        fn pcm_layout(&self) -> Option<PcmLayout> { Some(PcmLayout::Interleaved) }
+    }
+    impl PcmDrain for PulseWireStream {
+        fn drain(&mut self) -> Result<(), PulseWireError> { self.drain() }
+    }
+    impl<T: PcmSampleType> PcmSink<T> for PulseWireStream {
+        fn write(&mut self, pcm: PcmBuf<T, &[T]>) -> Result<usize, PulseWireError> {
+            self.write(pcm)
+        }
+        fn write_all(&mut self, pcm: PcmBuf<T, &[T]>) -> Result<(), PulseWireError> {
+            self.write(pcm).map(|_| ())
+        }
     }
 }
 
@@ -137,7 +213,7 @@ impl PulseWireStream {
         let mut packet = self.command(AUTH);
         packet.u32(VERSION);
         packet.arbitrary(&places::cookie());
-        let [version, ..] = self.call(packet)?;
+        let version = self.call(packet)?.u32(0).ok_or(PulseWireError::Protocol)?;
         // The high bits of the reply are flags.
         is! { version & 0xFFFF < VERSION, return Err(PulseWireError::Protocol) }
         Ok(())
@@ -168,7 +244,11 @@ impl PulseWireStream {
         packet.bool(false); // muted
         packet.bool(config.latency_ms.is_some()); // adjust the latency of the sink
         packet.properties(&[(b"media.name", config.stream_name.to_bytes())]);
-        let [channel, _sink_input, requested] = self.call(packet)?;
+        let reply = self.call(packet)?;
+        // The second number is the index of the stream in the sink.
+        let (Some(channel), Some(requested)) = (reply.u32(0), reply.u32(2)) else {
+            return Err(PulseWireError::Protocol);
+        };
         (self.channel, self.requested) = (channel, requested as usize);
         Ok(())
     }
@@ -182,7 +262,7 @@ impl PulseWireStream {
         Packet::new(command, self.tag)
     }
     /// Sends a command and waits for its reply.
-    fn call(&mut self, mut packet: Packet) -> Result<[u32; 3], PulseWireError> {
+    fn call(&mut self, mut packet: Packet) -> Result<Reply, PulseWireError> {
         let bytes = packet.finish().ok_or(PulseWireError::NameTooLong)?;
         Linux::send_socket_all(self.socket.as_raw(), bytes)?;
         loop {
@@ -195,9 +275,22 @@ impl PulseWireStream {
     /// Handles the next command of the server, if there's one or if asked to wait.
     fn process(&mut self, wait: bool) -> Result<Option<Incoming>, PulseWireError> {
         let socket = self.socket.as_raw();
-        let incoming = self.inbox.next(|buf| match Linux::recv_socket(socket, buf, wait)? {
-            Some(0) => Err(PulseWireError::Closed),
-            received => Ok(received),
+        let mut deadline: Option<u64> = None;
+        let incoming = self.inbox.next(|buf| {
+            loop {
+                match Linux::recv_socket(socket, buf, false)? {
+                    Some(0) => return Err(PulseWireError::Closed),
+                    None if wait => {
+                        let now: u64 = LinuxInstant::time_now();
+                        let end = *deadline.get_or_insert(now + TIMEOUT);
+                        is! { now >= end, return Err(PulseWireError::Timeout) }
+                        // It can return early, like after a signal.
+                        let mut fds = [LinuxPollFd::new(socket, LinuxPollFd::IN)];
+                        Linux::poll_fds(&mut fds, Some(Duration::from_nanos(end - now)))?;
+                    }
+                    received => return Ok(received),
+                }
+            }
         })?;
         match incoming {
             Some(Incoming::Request { channel, bytes }) if channel == self.channel => {

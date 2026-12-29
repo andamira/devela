@@ -26,6 +26,8 @@ pub(super) const CREATE_PLAYBACK_STREAM: u32 = 3;
 pub(super) const AUTH: u32 = 8;
 pub(super) const SET_CLIENT_NAME: u32 = 9;
 pub(super) const DRAIN_PLAYBACK_STREAM: u32 = 12;
+pub(super) const GET_PLAYBACK_LATENCY: u32 = 14;
+pub(super) const FLUSH_PLAYBACK_STREAM: u32 = 42;
 pub(super) const REQUEST: u32 = 61;
 pub(super) const UNDERFLOW: u32 = 63;
 pub(super) const PLAYBACK_STREAM_KILLED: u32 = 64;
@@ -114,6 +116,12 @@ impl Packet {
         self.bytes(&[b'v', channels]);
         whilst! { _i in 0..channels; { self.bytes(&volume.to_be_bytes()); }}
     }
+    /// A time of the clock of the client, in seconds and microseconds.
+    pub(super) fn timeval(&mut self, secs: u32, micros: u32) {
+        self.bytes(b"T");
+        self.bytes(&secs.to_be_bytes());
+        self.bytes(&micros.to_be_bytes());
+    }
     /// A list of properties, whose values are strings.
     pub(super) fn properties(&mut self, list: &[(&[u8], &[u8])]) {
         self.bytes(b"P");
@@ -130,11 +138,41 @@ impl Packet {
     }
 }
 
+/// The start of the values of a reply.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Reply([u8; Self::LEN]);
+impl Reply {
+    /// Enough for the values of the latency of a stream.
+    const LEN: usize = 56;
+
+    pub(super) fn new(values: &[u8]) -> Self {
+        let mut reply = [0; Self::LEN];
+        let len = values.len().min(Self::LEN);
+        reply[..len].copy_from_slice(&values[..len]);
+        Self(reply)
+    }
+    /// Returns the number that follows the given tag at the position `at`.
+    fn number<const N: usize>(&self, tag: u8, at: usize) -> Option<[u8; N]> {
+        is! { *self.0.get(at)? != tag, return None }
+        self.0.get(at + 1..at + 1 + N)?.try_into().ok()
+    }
+    /// Returns the number at the given position among a list of numbers.
+    pub(super) fn u32(&self, i: usize) -> Option<u32> {
+        self.number(b'L', i * 5).map(u32::from_be_bytes)
+    }
+    pub(super) fn usec(&self, at: usize) -> Option<u64> {
+        self.number(b'U', at).map(u64::from_be_bytes)
+    }
+    pub(super) fn i64(&self, at: usize) -> Option<i64> {
+        self.number(b'r', at).map(i64::from_be_bytes)
+    }
+}
+
 /// What a client of playback needs from a command of the server.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Incoming {
-    /// The reply to the command with this tag, with its first numbers.
-    Reply { tag: u32, values: [u32; 3] },
+    /// The reply to the command with this tag.
+    Reply { tag: u32, values: Reply },
     /// The command with this tag failed.
     Error { tag: u32, code: u32 },
     /// A stream wants more bytes.
@@ -159,10 +197,10 @@ impl Incoming {
         };
         let first = number(2);
         match (command, first) {
-            (REPLY, _) => {
-                let value = |i| number(i).unwrap_or(0);
-                Self::Reply { tag, values: [value(2), value(3), value(4)] }
-            }
+            (REPLY, _) => Self::Reply {
+                tag,
+                values: Reply::new(payload.get(10..).unwrap_or_default()),
+            },
             (ERROR, Some(code)) => Self::Error { tag, code },
             (REQUEST, Some(channel)) => match number(3) {
                 Some(bytes) => Self::Request { channel, bytes },

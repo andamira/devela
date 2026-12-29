@@ -33,6 +33,7 @@ fn main() -> Result<(), PulseWireError> {
         rest = &rest[frames * spec.channel_count()..];
         Thread::sleep(Duration::from_millis(5)); // here the program does its own work
     }
+    println!("latency: {} ms", out.latency_micros()? / 1000);
     out.drain()?;
     println!("underflows: {}", out.underflows());
     Ok(())

@@ -71,8 +71,24 @@ fn pulse_wire_inbox() {
     }
     assert_eq!(count, 3);
     assert_eq!(got[0], Incoming::Request { channel: 2, bytes: 960 });
-    assert_eq!(got[1], Incoming::Reply { tag: 3, values: [5, 6, 0] });
+    let Incoming::Reply { tag: 3, values } = got[1] else { panic!("{:?}", got[1]) };
+    assert_eq!((values.u32(0), values.u32(1), values.u32(2)), (Some(5), Some(6), None));
     assert_eq!(got[2], Incoming::Underflow { channel: 2 });
+}
+
+#[test]
+fn pulse_wire_latency_reply() {
+    let mut values = [0; 55];
+    let mut put = |at: usize, tag: u8, number: u64| {
+        values[at] = tag;
+        values[at + 1..at + 9].copy_from_slice(&number.to_be_bytes());
+    };
+    put(0, b'U', 7);
+    put(37, b'r', 100);
+    put(46, b'r', 40);
+    let reply = Reply::new(&values);
+    assert_eq!((reply.usec(0), reply.i64(37), reply.i64(46)), (Some(7), Some(100), Some(40)));
+    assert_eq!((reply.u32(0), reply.i64(0), reply.usec(50)), (None, None, None));
 }
 
 #[test]

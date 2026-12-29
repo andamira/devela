@@ -18,6 +18,8 @@ pub enum PulseWireError {
     Linux(LinuxError),
     /// The server closed the connection, or removed the stream.
     Closed,
+    /// The server took too long to answer.
+    Timeout,
     /// The server rejected a command, with one of its error codes.
     Server(u32),
     /// The server answered something unexpected.
@@ -32,6 +34,8 @@ pub enum PulseWireError {
     SampleMismatch { pcm: PcmSample, ty: PcmSample },
     /// The samples don't make complete frames.
     IncompleteFrames,
+    /// The buffer spec does not match the stream.
+    SpecMismatch { buffer: PcmSpec, stream: PcmSpec },
 }
 impl From<LinuxError> for PulseWireError {
     fn from(error: LinuxError) -> Self {
@@ -44,6 +48,7 @@ impl_trait![fmt::Display+Error for PulseWireError |self, f| match *self {
     Self::Closed => f.write_str("the PulseAudio server closed the stream"),
     Self::Server(1) => f.write_str("the PulseAudio server denied the access"),
     Self::Server(code) => write![f, "PulseAudio server error {code}"],
+    Self::Timeout => f.write_str("the PulseAudio server took too long to answer"),
     Self::Protocol => f.write_str("unexpected answer from the PulseAudio server"),
     Self::NameTooLong => f.write_str("name too long for PulseAudio"),
     Self::InvalidSpec(spec) => write![f, "Invalid PCM spec: {spec}"],
@@ -52,4 +57,6 @@ impl_trait![fmt::Display+Error for PulseWireError |self, f| match *self {
     Self::SampleMismatch { pcm, ty } =>
         write![f, "PCM sample mismatch: stream {pcm}, Rust type {ty}"],
     Self::IncompleteFrames => f.write_str("samples don't make complete frames"),
+    Self::SpecMismatch { buffer, stream } =>
+        write![f, "PCM spec mismatch: buffer {buffer}, stream {stream}"],
 }];

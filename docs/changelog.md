@@ -356,6 +356,8 @@ while making its foundations lighter and more independently usable.
   and `PulseError`, also usable with PipeWire through `pipewire-pulse`.
 - add PulseAudio playback that speaks the protocol of the server, linking no library:
   `PulseWire`, `PulseWireStream` and `PulseWireError`, with the `pulse_wire` feature.
+- add `PulseWireStream` methods `write`, `latency_micros` and `discard`, implement `PcmSink`
+  and `PcmDrain` for it, and give up when the server stops answering.
 - add planar PulseAudio playback and capture, implementing `PcmSinkPlanar`
   and `PcmSourcePlanar` for `PulsePcmHandle`.
 - add PulseAudio playback that asks for its samples through callbacks, without `std`:
