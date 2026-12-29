@@ -697,50 +697,25 @@ while making its foundations lighter and more independently usable.
 
 ### features
 - use a single feature for each family of computers: `atari800xl` and `spectrum`.
-- add the features `emu`, `emu_app`, `emu_pulse`, `emu_roms` and `emu_x11`,
+- add the features `emu`, `emu_app`, `emu_pulse`, `emu_pulse_wire`, `emu_roms` and `emu_x11`,
   shared by every computer that can be emulated.
 
 ### binaries
-- add `spectrum` to view screen dumps and run a subset of 48K programs at `0x8000` until
-  return or the first `HALT`. Accept an optional 16 KiB ROM for data reads with `--rom`.
-- export `.scr` and `.ppm`, or open a Linux X11 window.
-- run the 48K ROM interrupt handler with `--frames N` or `--live` and X11 keyboard input.
-- cold boot a supplied 48K ROM with `--boot` and execute BASIC through the keyboard matrix.
-- separate the Spectrum CLI, direct program runner, screen export and regression tests.
-- mount TAP files with `--tape`, enter BASIC LOAD with `--autoload`, or load unpaced with `--fast-load`.
-- map editing, cursor, punctuation and keypad keys to Spectrum matrix chords; use F10 to close live X11.
-- document the Spectrum emulator, ROM sources and licensing, and future machine variants.
-- enable automatic tape transport by default; add live tape acceleration and F7/F8 toggles.
-- render timed Spectrum border colors across the live X11 raster, including tape loading stripes.
-- embed in `spectrum` the ROMs found in `assets/spectrum/`, with the `emu_roms` feature.
-  With the original 48K ROM `--rom` is optional, and it boots into BASIC without arguments.
-- boot, load and run a tape given alone to `spectrum`.
-- enter the command that loads the tape as the ROM expects it, by keyword or by letters,
-  supporting OpenSE BASIC.
-- rename `spectrum` to `devela-spectrum-x11`.
-- add `devela-spectrum-tui`, the same emulator in a Linux terminal.
-  - draws with Kitty images, sixels, octants, sextants, quadrants or half blocks,
-    changing between them with F9.
-  - the status tells the scale of the picture, and compares the size of the terminal
-    with the one that shows every pixel. It takes several rows if they are needed.
+- add a ZX Spectrum 48K emulator, as `devela-spectrum-x11` and `devela-spectrum-tui`.
+- both of them:
+  - boot into BASIC with the original ROM, embedded with `emu_roms`, or use another with `--rom`.
+  - load and run tapes, show `.scr` screens, and run machine code at `0x8000`.
+  - change the tape while running, and load it at its pace or in turbo.
+  - show the border as it changes, with its size and the scale as options.
+  - play sound with PulseAudio or PipeWire, through libpulse with `emu_pulse`,
+    or without it with `emu_pulse_wire`.
+  - save the screen as `.ppm` or `.scr`, or the sound as `.wav`, without showing anything.
+  - show the keys and the options with `F1` and `--help`.
+- `devela-spectrum-x11`: runs in a Linux X11 window. Needs `std`.
+- `devela-spectrum-tui`: runs in a Linux terminal.
+  - draws with Kitty images, sixels, octants, sextants, quadrants or half blocks.
   - holds several keys at once in terminals with the Kitty keyboard protocol.
-- choose how the picture is shown, in both emulators:
-  - F4 or `--border` changes the border: the space left by the screen, complete, thin or none.
-  - F3 or `--scale` changes the scale: a whole number of times, or filling the space.
-- ask before closing a running machine with F10, in both emulators.
-- improve the command line of the emulators: describe every option with `--help`,
-  accept `-h`, `-V`, `-r`, `-t` and `-T`, `--name=value`, and options after the files.
-- change the tape while the emulators run, with a menu to find it, and load it from the start.
-- make `std` optional in `devela-spectrum-tui`, that can also be a static executable
-  without any library, in targets like `x86_64-unknown-none`.
-- save the sound of the frames that run in a `.wav`, with `--frames N OUTPUT.wav`.
-- keep the machine and its sound going while a slow terminal takes a picture.
-- prefer sixel over the Kitty images inside tmux.
-- add the `emu_pulse_wire` feature, to play the sound without libpulse nor threads,
-  also in the static executable.
-- play the sound with PulseAudio, with the `emu_pulse` feature, and with keys
-  for the volume. The option `--volume` also applies to the `.wav`.
-  It doesn't need `std`.
+  - doesn't need `std`, and can be a static executable without any library.
 
 ### examples
 - add an Atari 800XL DOS `.xex` example built with Rust-MOS and LLVM-MOS.
