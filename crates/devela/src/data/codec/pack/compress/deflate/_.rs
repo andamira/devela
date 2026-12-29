@@ -1,0 +1,19 @@
+//
+//! The DEFLATE compressed data format ([RFC 1951](https://www.rfc-editor.org/rfc/rfc1951)).
+//
+
+crate::mods_in! {
+    #[cfg(test)]
+    mod _test;
+
+    mod _encode;
+    mod _tables;
+    mod namespace; // Deflate
+
+    // mod stream; // MAYBE: incremental coding over chunks
+}
+crate::mods_out! { // _mods
+    _mods {
+        pub use super::namespace::*;
+    }
+}

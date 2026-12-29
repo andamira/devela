@@ -105,7 +105,7 @@ targets = [ ## +std:
 ]
 
 
-[features] # 212/300 (88 remaining), 184 visible, 28 hidden
+[features] # 214/300 (86 remaining), 186 visible, 28 hidden
 # ==============================================================================
 # https://doc.rust-lang.org/cargo/reference/features.html
 
@@ -234,10 +234,11 @@ data_all = [
 			adler = ["data", "num", "sys"]
 			crc = ["data"]
 
-		pack_all = ["riff"]
+		pack_all = ["deflate", "riff", "zlib"]
+			deflate = ["data"] # Deflate
 			# lzw = ["data"]
 			riff = ["data"]
-			# zlib = ["data"]
+			zlib = ["deflate", "adler"] # Zlib
 
 		radix_all = ["base32", "base64"]
 			base32 = ["data"]
