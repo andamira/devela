@@ -90,7 +90,7 @@ impl PrefixBi {
     /// assert_eq![PrefixBi::Gibi.symbol(), "Gi"];
     /// ```
     #[must_use]
-    pub const fn symbol(&self) -> &str {
+    pub const fn symbol(&self) -> &'static str {
         match self {
             PrefixBi::Yobi => "Yi",
             PrefixBi::Zebi => "Zi",
@@ -105,7 +105,7 @@ impl PrefixBi {
     }
     /// Returns the ASCII symbol of the prefix.
     #[must_use]
-    pub const fn symbol_ascii(&self) -> &str {
+    pub const fn symbol_ascii(&self) -> &'static str {
         self.symbol()
     }
 

@@ -146,7 +146,7 @@ impl PrefixSi {
     /// assert_eq![PrefixSi::Micro.symbol(), "µ"];
     /// ```
     #[must_use]
-    pub const fn symbol(&self) -> &str {
+    pub const fn symbol(&self) -> &'static str {
         match self {
             PrefixSi::Quetta => "Q",
             PrefixSi::Ronna => "R",
@@ -177,7 +177,7 @@ impl PrefixSi {
     }
     /// Returns the ASCII symbol of the prefix.
     #[must_use]
-    pub const fn symbol_ascii(&self) -> &str {
+    pub const fn symbol_ascii(&self) -> &'static str {
         match self {
             PrefixSi::Micro => "u",
             _ => self.symbol(),

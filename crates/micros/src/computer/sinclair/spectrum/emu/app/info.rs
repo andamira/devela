@@ -10,7 +10,7 @@ use super::{
     menu::{Item, Row, describe_disabled},
     volume::Volume,
 };
-use devela::{Duration, UiChoice, is};
+use devela::{Duration, PrefixBi, UiChoice, is};
 use devela_micros::{Spectrum48Host, SpectrumTape};
 
 /// What separates the parts of the status. It can be divided there.
@@ -172,9 +172,9 @@ fn describe_tape(tape: &SpectrumTape<'_>) -> String {
 /// Describes the size of a tape.
 fn tape_size(tape: &SpectrumTape<'_>) -> String {
     let (len, blocks) = (tape.image().len(), tape.block_count());
-    let size = is![len < 1024, format!("{len} bytes"), format!("{:.1} KB", len as f64 / 1024.0)];
+    let size = PrefixBi::amount(len as u64, 1);
     let plural = is![blocks == 1, "", "s"];
-    format!("{size}, {blocks} block{plural}")
+    format!("{size}B, {blocks} block{plural}")
 }
 /// Describes a tape that has just been inserted.
 pub(super) fn describe_new_tape(name: &str, tape: &SpectrumTape<'_>) -> String {
@@ -280,7 +280,7 @@ mod _test {
             let row = info.rows().into_iter().find(|row| row.item == item);
             row.map(|row| [&row.value, &row.notes[0], &row.notes[1]].map(String::from).join("|"))
         };
-        let about = "a.tap|8 bytes, 2 blocks, at 0:00 of 0:09|Enter changes it, or takes it out";
+        let about = "a.tap|8 B, 2 blocks, at 0:00 of 0:09|Enter changes it, or takes it out";
         assert_eq!(row(&info(&host), Item::Tape).as_deref(), Some(about));
         host = host.with_tape_turbo(true);
         let tape = host.machine.bus.tape.as_mut().unwrap();

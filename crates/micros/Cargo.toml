@@ -133,7 +133,7 @@ emu = ["devela/event", "devela/float", "devela/run"]
 		"devela/base64", "devela/braille", "devela/unitile", "devela/zlib", # data
 		"devela/bitfont", "devela/color", "devela/image", "devela/png", "devela/pnm", "devela/wav", # media
 		"devela/control", # run
-		"devela/linux", "devela/term", "devela/time", # sys, phys
+		"devela/linux", "devela/term", "devela/time", "devela/unit", # sys, phys
 		"devela/unsafe_layout", "devela/unsafe_ffi", # the allocator, without std
 		"devela/widget", # ui
 		"devela/sync", "devela/unsafe_sync", # work: SpinLock

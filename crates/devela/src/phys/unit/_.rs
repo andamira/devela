@@ -8,6 +8,7 @@
 crate::mods_in! {
     mod _helper; // __phys_unit_impl_try_from!
 
+    mod amount; // PrefixAmount
     mod bi; // PrefixBi
     mod si; // PrefixSi
     mod traits; // UnitPrefix
@@ -17,6 +18,7 @@ crate::mods_in! {
 crate::mods_out! { // _mods
     _mods {
         pub use super::{
+            amount::*,
             bi::*,
             si::*,
             traits::*,
