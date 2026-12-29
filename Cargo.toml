@@ -102,10 +102,6 @@ default-features = false # 3 https://docs.rs/crate/rand_core/latest/features
 version = "11.6" # ✓ https://github.com/gz/rust-cpuid/blob/master/CHANGELOG.md
 default-features = false # 9 https://docs.rs/crate/raw-cpuid/latest/features
 
-[workspace.dependencies.safe_arch] # https://crates.io/crates/safe_arch (unsafe)
-version = "1.2" # ✗ https://github.com/Lokathor/safe_arch/commits/main/
-default-features = false # 2 https://docs.rs/crate/safe_arch/latest/features
-
 [workspace.dependencies.simdutf8] # https://crates.io/crates/simdutf8 (unsafe)
 version = "0.1" # ✓ https://github.com/rusticstuff/simdutf8/blob/main/CHANGELOG.md
 default-features = false # 6 https://docs.rs/crate/simdutf8/latest/features

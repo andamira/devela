@@ -63,9 +63,6 @@ _reexport! { optional_crate (safe) "dep_rand_core", "rand_core", rand_core,
 _reexport! { optional_crate (unsafe) "dep_raw_cpuid", "raw-cpuid", raw_cpuid,
     doc: "A library to parse the x86 CPUID instruction."
 }
-_reexport! { optional_crate (unsafe) "dep_safe_arch", "safe_arch", safe_arch,
-    doc: "Exposes arch-specific intrinsics as safe functions."
-}
 _reexport! { optional_crate (unsafe) "dep_simdutf8", "simdutf8", simdutf8,
     doc: "Blazingly fast API-compatible UTF-8 validation for Rust using SIMD extensions."
 }

@@ -645,7 +645,6 @@ dep_all = [ # enables all the optional external dependencies:
 	"dep_memchr",
 	"dep_portable_atomic", "dep_portable_atomic_util",
 	"dep_rand_core", "dep_raw_cpuid",
-	"dep_safe_arch",
 	"dep_simdutf8",
 	"dep_wide",
 ]
@@ -662,12 +661,11 @@ dep_portable_atomic = ["dep:portable-atomic"]                                   
 dep_portable_atomic_util = ["dep:portable-atomic-util"]                         # work::sync
 dep_rand_core = ["dep:rand_core"]                                               # num::rand
 dep_raw_cpuid = ["dep:raw-cpuid"]                                               # sys::arch
-dep_safe_arch = ["dep:safe_arch"]                                               # sys::arch
 dep_simdutf8 = ["dep:simdutf8"]                                                 # text::str
 dep_wide = ["dep:wide"]                                                         # num::grain::simd
 
 
-[dependencies] # 12 (1 required, 11 optional)
+[dependencies] # 11 (1 required, 10 optional)
 # ==============================================================================
 # https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html
 #
@@ -683,7 +681,7 @@ dep_wide = ["dep:wide"]                                                         
 
 devela_macros = { workspace = true }
 
-#* optional external dependencies (12 opt) *#
+#* optional external dependencies (10 opt) *#
 
 atomic = { workspace = true, optional = true }
 hashbrown = { workspace = true, optional = true }
@@ -693,7 +691,6 @@ portable-atomic = { workspace = true, optional = true }
 portable-atomic-util = { workspace = true, optional = true }
 rand_core = { workspace = true, optional = true }
 raw-cpuid = { workspace = true, optional = true }
-safe_arch = { workspace = true, optional = true }
 simdutf8 = { workspace = true, optional = true }
 wide = { workspace = true, optional = true }
 

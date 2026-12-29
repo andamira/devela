@@ -40,7 +40,7 @@ while making its foundations lighter and more independently usable.
 
 ## dependencies
 - bump `jiff` to `1.0`.
-- bump `safe_arch` to `1.2`.
+- remove `safe_arch`, superseded by `arch_kernel!`.
 
 ## tooling
 - update `check.rs` to derive module checks from the Cargo feature graph,
@@ -451,6 +451,8 @@ while making its foundations lighter and more independently usable.
   Its documentation includes a cheat sheet of the x86 intrinsics.
 - add `arch_load_128`, `arch_load_256`, `arch_store_128` and `arch_store_256`,
   safe unaligned moves between arrays and x86 vector registers.
+- remove the `Arch` methods that depended on `dep_safe_arch`, the `m128` to `m256i` types,
+  and the `arch_cmp!` and `arch_round!` macros.
 
 ### sys::fs
 - move application-specific directory resolution from `sys::env` into `sys::fs::app`.
