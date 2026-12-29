@@ -217,7 +217,22 @@ WezTerm (which needs `enable_kitty_keyboard = true`), the keys work as in a wind
 several can be held at once, also Shift and Ctrl on their own. BREAK is Shift+Space.
 
 The others don't tell when a key is released, so each key is held for 8 frames, and for
-as long as the terminal repeats it. Only one key can be held at a time, and Ctrl+C is BREAK.
+as long as the terminal repeats it. Only one key can be held at a time, except for firing
+while the joystick moves, and Ctrl+C is BREAK.
+
+## The joystick
+
+With `--joystick`, or in the menu, the arrows move a joystick and `Tab` fires:
+
+| `--joystick` | Up, down, left, right, fire |
+| --- | --- |
+| `none` | The arrows move the cursor, and `Tab` is the extended mode. |
+| `kempston` | The interface of Kempston, that most games support. |
+| `sinclair` | The keys 9, 8, 6, 7 and 0, like in the first port of the Interface 2. |
+| `cursor` | The keys 7, 6, 5, 8 and 0, like the ones of Protek and AGF. |
+
+It has to be the same one that is chosen in the game. Some games look for the Kempston one
+only when they start, so it's better to choose it before loading them.
 
 ## Keyboard and tape
 
@@ -225,7 +240,7 @@ as long as the terminal repeats it. Only one key can be held at a time, and Ctrl
 | --- | --- |
 | Shift / Ctrl | Caps Shift / Symbol Shift |
 | Backspace / Delete | DELETE (Caps Shift + 0) |
-| Arrows | Cursor movement (Caps Shift + 5/6/7/8) |
+| Arrows | Cursor movement (Caps Shift + 5/6/7/8), or [the joystick](#the-joystick) |
 | Escape / Caps Lock | EDIT / CAPS LOCK |
 | Tab / Pause | Extended mode / BREAK |
 | Keypad | Digits and arithmetic |

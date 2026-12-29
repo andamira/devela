@@ -10,6 +10,7 @@ mod export;
 mod fit;
 mod host;
 mod info;
+mod joystick;
 mod layout;
 mod menu;
 mod program;

@@ -757,6 +757,7 @@ while making its foundations lighter and more independently usable.
   - load and run tapes, show `.scr` screens, and run machine code at `0x8000`.
   - change the tape while running, and load it at its pace or in turbo.
   - open `.z80` and `.sna` snapshots, and save the game as `.z80`, to restore it later.
+  - move a Kempston, Sinclair or cursor joystick with the arrows, and fire with `Tab`.
   - show the border as it changes, with its size and the scale as options.
   - play sound with PulseAudio or PipeWire, through libpulse with `emu_pulse`,
     or without it with `emu_pulse_wire`. It comes back when the server restarts.

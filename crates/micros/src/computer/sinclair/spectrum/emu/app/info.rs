@@ -5,6 +5,7 @@
 use super::{
     fit::Scale,
     host::prelude::*,
+    joystick,
     layout::{Border, Framing, Layout},
     menu::{Item, Row, describe_disabled},
     volume::Volume,
@@ -110,6 +111,9 @@ impl Info<'_, '_> {
             Some((error, false)) => ("none", [error, "Enter tries again"]),
         };
         rows.push(Row::new(Item::Sound, value, notes));
+        let joystick = host.keyboard.joystick();
+        let note = joystick::describe(joystick);
+        rows.push(Row::choice(Item::Joystick, joystick::choice(joystick), note));
         let Some(tape) = &host.machine.bus.tape else {
             rows.push(Row::new(Item::Tape, "none", ["Enter inserts one", ""]));
             return;
@@ -134,7 +138,7 @@ impl Info<'_, '_> {
         is! { self.styles.is_some(), key("F9", "Style") }
         key("F10", "Quit");
         key("F11", "Save the picture");
-        if self.host.is_some() {
+        if let Some(host) = self.host {
             key("Home", "Pause, or go on");
             key("F5, F6", "Play or pause the tape, rewind it");
             key("F7, F8", "How the tape starts, its speed");
@@ -147,7 +151,10 @@ impl Info<'_, '_> {
             key("Shift", "Caps Shift");
             key("Ctrl", "Symbol Shift");
             key(is![self.releases, "Shift+Space", "Ctrl+C"], "Break");
-            key("Tab", "Extended mode");
+            match host.keyboard.joystick() {
+                None => key("Tab", "Extended mode"),
+                Some(_) => key("Arrows, Tab", "Move the joystick, and fire"),
+            }
             key("Escape", "Edit");
         } else {
             key("Escape", "Quit");

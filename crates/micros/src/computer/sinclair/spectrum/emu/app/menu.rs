@@ -17,6 +17,7 @@ pub(super) enum Item {
     Status,
     Volume,
     Sound,
+    Joystick,
     Tape,
     TapeSpeed,
     TapeStart,
@@ -63,6 +64,7 @@ impl Item {
             Self::Status => "Status",
             Self::Volume => "Volume",
             Self::Sound => "Sound",
+            Self::Joystick => "Joystick",
             Self::Tape => "Tape",
             Self::TapeSpeed => "Tape speed",
             Self::TapeStart => "Tape starts",
@@ -85,7 +87,7 @@ impl Item {
             Self::TapeStart => "F7",
             Self::Save => "F11",
             Self::Quit => "F10",
-            Self::Sound | Self::Snapshot | Self::Restore | Self::Reset => "",
+            Self::Sound | Self::Joystick | Self::Snapshot | Self::Restore | Self::Reset => "",
         }
     }
     /// Returns what a frontend has to do after its value changes.
@@ -104,6 +106,7 @@ impl Item {
                 | Self::Border
                 | Self::Status
                 | Self::Volume
+                | Self::Joystick
                 | Self::TapeSpeed
                 | Self::TapeStart
         )
@@ -306,6 +309,7 @@ mod _test {
             Item::Status,
             Item::Volume,
             Item::Sound,
+            Item::Joystick,
             Item::Tape,
             Item::TapeSpeed,
             Item::TapeStart,

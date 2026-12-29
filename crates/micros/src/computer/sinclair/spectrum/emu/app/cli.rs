@@ -6,6 +6,7 @@ use super::{
     args::{self, Group, Spectrum48Option, Spectrum48Option as Opt},
     export::{Export, Screen},
     host::{self, prelude::*},
+    joystick,
     program::{self, BUILTIN, Rom},
     session::{self, Spectrum48Session},
     sound::{Player, SpectrumSoundQueue},
@@ -120,6 +121,7 @@ const MACHINE: Group = (
         Opt::value("--rom", "FILE", ROM).short('r'),
         Opt::flag("--live", "Run a program.bin with interrupts, until it's closed"),
         Opt::flag("--boot", "Start from the ROM, when there isn't a tape"),
+        joystick::OPTION,
         Opt::value("--frames", "N", "Run N frames, 50 each second, and save the output"),
     ],
 );
@@ -180,6 +182,7 @@ impl<'a> Request<'a> {
                 "--tape" => o.tape = Some(value),
                 "--rom" => o.rom = Some(value),
                 "--volume" => o.volume = Volume::from_text(value)?,
+                "--joystick" => o.session.joystick = joystick::from_text(value)?,
                 "--frames" => {
                     let count = value.parse().ok().filter(|&v| v != 0);
                     o.frames = Some(count.ok_or("expected --frames with a positive number")?);

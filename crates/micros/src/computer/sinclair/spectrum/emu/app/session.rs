@@ -9,6 +9,7 @@ use super::{
     export::{Screen, save_picture, save_snapshot},
     host::{self, file_name, prelude::*},
     info::{Info, describe_new_tape},
+    joystick,
     layout::{Border, Framing},
     menu::{self, Item, turn},
     sound::{self, Player},
@@ -19,7 +20,7 @@ use core::mem;
 use devela::{Duration, EventKey, Key, KeyState, UiChoice, is};
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48BorderFrame, Spectrum48Host, Spectrum48Picture,
-    SpectrumAttribute, SpectrumColor, SpectrumSound, SpectrumTape,
+    SpectrumAttribute, SpectrumColor, SpectrumJoystick, SpectrumSound, SpectrumTape,
 };
 
 /// How long a message is shown.
@@ -32,6 +33,8 @@ use Spectrum48Change as Change;
 pub(super) struct Options {
     framing: Framing,
     no_status: bool,
+    /// It's described with the ones of the machine.
+    pub(super) joystick: Option<SpectrumJoystick>,
 }
 impl Options {
     pub(super) const ALL: &[Opt] = &[
@@ -160,13 +163,17 @@ impl<'a> Spectrum48Session<'a> {
         options: Options,
     ) -> Self {
         let name = media.snapshot.or(media.tape).map_or(media.name, file_name).into();
+        let joystick = options.joystick;
         let mut session = Self::new(Guest::Live(Box::new(host)), name, options);
         session.tape = media.tape.map(String::from);
         session.snapshot = media.snapshot.map(String::from);
         session.volume = media.volume;
         session.media = Some(media);
         session.player = player;
-        is! { let Some(host) = session.host_mut(), host.keyboard.set_symbols(true) }
+        if let Some(host) = session.host_mut() {
+            host.keyboard.set_symbols(true);
+            host.keyboard.set_joystick(joystick);
+        }
         session
     }
     /// Shows a display.
@@ -517,6 +524,12 @@ impl<'a> Spectrum48Session<'a> {
                 self.volume.change(forward);
                 format!("Volume: {}", self.volume.describe())
             }
+            Item::Joystick => {
+                let keyboard = &mut self.host_mut()?.keyboard;
+                let choice = turn(joystick::choice(keyboard.joystick()), forward);
+                keyboard.set_joystick(joystick::chosen(&choice));
+                format!("Joystick {}", choice.value())
+            }
             Item::TapeSpeed => self.host_mut()?.tape_key(Key::Fn(8))?.into(),
             Item::TapeStart => self.host_mut()?.tape_key(Key::Fn(7))?.into(),
             _ => return None,
@@ -790,6 +803,20 @@ mod _test {
         assert_eq!(select(&mut session, "Sound"), "none|no server|Enter tries again");
         press(&mut session, Key::Enter);
         assert_eq!(select(&mut session, "Sound"), "on||");
+        // the arrows are the joystick, but not here
+        let none = "none|[none]  kempston  sinclair  cursor|The arrows move the cursor";
+        assert_eq!(select(&mut session, "Joystick"), none);
+        press(&mut session, Key::Right);
+        let kempston =
+            "kempston|none  [kempston]  sinclair  cursor|The arrows move it, and Tab fires";
+        assert_eq!(select(&mut session, "Joystick"), kempston);
+        assert_eq!(session.host().unwrap().keyboard.kempston(), Some(0));
+        press(&mut session, Key::Escape);
+        press(&mut session, Key::Up);
+        press(&mut session, Key::Tab);
+        assert_eq!(session.host().unwrap().keyboard.kempston(), Some(0x18));
+        press(&mut session, Key::Fn(1));
+        assert_eq!(session.host().unwrap().keyboard.kempston(), Some(0));
         // the other page
         press(&mut session, Key::Tab);
         assert!(session.page([80, 40]).unwrap().iter().any(|line| line.contains("Caps Shift")));
