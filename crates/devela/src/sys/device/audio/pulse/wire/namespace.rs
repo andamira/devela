@@ -2,7 +2,7 @@
 //! Defines [`PulseWire`].
 //
 
-use crate::{PcmSpec, PulseConfig, PulseWireError, PulseWireStream};
+use crate::{CStr, PcmSpec, PulseConfig, PulseWireError, PulseWireStream};
 
 #[doc = crate::_tags!(audio linux namespace)]
 /// PulseAudio playback without its library, also served by PipeWire.
@@ -15,7 +15,7 @@ use crate::{PcmSpec, PulseConfig, PulseWireError, PulseWireStream};
 ///
 /// Compared with `Pulse`, of the feature `pulse`,
 /// that uses the library:
-/// - It only plays on the default sink.
+/// - It only plays, without capture.
 /// - It can't start a server, nor reach one over the network.
 /// - The samples are copied through the socket, without shared memory.
 ///
@@ -38,7 +38,7 @@ impl PulseWire {
     /// # Errors
     /// The same as [`open_playback_with`](Self::open_playback_with).
     pub fn open_default_playback(spec: PcmSpec) -> Result<PulseWireStream, PulseWireError> {
-        PulseWireStream::open(spec, crate::ConstInit::INIT)
+        PulseWireStream::open(None, spec, crate::ConstInit::INIT)
     }
     /// Opens a playback stream on the default sink, with the given names and latency.
     ///
@@ -49,6 +49,20 @@ impl PulseWire {
         spec: PcmSpec,
         config: PulseConfig,
     ) -> Result<PulseWireStream, PulseWireError> {
-        PulseWireStream::open(spec, config)
+        PulseWireStream::open(None, spec, config)
+    }
+    /// Opens a playback stream on the named sink, with the given configuration.
+    ///
+    /// The names are the identifiers of
+    /// [`for_each_pcm_device`](Self::for_each_pcm_device).
+    ///
+    /// # Errors
+    /// The same as [`open_playback_with`](Self::open_playback_with).
+    pub fn open_playback_on(
+        sink: &CStr,
+        spec: PcmSpec,
+        config: PulseConfig,
+    ) -> Result<PulseWireStream, PulseWireError> {
+        PulseWireStream::open(Some(sink), spec, config)
     }
 }

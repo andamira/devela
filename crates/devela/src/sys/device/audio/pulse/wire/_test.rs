@@ -1,10 +1,10 @@
-use super::{codec::*, places::unix_server, stream::*};
-use crate::{AudioChannels, ConstInit, LinuxFd, PcmSample, PcmSpec, PulseConfig};
+use super::{codec::*, list::list, places::unix_server, stream::*};
+use crate::{AudioChannels, AudioDeviceDir, ConstInit, LinuxFd, PcmSample, PcmSpec, PulseConfig};
 use crate::{PcmBuf, PulseWire, PulseWireError, PulseWireStream, is};
 extern crate std;
 use std::io::{Read, Write};
 use std::os::{fd::IntoRawFd, unix::net::UnixStream};
-use std::{vec, vec::Vec};
+use std::{string::String, vec, vec::Vec};
 
 const SPEC: PcmSpec = PcmSpec::new(PcmSample::I16, AudioChannels::Stereo, 48_000);
 
@@ -178,7 +178,7 @@ fn opened() -> (Server, PulseWireStream) {
     server.say(REPLY, 2, &[0]);
     server.say(REPLY, 3, &[CHANNEL, 9, 400]);
     let format = sample_format(SPEC.sample).unwrap();
-    let stream = PulseWireStream::connect(socket, SPEC, format, PulseConfig::INIT).unwrap();
+    let stream = PulseWireStream::connect(socket, None, SPEC, format, PulseConfig::INIT).unwrap();
     let commands: Vec<_> = server.heard().iter().map(|(_, payload)| command(payload)).collect();
     assert_eq!(commands, [(AUTH, 1), (SET_CLIENT_NAME, 2), (CREATE_PLAYBACK_STREAM, 3)]);
     (server, stream)
@@ -191,7 +191,7 @@ fn pulse_wire_stream_leaves_the_volume() {
     server.say(REPLY, 2, &[0]);
     server.say(REPLY, 3, &[CHANNEL, 9, 400]);
     let format = sample_format(SPEC.sample).unwrap();
-    let _stream = PulseWireStream::connect(socket, SPEC, format, PulseConfig::INIT).unwrap();
+    let _stream = PulseWireStream::connect(socket, None, SPEC, format, PulseConfig::INIT).unwrap();
     // it ends without setting it, nor asking for early requests
     assert!(server.heard()[2].1.ends_with(b"00"));
 }
@@ -202,7 +202,7 @@ fn pulse_wire_stream_opening_fails() {
     let open = |answer: &dyn Fn(&mut Server)| {
         let (mut server, socket) = Server::pair();
         answer(&mut server);
-        PulseWireStream::connect(socket, SPEC, format, PulseConfig::INIT).map(|_| ())
+        PulseWireStream::connect(socket, None, SPEC, format, PulseConfig::INIT).map(|_| ())
     };
     // too old, with the flags of its high bits
     assert_eq!(open(&|s| s.say(REPLY, 1, &[0x8000_000c])), Err(PulseWireError::Protocol));
@@ -324,4 +324,61 @@ fn pulse_wire_stream_ends() {
     let (server, mut stream) = opened();
     drop(server);
     is! { stream.discard().is_ok(), panic!("sent to a closed connection") }
+}
+
+#[test]
+fn pulse_wire_device_list() {
+    /// The values of a device, as a server of the version 14 gives them.
+    fn device(packet: &mut Packet, name: &[u8], desc: &[u8], property: &[u8]) {
+        packet.u32(0);
+        packet.string(Some(name));
+        packet.string(Some(desc));
+        packet.sample_spec(3, 2, 48_000);
+        packet.channel_map(&[1, 2]);
+        packet.u32(0); // module
+        packet.volume(2, 0x10000);
+        packet.bool(false); // muted
+        packet.u32(1); // the monitor, by index
+        packet.string(None); // and by name
+        packet.timeval(0, 0); // as long as a latency
+        packet.string(Some(b"driver"));
+        packet.u32(0); // flags
+        packet.properties(&[(b"key", property)]);
+        packet.timeval(0, 0);
+    }
+    let (mut server, socket) = Server::pair();
+    server.say(REPLY, 1, &[35]);
+    server.say(REPLY, 2, &[0]);
+    // something else in between, that's skipped
+    server.say(UNDERFLOW, u32::MAX, &[0; 40]);
+    let mut sinks = Packet::new(REPLY, 3);
+    device(&mut sinks, b"first", b"The first", &[7; 600]); // longer than the buffer
+    device(&mut sinks, b"", b"without name", b"");
+    server.0.write_all(sinks.finish().unwrap()).unwrap();
+    let mut sources = Packet::new(REPLY, 4);
+    device(&mut sources, b"first.monitor", b"", b"");
+    server.0.write_all(sources.finish().unwrap()).unwrap();
+
+    let mut found = Vec::new();
+    list(socket, &mut |dev| {
+        found.push((String::from(dev.id), dev.desc.map(String::from), dev.dir));
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(
+        found,
+        [
+            ("first".into(), Some("The first".into()), AudioDeviceDir::Playback),
+            ("first.monitor".into(), None, AudioDeviceDir::Capture),
+        ]
+    );
+}
+
+#[test]
+fn pulse_wire_device_list_cut_short() {
+    let (mut server, socket) = Server::pair();
+    server.say(REPLY, 1, &[35]);
+    server.say(REPLY, 2, &[0]);
+    server.say(REPLY, 3, &[0]); // only an index
+    assert_eq!(list(socket, &mut |_| Ok(())), Err(PulseWireError::Protocol));
 }

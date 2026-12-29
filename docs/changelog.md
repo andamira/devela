@@ -381,9 +381,11 @@ while making its foundations lighter and more independently usable.
 - add PulseAudio playback that speaks the protocol of the server, linking no library:
   `PulseWire`, `PulseWireStream` and `PulseWireError`, with the `pulse_wire` feature.
 - add `PulseWireStream` methods `write`, `write_planar`, `write_all_planar`, `latency_micros`,
-  `set_latency_ms`, `set_paused`, `set_volume_percent` and `discard`, implement `PcmSink`, `PcmSinkPlanar` and `PcmDrain`
-  for it, and give up when the server stops answering.
+  `set_latency_ms`, `set_paused`, `set_volume_percent` and `discard`, implement `PcmSink`,
+  `PcmSinkPlanar` and `PcmDrain` for it, and give up when the server stops answering.
   They open with the volume that the server remembers for the application.
+- list the devices with `PulseWire::{pcm_devices, for_each_pcm_device}`,
+  and play on any sink with `open_playback_on`.
 - add planar PulseAudio playback and capture, implementing `PcmSinkPlanar`
   and `PcmSourcePlanar` for `PulsePcmHandle`.
 - add PulseAudio playback that asks for its samples through callbacks, without `std`:

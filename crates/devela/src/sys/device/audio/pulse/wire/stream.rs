@@ -4,8 +4,8 @@
 
 use super::{codec::*, places};
 use crate::{AudioChannel, AudioChannels, PcmBuf, PcmSample, PcmSampleType, PcmSpec};
+use crate::{CStr, PulseConfig, PulseWireError, is, whilst};
 use crate::{Duration, Linux, LinuxFd, LinuxInstant, LinuxPollFd, TimeSource};
-use crate::{PulseConfig, PulseWireError, is, whilst};
 
 /// The volume that leaves the samples as they are.
 const NORMAL_VOLUME: u32 = 0x10000;
@@ -15,10 +15,6 @@ const MOST_VOLUME: u32 = u32::MAX / 2;
 const CHANNELS: usize = 8;
 /// The samples interleaved per transfer of a planar buffer.
 const PLANAR_SAMPLES: usize = 1024;
-/// How long the server can take to say something that's awaited, in nanoseconds.
-///
-/// It's more than what the longest buffers take to be played.
-const TIMEOUT: u64 = 30_000_000_000;
 
 #[doc = crate::_tags!(audio linux guard)]
 /// Owned playback stream, over its own connection to the server.
@@ -304,7 +300,11 @@ mod impl_traits {
 /* opening */
 
 impl PulseWireStream {
-    pub(super) fn open(spec: PcmSpec, config: PulseConfig) -> Result<Self, PulseWireError> {
+    pub(super) fn open(
+        sink: Option<&CStr>,
+        spec: PcmSpec,
+        config: PulseConfig,
+    ) -> Result<Self, PulseWireError> {
         is! { !spec.is_valid() || spec.channel_count() > CHANNELS,
         return Err(PulseWireError::InvalidSpec(spec)) }
         let Some(format) = sample_format(spec.sample) else {
@@ -312,11 +312,12 @@ impl PulseWireStream {
         };
         let socket = places::find_server(|path| Linux::connect_unix(path).ok())
             .ok_or(PulseWireError::NoServer)?;
-        Self::connect(socket, spec, format, config)
+        Self::connect(socket, sink, spec, format, config)
     }
     /// Creates the stream through a socket already connected to the server.
     pub(super) fn connect(
         socket: LinuxFd,
+        sink: Option<&CStr>,
         spec: PcmSpec,
         format: u8,
         config: PulseConfig,
@@ -335,7 +336,7 @@ impl PulseWireStream {
         };
         stream.authenticate()?;
         stream.set_name(config)?;
-        stream.create(format, config)?;
+        stream.create(sink, format, config)?;
         Ok(stream)
     }
     fn authenticate(&mut self) -> Result<(), PulseWireError> {
@@ -352,7 +353,12 @@ impl PulseWireStream {
         packet.properties(&[(b"application.name", config.app_name.to_bytes())]);
         self.call(packet).map(|_| ())
     }
-    fn create(&mut self, format: u8, config: PulseConfig) -> Result<(), PulseWireError> {
+    fn create(
+        &mut self,
+        sink: Option<&CStr>,
+        format: u8,
+        config: PulseConfig,
+    ) -> Result<(), PulseWireError> {
         let spec = self.spec;
         let channels = spec.channel_count();
         let target = config.latency_ms.map_or(u32::MAX, |ms| target_bytes(spec, ms));
@@ -360,7 +366,7 @@ impl PulseWireStream {
         packet.sample_spec(format, channels as u8, spec.sample_rate);
         packet.channel_map(&channel_map(spec.channels)[..channels]);
         packet.u32(CONTROL); // the sink, by index
-        packet.string(None); // and by name: the default one
+        packet.string(sink.map(CStr::to_bytes)); // and by name, or the default one
         packet.u32(u32::MAX); // maximum length
         packet.bool(false); // corked
         packet.u32(target);

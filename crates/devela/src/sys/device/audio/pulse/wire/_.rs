@@ -14,6 +14,7 @@ crate::mods_in! {
     mod codec; // the packets and their values
     mod places; // where the server and the cookie are
     mod error; // PulseWireError
+    mod list; // the devices
     mod namespace; // PulseWire
     mod stream; // PulseWireStream
 }

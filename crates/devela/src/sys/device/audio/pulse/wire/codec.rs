@@ -20,6 +20,11 @@ pub(super) const HEADER: usize = 20;
 /// The size of the cookie that authenticates a client.
 pub(super) const COOKIE: usize = 256;
 
+/// How long the server can take to say something that's awaited, in nanoseconds.
+///
+/// It's more than what the longest buffers take to be played.
+pub(super) const TIMEOUT: u64 = 30_000_000_000;
+
 /* commands */
 
 pub(super) const ERROR: u32 = 0;
@@ -29,6 +34,8 @@ pub(super) const AUTH: u32 = 8;
 pub(super) const SET_CLIENT_NAME: u32 = 9;
 pub(super) const DRAIN_PLAYBACK_STREAM: u32 = 12;
 pub(super) const GET_PLAYBACK_LATENCY: u32 = 14;
+pub(super) const GET_SINK_INFO_LIST: u32 = 22;
+pub(super) const GET_SOURCE_INFO_LIST: u32 = 24;
 pub(super) const SET_SINK_INPUT_VOLUME: u32 = 37;
 pub(super) const CORK_PLAYBACK_STREAM: u32 = 41;
 pub(super) const FLUSH_PLAYBACK_STREAM: u32 = 42;
