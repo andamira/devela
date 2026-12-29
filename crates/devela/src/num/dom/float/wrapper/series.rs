@@ -202,7 +202,7 @@ macro_rules! _num_dom_float_impl_shared_series {
             ///
             /// See also [`ln_series_terms`][Self::ln_series_terms].
             pub const fn log2_series(self, terms: $ue) -> Float<$f> {
-                Float(self.ln_series(terms).0 / 2.0).ln_series(terms)
+                Float(self.ln_series(terms).0 / Self::LN_2.0)
             }
 
             /// Computes the base-10 logarithm using the change of base formula.
@@ -212,7 +212,7 @@ macro_rules! _num_dom_float_impl_shared_series {
             ///
             /// See also [`ln_series_terms`][Self::ln_series_terms].
             pub const fn log10_series(self, terms: $ue) -> Float<$f> {
-                Float(self.ln_series(terms).0 / 10.0).ln_series(terms)
+                Float(self.ln_series(terms).0 / Self::LN_10.0)
             }
 
             /// Determines the number of terms needed for [`exp2_series`][Self::exp2_series]

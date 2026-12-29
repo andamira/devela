@@ -292,6 +292,8 @@ while making its foundations lighter and more independently usable.
 #### num::dom::float
 - fix `Float::const_floor` and `const_ceil`, also used by `floor` and `ceil` without `std`,
   for values whose fractional part is smaller than `EPSILON`.
+- fix the wrong results of `Float::log2_series` and `log10_series`,
+  also used by `FloatExt::log2` and `log10` without `std`.
 - gate `Float` and `FloatExt` with the `float` feature.
 
 #### num::dom::int

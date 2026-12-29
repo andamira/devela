@@ -230,3 +230,18 @@ fn asin() {
         assert_approx_eq_all![tolerance: 1e-6, result, expected];
     }
 }
+#[test]
+fn logarithms() {
+    let test_cases = [
+        // (x, log2, log10)
+        (1.0_f32, 0.0, 0.0),
+        (2.0, 1.0, 0.301_029_996),
+        (10.0, 3.321_928_1, 1.0),
+        (0.5, -1.0, -0.301_029_996),
+    ];
+    for (x, log2, log10) in test_cases {
+        let x = Float(x);
+        assert_approx_eq_all![tolerance: 1e-5, x.log2_series(40).0, log2];
+        assert_approx_eq_all![tolerance: 1e-5, x.log10_series(40).0, log10];
+    }
+}
