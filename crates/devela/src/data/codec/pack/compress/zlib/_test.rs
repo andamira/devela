@@ -1,4 +1,4 @@
-use crate::{NotEnoughSpace, Zlib};
+use crate::{DeflateError, NotEnoughSpace, Zlib, ZlibError};
 
 #[test]
 fn empty() {
@@ -22,4 +22,24 @@ fn short_buffers() {
     for short in 0..8 {
         assert![Zlib::RUNS.encode_to_slice(b"", &mut out[..short]).is_err()];
     }
+}
+
+#[test]
+fn decode_checks() {
+    let mut out = [0; 8];
+    let mut decode = |input: &[u8]| Zlib::decode_from_slice(input, &mut out);
+    let good = [0x78, 0x01, 0x03, 0x00, 0, 0, 0, 1];
+    assert_eq![decode(&good), Ok(0)];
+    assert_eq![decode(&[0x78, 0x02, 0x03, 0x00, 0, 0, 0, 1]), Err(ZlibError::InvalidHeader)];
+    assert_eq![decode(&[0x79, 0x18]), Err(ZlibError::InvalidHeader)];
+    assert_eq![decode(&[0x88, 0x1C]), Err(ZlibError::InvalidHeader)];
+    assert_eq![decode(&[0x78, 0x20]), Err(ZlibError::PresetDictionary)];
+    assert_eq![decode(&[0x78, 0x01, 0x03, 0x00, 0, 0, 0, 2]), Err(ZlibError::ChecksumMismatch)];
+    for short in 0..good.len() {
+        assert_eq![decode(&good[..short]), Err(ZlibError::Deflate(DeflateError::UnexpectedEnd))];
+    }
+    let mut long = [0; 9];
+    long[..8].copy_from_slice(&good);
+    assert_eq![decode(&long), Err(ZlibError::Deflate(DeflateError::TrailingData))];
+    assert_eq![Zlib::decode_prefix(&long, &mut out), Ok((8, 0))];
 }

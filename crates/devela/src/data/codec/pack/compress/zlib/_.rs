@@ -6,10 +6,11 @@ crate::mods_in! {
     #[cfg(test)]
     mod _test;
 
+    mod error; // ZlibError
     mod namespace; // Zlib
 }
 crate::mods_out! { // _mods
     _mods {
-        pub use super::namespace::*;
+        pub use super::{error::*, namespace::*};
     }
 }

@@ -1,4 +1,4 @@
-use crate::{Deflate, NotEnoughSpace};
+use crate::{Deflate, DeflateError, NotEnoughSpace};
 
 #[test]
 fn stored_blocks() {
@@ -75,4 +75,72 @@ fn encode_at_compile_time() {
         (out, len)
     };
     assert_eq![OUT.0[..OUT.1], [0x4B, 0x84, 0x03, 0x00]];
+}
+
+#[test]
+fn round_trip() {
+    let data = b"abcabcabcabcabcabc";
+    for codec in [Deflate::STORED, Deflate::RUNS, Deflate::new(&[3])] {
+        let (mut packed, mut out) = ([0; 32], [0; 18]);
+        let n = codec.encode_to_slice(data, &mut packed).unwrap();
+        assert_eq![Deflate::decode_from_slice(&packed[..n], &mut out), Ok(18)];
+        assert_eq![&out, data];
+        // the stream followed by other bytes
+        assert_eq![Deflate::decode_prefix(&packed, &mut out), Ok((n, 18))];
+        assert_eq![
+            Deflate::decode_from_slice(&packed[..n + 1], &mut out),
+            Err(DeflateError::TrailingData)
+        ];
+        for short in 0..n {
+            assert_eq![
+                Deflate::decode_from_slice(&packed[..short], &mut out),
+                Err(DeflateError::UnexpectedEnd)
+            ];
+        }
+        assert_eq![
+            Deflate::decode_from_slice(&packed[..n], &mut out[..17]),
+            Err(DeflateError::NotEnoughSpace)
+        ];
+    }
+}
+
+#[test]
+fn decode_dynamic_block() {
+    // made with zlib, level 9, from the data below
+    let packed: &[u8] = &[
+        0x35, 0x8A, 0x81, 0x0D, 0x00, 0x30, 0x08, 0x83, 0x6E, 0x85, 0xFE, 0xFF, 0xC3, 0x9C, 0xEB,
+        0x4C, 0x6A, 0x09, 0x0A, 0x18, 0x12, 0x19, 0x70, 0xF0, 0x4E, 0x1A, 0xA9, 0x19, 0x58, 0xA5,
+        0xBB, 0xFC, 0xF7, 0xF7, 0xDE, 0x3A,
+    ];
+    let data = b"aaabcaccbaaabbbcaaaaacaaacaaababbcaaaababaaacabbacabbbaaacaaabcaaaaabcaaaaa";
+    let mut out = [0; 75];
+    assert_eq![packed[0] >> 1 & 3, 2];
+    assert_eq![Deflate::decode_from_slice(packed, &mut out), Ok(75)];
+    assert_eq![&out, data];
+}
+
+#[test]
+fn decode_errors() {
+    let mut out = [0; 16];
+    let mut decode = |input: &[u8]| Deflate::decode_from_slice(input, &mut out);
+    assert_eq![decode(&[0x07]), Err(DeflateError::InvalidBlockType)];
+    assert_eq![decode(&[0x01, 1, 0, 1, 0]), Err(DeflateError::InvalidStoredLength)];
+    // a fixed block starting with a repetition of 3 bytes at distance 1
+    assert_eq![decode(&[0x03, 0x02, 0x00]), Err(DeflateError::InvalidDistance)];
+    // a fixed block with the reserved symbol 286
+    assert_eq![decode(&[0x1B, 0x03]), Err(DeflateError::InvalidSymbol)];
+    // a dynamic block with 288 literal codes
+    assert_eq![decode(&[0xFD, 0x00, 0x00]), Err(DeflateError::InvalidCodeLengths)];
+}
+
+#[test]
+fn decode_at_compile_time() {
+    const OUT: [u8; 10] = {
+        let mut out = [0; 10];
+        let Ok(10) = Deflate::decode_from_slice(&[0x4B, 0x84, 0x03, 0x00], &mut out) else {
+            panic!()
+        };
+        out
+    };
+    assert_eq![&OUT, b"aaaaaaaaaa"];
 }

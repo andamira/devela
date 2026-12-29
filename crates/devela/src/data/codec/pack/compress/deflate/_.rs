@@ -6,14 +6,16 @@ crate::mods_in! {
     #[cfg(test)]
     mod _test;
 
+    mod _decode;
     mod _encode;
     mod _tables;
+    mod error; // DeflateError
     mod namespace; // Deflate
 
     // mod stream; // MAYBE: incremental coding over chunks
 }
 crate::mods_out! { // _mods
     _mods {
-        pub use super::namespace::*;
+        pub use super::{error::*, namespace::*};
     }
 }

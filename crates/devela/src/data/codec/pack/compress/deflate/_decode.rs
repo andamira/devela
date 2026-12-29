@@ -1,0 +1,227 @@
+//
+//! Decoding of stored, fixed and dynamic blocks.
+//
+
+use super::_tables::*;
+use crate::{DeflateError as E, is, slice, unwrap, whilst};
+
+/// Reads bits from a slice, starting by the least significant bit of each byte.
+struct BitReader<'i> {
+    input: &'i [u8],
+    /// The next byte to load.
+    pos: usize,
+    bits: u32,
+    count: u32,
+}
+
+impl BitReader<'_> {
+    /// Takes the next `count` bits, up to 16.
+    const fn take(&mut self, count: u8) -> Result<u16, E> {
+        while self.count < count as u32 {
+            is! { self.pos == self.input.len(), return Err(E::UnexpectedEnd) }
+            self.bits |= (self.input[self.pos] as u32) << self.count;
+            self.pos += 1;
+            self.count += 8;
+        }
+        let value = self.bits & ((1 << count) - 1);
+        self.bits >>= count;
+        self.count -= count as u32;
+        Ok(value as u16)
+    }
+
+    /// Discards the bits left in the last byte read.
+    const fn align(&mut self) {
+        (self.bits, self.count) = (0, 0);
+    }
+}
+
+/// A canonical Huffman code for up to `N` symbols.
+struct Huffman<const N: usize> {
+    /// Number of codes of each length. Index 0 counts the unused symbols.
+    counts: [u16; 16],
+    /// The used symbols, ordered by their codes.
+    symbols: [u16; N],
+}
+
+impl<const N: usize> Huffman<N> {
+    /// Builds the code from the length of each symbol's code, from 0 to 15.
+    ///
+    /// Returns `None` if the lengths ask for more codes than there are,
+    /// or leave some unused. The latter is allowed if `may_be_sparse`
+    /// and there's no code at all, or a single one of length 1.
+    const fn new(lengths: &[u8], may_be_sparse: bool) -> Option<Self> {
+        let mut counts = [0; 16];
+        whilst! { i in 0..lengths.len(); { counts[lengths[i] as usize] += 1; }}
+
+        let mut unused: i32 = 1;
+        whilst! { len in 1..16; {
+            unused = (unused << 1) - counts[len] as i32;
+            is! { unused < 0, return None }
+        }}
+        let used = lengths.len() - counts[0] as usize;
+        if unused > 0 && !(may_be_sparse && used <= 1 && used == counts[1] as usize) {
+            return None;
+        }
+
+        // where the symbols of each length start
+        let mut next = [0; 16];
+        whilst! { len in 1..15; { next[len + 1] = next[len] + counts[len]; }}
+        let mut symbols = [0; N];
+        whilst! { symbol in 0..lengths.len(); {
+            let len = lengths[symbol] as usize;
+            if len != 0 {
+                symbols[next[len] as usize] = symbol as u16;
+                next[len] += 1;
+            }
+        }}
+        Some(Self { counts, symbols })
+    }
+
+    /// Reads one code and returns its symbol.
+    const fn decode(&self, reader: &mut BitReader) -> Result<u16, E> {
+        // the code read so far, and the first code and symbol index of its length
+        let (mut code, mut first, mut index) = (0, 0, 0);
+        whilst! { len in 1..16; {
+            code |= unwrap![ok? reader.take(1)] as u32;
+            let count = self.counts[len] as u32;
+            if code < first + count {
+                return Ok(self.symbols[(index + code - first) as usize]);
+            }
+            index += count;
+            first = (first + count) << 1;
+            code <<= 1;
+        }}
+        Err(E::InvalidSymbol)
+    }
+}
+
+/* fixed codes (§3.2.6) */
+
+const FIXED_LITERALS: Huffman<288> = {
+    let mut lengths = [8; 288];
+    whilst! { i in 144..256; { lengths[i] = 9; }}
+    whilst! { i in 256..280; { lengths[i] = 7; }}
+    Huffman::new(&lengths, false).unwrap()
+};
+// all 32 codes of 5 bits, although the last two are reserved
+const FIXED_DISTANCES: Huffman<32> = Huffman::new(&[5; 32], false).unwrap();
+
+/* blocks */
+
+/// Copies the contents of a stored block.
+const fn stored(reader: &mut BitReader, output: &mut [u8], at: &mut usize) -> Result<(), E> {
+    reader.align();
+    let size = unwrap![ok? reader.take(16)];
+    let check = unwrap![ok? reader.take(16)];
+    is! { size != !check, return Err(E::InvalidStoredLength) }
+    let size = size as usize;
+    is! { size > reader.input.len() - reader.pos, return Err(E::UnexpectedEnd) }
+    is! { size > output.len() - *at, return Err(E::NotEnoughSpace) }
+    let block = slice![reader.input, reader.pos, ..reader.pos + size];
+    slice![mut output, *at, ..*at + size].copy_from_slice(block);
+    reader.pos += size;
+    *at += size;
+    Ok(())
+}
+
+/// Decodes the symbols of a compressed block, up to the one that ends it.
+const fn compressed(
+    reader: &mut BitReader,
+    output: &mut [u8],
+    at: &mut usize,
+    literals: &Huffman<288>,
+    distances: &Huffman<32>,
+) -> Result<(), E> {
+    loop {
+        let symbol = unwrap![ok? literals.decode(reader)];
+        if symbol < END {
+            is! { *at == output.len(), return Err(E::NotEnoughSpace) }
+            output[*at] = symbol as u8;
+            *at += 1;
+        } else if symbol == END {
+            return Ok(());
+        } else {
+            let l = (symbol - END - 1) as usize;
+            is! { l >= LENGTH_BASE.len(), return Err(E::InvalidSymbol) }
+            let length = LENGTH_BASE[l] + unwrap![ok? reader.take(LENGTH_EXTRA[l])];
+
+            let d = unwrap![ok? distances.decode(reader)] as usize;
+            is! { d >= DISTANCE_BASE.len(), return Err(E::InvalidSymbol) }
+            let distance = DISTANCE_BASE[d] + unwrap![ok? reader.take(DISTANCE_EXTRA[d])];
+
+            let (length, distance) = (length as usize, distance as usize);
+            is! { distance > *at, return Err(E::InvalidDistance) }
+            is! { length > output.len() - *at, return Err(E::NotEnoughSpace) }
+            // byte by byte, since a repetition may overlap the bytes it produces
+            let end = *at + length;
+            while *at < end {
+                output[*at] = output[*at - distance];
+                *at += 1;
+            }
+        }
+    }
+}
+
+/// Reads the codes of a dynamic block (§3.2.7), and decodes it.
+const fn dynamic(reader: &mut BitReader, output: &mut [u8], at: &mut usize) -> Result<(), E> {
+    /// The order in which the lengths of the code length code are stored.
+    const ORDER: [u8; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+
+    let literal_count = unwrap![ok? reader.take(5)] as usize + 257;
+    let distance_count = unwrap![ok? reader.take(5)] as usize + 1;
+    let meta_count = unwrap![ok? reader.take(4)] as usize + 4;
+    is! { literal_count > 286 || distance_count > 30, return Err(E::InvalidCodeLengths) }
+
+    // the code used to compress the code lengths
+    let mut meta_lengths = [0; 19];
+    whilst! { i in 0..meta_count; {
+        meta_lengths[ORDER[i] as usize] = unwrap![ok? reader.take(3)] as u8;
+    }}
+    let Some(meta) = Huffman::<19>::new(&meta_lengths, false) else {
+        return Err(E::InvalidCodeLengths);
+    };
+
+    // the lengths of both codes form a single sequence
+    let total = literal_count + distance_count;
+    let mut lengths = [0; 286 + 30];
+    let mut i = 0;
+    while i < total {
+        let symbol = unwrap![ok? meta.decode(reader)];
+        let (length, repeat) = match symbol {
+            0..=15 => (symbol as u8, 1),
+            16 => {
+                is! { i == 0, return Err(E::InvalidCodeLengths) }
+                (lengths[i - 1], 3 + unwrap![ok? reader.take(2)])
+            }
+            17 => (0, 3 + unwrap![ok? reader.take(3)]),
+            _ => (0, 11 + unwrap![ok? reader.take(7)]),
+        };
+        is! { repeat as usize > total - i, return Err(E::InvalidCodeLengths) }
+        whilst! { _n in 0..repeat; { lengths[i] = length; i += 1; }}
+    }
+    // the block must be able to end
+    is! { lengths[END as usize] == 0, return Err(E::InvalidCodeLengths) }
+
+    let literals = Huffman::<288>::new(slice![&lengths, ..literal_count], true);
+    let distances = Huffman::<32>::new(slice![&lengths, literal_count, ..total], true);
+    match (literals, distances) {
+        (Some(literals), Some(distances)) => compressed(reader, output, at, &literals, &distances),
+        _ => Err(E::InvalidCodeLengths),
+    }
+}
+
+/// Decodes the stream at the start of `input`, returning (bytes read, bytes written).
+pub(super) const fn inflate(input: &[u8], output: &mut [u8]) -> Result<(usize, usize), E> {
+    let mut reader = BitReader { input, pos: 0, bits: 0, count: 0 };
+    let mut at = 0;
+    loop {
+        let is_final = unwrap![ok? reader.take(1)] == 1;
+        unwrap![ok? match unwrap![ok? reader.take(2)] {
+            0 => stored(&mut reader, output, &mut at),
+            1 => compressed(&mut reader, output, &mut at, &FIXED_LITERALS, &FIXED_DISTANCES),
+            2 => dynamic(&mut reader, output, &mut at),
+            _ => Err(E::InvalidBlockType),
+        }];
+        is! { is_final, return Ok((reader.pos, at)) }
+    }
+}

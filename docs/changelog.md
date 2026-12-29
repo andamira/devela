@@ -185,8 +185,9 @@ while making its foundations lighter and more independently usable.
 - add `ByteRuns` to iterate over consecutive bytes, also in const contexts.
 - add `BytePair` to pack blocks with a shared dictionary, expand them at compile time
   or stream their contents without allocation.
-- add `Deflate` and `Zlib`, allocation-free and const encoders that compress repetitions
-  found at caller-chosen distances, with the `deflate` and `zlib` features.
+- add `Deflate` and `Zlib`, allocation-free and const codecs, with the `deflate` and `zlib` features.
+  Their encoders compress repetitions found at caller-chosen distances,
+  and their decoders accept any valid stream, reporting `DeflateError` and `ZlibError`.
 
 #### data::codec::crypto
 - new namespace: `ShareVisual`, for Naor–Shamir visual secret sharing.

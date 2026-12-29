@@ -2,11 +2,14 @@
 //! Defines [`Deflate`].
 //
 
-use super::_encode::{fixed_block, stored_blocks};
-use crate::{NotEnoughSpace, is, slice};
+use super::{
+    _decode::inflate,
+    _encode::{fixed_block, stored_blocks},
+};
+use crate::{DeflateError, NotEnoughSpace, is, slice, unwrap};
 
 #[doc = crate::_tags!(codec)]
-/// A DEFLATE encoder that looks for repetitions at chosen distances.
+/// A DEFLATE codec, whose encoder looks for repetitions at chosen distances.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", struct Deflate),
     #[cfg(target_pointer_width = "32")]
@@ -19,6 +22,9 @@ use crate::{NotEnoughSpace, is, slice};
 ///
 /// Operations are allocation-free, use caller-provided output storage,
 /// and are available in `const` contexts.
+///
+/// The values only configure the encoder: decoding doesn't depend on them,
+/// and accepts any valid stream, whatever produced it.
 ///
 /// # Compression
 ///
@@ -33,6 +39,11 @@ use crate::{NotEnoughSpace, is, slice};
 /// Codes are the fixed Huffman ones, and the result is never longer than
 /// [`max_encoded_len`][Self::max_encoded_len], because it falls back to
 /// stored blocks when the fixed codes would expand the data.
+///
+/// # Decompression
+///
+/// The whole stream is decoded at once, and the output itself serves as the window.
+/// A dynamic block takes around 1.2 KiB of stack for its codes.
 ///
 /// # Example
 /// ```
@@ -116,5 +127,30 @@ impl<'a> Deflate<'a> {
             return Err(NotEnoughSpace(needed));
         }
         Ok(stored_blocks(input, output))
+    }
+
+    /// Decodes a whole stream into `output`, returning the number of bytes written.
+    ///
+    /// # Errors
+    /// Returns a [`DeflateError`] if the stream is invalid or incomplete,
+    /// has bytes after its end, or its data doesn't fit in `output`,
+    /// whose contents are then unspecified.
+    pub const fn decode_from_slice(input: &[u8], output: &mut [u8]) -> Result<usize, DeflateError> {
+        let (read, written) = unwrap![ok? inflate(input, output)];
+        is! { read != input.len(), return Err(DeflateError::TrailingData) }
+        Ok(written)
+    }
+
+    /// Decodes the stream at the start of `input` into `output`,
+    /// returning the number of bytes read and written.
+    ///
+    /// # Errors
+    /// Like [`decode_from_slice`][Self::decode_from_slice],
+    /// except that bytes after the end of the stream are left alone.
+    pub const fn decode_prefix(
+        input: &[u8],
+        output: &mut [u8],
+    ) -> Result<(usize, usize), DeflateError> {
+        inflate(input, output)
     }
 }

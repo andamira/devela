@@ -2,10 +2,12 @@
 //! Defines [`Zlib`].
 //
 
-use crate::{Adler32, Deflate, NotEnoughSpace, slice, write_at};
+use crate::{
+    Adler32, Deflate, DeflateError, NotEnoughSpace, ZlibError, is, slice, unwrap, write_at,
+};
 
 #[doc = crate::_tags!(codec)]
-/// A zlib encoder: a [`Deflate`] stream with a header and an [`Adler32`] checksum.
+/// A zlib codec: a [`Deflate`] stream with a header and an [`Adler32`] checksum.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", struct Zlib),
     #[cfg(target_pointer_width = "32")]
@@ -16,7 +18,7 @@ use crate::{Adler32, Deflate, NotEnoughSpace, slice, write_at};
 /// This is the form used inside PNG images, PDF streams
 /// and the Kitty graphics protocol, among others.
 ///
-/// See [`Deflate`] for how data gets compressed.
+/// See [`Deflate`] for how data gets compressed and decompressed.
 ///
 /// # Example
 /// ```
@@ -25,6 +27,10 @@ use crate::{Adler32, Deflate, NotEnoughSpace, slice, write_at};
 /// let mut out = [0; Zlib::max_encoded_len(10)];
 /// let len = Zlib::RUNS.encode_to_slice(b"aaaaaaaaaa", &mut out)?;
 /// assert_eq![out[..len], [0x78, 0x01, 0x4B, 0x84, 0x03, 0x00, 0x14, 0xE1, 0x03, 0xCB]];
+///
+/// let mut data = [0; 10];
+/// assert_eq![Zlib::decode_from_slice(&out[..len], &mut data), Ok(10)];
+/// assert_eq![&data, b"aaaaaaaaaa"];
 /// # Ok::<(), devela::NotEnoughSpace>(())
 /// ```
 #[must_use]
@@ -93,5 +99,50 @@ impl<'a> Zlib<'a> {
         let [a, b, c, d] = Adler32::checksum_bytes(input).to_be_bytes();
         write_at![output, 2 + len, a, b, c, d];
         Ok(len + Self::OVERHEAD)
+    }
+
+    /// Decodes a whole stream into `output`, returning the number of bytes written.
+    ///
+    /// # Errors
+    /// Returns a [`ZlibError`] if the stream is invalid or incomplete,
+    /// has bytes after its end, or its data doesn't fit in `output`
+    /// or doesn't match the checksum. The contents of `output` are then unspecified.
+    pub const fn decode_from_slice(input: &[u8], output: &mut [u8]) -> Result<usize, ZlibError> {
+        let (read, written) = unwrap![ok? Self::decode_prefix(input, output)];
+        is! { read != input.len(), return Err(ZlibError::Deflate(DeflateError::TrailingData)) }
+        Ok(written)
+    }
+
+    /// Decodes the stream at the start of `input` into `output`,
+    /// returning the number of bytes read and written.
+    ///
+    /// # Errors
+    /// Like [`decode_from_slice`][Self::decode_from_slice],
+    /// except that bytes after the end of the stream are left alone.
+    pub const fn decode_prefix(
+        input: &[u8],
+        output: &mut [u8],
+    ) -> Result<(usize, usize), ZlibError> {
+        const END: ZlibError = ZlibError::Deflate(DeflateError::UnexpectedEnd);
+        is! { input.len() < 2, return Err(END) }
+        let (cmf, flg) = (input[0], input[1]);
+        // method 8, a window of up to 32 KiB, and the check bits
+        if cmf & 0x0F != 8 || cmf >> 4 > 7 || u16::from_be_bytes([cmf, flg]) % 31 != 0 {
+            return Err(ZlibError::InvalidHeader);
+        }
+        is! { flg & 0x20 != 0, return Err(ZlibError::PresetDictionary) }
+
+        let body = slice![input, 2, ..];
+        let (read, written) = match Deflate::decode_prefix(body, output) {
+            Ok(lengths) => lengths,
+            Err(error) => return Err(ZlibError::Deflate(error)),
+        };
+        is! { body.len() - read < 4, return Err(END) }
+        let checksum =
+            u32::from_be_bytes([body[read], body[read + 1], body[read + 2], body[read + 3]]);
+        if checksum != Adler32::checksum_bytes(slice![output, ..written]) {
+            return Err(ZlibError::ChecksumMismatch);
+        }
+        Ok((read + Self::OVERHEAD, written))
     }
 }
