@@ -8,7 +8,10 @@ macro_rules! __phys_unit_impl_try_from {
         impl TryFrom<$unit> for $to_prim {
             type Error = $crate::Overflow;
             fn try_from(from: $unit) -> Result<$to_prim, Self::Error> { crate::paste! {
-                $crate::Cast($from_prim::from(from)).[< checked_cast_to_ $to_prim>]()
+                match <$from_prim>::try_from(from).ok() {
+                    Some(v) => $crate::Cast(v).[< checked_cast_to_ $to_prim>](),
+                    None => Err($crate::Overflow(None)),
+                }
             }}
         }
     };

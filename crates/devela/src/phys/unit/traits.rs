@@ -6,8 +6,6 @@
 // - impl UnitPrefix for PrefixBi, PrefixSi.
 
 use super::{PrefixBi, PrefixSi};
-#[cfg(feature = "alloc")]
-use crate::Vec;
 
 #[doc = crate::_tags!(num)]
 /// Common trait for unit prefixes.
@@ -29,12 +27,12 @@ pub trait UnitPrefix: Sized {
     /// Returns the multiplication factor for the prefix as an f64.
     #[must_use]
     fn factor(&self) -> f64;
-    /// Returns the multiplication factor for the prefix as an i64.
+    /// Returns the factor as an `i64`, if it's an integer that fits.
     #[must_use]
-    fn factor_i64(&self) -> i64;
-    /// Returns the multiplication factor for the prefix as an i128.
+    fn factor_i64(&self) -> Option<i64>;
+    /// Returns the factor as an `i128`, if it's an integer.
     #[must_use]
-    fn factor_i128(&self) -> i128;
+    fn factor_i128(&self) -> Option<i128>;
 
     /// Returns an iterator in ascending order of magnitude.
     fn asc_iter() -> impl Iterator<Item = Self>;
@@ -89,22 +87,6 @@ pub trait UnitPrefix: Sized {
     /// to the largest appropriate prefix (e.g., Kibi, Mebi, Gibi, etc.).
     #[must_use]
     fn reduce_i128(value: i128) -> (i128, Self, i128);
-
-    /// Reduces the given value to a chain of appropriate prefixes as f64,
-    /// stopping when the remainder is less than the given threshold.
-    #[must_use]
-    #[cfg(feature = "alloc")]
-    fn reduce_chain(value: f64, threshold: f64) -> Vec<(f64, Self)>;
-    /// Reduces the given value to a chain of appropriate prefixes as i64,
-    /// stopping when the remainder is less than the given threshold.
-    #[must_use]
-    #[cfg(feature = "alloc")]
-    fn reduce_chain_i64(value: i64, threshold: i64) -> Vec<(i64, Self)>;
-    /// Reduces the given value to a chain of appropriate prefixes as i128,
-    /// stopping when the remainder is less than the given threshold.
-    #[must_use]
-    #[cfg(feature = "alloc")]
-    fn reduce_chain_i128(value: i128, threshold: i128) -> Vec<(i128, Self)>;
 }
 
 // -----------------------------------------------------------------------------
@@ -118,8 +100,8 @@ macro_rules! _impl_unit_prefix {
             fn name(&self) -> &str { self.name() }
 
             fn factor(&self) -> f64 { self.factor() }
-            fn factor_i64(&self) -> i64 { self.factor_i64() }
-            fn factor_i128(&self) -> i128 { self.factor_i128() }
+            fn factor_i64(&self) -> Option<i64> { self.factor_i64() }
+            fn factor_i128(&self) -> Option<i128> { self.factor_i128().into() }
 
             fn asc_iter() -> impl Iterator<Item = Self> { Self::asc_iter() }
             fn desc_iter() -> impl Iterator<Item = Self> { Self::desc_iter() }
@@ -141,18 +123,6 @@ macro_rules! _impl_unit_prefix {
             fn reduce_i64(value: i64) -> (i64, Self, i64) { Self::reduce_i64(value) }
             fn reduce_i128(value: i128) -> (i128, Self, i128){ Self::reduce_i128(value) }
 
-            #[cfg(feature = "alloc")]
-            fn reduce_chain(value: f64, threshold: f64) -> Vec<(f64, Self)> {
-                Self::reduce_chain(value, threshold)
-            }
-            #[cfg(feature = "alloc")]
-            fn reduce_chain_i64(value: i64, threshold: i64) -> Vec<(i64, Self)> {
-                Self::reduce_chain_i64(value, threshold)
-            }
-            #[cfg(feature = "alloc")]
-            fn reduce_chain_i128(value: i128, threshold: i128) -> Vec<(i128, Self)> {
-                Self::reduce_chain_i128(value, threshold)
-            }
         }
     };
 }

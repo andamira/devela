@@ -3,11 +3,7 @@
 //
 
 use super::_helper::__phys_unit_impl_try_from;
-#[allow(unused_imports)]
-use crate::{FloatConst, FloatExt, is, whilst};
-#[allow(unused_imports)]
-#[cfg(feature = "alloc")]
-use crate::{Vec, vec_ as vec};
+use crate::whilst;
 
 #[doc = crate::_tags!(num)]
 /// SI (metric) unit prefixes.
@@ -281,60 +277,21 @@ impl PrefixSi {
         }
     }
 
-    /// Returns the factor as an `i64`, negated for fractions (`-1_000` for `Milli`).
-    ///
-    /// Returns `None` beyond `Exa` and `Atto`.
+    /// Returns the factor as an `i64`, or `None` for fractions and beyond `Exa`.
     #[must_use]
-    pub const fn factor_i64_checked(&self) -> Option<i64> {
-        match self.factor_i64() {
-            0 => None,
-            factor => Some(factor),
+    pub const fn factor_i64(&self) -> Option<i64> {
+        match self.exp() {
+            exp @ 0..=18 => Some(10_i64.pow(exp as u32)),
+            _ => None,
         }
     }
 
-    /// Returns the multiplication factor for the SI prefix as an `i64`.
-    ///
-    /// Negative values represent reciprocal factors, indicating
-    /// that the unit corresponds to a fractional multiplier
-    /// (e.g., -1000 represents a factor of 1/1000).
-    ///
-    /// This method only supports the range from `Exa` to `Atto`,
-    /// returning 0 for `>= Zetta` and for `<= Zepto`.
-    pub const fn factor_i64(&self) -> i64 {
-        match self {
-            PrefixSi::Exa => 1_000_000_000_000_000_000,
-            PrefixSi::Peta => 1_000_000_000_000_000,
-            PrefixSi::Tera => 1_000_000_000_000,
-            PrefixSi::Giga => 1_000_000_000,
-            PrefixSi::Mega => 1_000_000,
-            PrefixSi::Kilo => 1_000,
-            PrefixSi::Hecto => 100,
-            PrefixSi::Deca => 10,
-            PrefixSi::One => 1,
-            PrefixSi::Deci => -10,
-            PrefixSi::Centi => -100,
-            PrefixSi::Milli => -1_000,
-            PrefixSi::Micro => -1_000_000,
-            PrefixSi::Nano => -1_000_000_000,
-            PrefixSi::Pico => -1_000_000_000_000,
-            PrefixSi::Femto => -1_000_000_000_000_000,
-            PrefixSi::Atto => -1_000_000_000_000_000_000,
-            _ => 0,
-        }
-    }
-
-    /// Returns the multiplication factor for the SI prefix as an `i128`.
-    pub const fn factor_i128(&self) -> i128 {
-        match self {
-            PrefixSi::Quetta => 1_000_000_000_000_000_000_000_000_000_000,
-            PrefixSi::Ronna => 1_000_000_000_000_000_000_000_000_000,
-            PrefixSi::Yotta => 1_000_000_000_000_000_000_000_000,
-            PrefixSi::Zetta => 1_000_000_000_000_000_000_000,
-            PrefixSi::Zepto => -1_000_000_000_000_000_000_000,
-            PrefixSi::Yocto => -1_000_000_000_000_000_000_000_000,
-            PrefixSi::Ronto => -1_000_000_000_000_000_000_000_000_000,
-            PrefixSi::Quecto => -1_000_000_000_000_000_000_000_000_000_000,
-            _ => self.factor_i64() as i128,
+    /// Returns the factor as an `i128`, or `None` for fractions.
+    #[must_use]
+    pub const fn factor_i128(&self) -> Option<i128> {
+        match self.exp() {
+            exp @ 0.. => Some(10_i128.pow(exp as u32)),
+            _ => None,
         }
     }
 
@@ -384,83 +341,45 @@ impl PrefixSi {
         }
     }
 
-    /// Reduces the given value to the most appropriate SI prefix as an `f64`,
-    /// returning a tuple of the reduced size and the prefix.
+    /// Reduces `value`, in base units, to the largest prefix that fits in it,
+    /// returning the reduced value and the prefix.
+    ///
+    /// It only uses the prefixes of the powers of 1000, so it never returns
+    /// `Hecto`, `Deca`, `Deci` or `Centi`.
+    /// Zero, NaN and values under `Quecto` keep [`One`][Self::One].
+    #[must_use]
     pub fn reduce(value: f64) -> (f64, Self) {
-        match value.abs() {
-            abs if abs >= PrefixSi::Quetta.factor() => {
-                (value / PrefixSi::Quetta.factor(), PrefixSi::Quetta)
+        const PREFIXES: [PrefixSi; 21] = [
+            PrefixSi::Quetta,
+            PrefixSi::Ronna,
+            PrefixSi::Yotta,
+            PrefixSi::Zetta,
+            PrefixSi::Exa,
+            PrefixSi::Peta,
+            PrefixSi::Tera,
+            PrefixSi::Giga,
+            PrefixSi::Mega,
+            PrefixSi::Kilo,
+            PrefixSi::One,
+            PrefixSi::Milli,
+            PrefixSi::Micro,
+            PrefixSi::Nano,
+            PrefixSi::Pico,
+            PrefixSi::Femto,
+            PrefixSi::Atto,
+            PrefixSi::Zepto,
+            PrefixSi::Yocto,
+            PrefixSi::Ronto,
+            PrefixSi::Quecto,
+        ];
+        let abs = value.abs();
+        whilst! { i in 0..PREFIXES.len(); {
+            let factor = PREFIXES[i].factor();
+            if abs >= factor {
+                return (value / factor, PREFIXES[i]);
             }
-            abs if abs >= PrefixSi::Ronna.factor() => {
-                (value / PrefixSi::Ronna.factor(), PrefixSi::Ronna)
-            }
-            abs if abs >= PrefixSi::Yotta.factor() => {
-                (value / PrefixSi::Yotta.factor(), PrefixSi::Yotta)
-            }
-            abs if abs >= PrefixSi::Zetta.factor() => {
-                (value / PrefixSi::Zetta.factor(), PrefixSi::Zetta)
-            }
-            abs if abs >= PrefixSi::Exa.factor() => (value / PrefixSi::Exa.factor(), PrefixSi::Exa),
-            abs if abs >= PrefixSi::Peta.factor() => {
-                (value / PrefixSi::Peta.factor(), PrefixSi::Peta)
-            }
-            abs if abs >= PrefixSi::Tera.factor() => {
-                (value / PrefixSi::Tera.factor(), PrefixSi::Tera)
-            }
-            abs if abs >= PrefixSi::Giga.factor() => {
-                (value / PrefixSi::Giga.factor(), PrefixSi::Giga)
-            }
-            abs if abs >= PrefixSi::Mega.factor() => {
-                (value / PrefixSi::Mega.factor(), PrefixSi::Mega)
-            }
-            abs if abs >= PrefixSi::Kilo.factor() => {
-                (value / PrefixSi::Kilo.factor(), PrefixSi::Kilo)
-            }
-            abs if abs >= PrefixSi::Hecto.factor() => {
-                (value / PrefixSi::Hecto.factor(), PrefixSi::Hecto)
-            }
-            abs if abs >= PrefixSi::Deca.factor() => {
-                (value / PrefixSi::Deca.factor(), PrefixSi::Deca)
-            }
-            //
-            abs if abs >= PrefixSi::Deci.factor() => {
-                (value / PrefixSi::Deci.factor(), PrefixSi::Deci)
-            }
-            abs if abs >= PrefixSi::Centi.factor() => {
-                (value / PrefixSi::Centi.factor(), PrefixSi::Centi)
-            }
-            abs if abs >= PrefixSi::Milli.factor() => {
-                (value / PrefixSi::Milli.factor(), PrefixSi::Milli)
-            }
-            abs if abs >= PrefixSi::Micro.factor() => {
-                (value / PrefixSi::Micro.factor(), PrefixSi::Micro)
-            }
-            abs if abs >= PrefixSi::Nano.factor() => {
-                (value / PrefixSi::Nano.factor(), PrefixSi::Nano)
-            }
-            abs if abs >= PrefixSi::Pico.factor() => {
-                (value / PrefixSi::Pico.factor(), PrefixSi::Pico)
-            }
-            abs if abs >= PrefixSi::Femto.factor() => {
-                (value / PrefixSi::Femto.factor(), PrefixSi::Femto)
-            }
-            abs if abs >= PrefixSi::Atto.factor() => {
-                (value / PrefixSi::Atto.factor(), PrefixSi::Atto)
-            }
-            abs if abs >= PrefixSi::Zepto.factor() => {
-                (value / PrefixSi::Zepto.factor(), PrefixSi::Zepto)
-            }
-            abs if abs >= PrefixSi::Yocto.factor() => {
-                (value / PrefixSi::Yocto.factor(), PrefixSi::Yocto)
-            }
-            abs if abs >= PrefixSi::Ronto.factor() => {
-                (value / PrefixSi::Ronto.factor(), PrefixSi::Ronto)
-            }
-            abs if abs >= PrefixSi::Quecto.factor() => {
-                (value / PrefixSi::Quecto.factor(), PrefixSi::Quecto)
-            }
-            _ => (value, PrefixSi::One),
-        }
+        }}
+        (value, PrefixSi::One)
     }
 
     /// Reduces `value`, in base units, to the largest prefix that fits in it,
@@ -470,18 +389,16 @@ impl PrefixSi {
     #[must_use]
     pub const fn reduce_i64(value: i64) -> (i64, Self, i64) {
         let abs = value.unsigned_abs();
-        const PREFIXES: [PrefixSi; 8] = [
+        const PREFIXES: [PrefixSi; 6] = [
             PrefixSi::Exa,
             PrefixSi::Peta,
             PrefixSi::Tera,
             PrefixSi::Giga,
             PrefixSi::Mega,
             PrefixSi::Kilo,
-            PrefixSi::Hecto,
-            PrefixSi::Deca,
         ];
         whilst! { i in 0..PREFIXES.len(); {
-            let factor = PREFIXES[i].factor_i64();
+            let factor = 10_i64.pow(PREFIXES[i].exp() as u32);
             if abs >= factor as u64 {
                 return (value / factor, PREFIXES[i], value % factor);
             }
@@ -496,7 +413,7 @@ impl PrefixSi {
     #[must_use]
     pub const fn reduce_i128(value: i128) -> (i128, Self, i128) {
         let abs = value.unsigned_abs();
-        const PREFIXES: [PrefixSi; 12] = [
+        const PREFIXES: [PrefixSi; 10] = [
             PrefixSi::Quetta,
             PrefixSi::Ronna,
             PrefixSi::Yotta,
@@ -507,87 +424,14 @@ impl PrefixSi {
             PrefixSi::Giga,
             PrefixSi::Mega,
             PrefixSi::Kilo,
-            PrefixSi::Hecto,
-            PrefixSi::Deca,
         ];
         whilst! { i in 0..PREFIXES.len(); {
-            let factor = PREFIXES[i].factor_i128();
+            let factor = 10_i128.pow(PREFIXES[i].exp() as u32);
             if abs >= factor as u128 {
                 return (value / factor, PREFIXES[i], value % factor);
             }
         }}
         (value, PrefixSi::One, 0)
-    }
-
-    /// Reduces the given value to a chain of appropriate SI prefixes as an `f64`,
-    /// stopping when the remainder is less than the given threshold.
-    #[must_use]
-    #[cfg(feature = "alloc")]
-    #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
-    pub fn reduce_chain(value: f64, threshold: f64) -> Vec<(f64, Self)> {
-        is! { value == 0.0, return vec![(0.0, PrefixSi::One)] }
-
-        let mut result = Vec::new();
-        let mut remainder = value;
-
-        // Ensure the threshold is positive and above a small epsilon value
-        // in order to prevent infinite loops
-        let effective_threshold = is! { threshold <= 0.0, FloatConst::MEDIUM_MARGIN, threshold };
-
-        while remainder.abs() > effective_threshold {
-            let (size, unit) = Self::reduce(remainder);
-            let integer_part = size.trunc();
-            let fractional_part = size - integer_part;
-            result.push((integer_part, unit));
-            remainder = fractional_part * unit.factor();
-            is! { remainder.abs() < effective_threshold, break }
-        }
-        if remainder.abs() >= effective_threshold {
-            result.push((remainder, PrefixSi::One));
-        }
-        result
-    }
-
-    /// Reduces the given value to a chain of appropriate SI prefixes as an `i64`,
-    /// stopping when the remainder is less than the given threshold.
-    #[must_use]
-    #[cfg(feature = "alloc")]
-    #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
-    pub fn reduce_chain_i64(value: i64, threshold: i64) -> Vec<(i64, Self)> {
-        let mut result = Vec::new();
-        let mut remainder = value;
-
-        while remainder.abs() > threshold.abs() {
-            let (size, unit, new_remainder) = Self::reduce_i64(remainder);
-            result.push((size, unit));
-            remainder = new_remainder;
-            is! { remainder.abs() < threshold.abs(), break }
-        }
-        if remainder.abs() >= threshold.abs() {
-            result.push((remainder, PrefixSi::One));
-        }
-        result
-    }
-
-    /// Reduces the given value to a chain of appropriate SI prefixes as an `i128`,
-    /// stopping when the remainder is less than the given threshold.
-    #[must_use]
-    #[cfg(feature = "alloc")]
-    #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
-    pub fn reduce_chain_i128(value: i128, threshold: i128) -> Vec<(i128, Self)> {
-        let mut result = Vec::new();
-        let mut remainder = value;
-
-        while remainder.abs() > threshold.abs() {
-            let (size, unit, new_remainder) = Self::reduce_i128(remainder);
-            result.push((size, unit));
-            remainder = new_remainder;
-            is! { remainder.abs() < threshold.abs(), break }
-        }
-        if remainder.abs() >= threshold.abs() {
-            result.push((remainder, PrefixSi::One));
-        }
-        result
     }
 }
 
@@ -667,14 +511,18 @@ impl From<PrefixSi> for f64 {
         from.factor()
     }
 }
-impl From<PrefixSi> for i64 {
-    fn from(from: PrefixSi) -> i64 {
-        from.factor_i64()
+impl TryFrom<PrefixSi> for i64 {
+    type Error = crate::Overflow;
+    /// Fails if the factor isn't an integer that fits.
+    fn try_from(from: PrefixSi) -> Result<i64, Self::Error> {
+        from.factor_i64().ok_or(crate::Overflow(None))
     }
 }
-impl From<PrefixSi> for i128 {
-    fn from(from: PrefixSi) -> i128 {
-        from.factor_i128()
+impl TryFrom<PrefixSi> for i128 {
+    type Error = crate::Overflow;
+    /// Fails if the factor isn't an integer that fits.
+    fn try_from(from: PrefixSi) -> Result<i128, Self::Error> {
+        from.factor_i128().ok_or(crate::Overflow(None))
     }
 }
 __phys_unit_impl_try_from![PrefixSi, i64 => i32, i16, u64, u32, u16];
@@ -687,21 +535,18 @@ mod _test {
         self, Centi, Deca, Deci, Giga, Hecto, Kilo, Mega, Micro, Milli, Nano, Quetta, Ronna, Tera,
         Yotta, Zetta,
     };
-    #[cfg(feature = "alloc")]
-    use crate::vec_ as vec;
-    use crate::{code::sf, num::FloatConst};
 
     /* reduce */
 
     #[test]
     fn unit_si_reduce_i64() {
-        let value = 4 * i64::from(Tera);
+        let value = 4 * i64::try_from(Tera).unwrap();
         let (reduced_value, unit, remainder) = PrefixSi::reduce_i64(value);
         assert_eq!(reduced_value, 4);
         assert_eq!(unit, Tera);
         assert_eq!(remainder, 0);
 
-        let value = 15 * i64::from(Kilo) + 500; // 15.5 k
+        let value = 15 * i64::try_from(Kilo).unwrap() + 500; // 15.5 k
         let (reduced_value, unit, remainder) = PrefixSi::reduce_i64(value);
         assert_eq!(reduced_value, 15);
         assert_eq!(unit, Kilo);
@@ -713,79 +558,23 @@ mod _test {
         assert_eq!(unit, PrefixSi::One);
         assert_eq!(remainder, 0);
 
-        let value = 999;
-        let (reduced_value, unit, remainder) = PrefixSi::reduce_i64(value);
-        assert_eq!(reduced_value, 9);
-        assert_eq!(unit, Hecto);
-        assert_eq!(remainder, 99);
+        let value = 999; // no prefix between powers of 1000
+        assert_eq!(PrefixSi::reduce_i64(value), (999, PrefixSi::One, 0));
     }
 
     #[test]
     fn unit_si_reduce_i128() {
-        let value = 3000 * i128::from(Ronna) + 5 * i128::from(Mega);
+        let value = 3000 * i128::try_from(Ronna).unwrap() + 5 * i128::try_from(Mega).unwrap();
         let (reduced_value, unit, remainder) = PrefixSi::reduce_i128(value);
         assert_eq!(reduced_value, 3);
         assert_eq!(unit, Quetta);
-        assert_eq!(remainder, 5 * i128::from(Mega));
+        assert_eq!(remainder, 5 * i128::try_from(Mega).unwrap());
 
         let value = 900_033; // Between Kilo and Mega
         let (reduced_value, unit, remainder) = PrefixSi::reduce_i128(value);
         assert_eq!(reduced_value, 900);
         assert_eq!(unit, Kilo);
         assert_eq!(remainder, 33);
-    }
-
-    /* reduce_chain */
-
-    #[test]
-    #[cfg(feature = "alloc")]
-    #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
-    fn unit_si_reduce_chain() {
-        let margin = f64::MEDIUM_MARGIN;
-
-        assert_eq![
-            // single unit: 1G
-            PrefixSi::reduce_chain(Giga.factor(), margin),
-            vec![(1.0, Giga)]
-        ];
-        assert_eq![
-            // multiple units: 1.5G
-            PrefixSi::reduce_chain(1.5 * Giga.factor(), margin),
-            vec![(1.0, Giga), (500.0, Mega)]
-        ];
-        assert_eq![
-            // 1G + 1K
-            PrefixSi::reduce_chain(Giga.factor() + Kilo.factor(), margin),
-            // vec![(1.0, Giga), (1.0, Kilo)] NOTE: rounding error:
-            sf! { vec![
-                (1.0, Giga), (9.0, Hecto), (9.0, Deca), (99.0, Deci),
-                (9.0, Centi), (9.0, Milli), (999.0, Micro), (917.0, Nano)
-            ]}
-        ];
-        assert_eq![
-            // Small value (only 512K)
-            PrefixSi::reduce_chain(Mega.factor() / 2.0, margin),
-            vec![(500.0, Kilo)]
-        ];
-        assert_eq![
-            // Very large value (1Y + 1Z + 1G)
-            PrefixSi::reduce_chain(Yotta.factor() + Zetta.factor() + Giga.factor(), margin),
-            // vec![(1.0, Yotta), (1.0, Zetta), (1.0, Giga)] // NOTE: rounding error:
-            sf! { vec![
-                (1.0, Yotta), (1.0, Zetta), (1.0, Giga), (88.0, Kilo), (9.0, Hecto),
-                (5.0, Deci), (8.0, Centi), (2.0, Milli), (341.0, Micro), (11.0, Nano)
-            ]}
-        ];
-        assert_eq![
-            // Zero value
-            PrefixSi::reduce_chain(0.0, margin),
-            vec![(0.0, PrefixSi::One)]
-        ];
-        assert_eq![
-            // Fractional value (0.5G)
-            PrefixSi::reduce_chain(Giga.factor() / 2., margin),
-            vec![(500., Mega)]
-        ];
     }
 
     #[test]
@@ -804,15 +593,25 @@ mod _test {
         assert_eq!(PrefixSi::reduce_i64(0), (0, PrefixSi::One, 0));
     }
     #[test]
+    fn reduce_skips_the_small_prefixes() {
+        use PrefixSi::{Kilo, Milli, One};
+        assert_eq!(PrefixSi::reduce(500.0), (500.0, One));
+        assert_eq!(PrefixSi::reduce(0.5), (500.0, Milli));
+        assert_eq!(PrefixSi::reduce(1500.0), (1.5, Kilo));
+        assert_eq!(PrefixSi::reduce(0.0), (0.0, One));
+    }
+    #[test]
     fn fractions_and_range() {
         use PrefixSi::{Kilo, Micro, Milli, One, Quecto, Quetta, Yotta, Zetta};
         assert_eq!(PrefixSi::convert_i64(5000, Milli, One), (5, 0));
         assert_eq!(PrefixSi::convert_i64(5_000_000, Milli, Kilo), (5, 0));
         assert_eq!(PrefixSi::convert_i64(5, Milli, Micro), (5000, 0));
         assert_eq!(PrefixSi::convert_i128(7, Quecto, Quetta), (0, 7));
-        assert_eq!((Yotta.factor_i64(), Yotta.factor_i64_checked()), (0, Option::None));
+        assert_eq!((Yotta.factor_i64(), Milli.factor_i64()), (Option::None, Option::None));
+        assert_eq!((Kilo.factor_i64(), Milli.factor_i128()), (Some(1000), Option::None));
+        assert!(i64::try_from(Milli).is_err() && u16::try_from(Kilo) == Ok(1000));
         // beyond i64, below Zetta
-        let value = 500 * Zetta.factor_i128() / 1000;
+        let value = 500 * i128::try_from(Zetta).unwrap() / 1000;
         assert_eq!(PrefixSi::reduce_i128(value), (500, PrefixSi::Exa, 0));
     }
 }

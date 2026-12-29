@@ -8,6 +8,10 @@ use crate::{PrefixBi, PrefixSi, impl_trait, is};
 /// A quantity split for reading, as a number and a prefix.
 #[doc = crate::_doc_meta!{
     location("phys/unit", struct PrefixAmount),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(PrefixAmount = 16|128; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(PrefixAmount = 24|192; niche Option),
 }]
 /// It's made with [`PrefixBi::amount`] or [`PrefixSi::amount`],
 /// in integers and without allocating.

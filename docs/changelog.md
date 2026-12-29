@@ -365,16 +365,19 @@ while making its foundations lighter and more independently usable.
 - share the decomposition kernel between both Unix timestamp types.
 
 ### phys::unit
-- breaking: rename `UnitSi` to `PrefixSi`, `UnitBi` to `PrefixBi`, the trait `Unit` to `UnitPrefix`,
+- rename `UnitSi` to `PrefixSi`, `UnitBi` to `PrefixBi`, the trait `Unit` to `UnitPrefix`,
   and the variant `None` of both enums to `One`.
+- remove the `reduce_chain*` methods.
+- `factor_i64` returns an `Option`, without negative factors for fractions,
+  as does `factor_i128` in `PrefixSi` and in the trait. Conversions to integers
+  are now `TryFrom`, except from `PrefixBi` to `i128`.
+- `reduce*` no longer choose `Hecto`, `Deca`, `Deci` or `Centi`.
 - add `PrefixAmount`, to show a quantity with a prefix, made with `PrefixBi::amount`
   or `PrefixSi::amount`.
 - fix integer conversions from and to fractional SI prefixes, which now work from the exponents.
   The remainder of `convert_i64` and `convert_i128` is now in units of `from`.
 - fix `reduce` losing the sign, and `reduce_i64` and `reduce_i128` not reducing negative values.
-- fix `UnitSi::reduce_i128` truncating values between `Exa` and `Zetta`.
-- fix `UnitSi::factor_i64` panicking out of range, where it now returns 0,
-  and add `factor_i64_checked`.
+- fix `PrefixSi::reduce_i128` truncating values between `Exa` and `Zetta`.
 - fix the symbols of `Hecto` and `Deca`, and the names of `Atto`, `Tebi` and `Mebi`.
 
 ## run

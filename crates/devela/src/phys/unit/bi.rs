@@ -3,11 +3,7 @@
 //
 
 use super::_helper::__phys_unit_impl_try_from;
-#[allow(unused_imports)]
-use crate::{FloatConst, FloatExt, is, whilst};
-#[cfg(feature = "alloc")]
-#[allow(unused_imports)]
-use crate::{Vec, vec_ as vec};
+use crate::whilst;
 
 #[doc = crate::_tags!(num)]
 /// Binary unit prefixes.
@@ -167,7 +163,7 @@ impl PrefixBi {
     ///
     /// Only supports the range up to `Exbi`, returning `None` for `Zebi` and `Yobi`.
     #[must_use]
-    pub const fn factor_i64_checked(&self) -> Option<i64> {
+    pub const fn factor_i64(&self) -> Option<i64> {
         match self {
             PrefixBi::Exbi => Some(1_152_921_504_606_846_976),
             PrefixBi::Pebi => Some(1_125_899_906_842_624),
@@ -180,30 +176,10 @@ impl PrefixBi {
         }
     }
 
-    /// Returns the multiplication factor for the binary prefix as an `i64`.
-    ///
-    /// Only supports the range up to `Exbi`, returning 0 for `Zebi` and `Yobi`.
-    #[must_use]
-    pub const fn factor_i64(&self) -> i64 {
-        match self {
-            PrefixBi::Exbi => 1_152_921_504_606_846_976,
-            PrefixBi::Pebi => 1_125_899_906_842_624,
-            PrefixBi::Tebi => 1_099_511_627_776,
-            PrefixBi::Gibi => 1_073_741_824,
-            PrefixBi::Mebi => 1_048_576,
-            PrefixBi::Kibi => 1_024,
-            PrefixBi::One => 1,
-            _ => 0,
-        }
-    }
-
     /// Returns the multiplication factor for the binary prefix as an `i128`.
+    #[must_use]
     pub const fn factor_i128(&self) -> i128 {
-        match self {
-            PrefixBi::Yobi => 1_208_925_819_614_629_174_706_176,
-            PrefixBi::Zebi => 1_180_591_620_717_411_303_424,
-            _ => self.factor_i64() as i128,
-        }
+        1_i128 << self.exp()
     }
 
     /// Converts a value from one binary prefix to another,
@@ -304,7 +280,7 @@ impl PrefixBi {
             PrefixBi::Kibi,
         ];
         whilst! { i in 0..PREFIXES.len(); {
-            let factor = PREFIXES[i].factor_i64();
+            let factor = 1_i64 << PREFIXES[i].exp();
             if abs >= factor as u64 {
                 return (value / factor, PREFIXES[i], value % factor);
             }
@@ -336,81 +312,6 @@ impl PrefixBi {
             }
         }}
         (value, PrefixBi::One, 0)
-    }
-
-    /// Reduces the given value to a chain of appropriate binary prefixes as an `f64`,
-    /// stopping when the remainder is less than the given threshold.
-    #[must_use]
-    #[cfg(feature = "alloc")]
-    #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
-    pub fn reduce_chain(value: f64, threshold: f64) -> Vec<(f64, Self)> {
-        is! { value == 0.0, return vec![(0.0, PrefixBi::One)] }
-
-        let mut result = Vec::new();
-        let mut remainder = value;
-
-        // Ensure the threshold is positive and above a small epsilon value
-        // in order to prevent infinite loops
-        let effective_threshold = is! { threshold <= 0.0, FloatConst::MEDIUM_MARGIN, threshold };
-
-        while remainder.abs() > effective_threshold {
-            let (size, unit) = Self::reduce(remainder);
-            let integer_part = size.trunc();
-            let fractional_part = size - integer_part;
-            result.push((integer_part, unit));
-            remainder = fractional_part * unit.factor();
-
-            is! { remainder.abs() < effective_threshold, break }
-        }
-        if remainder.abs() >= effective_threshold {
-            result.push((remainder, PrefixBi::One));
-        }
-        result
-    }
-
-    /// Reduces the given value to a chain of appropriate binary prefixes as an `i64`,
-    /// stopping when the remainder is less than the given threshold.
-    #[must_use]
-    #[cfg(feature = "alloc")]
-    #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
-    pub fn reduce_chain_i64(value: i64, threshold: i64) -> Vec<(i64, Self)> {
-        let mut result = Vec::new();
-        let mut remainder = value;
-
-        while remainder.abs() > threshold.abs() {
-            let (size, unit, new_remainder) = Self::reduce_i64(remainder);
-            result.push((size, unit));
-            remainder = new_remainder;
-
-            if remainder.abs() < threshold.abs() {
-                break;
-            }
-        }
-        if remainder.abs() >= threshold.abs() {
-            result.push((remainder, PrefixBi::One));
-        }
-        result
-    }
-
-    /// Reduces the given value to a chain of appropriate binary prefixes as an `i128`,
-    /// stopping when the remainder is less than the given threshold.
-    #[must_use]
-    #[cfg(feature = "alloc")]
-    #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
-    pub fn reduce_chain_i128(value: i128, threshold: i128) -> Vec<(i128, Self)> {
-        let mut result = Vec::new();
-        let mut remainder = value;
-
-        while remainder.abs() > threshold.abs() {
-            let (size, unit, new_remainder) = Self::reduce_i128(remainder);
-            result.push((size, unit));
-            remainder = new_remainder;
-            is! { remainder.abs() < threshold.abs(), break }
-        }
-        if remainder.abs() > threshold.abs() {
-            result.push((remainder, PrefixBi::One));
-        }
-        result
     }
 }
 
@@ -458,9 +359,11 @@ impl From<PrefixBi> for f64 {
         from.factor()
     }
 }
-impl From<PrefixBi> for i64 {
-    fn from(from: PrefixBi) -> i64 {
-        from.factor_i64()
+impl TryFrom<PrefixBi> for i64 {
+    type Error = crate::Overflow;
+    /// Fails beyond `Exbi`.
+    fn try_from(from: PrefixBi) -> Result<i64, Self::Error> {
+        from.factor_i64().ok_or(crate::Overflow(None))
     }
 }
 impl From<PrefixBi> for i128 {
@@ -474,16 +377,12 @@ __phys_unit_impl_try_from![PrefixBi, i128 => u128];
 #[cfg(test)]
 mod _test {
     use super::PrefixBi::{self, Exbi, Gibi, Kibi, Mebi, Yobi, Zebi};
-    #[allow(unused_imports)]
-    use crate::FloatConst;
-    #[cfg(feature = "alloc")]
-    use crate::vec_ as vec;
 
     /* reduce */
 
     #[test]
     fn unit_bi_reduce_i64() {
-        let value = i64::from(Exbi);
+        let value = i64::try_from(Exbi).unwrap();
         let (reduced_value, unit, remainder) = PrefixBi::reduce_i64(value);
         assert_eq!(reduced_value, 1);
         assert_eq!(unit, Exbi);
@@ -495,7 +394,7 @@ mod _test {
         assert_eq!(unit, Gibi);
         assert_eq!(remainder, 926_258_176); // 2_000_000_000 - 1_073_741_824
 
-        let value = 2 * i64::from(Kibi) + 512;
+        let value = 2 * i64::try_from(Kibi).unwrap() + 512;
         let (reduced_value, unit, remainder) = PrefixBi::reduce_i64(value);
         assert_eq!(reduced_value, 2);
         assert_eq!(unit, Kibi);
@@ -515,51 +414,6 @@ mod _test {
         assert_eq!(reduced_value, 1);
         assert_eq!(unit, Zebi);
         assert_eq!(remainder, Mebi.factor_i128());
-    }
-
-    /* reduce_chain */
-
-    #[test]
-    #[cfg(feature = "alloc")]
-    #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
-    fn unit_bi_reduce_chain() {
-        let margin = f64::MEDIUM_MARGIN;
-
-        assert_eq![
-            // single unit: 1Gi
-            PrefixBi::reduce_chain(Gibi.factor(), margin),
-            vec![(1.0, Gibi)]
-        ];
-        assert_eq![
-            // multiple unit: 1.5Gi
-            PrefixBi::reduce_chain(1.5 * Gibi.factor(), margin),
-            vec![(1.0, Gibi), (512.0, Mebi)]
-        ];
-        assert_eq![
-            // 1Gi + 1Ki
-            PrefixBi::reduce_chain(Gibi.factor() + Kibi.factor(), margin),
-            vec![(1., Gibi), (1., Kibi)]
-        ];
-        assert_eq![
-            // Small value (only 512Ki)
-            PrefixBi::reduce_chain(Mebi.factor() / 2., margin),
-            vec![(512., Kibi)]
-        ];
-        assert_eq![
-            // Very large value (3Yi + 2Zi + 1Gi)
-            PrefixBi::reduce_chain(3. * Yobi.factor() + 2. * Zebi.factor() + Gibi.factor(), margin),
-            vec![(3.0, Yobi), (2.0, Zebi), (1.0, Gibi)]
-        ];
-        assert_eq![
-            // Zero value
-            PrefixBi::reduce_chain(0.0, margin),
-            vec![(0.0, PrefixBi::One)]
-        ];
-        assert_eq![
-            // Fractional value (0.5 Gi)
-            PrefixBi::reduce_chain(Gibi.factor() / 2., margin),
-            vec![(512., Mebi)]
-        ];
     }
 
     #[test]
