@@ -212,8 +212,11 @@ mod _test {
             ((b % 65521) << 16 | (a % 65521)) as u32
         }
         // the largest sums, over lengths around the chunks and blocks
-        let data = [0xFF; 50_000];
-        for len in (0..600).chain([22_207, 22_208, 22_209, 22_464, 44_417, 50_000]) {
+        // (under miri only short ones, since the outer chunks are only arithmetic)
+        const MIRI_LENS: [usize; 8] = [0, 1, 3, 4, 5, 8, 33, 599];
+        let data = [0xFF; if cfg!(miri) { 600 } else { 50_000 }];
+        let lens = (0..600).chain([22_207, 22_208, 22_209, 22_464, 44_417, 50_000]);
+        for len in lens.filter(|len| !cfg!(miri) || MIRI_LENS.contains(len)) {
             for sum in [1, 0xFFFF_FFFF] {
                 let mut adler = Adler32::from_checksum(sum);
                 adler.write_bytes(&data[..len]);

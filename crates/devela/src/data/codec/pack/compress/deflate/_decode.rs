@@ -402,7 +402,7 @@ mod _test {
         let plain = Huffman::<16, 1>::new(&lengths, false).unwrap();
         let small = Huffman::<16, 16>::new(&lengths, false).unwrap();
         let large = Huffman::<16, 512>::new(&lengths, false).unwrap();
-        for bits in 0..=u16::MAX {
+        let check = |bits: u16| {
             let input = bits.to_le_bytes();
             let mut readers =
                 [BitReader::new(&input), BitReader::new(&input), BitReader::new(&input)];
@@ -413,6 +413,16 @@ mod _test {
             let left = readers.map(|r| (r.taken() * 8 - (r.count % 8) as usize, r.count % 8));
             assert_eq![left[1], left[0]];
             assert_eq![left[2], left[0]];
+        };
+        if cfg!(miri) {
+            // a code is some ones and a zero: try each length, with both fillings after it
+            for ones in 0..=16 {
+                let code = ((1_u32 << ones) - 1) as u16;
+                check(code);
+                check(code | (0xFFFF_u32 << (ones + 1)) as u16);
+            }
+        } else {
+            (0..=u16::MAX).for_each(check);
         }
     }
 }
