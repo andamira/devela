@@ -856,7 +856,7 @@ while making its foundations lighter and more independently usable.
     With `Spectrum48Session::gamepad`, the menus and the joystick are moved with a gamepad.
   - new type `SpectrumSoundQueue`, for any output of sound.
   - new type `Spectrum48Term`, for any `TermBackend`.
-  - new type `Spectrum48Window`, for any window.
+  - new type `Spectrum48Window`, for any window that implements the trait `Spectrum48WindowHost`.
 - move the types that only the emulator needs to the public module `sinclair::spectrum::emu`.
 - add const `SpectrumColor::PALETTE_RGB8`.
 - add `ComputerAtari800XL`.

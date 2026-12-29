@@ -29,4 +29,4 @@ pub use cli::{Spectrum48App, Spectrum48Frontend};
 pub use session::{Spectrum48Change, Spectrum48Session};
 pub use sound::SpectrumSoundQueue;
 pub use terminal::Spectrum48Term;
-pub use window::Spectrum48Window;
+pub use window::{Spectrum48Window, Spectrum48WindowHost};

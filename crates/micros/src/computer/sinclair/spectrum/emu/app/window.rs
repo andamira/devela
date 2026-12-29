@@ -2,6 +2,7 @@
 //! What a window shows, in any platform.
 //
 
+use super::host;
 use super::{
     fit,
     host::prelude::*,
@@ -9,22 +10,50 @@ use super::{
     layout::Layout,
     session::Spectrum48Session as Session,
 };
-use devela::{FontBitmap, Fonts, is};
+use devela::{Duration, Event, EventWindow, FontBitmap, Fonts, is};
 #[cfg(doc)]
 use devela_micros::SpectrumColor;
-use devela_micros::{ComputerSpectrum48 as S, Spectrum48Picture};
+use devela_micros::{
+    ComputerSpectrum48 as S, Spectrum48Change as Change, Spectrum48Host, Spectrum48Picture,
+};
 
 /// The colors of the texts, and of what is behind them in the middle of the picture.
 const TEXT: u8 = 15;
 const DIM: u8 = 7;
 const PAPER: u8 = 15;
 
+#[doc = crate::_tags!(ui platform)]
+/// A window of some platform, for a [`Spectrum48Window`] to be shown in it.
+#[doc = crate::_doc_meta!{
+    location("computer/sinclair/spectrum/emu", trait Spectrum48WindowHost),
+}]
+pub trait Spectrum48WindowHost {
+    /// Changes the title of the window.
+    fn set_title(&mut self, title: &str);
+
+    /// Shows the last drawing.
+    ///
+    /// # Errors
+    /// Returns an error if it isn't possible any more.
+    fn present(&mut self, view: &Spectrum48Window) -> Result<(), String>;
+
+    /// Waits for the next event, no longer than some time, if there's a limit.
+    ///
+    /// The ones that matter are those of the keys, the gamepads, and the window:
+    /// when it has to be closed or drawn again, its new sizes, and the lost focus.
+    ///
+    /// # Errors
+    /// Returns an error if there can't be more events.
+    fn wait_event(&mut self, limit: Option<Duration>) -> Result<Option<Event>, String>;
+}
+
 #[doc = crate::_tags!(ui)]
 /// What a window shows of a session, in pixels with the colors of the machine.
 #[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum/emu", struct Spectrum48Window) }]
 ///
 /// It's enough for a frontend where it's possible to present an image: it includes the
-/// texts, and the picture is already enlarged. There has to be another one after each
+/// texts, and the picture is already enlarged. [`run`][Self::run] does everything
+/// over a [`Spectrum48WindowHost`]. Without it, there has to be another one after each
 /// [`Spectrum48Change::Layout`][crate::Spectrum48Change::Layout].
 pub struct Spectrum48Window {
     size: [usize; 2],
@@ -65,6 +94,74 @@ impl Spectrum48Window {
         (view.status, view.layout) = place_status(&status, view.columns(), without);
         view
     }
+    /// Shows a session in a window until it's closed. The window starts with [`SIZE`][Self::SIZE].
+    ///
+    /// A slow host may skip presentations, but each guest frame runs in full.
+    ///
+    /// # Errors
+    /// Returns the errors of the host, or the one of the machine
+    /// if it finds an unsupported instruction.
+    pub fn run(
+        mut session: Session<'_>,
+        window: &mut impl Spectrum48WindowHost,
+    ) -> Result<(), String> {
+        let mut size = Self::SIZE;
+        window.set_title(&Self::title(&session));
+        let mut view = Self::new(size, &session);
+        let mut next_draw = host::now();
+        let mut pending = Change::Picture;
+        loop {
+            pending = pending.max(session.advance()?);
+            is! { pending == Change::Quit, return Ok(()) }
+            if pending == Change::Layout {
+                window.set_title(&Self::title(&session));
+                view = Self::new(size, &session);
+                pending = Change::Picture;
+            }
+            let now = host::now();
+            if pending == Change::Picture && now >= next_draw {
+                view.draw(&session);
+                window.present(&view)?;
+                // It doesn't draw more often than the machine does.
+                next_draw = now + Spectrum48Host::FRAME / 2;
+                pending = Change::None;
+            }
+            // A single drag can queue many events. The last size is drawn, but without
+            // waiting until it ends.
+            let mut wait = session.wait();
+            loop {
+                if pending != Change::None {
+                    let left = next_draw.saturating_sub(host::now());
+                    is! { left == Duration::ZERO, break }
+                    wait = Some(wait.map_or(left, |wait| wait.min(left)));
+                }
+                let Some(event) = window.wait_event(wait)? else { break };
+                let change = if let Some(&key) = event.some_key() {
+                    session.key(key)
+                } else if let Some(&gamepad) = event.some_gamepad() {
+                    session.gamepad(gamepad)
+                } else {
+                    match event.some_window() {
+                        Some(EventWindow::CloseRequested) => Change::Quit,
+                        Some(EventWindow::RedrawRequested) => Change::Picture,
+                        Some(EventWindow::Resized(Some(new))) => {
+                            size = [new.w(), new.h()].map(|n| n.try_into().unwrap_or(u16::MAX));
+                            Change::Layout
+                        }
+                        Some(EventWindow::FocusLost) => {
+                            session.focus_lost();
+                            Change::None
+                        }
+                        _ => Change::None,
+                    }
+                };
+                pending = pending.max(change);
+                is! { pending == Change::Quit, break }
+                wait = session.wait();
+            }
+        }
+    }
+
     /// The characters that fit in a row.
     fn columns(&self) -> usize {
         let advance = usize::from(Fonts::BIT_5_6.advance_x());
@@ -79,6 +176,11 @@ impl Spectrum48Window {
     #[must_use]
     pub fn title(session: &Session<'_>) -> String {
         format!("ZX Spectrum 48K - {}", session.name())
+    }
+    /// Returns the width and height, in dots.
+    #[must_use]
+    pub const fn size(&self) -> [usize; 2] {
+        self.size
     }
     /// Returns the rows of the last drawing.
     ///
@@ -182,6 +284,41 @@ mod _test {
     use crate::SpectrumColor;
     use devela::{EventKey, Key};
 
+    #[test]
+    fn window_until_closed() {
+        /// Gives some events, and keeps what it's asked for.
+        struct Host(Vec<Event>, Vec<String>);
+        impl Spectrum48WindowHost for Host {
+            fn set_title(&mut self, title: &str) {
+                self.1.push(title.into());
+            }
+            fn present(&mut self, view: &View) -> Result<(), String> {
+                assert_eq!(view.rows().count(), view.size()[1]);
+                self.1.push(format!("{:?}", view.size()));
+                Ok(())
+            }
+            fn wait_event(&mut self, limit: Option<Duration>) -> Result<Option<Event>, String> {
+                match limit {
+                    // everything is drawn before the next event
+                    Some(limit) => {
+                        std::thread::sleep(limit);
+                        Ok(None)
+                    }
+                    None => Ok(Some(self.0.remove(0))),
+                }
+            }
+        }
+        let resized = EventWindow::Resized(Some(devela::ext![300, 200]));
+        let events = [resized, EventWindow::RedrawRequested, EventWindow::FocusLost];
+        let events = events.into_iter().chain([EventWindow::CloseRequested]);
+        let mut host = Host(events.map(Event::from).collect(), vec![]);
+        let screen = [0; S::SCREEN_LEN as usize];
+        let session = Session::still(&screen, SpectrumColor::Red, "a", Options::default());
+        View::run(session, &mut host).unwrap();
+        let (title, new) = ("ZX Spectrum 48K - a", "[300, 200]");
+        assert_eq!(host.1, [title, "[960, 720]", title, new, new]);
+        assert!(host.0.is_empty());
+    }
     #[test]
     fn drawn_window() {
         let screen = [0; S::SCREEN_LEN as usize]; // black
