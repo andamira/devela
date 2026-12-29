@@ -212,6 +212,15 @@ impl PulseWireStream {
         };
         let socket = places::find_server(|path| Linux::connect_unix(path).ok())
             .ok_or(PulseWireError::NoServer)?;
+        Self::connect(socket, spec, format, config)
+    }
+    /// Creates the stream through a socket already connected to the server.
+    pub(super) fn connect(
+        socket: LinuxFd,
+        spec: PcmSpec,
+        format: u8,
+        config: PulseConfig,
+    ) -> Result<Self, PulseWireError> {
         let inbox = Inbox::new();
         let mut stream = Self {
             socket,

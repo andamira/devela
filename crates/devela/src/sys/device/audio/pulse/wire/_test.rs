@@ -1,5 +1,10 @@
 use super::{codec::*, places::unix_server, stream::*};
-use crate::{AudioChannels, PcmSample, PcmSpec, PulseWire, PulseWireError};
+use crate::{AudioChannels, ConstInit, LinuxFd, PcmSample, PcmSpec, PulseConfig};
+use crate::{PulseWire, PulseWireError, PulseWireStream, is};
+extern crate std;
+use std::io::{Read, Write};
+use std::os::{fd::IntoRawFd, unix::net::UnixStream};
+use std::{vec, vec::Vec};
 
 const SPEC: PcmSpec = PcmSpec::new(PcmSample::I16, AudioChannels::Stereo, 48_000);
 
@@ -122,4 +127,121 @@ fn pulse_wire_rejects_before_connecting() {
     let spec = PcmSpec { sample: PcmSample::F64, ..SPEC };
     let error = PulseWire::open_default_playback(spec).err();
     assert_eq!(error, Some(PulseWireError::UnsupportedSample(PcmSample::F64)));
+}
+
+/* the stream, with the other end of a socket pair as the server */
+
+/// The channel that the fake server gives to the stream.
+const CHANNEL: u32 = 7;
+
+/// The server side of a connection. What it says is sent before it's read by the client.
+struct Server(UnixStream);
+impl Server {
+    fn pair() -> (Self, LinuxFd) {
+        let (server, client) = UnixStream::pair().unwrap();
+        // SAFETY: a descriptor that nothing else owns.
+        (Self(server), unsafe { LinuxFd::from_raw(client.into_raw_fd()) })
+    }
+    fn say(&mut self, command: u32, tag: u32, values: &[u32]) {
+        let mut packet = Packet::new(command, tag);
+        values.iter().for_each(|&value| packet.u32(value));
+        self.0.write_all(packet.finish().unwrap()).unwrap();
+    }
+    /// Returns the channel and the payload of each packet that the client has sent.
+    fn heard(&mut self) -> Vec<(u32, Vec<u8>)> {
+        let mut bytes = Vec::new();
+        self.0.set_nonblocking(true).unwrap();
+        // it stops with an error when there isn't more for now
+        let _ = self.0.read_to_end(&mut bytes);
+        let mut packets = Vec::new();
+        let mut rest = &bytes[..];
+        while !rest.is_empty() {
+            let word = |i: usize| u32::from_be_bytes(rest[i * 4..i * 4 + 4].try_into().unwrap());
+            let end = HEADER + word(0) as usize;
+            packets.push((word(1), rest[HEADER..end].to_vec()));
+            rest = &rest[end..];
+        }
+        packets
+    }
+}
+
+/// Returns the command and the tag of a payload.
+fn command(payload: &[u8]) -> (u32, u32) {
+    let word = |i: usize| u32::from_be_bytes(payload[i..i + 4].try_into().unwrap());
+    (word(1), word(6))
+}
+
+/// Opens a stream that has been asked for 100 frames, forgetting what was said to do it.
+fn opened() -> (Server, PulseWireStream) {
+    let (mut server, socket) = Server::pair();
+    server.say(REPLY, 1, &[35]);
+    server.say(REPLY, 2, &[0]);
+    server.say(REPLY, 3, &[CHANNEL, 0, 400]);
+    let format = sample_format(SPEC.sample).unwrap();
+    let stream = PulseWireStream::connect(socket, SPEC, format, PulseConfig::INIT).unwrap();
+    let commands: Vec<_> = server.heard().iter().map(|(_, payload)| command(payload)).collect();
+    assert_eq!(commands, [(AUTH, 1), (SET_CLIENT_NAME, 2), (CREATE_PLAYBACK_STREAM, 3)]);
+    (server, stream)
+}
+
+#[test]
+fn pulse_wire_stream_opening_fails() {
+    let format = sample_format(SPEC.sample).unwrap();
+    let open = |answer: &dyn Fn(&mut Server)| {
+        let (mut server, socket) = Server::pair();
+        answer(&mut server);
+        PulseWireStream::connect(socket, SPEC, format, PulseConfig::INIT).map(|_| ())
+    };
+    // too old, with the flags of its high bits
+    assert_eq!(open(&|s| s.say(REPLY, 1, &[0x8000_000c])), Err(PulseWireError::Protocol));
+    assert_eq!(open(&|s| s.say(ERROR, 1, &[1])), Err(PulseWireError::Server(1)));
+    // a reply without what's needed
+    let short = |s: &mut Server| (1..=3).for_each(|tag| s.say(REPLY, tag, &[35]));
+    assert_eq!(open(&short), Err(PulseWireError::Protocol));
+}
+
+#[test]
+fn pulse_wire_stream_requests() {
+    let (mut server, mut stream) = opened();
+    assert_eq!(stream.writable_frames(), Ok(100));
+    server.say(REQUEST, u32::MAX, &[CHANNEL, 80]);
+    server.say(REQUEST, u32::MAX, &[CHANNEL + 1, 4000]); // of another stream
+    server.say(UNDERFLOW, u32::MAX, &[CHANNEL, 0]);
+    assert_eq!((stream.writable_frames(), stream.underflows()), (Ok(120), 1));
+
+    // only what it has asked for is sent, in whole frames, without tags
+    assert_eq!(stream.try_write_from(&[1i16; 250]), Ok(120));
+    assert_eq!(stream.try_write_from(&[1i16; 250]), Ok(0));
+    let heard = server.heard();
+    assert_eq!(heard.len(), 1);
+    assert_eq!(heard[0], (CHANNEL, 1i16.to_ne_bytes().repeat(240)));
+}
+
+#[test]
+fn pulse_wire_stream_drain() {
+    let (mut server, mut stream) = opened();
+    // running out of samples is expected then
+    server.say(UNDERFLOW, u32::MAX, &[CHANNEL, 0]);
+    server.say(REPLY, 4, &[]);
+    assert_eq!((stream.drain(), stream.underflows()), (Ok(()), 0));
+    assert_eq!(command(&server.heard()[0].1), (DRAIN_PLAYBACK_STREAM, 4));
+}
+
+#[test]
+fn pulse_wire_stream_ends() {
+    let (mut server, mut stream) = opened();
+    server.say(PLAYBACK_STREAM_KILLED, u32::MAX, &[CHANNEL]);
+    assert_eq!(stream.writable_frames(), Err(PulseWireError::Closed));
+
+    let (mut server, mut stream) = opened();
+    server.say(ERROR, u32::MAX, &[5]);
+    assert_eq!(stream.writable_frames(), Err(PulseWireError::Server(5)));
+
+    let (server, mut stream) = opened();
+    drop(server);
+    assert_eq!(stream.writable_frames(), Err(PulseWireError::Closed));
+    // and writing to it doesn't raise a signal
+    let (server, mut stream) = opened();
+    drop(server);
+    is! { stream.discard().is_ok(), panic!("sent to a closed connection") }
 }
