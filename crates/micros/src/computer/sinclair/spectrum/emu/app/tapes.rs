@@ -6,7 +6,7 @@ use super::{
     host::{self, prelude::*},
     volume::Volume,
 };
-use core::cell::OnceCell;
+use core::{cell::OnceCell, ops::Range};
 use devela::{EventKey, Key, KeyPad, KeyState, is};
 
 /// The extension of the tapes.
@@ -261,8 +261,7 @@ impl Menu {
         let width = cols.min(Self::WIDTH);
         // with everything there are 9 lines more
         let shown = rows.saturating_sub(5 + Self::HELP.len()).clamp(3, Self::ENTRIES);
-        let last = (self.entries.len()).saturating_sub(shown);
-        let first = self.selected.saturating_sub(shown / 2).min(last);
+        let first = shown_part(self.selected, self.entries.len(), shown).start;
 
         let of = is![self.entries.is_empty(), 0, self.selected + 1];
         let title = format!("Insert a tape ({of} of {})", self.entries.len());
@@ -298,8 +297,13 @@ fn expand(text: &str) -> String {
     }
     text.into()
 }
+/// Returns which rows of a list to show when they don't fit, around the selected one.
+pub(super) fn shown_part(selected: usize, len: usize, room: usize) -> Range<usize> {
+    let first = selected.saturating_sub(room / 2).min(len.saturating_sub(room));
+    first..len.min(first + room)
+}
 /// Leaves only what fits of a text, without its end.
-fn cut_end(text: &str, width: usize) -> String {
+pub(super) fn cut_end(text: &str, width: usize) -> String {
     is! { text.chars().count() <= width, return text.into() }
     let start: String = text.chars().take(width.saturating_sub(3)).collect();
     start + "..."

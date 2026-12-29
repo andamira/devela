@@ -60,6 +60,10 @@ impl Player {
         is![let State::Lost { error, next } = &self.state, Some((error, next.is_some())), None]
     }
 
+    /// Tries it again now, if it isn't open.
+    pub(crate) fn retry(&mut self) {
+        is! { self.error().is_some(), self.open(None) }
+    }
     /// Opens it again if it's time to do it, and returns what there is to tell.
     pub(crate) fn update(&mut self, now: Duration) -> Option<String> {
         if let State::Lost { next: Some([at, waited]), .. } = self.state
@@ -147,6 +151,14 @@ mod _test {
         }
         assert_eq!((now - start, opened()), (S * 63, 4 + 6));
         assert_eq!(player.error(), Some(("no server", false)));
+        // and it can still be asked
+        player.retry();
+        assert_eq!(player.update(now).as_deref(), Some("No sound: no server"));
+        assert_eq!(player.wait(now), None);
+        WORKS.store(0, Relaxed);
+        player.retry();
+        assert_eq!((player.update(now), player.wait(now)), (None, Some(SETTLED)));
+        assert_eq!(player.update(now + S).as_deref(), Some("The sound is back"));
     }
     #[test]
     fn never_there() {

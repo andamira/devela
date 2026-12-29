@@ -94,7 +94,7 @@ impl Spectrum48Window {
         let picture = self.describe();
         let row = Self::ROW * self.text_dot();
         let room = [self.columns(), (self.size[1] / row).saturating_sub(self.status)];
-        match session.page(&picture, None, room) {
+        match session.page(room) {
             Some(lines) => self.draw_page(&lines),
             None => self.draw_picture(session.picture()),
         }

@@ -127,9 +127,9 @@ impl View {
     pub(super) fn draw(&mut self, session: &Session<'_>) -> Result<&[u8], Box<dyn Error>> {
         self.render.clear_buffer();
         self.render.try_push_str("\x1b[?2026h")?; // everything at once
-        let (picture, style) = (self.describe(), self.shape.style.name());
+        let picture = self.describe();
         let room = [self.width(), self.frame.height() - self.status];
-        if let Some(lines) = session.page(&picture, Some(style), room) {
+        if let Some(lines) = session.page(room) {
             (0..room[1]).for_each(|y| self.draw_text("", 0, y, TermStyle::default()));
             let widest = lines.iter().map(|line| line.chars().count()).max().unwrap_or(0);
             let x = self.width().saturating_sub(widest) / 2;

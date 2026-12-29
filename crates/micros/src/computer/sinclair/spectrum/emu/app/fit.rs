@@ -29,12 +29,6 @@ impl Scale {
     pub(super) fn from_name(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|scale| scale.name() == name)
     }
-    pub(super) const fn next(self) -> Self {
-        match self {
-            Self::Integer => Self::Fill,
-            Self::Fill => Self::Integer,
-        }
-    }
 }
 
 /// Returns the size in dots of a picture, as big as possible in the `room` available.
@@ -184,7 +178,6 @@ mod _test {
     fn scale_names() {
         for scale in Scale::ALL {
             assert_eq!(Scale::from_name(scale.name()), Some(scale));
-            assert_eq!(scale.next().next(), scale);
         }
     }
     #[test]

@@ -120,8 +120,24 @@ It needs a profile with `panic = "abort"`, like that one.
 
 ## While it runs
 
-`F1` shows the keys with their current state, and the size of the tape.
-The machine is stopped until any key is pressed.
+`F1` opens the menu, with the machine stopped until `Escape` closes it:
+
+```text
+> Style             octant                      F9
+  Scale             integer                     F3
+  Border            auto                        F4
+  ...
+  Reset the machine
+  Quit                                         F10
+
+sixel  [octant]  sextant  quadrant  half
+Not here: kitty
+```
+
+- Up and down choose a row, and left and right change its value. `Enter` does it.
+- Below it shows the possible values, and which ones the terminal doesn't support.
+- If the sound is lost it tells why, and `Enter` tries it again.
+- The keys at the right do the same without the menu. `Tab` shows all of them.
 
 `F12` or `Insert` opens a menu to insert a tape, or to take it out. Write a part of the
 name to find it, or move with the arrows: left goes to the directory above.
@@ -134,7 +150,7 @@ name to find it, or move with the arrows: left goes to the directory above.
 It has the border of a television, except with `--border none`.
 
 `F2` or `--no-status` hides the status, which still appears for a while when something changes:
-`game.tap · F1 help · tape 0:12/4:38 playing turbo · 3x · 960×720`
+`game.tap · F1 menu · tape 0:12/4:38 playing turbo · 3x · 960×720`
 - What is running, and where the tape is.
 - How many dots there are for each pixel. Under 1 some pixels are lost.
 - The size of the window. Terminals [tell more](#in-the-terminal).
@@ -158,7 +174,7 @@ it's reduced if it doesn't fit.
 
 ## In the terminal
 
-`F9` changes how the picture is drawn, among the ways that the terminal supports:
+`F9`, or the menu, changes how the picture is drawn, among the ways that the terminal supports:
 
 | `--style` | Size of the picture, in cells | |
 | --- | --- | --- |
@@ -201,7 +217,7 @@ as long as the terminal repeats it. Only one key can be held at a time, and Ctrl
 | Escape / Caps Lock | EDIT / CAPS LOCK |
 | Tab / Pause | Extended mode / BREAK |
 | Keypad | Digits and arithmetic |
-| F1 / F2 | Help / show or hide the status |
+| F1 / F2 | Menu / show or hide the status |
 | F3 / F4 | Scale / border |
 | F5 / F6 | Play or pause / rewind tape |
 | F7 / F8 | Automatic transport / turbo |

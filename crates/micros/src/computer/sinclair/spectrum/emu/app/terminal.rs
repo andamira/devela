@@ -88,16 +88,21 @@ where
         session.set_releases(releases);
 
         let in_tmux = host::variable("TMUX").is_some();
-        let mut style = self.style.unwrap_or_else(|| Style::best(caps, in_tmux));
-        let shape = |style, session: &Session<'_>| Shape { style, framing: session.framing() };
-        let mut view = View::new(size, shape(style, &session))?;
+        let best = self.style.unwrap_or_else(|| Style::best(caps, in_tmux));
+        let styles = Style::ALL.map(|style| (style.name(), style.is_supported(caps)));
+        session.set_styles(styles, best.name());
+        let shape = |session: &Session<'_>| Shape {
+            style: session.style().and_then(Style::from_name).unwrap_or(best),
+            framing: session.framing(),
+        };
+        let mut view = View::new(size, shape(&session))?;
         let mut next_draw = host::now();
         let mut pending = Change::Layout;
         let result = 'show: loop {
             pending = pending.max(session.advance()?);
             is! { pending == Change::Quit, break Ok(()) }
             if pending == Change::Layout {
-                view.change(size, shape(style, &session), &session)?;
+                view.change(size, shape(&session), &session)?;
                 pending = Change::Picture;
             }
             let now = host::now();
@@ -141,12 +146,6 @@ where
                         Change::None
                     }
                     EventKind::Key(key) => match key.semantic {
-                        Key::Fn(9) if !session.is_stopped() => {
-                            is! { key.state != KeyState::Press, continue }
-                            style = style.next(caps);
-                            session.tell(format!("Style {}", style.name()));
-                            Change::Layout
-                        }
                         // Some terminals keep F10 for their menu.
                         Key::Char('\\') if key.mods.has_control() => {
                             is! { key.state != KeyState::Press, continue }

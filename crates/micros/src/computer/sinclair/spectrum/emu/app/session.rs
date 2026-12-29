@@ -10,8 +10,9 @@ use super::{
     host::{self, file_name, prelude::*},
     info::{Info, describe_new_tape},
     layout::{Border, Framing},
+    menu::{self, Choices, Item},
     sound::{self, Player},
-    tapes::{Choice, Media, Menu},
+    tapes::{self, Choice, Media},
     volume::Volume,
 };
 use core::mem;
@@ -72,8 +73,8 @@ pub enum Spectrum48Change {
 /// What is shown over the picture, with the machine stopped until it's closed.
 enum Overlay {
     None,
-    Help,
-    Tape(Box<Menu>),
+    Menu,
+    Tape(Box<tapes::Menu>),
     Quit,
 }
 
@@ -111,7 +112,7 @@ impl Still<'_> {
 #[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum/emu", struct Spectrum48Session) }]
 ///
 /// It has the machine, or a still picture, and everything around it: the keys of the
-/// emulator, the status, the help, the menu of the tapes and the sound.
+/// emulator, the status, the menus and the sound.
 ///
 /// A [frontend][crate::Spectrum48Frontend] repeats this:
 /// 1. [`advance`][Self::advance] it.
@@ -127,7 +128,10 @@ pub struct Spectrum48Session<'a> {
     framing: Framing,
     /// Whether the status is always shown.
     status: bool,
+    /// The ways of drawing it, if the frontend has more than one.
+    styles: Option<Choices>,
     overlay: Overlay,
+    menu: menu::Menu,
     /// Whether it's stopped with the picture at sight.
     paused: bool,
     volume: Volume,
@@ -188,7 +192,9 @@ impl<'a> Spectrum48Session<'a> {
             tape: None,
             framing: options.framing,
             status: !options.no_status,
+            styles: None,
             overlay: Overlay::None,
+            menu: menu::Menu::default(),
             paused: false,
             volume: Volume::default(),
             player: None,
@@ -246,20 +252,16 @@ impl<'a> Spectrum48Session<'a> {
     #[must_use]
     pub fn status(&self, picture: &str) -> String {
         let shown = self.is_status_shown();
-        is![shown, self.info(picture, None).status(), String::new()]
+        is![shown, self.info(picture).status(), String::new()]
     }
-    /// Returns the lines to show instead of the picture, if any: the help or a menu.
+    /// Returns the lines of the menu to show instead of the picture, if there's any open.
     ///
     /// They should fit in a `room` with some columns and rows.
     #[must_use]
-    pub fn page(
-        &self,
-        picture: &str,
-        style: Option<&str>,
-        room: [usize; 2],
-    ) -> Option<Vec<String>> {
+    pub fn page(&self, room: [usize; 2]) -> Option<Vec<String>> {
         match &self.overlay {
-            Overlay::Help => Some(self.info(picture, style).help()),
+            Overlay::Menu if self.menu.keys => Some(self.info("").keys()),
+            Overlay::Menu => Some(self.menu.page(&self.name, &self.info("").rows(), room)),
             Overlay::Tape(menu) => Some(menu.page(room)),
             Overlay::None | Overlay::Quit => None,
         }
@@ -267,13 +269,14 @@ impl<'a> Spectrum48Session<'a> {
     fn is_status_shown(&self) -> bool {
         self.status || self.paused || self.message.is_some()
     }
-    fn info<'b>(&'b self, picture: &'b str, style: Option<&'b str>) -> Info<'b, 'a> {
-        let Self { ref name, framing, releases, .. } = *self;
+    fn info<'b>(&'b self, picture: &'b str) -> Info<'b, 'a> {
+        let Self { ref name, framing, status, releases, .. } = *self;
         Info {
             name,
             picture,
             framing,
-            style,
+            styles: self.styles.as_ref(),
+            status,
             host: self.host(),
             paused: self.paused,
             volume: self.player.as_ref().map(|_| self.volume),
@@ -287,6 +290,19 @@ impl<'a> Spectrum48Session<'a> {
     /// Sets whether it's known when the keys are released. By default it is.
     pub fn set_releases(&mut self, releases: bool) {
         self.releases = releases;
+    }
+    /// Sets the ways that the frontend has of drawing the picture, whether each one
+    /// is possible, and which one is used. They can be changed with F9 or in the menu.
+    pub(super) fn set_styles(
+        &mut self,
+        styles: impl IntoIterator<Item = (&'static str, bool)>,
+        chosen: &str,
+    ) {
+        self.styles = Some(Choices::new(styles, chosen));
+    }
+    /// Returns the name of the style that is used, if there's more than one.
+    pub(super) fn style(&self) -> Option<&'static str> {
+        self.styles.as_ref().map(Choices::chosen)
     }
     /// Shows a message for a while.
     pub fn tell(&mut self, message: impl Into<String>) -> Change {
@@ -380,11 +396,7 @@ impl<'a> Spectrum48Session<'a> {
                 let choice = menu.key(key);
                 return self.choose(choice);
             }
-            Overlay::Help => {
-                is! { !pressed, return Change::None }
-                self.overlay = Overlay::None;
-                return Change::Layout;
-            }
+            Overlay::Menu => return self.menu_key(key),
             Overlay::Quit => {
                 match key.semantic {
                     Key::Char('y' | 'Y') if pressed => return Change::Quit,
@@ -397,32 +409,15 @@ impl<'a> Spectrum48Session<'a> {
         let function = is![let Key::Fn(_) = key.physical, key.physical, key.semantic];
         if pressed {
             match function {
-                Key::Fn(1) => return self.stop(Overlay::Help),
-                Key::Fn(2) => {
-                    self.status = !self.status;
-                    self.message = None;
-                    return Change::Layout;
+                Key::Fn(1) => {
+                    self.menu.keys = false;
+                    return self.stop(Overlay::Menu);
                 }
-                Key::Fn(3 | 4) => {
-                    self.framing.key(function);
-                    let Framing { scale, border } = self.framing;
-                    self.tell(match function {
-                        Key::Fn(3) => format!("Scale {}", scale.name()),
-                        _ => format!("Border {}", border.name()),
-                    });
-                    return Change::Layout;
-                }
-                Key::Fn(11) => {
-                    let message = match self.save_picture() {
-                        Ok(path) => format!("Saved {path}"),
-                        Err(error) => format!("Not saved: {error}"),
-                    };
-                    return self.tell(message);
-                }
-                Key::Fn(10) if self.host().is_some() => return self.stop(Overlay::Quit),
-                Key::Fn(10) => return Change::Quit,
                 Key::Escape | Key::Char('q') if self.host().is_none() => return Change::Quit,
                 _ => {}
+            }
+            if let Some(change) = Item::from_key(function).and_then(|item| self.shortcut(item)) {
+                return change;
             }
         }
         // The ones of the keypad are digits of the Spectrum, also without Num Lock.
@@ -431,24 +426,140 @@ impl<'a> Spectrum48Session<'a> {
             return self.pause(!self.paused);
         }
         if !keypad && key.state != KeyState::Release && self.player.is_some() {
-            match key.semantic {
-                Key::PageUp | Key::PageDown => self.volume.change(key.semantic == Key::PageUp),
-                Key::End if pressed => self.volume.mute(),
-                _ => return self.machine_key(key, function),
+            if self.volume_key(key) {
+                return self.tell(format!("Volume: {}", self.volume.describe()));
             }
-            return self.tell(format!("Volume: {}", self.volume.describe()));
         }
         self.machine_key(key, function)
+    }
+    /// Changes the volume, if it's one of its keys.
+    fn volume_key(&mut self, key: EventKey) -> bool {
+        match key.semantic {
+            Key::PageUp | Key::PageDown => self.volume.change(key.semantic == Key::PageUp),
+            Key::End if key.state == KeyState::Press => self.volume.mute(),
+            _ => return false,
+        }
+        true
+    }
+    /// Handles a key while the menu is open.
+    fn menu_key(&mut self, key: EventKey) -> Change {
+        use menu::Action;
+        let pressed = key.state == KeyState::Press;
+        // The keys that do the same without the menu also work there.
+        let item = Item::from_key(is![let Key::Fn(_) = key.physical, key.physical, key.semantic]);
+        let rows = self.info("").rows();
+        let item = item.filter(|item| pressed && rows.iter().any(|row| row.item == *item));
+        let action = match item {
+            Some(item @ (Item::Save | Item::Tape | Item::Quit)) => Action::Do(item),
+            Some(item) => Action::Change(item, true),
+            None => self.menu.key(key, &rows),
+        };
+        match action {
+            Action::None => {
+                let changes = key.state != KeyState::Release && self.player.is_some();
+                is![changes && self.volume_key(key), Change::Picture, Change::None]
+            }
+            Action::Show => Change::Picture,
+            Action::Close => {
+                self.overlay = Overlay::None;
+                Change::Layout
+            }
+            // The menu already shows how they are.
+            Action::Change(item, forward) => {
+                self.change(item, forward);
+                item.effect()
+            }
+            Action::Do(item) => self.act(item),
+        }
+    }
+    /// Does what a function key does without the menu, if it's possible.
+    fn shortcut(&mut self, item: Item) -> Option<Change> {
+        match item {
+            Item::Save | Item::Tape | Item::Quit => {
+                is! { item == Item::Tape && self.media.is_none(), return None }
+                Some(self.act(item))
+            }
+            Item::Status => {
+                self.change(item, true);
+                self.message = None;
+                Some(Change::Layout)
+            }
+            _ => {
+                let message = self.change(item, true)?;
+                Some(self.tell(message).max(item.effect()))
+            }
+        }
+    }
+    /// Changes a value to the next one, or to the previous one, returning what to tell.
+    ///
+    /// Without doing anything, it returns `None` if there isn't such a value.
+    fn change(&mut self, item: Item, forward: bool) -> Option<String> {
+        Some(match item {
+            Item::Style => {
+                let styles = self.styles.as_mut()?;
+                styles.change(forward);
+                format!("Style {}", styles.chosen())
+            }
+            Item::Scale => {
+                self.framing.change_scale(forward);
+                format!("Scale {}", self.framing.scale.name())
+            }
+            Item::Border => {
+                self.framing.change_border(forward);
+                format!("Border {}", self.framing.border.name())
+            }
+            Item::Status => {
+                self.status = !self.status;
+                is![self.status, "Status shown", "Status hidden"].into()
+            }
+            Item::Volume => {
+                self.volume.change(forward);
+                format!("Volume: {}", self.volume.describe())
+            }
+            Item::TapeSpeed => self.host_mut()?.tape_key(Key::Fn(8))?.into(),
+            Item::TapeStart => self.host_mut()?.tape_key(Key::Fn(7))?.into(),
+            _ => return None,
+        })
+    }
+    /// Does an item of the menu. For a value it's the same as changing it.
+    fn act(&mut self, item: Item) -> Change {
+        match item {
+            Item::Volume => self.volume.mute(),
+            Item::Sound => {
+                is! { let Some(player) = &mut self.player, player.retry() }
+            }
+            Item::Tape => {
+                let inserted = self.host().is_some_and(|host| host.machine.bus.tape.is_some());
+                let menu = tapes::Menu::new(self.tape.as_deref(), inserted);
+                return self.stop(Overlay::Tape(Box::new(menu)));
+            }
+            Item::Save => {
+                return self.tell(match self.save_picture() {
+                    Ok(path) => format!("Saved {path}"),
+                    Err(error) => format!("Not saved: {error}"),
+                });
+            }
+            Item::Reset => {
+                is! { let Some(host) = self.host_mut(), host.reset() }
+                (self.overlay, self.paused) = (Overlay::None, false);
+                self.tell("The machine starts again");
+                return Change::Layout;
+            }
+            Item::Quit => {
+                is! { self.host().is_none(), return Change::Quit }
+                return self.stop(Overlay::Quit);
+            }
+            _ => {
+                self.change(item, true);
+            }
+        }
+        item.effect()
     }
     /// Handles a key that isn't for the session.
     fn machine_key(&mut self, key: EventKey, function: Key) -> Change {
         let pressed = key.state == KeyState::Press;
         let insert = key.semantic == Key::Insert && !matches!(key.physical, Key::Pad(_));
-        if pressed && (insert || function == Key::Fn(12)) && self.media.is_some() {
-            let inserted = self.host().is_some_and(|host| host.machine.bus.tape.is_some());
-            let menu = Menu::new(self.tape.as_deref(), inserted);
-            return self.stop(Overlay::Tape(Box::new(menu)));
-        }
+        is! { pressed && insert && self.media.is_some(), return self.act(Item::Tape) }
         let (releases, paused) = (self.releases, self.paused);
         let Some(host) = self.host_mut() else { return Change::None };
         if pressed && let Some(message) = host.tape_key(function) {
@@ -545,7 +656,7 @@ mod _test {
         let mut session = Session::live(host, media, None, options);
         let keys = |s: &Session<'_>| s.host().unwrap().keyboard.keys();
         assert!(session.wait().is_some());
-        for overlay in [Key::Fn(1), Key::Fn(10)] {
+        for overlay in [Key::Fn(1), Key::Fn(12), Key::Fn(10)] {
             press(&mut session, Key::Char('a'));
             assert_eq!(keys(&session), SpectrumKeys::NONE.with(SpectrumKey::A));
             assert_eq!(press(&mut session, overlay), Change::Layout);
@@ -554,13 +665,96 @@ mod _test {
             thread::sleep(Spectrum48Host::FRAME * 2);
             assert_eq!(session.advance(), Ok(Change::None));
             assert_eq!(session.host().unwrap().frames(), frames);
-            assert_eq!(session.is_asking(), session.page("", None, [80, 25]).is_none());
-            assert_eq!(press(&mut session, Key::Fn(10)) == Change::None, session.is_asking());
-            is! { session.is_asking(), { press(&mut session, Key::Char('n')); } }
-            assert!(!session.is_asking() && session.page("", None, [80, 25]).is_none());
+            assert_eq!(session.is_asking(), session.page([80, 25]).is_none());
+            assert_eq!(press(&mut session, Key::Char('x')) == Change::None, overlay != Key::Fn(12));
+            assert_eq!(press(&mut session, Key::Escape), Change::Layout);
+            assert!(!session.is_stopped() && session.page([80, 25]).is_none());
         }
         press(&mut session, Key::Fn(10));
         assert_eq!(press(&mut session, Key::Char('y')), Change::Quit);
+    }
+    #[test]
+    fn changed_from_the_menu() {
+        let (rom, mut ram) = ([0; 0x4000], [0; 0xC000]);
+        let mut machine = Spectrum48Machine::boot(&rom, &mut ram);
+        machine.bus.tape = Some(SpectrumTape::new(&[2, 0, 0, 0]).unwrap());
+        let shelf = Shelf::default();
+        let media = Media {
+            name: "BASIC",
+            tape: Some("a.tap"),
+            shelf: &shelf,
+            volume: Volume::default(),
+        };
+        // the sound doesn't work the first time
+        let player = Player::new(|queue| {
+            use core::sync::atomic::{AtomicBool, Ordering::Relaxed};
+            static WORKS: AtomicBool = AtomicBool::new(false);
+            is! { !WORKS.swap(true, Relaxed), queue.fail("no server") }
+            true
+        });
+        let options = Options::default();
+        let mut session = Session::live(Spectrum48Host::new(machine), media, player, options);
+        session.set_styles([("a", false), ("b", true), ("c", true)], "b");
+        session.advance().unwrap();
+        assert_eq!(session.message(), Some("No sound: no server"));
+
+        /// Selects an item from the top, and returns its value and how it's explained.
+        fn select(session: &mut Session<'_>, item: &str) -> String {
+            for _ in 0..20 {
+                let page = session.page([80, 40]).unwrap();
+                let at = page.iter().position(|line| line.starts_with('>')).unwrap();
+                let end = at + page[at..].iter().position(String::is_empty).unwrap();
+                if page[at][2..].starts_with(item) {
+                    let value = page[at].get(20..).unwrap_or_default().split("  ").next().unwrap();
+                    return format!("{value}|{}|{}", page[end + 1], page[end + 2]);
+                }
+                press(session, Key::Down);
+            }
+            panic!("{item} isn't there");
+        }
+        assert_eq!(press(&mut session, Key::Fn(1)), Change::Layout);
+        assert_eq!(select(&mut session, "Style"), "b|[b]  c|Not here: a");
+        assert_eq!(press(&mut session, Key::Right), Change::Layout);
+        assert_eq!((session.style(), session.message()), (Some("c"), None));
+        assert_eq!(
+            select(&mut session, "Border"),
+            "auto|[auto]  full  thin  none|What is left around the screen, as big as possible"
+        );
+        press(&mut session, Key::Left);
+        assert_eq!((session.framing().border, session.is_stopped()), (Border::None, true));
+        // the keys of always work too, and everything stays in sight
+        press(&mut session, Key::Fn(8));
+        assert!(session.host().unwrap().is_tape_turbo());
+        assert_eq!(
+            select(&mut session, "Tape speed"),
+            "full|normal  [full]|Of the machine, while it plays"
+        );
+        press(&mut session, Key::PageUp);
+        assert_eq!(
+            select(&mut session, "Volume"),
+            "50%|Left is softer, and right is louder|Enter mutes it"
+        );
+        press(&mut session, Key::Enter);
+        assert!(select(&mut session, "Volume").starts_with("muted|"));
+        assert_eq!(select(&mut session, "Sound"), "none|no server|Enter tries again");
+        press(&mut session, Key::Enter);
+        assert_eq!(select(&mut session, "Sound"), "on||");
+        // the other page
+        press(&mut session, Key::Tab);
+        assert!(session.page([80, 40]).unwrap().iter().any(|line| line.contains("Caps Shift")));
+        press(&mut session, Key::Tab);
+        // it starts again, with its tape
+        thread::sleep(Spectrum48Host::FRAME * 2);
+        select(&mut session, "Reset");
+        press(&mut session, Key::Enter);
+        let host = session.host().unwrap();
+        assert!(!session.is_stopped() && host.machine.bus.tape.is_some());
+        assert_eq!(session.message(), Some("The machine starts again"));
+        // the menu is where it was, and it takes to the others
+        press(&mut session, Key::Fn(1));
+        assert!(session.page([80, 40]).unwrap().iter().any(|line| line.starts_with("> Reset")));
+        press(&mut session, Key::Fn(10));
+        assert!(session.is_asking());
     }
     #[test]
     fn paused_machine() {
@@ -579,14 +773,14 @@ mod _test {
         assert_eq!(session.status("1x"), "");
         assert_eq!(press(&mut session, Key::Home), Change::Layout);
         // it's told, although the status is hidden
-        assert_eq!(session.status("1x"), "BASIC · paused, Home continues · F1 help · 1x");
+        assert_eq!(session.status("1x"), "BASIC · paused, Home continues · F1 menu · 1x");
         assert_eq!((session.wait(), session.is_stopped()), (None, false));
         press(&mut session, Key::Char('a'));
         thread::sleep(Spectrum48Host::FRAME * 2);
         assert_eq!(session.advance(), Ok(Change::None));
         let host = session.host().unwrap();
         assert_eq!((host.frames(), host.keyboard.keys()), (0, SpectrumKeys::NONE));
-        // it's still paused after the help
+        // it's still paused after the menu
         press(&mut session, Key::Fn(1));
         press(&mut session, Key::Escape);
         assert_eq!(session.wait(), None);

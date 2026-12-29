@@ -11,6 +11,7 @@ mod fit;
 mod host;
 mod info;
 mod layout;
+mod menu;
 mod program;
 mod session;
 mod sound;

@@ -225,7 +225,7 @@ fn help<F: Frontend>(name: &str, styles: [&str; 2]) -> String {
         F::PLACE
     );
     text += &args::describe(&groups::<F>(), styles);
-    text += "\nPress F1 while it runs to see its keys.\n";
+    text += "\nPress F1 while it runs to see its menu, and its keys.\n";
     text
 }
 

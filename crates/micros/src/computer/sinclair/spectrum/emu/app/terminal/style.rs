@@ -40,7 +40,7 @@ impl Style {
     }
 
     /// Whether the terminal says that it can show it. There's no way to ask about characters.
-    fn is_supported(self, caps: TermCaps) -> bool {
+    pub(super) fn is_supported(self, caps: TermCaps) -> bool {
         match self {
             Self::Kitty => caps.has(TermCap::KittyImage),
             Self::Sixel => caps.has(TermCap::Sixel),
@@ -57,12 +57,6 @@ impl Style {
         // Many fonts still don't have the octants.
         images.clone().find(|s| s.is_supported(caps)).unwrap_or(Self::Tile(TermTile::Quadrant))
     }
-    /// Returns the next one among the supported.
-    pub(super) fn next(self, caps: TermCaps) -> Self {
-        let at = Self::ALL.iter().position(|&style| style == self).unwrap_or(0);
-        let mut others = Self::ALL.into_iter().cycle().skip(at + 1);
-        others.find(|style| style.is_supported(caps)).unwrap_or(self)
-    }
 }
 
 #[cfg(test)]
@@ -73,8 +67,6 @@ fn styles() {
     assert_eq!([best(none, false), best(sixel, false)], ["quadrant", "sixel"]);
     let both = sixel.with_cap(TermCap::KittyImage);
     assert_eq!([best(both, false), best(both, true)], ["kitty", "sixel"]);
-    assert_eq!(Style::Tile(TermTile::Half).next(none).name(), "octant");
-    assert_eq!(Style::Tile(TermTile::Half).next(sixel).name(), "sixel");
     for style in Style::ALL {
         assert_eq!(Style::from_name(style.name()), Some(style));
     }

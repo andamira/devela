@@ -731,7 +731,8 @@ while making its foundations lighter and more independently usable.
     or without it with `emu_pulse_wire`. It comes back when the server restarts.
   - save the screen as `.png`, `.ppm` or `.scr`, or the sound as `.wav`, without showing anything.
   - pause the machine, and save the picture as `.png`, while running.
-  - show the keys and the options with `F1` and `--help`.
+  - change the settings, reset the machine and show the keys in a menu, with `F1`.
+  - show the options with `--help`.
 - `devela-spectrum-x11`: runs in a Linux X11 window. Needs `std`.
 - `devela-spectrum-tui`: runs in a Linux terminal.
   - draws with Kitty images, sixels, octants, sextants, quadrants or half blocks.

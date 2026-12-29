@@ -51,18 +51,21 @@ cargo run --release -p devela_extend --bin devela-spectrum-crossterm \
     -F emu_crossterm,emu_roms,cpal_pulseaudio -- game.tap
 ```
 
-It has the same keys, options and styles as `devela-spectrum-tui`. The differences are:
+On Linux it can also use `devela_micros/emu_pulse_wire` instead of `cpal_pulseaudio`,
+that speaks with PulseAudio or PipeWire without any library.
+
+It has the same menu, keys, options and styles as `devela-spectrum-tui`. The differences are:
 
 | | `devela-spectrum-tui` | `devela-spectrum-crossterm` |
 | --- | --- | --- |
-| Systems | Linux | Those of Crossterm. Only tested on Linux. |
+| Systems | Linux | Those of Crossterm. Tested on Linux, and on Windows only with Wine. |
 | Needs `std` | No, and it can be a static executable. | Yes |
-| Sound | PulseAudio | `cpal`, that keeps asking for samples while the machine is stopped, using some CPU. |
+| Sound | PulseAudio | With `cpal`, that keeps asking for samples while the machine is stopped, using some CPU. |
 | If a signal ends it | It leaves the terminal as it was. | It doesn't, and `reset` may be needed. |
 
 On Windows it can't ask the terminal what it supports. This means that it doesn't choose
-images by itself, that has to be done with `--style` or F9, and that it supposes cells
-of 8×16 pixels for them. Crossterm doesn't support there the Kitty keyboard protocol.
+images by itself, or offers them in the menu, that has to be done with `--style`,
+and that it supposes cells of 8×16 pixels for them. Crossterm doesn't support there the Kitty keyboard protocol.
 It tells when the keys are released, but never Shift or Control on their own,
 so the keys are handled like in the terminals without that protocol.
 

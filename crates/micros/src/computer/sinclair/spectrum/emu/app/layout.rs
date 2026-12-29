@@ -5,9 +5,10 @@
 use super::{
     fit::{Scale, exact, fit},
     host::prelude::*,
+    menu::Choices,
 };
 use core::{iter, ops::Range};
-use devela::{Key, is};
+use devela::is;
 use devela_micros::Spectrum48Picture;
 
 /// The size of the screen inside the border, in pixels.
@@ -51,14 +52,23 @@ impl Framing {
         }
         Ok(())
     }
-    /// Changes the scale with F3 and the border with F4, returning whether it was one of them.
-    pub(super) fn key(&mut self, key: Key) -> bool {
-        match key {
-            Key::Fn(3) => self.scale = self.scale.next(),
-            Key::Fn(4) => self.border = self.border.next(),
-            _ => return false,
-        }
-        true
+    pub(super) fn scales(self) -> Choices {
+        Choices::all(Scale::ALL.map(Scale::name), self.scale.name())
+    }
+    pub(super) fn borders(self) -> Choices {
+        Choices::all(Border::ALL.map(Border::name), self.border.name())
+    }
+    /// Changes the scale to the next one, or to the previous one.
+    pub(super) fn change_scale(&mut self, forward: bool) {
+        let mut scales = self.scales();
+        scales.change(forward);
+        self.scale = Scale::from_name(scales.chosen()).unwrap_or(self.scale);
+    }
+    /// Changes the border to the next one, or to the previous one.
+    pub(super) fn change_border(&mut self, forward: bool) {
+        let mut borders = self.borders();
+        borders.change(forward);
+        self.border = Border::from_name(borders.chosen()).unwrap_or(self.border);
     }
 }
 
@@ -88,14 +98,6 @@ impl Border {
     }
     pub(super) fn from_name(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|border| border.name() == name)
-    }
-    pub(super) const fn next(self) -> Self {
-        match self {
-            Self::Auto => Self::Full,
-            Self::Full => Self::Thin,
-            Self::Thin => Self::None,
-            Self::None => Self::Auto,
-        }
     }
 
     /// The cells at each side, and above and below, that can't be used for the screen.
@@ -329,14 +331,15 @@ mod _test {
         }
     }
     #[test]
-    fn framing_options_and_keys() {
+    fn framing_options() {
         let mut framing = Framing::default();
         assert_eq!(framing.option("--border", "thin"), Ok(()));
         assert_eq!(framing.option("--scale", "fill"), Ok(()));
         assert!(framing.option("--other", "").is_err());
         assert!(framing.option("--scale", "2").is_err() && framing.option("--border", "").is_err());
         assert_eq!(framing, Framing { border: Border::Thin, scale: Scale::Fill });
-        assert!(framing.key(Key::Fn(3)) && framing.key(Key::Fn(4)) && !framing.key(Key::Fn(5)));
+        framing.change_scale(true);
+        framing.change_border(true);
         assert_eq!(framing, Framing { border: Border::None, scale: Scale::Integer });
     }
 
@@ -453,12 +456,8 @@ mod _test {
     }
     #[test]
     fn names() {
-        let mut border = Border::Auto;
-        for expected in Border::ALL {
-            assert_eq!(border, expected);
+        for border in Border::ALL {
             assert_eq!(Border::from_name(border.name()), Some(border));
-            border = border.next();
         }
-        assert_eq!(border, Border::Auto);
     }
 }

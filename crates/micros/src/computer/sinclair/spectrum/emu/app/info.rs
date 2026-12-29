@@ -1,10 +1,12 @@
 //
-//! What is told to the user, the same in every frontend: the status and the help.
+//! What is told to the user, the same in every frontend: the status, the menu and the keys.
 //
 
 use super::{
+    fit::Scale,
     host::prelude::*,
-    layout::{Framing, Layout},
+    layout::{Border, Framing, Layout},
+    menu::{Choices, Item, Row},
     volume::Volume,
 };
 use devela::{Duration, is};
@@ -22,8 +24,10 @@ pub(super) struct Info<'a, 'h> {
     /// How the picture is shown, from the frontend.
     pub(super) picture: &'a str,
     pub(super) framing: Framing,
-    /// How it's drawn, if there's more than one way.
-    pub(super) style: Option<&'a str>,
+    /// The ways of drawing it, if there's more than one.
+    pub(super) styles: Option<&'a Choices>,
+    /// Whether the status is always shown.
+    pub(super) status: bool,
     /// The machine, if it's running.
     pub(super) host: Option<&'a Spectrum48Host<'h>>,
     /// Whether it's stopped with the picture at sight.
@@ -40,7 +44,7 @@ impl Info<'_, '_> {
     pub(super) fn status(&self) -> String {
         let mut parts = vec![self.name.to_owned()];
         is! { self.paused, parts.push("paused, Home continues".into()) }
-        parts.push("F1 help".into());
+        parts.push("F1 menu".into());
         if let Some(tape) = self.host.and_then(|host| host.machine.bus.tape.as_ref()) {
             let [at, end] = [tape.position(), tape.duration()].map(clock);
             let playing = is![tape.is_playing(), " playing", ""];
@@ -51,54 +55,100 @@ impl Info<'_, '_> {
         parts.join(SEPARATOR)
     }
 
-    /// Returns the lines of the help.
-    pub(super) fn help(&self) -> Vec<String> {
-        let mut lines = vec![self.name.to_owned(), String::new()];
-        let mut key = |key: &str, text: &str| lines.push(format!("{key:<13}{text}"));
-        key("F1", "This help");
-        key("F2", "Show or hide the status");
-        key("F3", &format!("Scale: {}", self.framing.scale.name()));
-        key("F4", &format!("Border: {}", self.framing.border.name()));
-        is! { let Some(style) = self.style, key("F9", &format!("Style: {style}")) }
-        key("F10", "Quit");
-        key("F11", "Save the picture in a file");
-        let Some(host) = self.host else {
-            key("Escape", "Quit");
-            return lines;
-        };
-        key("Home", is![self.paused, "Continue", "Pause"]);
-        key("", "");
-        if let Some(tape) = &host.machine.bus.tape {
-            let on = |on: bool| is![on, "on", "off"];
-            key("Tape", &describe_tape(tape));
-            key("F5", is![tape.is_playing(), "Pause", "Play"]);
-            key("F6", "Rewind");
-            key("F12, Insert", "Change it");
-            key("F7", &format!("Play when it's read: {}", on(tape.is_auto_play())));
-            key("F8", &format!("Full speed while it plays: {}", on(host.is_tape_turbo())));
-        } else {
-            key("Tape", "None");
-            key("F12, Insert", "Insert one");
+    /// Returns the rows of the menu, without the ones that don't make sense now.
+    pub(super) fn rows(&self) -> Vec<Row> {
+        let mut rows = vec![];
+        if let Some(styles) = self.styles {
+            rows.push(Row::choices(Item::Style, styles, &styles.describe_missing()));
         }
-        key("", "");
-        match self.volume {
-            Some(volume) => {
-                key("Volume", &volume.describe());
+        let Framing { scale, border } = self.framing;
+        let note = match scale {
+            Scale::Integer => "Every pixel is equal",
+            Scale::Fill => "It uses all the space",
+        };
+        rows.push(Row::choices(Item::Scale, &self.framing.scales(), note));
+        let note = match border {
+            Border::Auto => "What is left around the screen, as big as possible",
+            Border::Full => "The one of a television",
+            Border::Thin => "The least that is well visible",
+            Border::None => "",
+        };
+        rows.push(Row::choices(Item::Border, &self.framing.borders(), note));
+        let status = Choices::all(["shown", "hidden"], is![self.status, "shown", "hidden"]);
+        rows.push(Row::choices(
+            Item::Status,
+            &status,
+            "It also appears when there's something to tell",
+        ));
+        if let Some(host) = self.host {
+            self.machine_rows(host, &mut rows);
+        }
+        let note = "In the current directory, with a new name each time";
+        rows.push(Row::new(Item::Save, "", [note, ""]));
+        if self.host.is_some() {
+            let note = "What is running is lost. The tape stays";
+            rows.push(Row::new(Item::Reset, "", [note, ""]));
+        }
+        rows.push(Row::new(Item::Quit, "", [""; 2]));
+        rows
+    }
+    /// Adds the ones that need a machine.
+    fn machine_rows(&self, host: &Spectrum48Host<'_>, rows: &mut Vec<Row>) {
+        if let Some(volume) = self.volume {
+            let notes = ["Left is softer, and right is louder", "Enter mutes it"];
+            rows.push(Row::new(Item::Volume, &volume.describe(), notes));
+        }
+        let (value, notes) = match self.lost {
+            _ if self.volume.is_none() => ("none", ["This version doesn't have it", ""]),
+            None => ("on", [""; 2]),
+            Some((error, true)) => ("trying again", [error, "Enter tries now"]),
+            Some((error, false)) => ("none", [error, "Enter tries again"]),
+        };
+        rows.push(Row::new(Item::Sound, value, notes));
+        let Some(tape) = &host.machine.bus.tape else {
+            rows.push(Row::new(Item::Tape, "none", ["Enter inserts one", ""]));
+            return;
+        };
+        let notes = [&describe_tape(tape), "Enter changes it, or takes it out"];
+        rows.push(Row::new(Item::Tape, self.name, notes));
+        let speeds = ["normal", "full"];
+        let speeds = Choices::all(speeds, speeds[usize::from(host.is_tape_turbo())]);
+        rows.push(Row::choices(Item::TapeSpeed, &speeds, "Of the machine, while it plays"));
+        let starts = ["by itself", "by hand"];
+        let starts = Choices::all(starts, starts[usize::from(!tape.is_auto_play())]);
+        let note = is![tape.is_auto_play(), "When the machine reads it", "With F5"];
+        rows.push(Row::choices(Item::TapeStart, &starts, note));
+    }
+    /// Returns the lines of the keys.
+    pub(super) fn keys(&self) -> Vec<String> {
+        let mut lines = vec!["The keys".to_owned(), String::new()];
+        let mut key = |key: &str, text: &str| lines.push(format!("{key:<13}{text}"));
+        key("F1", "The menu");
+        key("F2", "Show or hide the status");
+        key("F3, F4", "Scale, border");
+        is! { self.styles.is_some(), key("F9", "Style") }
+        key("F10", "Quit");
+        key("F11", "Save the picture");
+        if self.host.is_some() {
+            key("Home", "Pause, or go on");
+            key("F5, F6", "Play or pause the tape, rewind it");
+            key("F7, F8", "How the tape starts, its speed");
+            key("F12, Insert", "Change the tape");
+            if self.volume.is_some() {
                 key("PgUp, PgDn", "Louder, softer");
                 key("End", "Mute");
-                if let Some((error, again)) = self.lost {
-                    let again = is![again, ", trying again", ""];
-                    key("Sound", &format!("None: {error}{again}"));
-                }
             }
-            None => key("Sound", "None"),
+            key("", "");
+            key("Shift", "Caps Shift");
+            key("Ctrl", "Symbol Shift");
+            key(is![self.releases, "Shift+Space", "Ctrl+C"], "Break");
+            key("Tab", "Extended mode");
+            key("Escape", "Edit");
+        } else {
+            key("Escape", "Quit");
         }
-        key("", "");
-        key("Shift", "Caps Shift");
-        key("Ctrl", "Symbol Shift");
-        key(is![self.releases, "Shift+Space", "Ctrl+C"], "Break");
-        key("Tab", "Extended mode");
-        key("Escape", "Edit");
+        lines.push(String::new());
+        lines.push("Here, Tab shows the menu and Escape closes it".into());
         lines
     }
 }
@@ -203,7 +253,8 @@ mod _test {
                 name: "a.tap",
                 picture: "2x",
                 framing: Framing::default(),
-                style: None,
+                styles: None,
+                status: true,
                 host: Some(host),
                 paused: false,
                 volume: Some(Volume::default()),
@@ -211,19 +262,46 @@ mod _test {
                 releases: true,
             }
         }
-        assert_eq!(info(&host).status(), "a.tap · F1 help · tape 0:00/0:09 · 2x");
-        let has = |lines: &[String], text: &str| lines.iter().any(|line| line.contains(text));
-        assert!(has(&info(&host).help(), "8 bytes, 2 blocks, at 0:00 of 0:09"));
+        assert_eq!(info(&host).status(), "a.tap · F1 menu · tape 0:00/0:09 · 2x");
+        let row = |info: &Info<'_, '_>, item| {
+            let row = info.rows().into_iter().find(|row| row.item == item);
+            row.map(|row| [&row.value, &row.notes[0], &row.notes[1]].map(String::from).join("|"))
+        };
+        let about = "a.tap|8 bytes, 2 blocks, at 0:00 of 0:09|Enter changes it, or takes it out";
+        assert_eq!(row(&info(&host), Item::Tape).as_deref(), Some(about));
         host = host.with_tape_turbo(true);
         let tape = host.machine.bus.tape.as_mut().unwrap();
         tape.play();
         tape.advance(3_500_000 * 3);
-        assert_eq!(info(&host).status(), "a.tap · F1 help · tape 0:03/0:09 playing turbo · 2x");
-        let help = info(&host).help();
-        assert!(has(&help, "Pause") && has(&help, "Full speed while it plays: on"));
-        assert!(has(&help, "Shift+Space") && !has(&help, "F9"));
-        let still = Info { host: None, style: Some("octant"), ..info(&host) };
-        assert_eq!(still.status(), "a.tap · F1 help · 2x");
-        assert!(has(&still.help(), "Style: octant") && !has(&still.help(), "Tape"));
+        assert_eq!(info(&host).status(), "a.tap · F1 menu · tape 0:03/0:09 playing turbo · 2x");
+        let speed = "full|normal  [full]|Of the machine, while it plays";
+        assert_eq!(row(&info(&host), Item::TapeSpeed).as_deref(), Some(speed));
+
+        // what can't be changed isn't there, or it's told why
+        assert_eq!(row(&info(&host), Item::Style), None);
+        let styles = Choices::new([("kitty", false), ("octant", true)], "octant");
+        let lost = Info {
+            styles: Some(&styles),
+            lost: Some(("why", true)),
+            ..info(&host)
+        };
+        assert_eq!(row(&lost, Item::Style).as_deref(), Some("octant|[octant]|Not here: kitty"));
+        assert_eq!(row(&lost, Item::Sound).as_deref(), Some("trying again|why|Enter tries now"));
+        let mute = Info { volume: None, ..info(&host) };
+        assert_eq!(row(&mute, Item::Sound).unwrap(), "none|This version doesn't have it|");
+        assert_eq!(row(&mute, Item::Volume), None);
+
+        let still = Info { host: None, styles: Some(&styles), ..info(&host) };
+        assert_eq!(still.status(), "a.tap · F1 menu · 2x");
+        let items: Vec<_> = still.rows().iter().map(|row| row.item).collect();
+        let expected = [Item::Style, Item::Scale, Item::Border, Item::Status, Item::Save];
+        assert_eq!(items.split_last(), Some((&Item::Quit, &expected[..])));
+
+        // they fit in the usual terminal, with the status
+        let has = |lines: &[String], text: &str| lines.iter().any(|line| line.contains(text));
+        assert!(has(&lost.keys(), "Shift+Space") && !has(&still.keys(), "tape"));
+        for lines in [lost.keys(), still.keys()] {
+            assert!(lines.len() < 24 && lines.iter().all(|line| line.len() <= 50));
+        }
     }
 }
