@@ -2,12 +2,14 @@
 //!
 //
 
+#[path = "arch/_.rs"]
+mod arch;
 #[path = "mem/_.rs"]
 mod mem;
 
 crate::boot::meta::mods_out! { // _mods, _crate_internals
     _mods {
-        pub use super::mem::_all::*;
+        pub use super::{arch::_all::*, mem::_all::*};
     }
     _crate_internals {
         pub(crate) use super::mem::_crate_internals::*;

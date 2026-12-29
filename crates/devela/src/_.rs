@@ -375,8 +375,17 @@ pub mod all {
     pub use super::boot::base::num::{Sign, bitwise};
 
     #[doc(inline)]
+    #[cfg(all(not(root_sys), feature = "unsafe_hint"))]
+    pub use super::boot::base::sys::arch_kernel;
+    #[doc(inline)]
     #[cfg(not(root_sys))]
     pub use super::boot::base::sys::{BitSized, ByteSized, Slice, cswap, slice};
+    #[doc(inline)]
+    #[cfg(all(not(root_sys), feature = "unsafe_hint"))]
+    #[cfg(all(target_feature = "sse2", any(target_arch = "x86", target_arch = "x86_64")))]
+    pub use super::boot::base::sys::{
+        arch_load_128, arch_load_256, arch_store_128, arch_store_256,
+    };
 
     #[doc(inline)]
     #[cfg(not(root_text))]

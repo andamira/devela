@@ -5,21 +5,20 @@
 //! and returns the rest to be processed by the portable code. When the CPU
 //! or the enabled features don't allow it, that's all of the bytes.
 //!
-//! The CPU is checked at runtime with the `std` feature,
-//! and at compile time otherwise.
+//! The kernels need the `unsafe_hint` feature. See [`arch_kernel!`][crate::arch_kernel].
 //
+
+#[cfg(all(feature = "unsafe_hint", not(feature = "safe_data")))]
+use crate::arch_kernel;
 
 /// Updates the two sums of an Adler-32 state.
 #[cfg(feature = "adler")]
 pub(super) fn adler32<'a>(a: &mut u16, b: &mut u16, bytes: &'a [u8]) -> &'a [u8] {
-    #[cfg(all(
-        feature = "unsafe_hint",
-        not(feature = "safe_data"),
-        any(target_arch = "x86", target_arch = "x86_64")
-    ))]
-    if bytes.len() >= 32 && x86::has_avx2() {
-        // SAFETY: the CPU supports the instructions
-        return unsafe { x86::adler32_avx2(a, b, bytes) };
+    #[cfg(all(feature = "unsafe_hint", not(feature = "safe_data")))]
+    if bytes.len() >= 32
+        && let Some(rest) = adler32_avx2(a, b, bytes)
+    {
+        return rest;
     }
     let _ = (a, b); // unused without a kernel
     bytes
@@ -28,68 +27,32 @@ pub(super) fn adler32<'a>(a: &mut u16, b: &mut u16, bytes: &'a [u8]) -> &'a [u8]
 /// Updates the reflected register of a CRC-32/ISO-HDLC state.
 #[cfg(feature = "crc")]
 pub(super) fn crc32<'a>(register: &mut u32, bytes: &'a [u8]) -> &'a [u8] {
-    #[cfg(all(
-        feature = "unsafe_hint",
-        not(feature = "safe_data"),
-        any(target_arch = "x86", target_arch = "x86_64")
-    ))]
-    if bytes.len() >= 64 && x86::has_pclmulqdq() {
-        // SAFETY: the CPU supports the instructions
-        return unsafe { x86::crc32_clmul(register, bytes) };
-    }
-    #[cfg(all(feature = "unsafe_hint", not(feature = "safe_data"), target_arch = "aarch64"))]
-    if bytes.len() >= 8 && aarch64::has_crc() {
-        // SAFETY: the CPU supports the instructions
-        return unsafe { aarch64::crc32(register, bytes) };
+    #[cfg(all(feature = "unsafe_hint", not(feature = "safe_data")))]
+    {
+        if bytes.len() >= 64
+            && let Some(rest) = crc32_clmul(register, bytes)
+        {
+            return rest;
+        }
+        if bytes.len() >= 8
+            && let Some(rest) = crc32_arm(register, bytes)
+        {
+            return rest;
+        }
     }
     let _ = register; // unused without a kernel
     bytes
 }
 
-#[cfg(all(
-    feature = "unsafe_hint",
-    not(feature = "safe_data"),
-    any(target_arch = "x86", target_arch = "x86_64")
-))]
-mod x86 {
-    #[cfg(target_arch = "x86")]
-    use core::arch::x86::*;
-    #[cfg(target_arch = "x86_64")]
-    use core::arch::x86_64::*;
-
-    #[cfg(feature = "adler")]
-    pub(super) fn has_avx2() -> bool {
-        cfg_select! {
-            feature = "std" => { ::std::arch::is_x86_feature_detected!("avx2") }
-            _ => { cfg!(target_feature = "avx2") }
-        }
-    }
-    #[cfg(feature = "crc")]
-    pub(super) fn has_pclmulqdq() -> bool {
-        cfg_select! {
-            feature = "std" => {
-                ::std::arch::is_x86_feature_detected!("pclmulqdq")
-                    && ::std::arch::is_x86_feature_detected!("sse4.1")
-            }
-            _ => { cfg!(all(target_feature = "pclmulqdq", target_feature = "sse4.1")) }
-        }
-    }
-
+#[cfg(all(feature = "adler", feature = "unsafe_hint", not(feature = "safe_data")))]
+arch_kernel! {
     /// Adler-32 over chunks of 32 bytes.
-    #[cfg(feature = "adler")]
-    #[target_feature(enable = "avx2")]
-    pub(super) fn adler32_avx2<'a>(a: &mut u16, b: &mut u16, mut bytes: &'a [u8]) -> &'a [u8] {
+    #[x86("avx2")]
+    pub(super) fn adler32_avx2<'a>(a: &mut u16, b: &mut u16, bytes: &'a [u8]) -> &'a [u8] {
         const MOD: u64 = 65521;
         // the most bytes whose sums can't overflow a 32-bit lane, in whole chunks
         const BLOCK: usize = 5536;
-
-        #[target_feature(enable = "avx2")]
-        fn sum(vector: __m256i) -> u64 {
-            let mut lanes = [0_u32; 8];
-            // SAFETY: `lanes` is valid for writes of 32 bytes, at any alignment
-            unsafe { _mm256_storeu_si256(lanes.as_mut_ptr().cast(), vector) };
-            lanes.iter().map(|&lane| u64::from(lane)).sum()
-        }
+        let mut bytes = bytes;
 
         // each byte of a chunk counts in `b` as many times as bytes are left, itself included
         #[rustfmt::skip]
@@ -106,8 +69,7 @@ mod x86 {
             let (mut va, mut vb, mut previous) = (zero, zero, zero);
             let (chunks, _) = block.as_chunks::<32>();
             for chunk in chunks {
-                // SAFETY: `chunk` is valid for reads of 32 bytes, at any alignment
-                let x = unsafe { _mm256_loadu_si256(chunk.as_ptr().cast()) };
+                let x = arch_load_256(chunk);
                 previous = _mm256_add_epi32(previous, va);
                 va = _mm256_add_epi32(va, _mm256_sad_epu8(x, zero));
                 let weighted = _mm256_madd_epi16(_mm256_maddubs_epi16(x, weights), ones);
@@ -123,26 +85,22 @@ mod x86 {
         bytes
     }
 
+    fn sum(vector: __m256i) -> u64 {
+        let mut lanes = [0; 32];
+        arch_store_256(&mut lanes, vector);
+        lanes.as_chunks::<4>().0.iter().map(|&lane| u64::from(u32::from_le_bytes(lane))).sum()
+    }
+}
+
+#[cfg(all(feature = "crc", feature = "unsafe_hint", not(feature = "safe_data")))]
+arch_kernel! {
     /// CRC-32 by folding with carry-less multiplication, over chunks of 16 bytes,
     /// when there are at least 64.
     ///
     /// Follows Intel's "Fast CRC Computation for Generic Polynomials Using
     /// PCLMULQDQ Instruction", with the bit-reflected constants for 0x04C11DB7.
-    #[cfg(feature = "crc")]
-    #[target_feature(enable = "pclmulqdq,sse4.1")]
+    #[x86("pclmulqdq", "sse4.1")]
     pub(super) fn crc32_clmul<'a>(register: &mut u32, bytes: &'a [u8]) -> &'a [u8] {
-        #[target_feature(enable = "pclmulqdq,sse4.1")]
-        fn load(chunk: &[u8; 16]) -> __m128i {
-            // SAFETY: `chunk` is valid for reads of 16 bytes, at any alignment
-            unsafe { _mm_loadu_si128(chunk.as_ptr().cast()) }
-        }
-        #[target_feature(enable = "pclmulqdq,sse4.1")]
-        fn fold(value: __m128i, keys: __m128i, next: __m128i) -> __m128i {
-            let low = _mm_clmulepi64_si128(value, keys, 0x00);
-            let high = _mm_clmulepi64_si128(value, keys, 0x11);
-            _mm_xor_si128(_mm_xor_si128(low, high), next)
-        }
-
         let (chunks, rest) = bytes.as_chunks::<16>();
         let Some((first, mut chunks)) = chunks.split_first_chunk::<4>() else {
             return bytes;
@@ -150,13 +108,14 @@ mod x86 {
 
         // fold 4 chunks at a time, each over a distance of 64 bytes
         let k1k2 = _mm_set_epi64x(0x1_C6E4_1596, 0x1_5444_2BD4);
-        let mut x = [load(&first[0]), load(&first[1]), load(&first[2]), load(&first[3])];
+        let [a, b, c, d] = first;
+        let mut x = [arch_load_128(a), arch_load_128(b), arch_load_128(c), arch_load_128(d)];
         x[0] = _mm_xor_si128(x[0], _mm_cvtsi32_si128(*register as i32));
         while let Some((next, tail)) = chunks.split_first_chunk::<4>() {
-            x[0] = fold(x[0], k1k2, load(&next[0]));
-            x[1] = fold(x[1], k1k2, load(&next[1]));
-            x[2] = fold(x[2], k1k2, load(&next[2]));
-            x[3] = fold(x[3], k1k2, load(&next[3]));
+            x[0] = fold(x[0], k1k2, arch_load_128(&next[0]));
+            x[1] = fold(x[1], k1k2, arch_load_128(&next[1]));
+            x[2] = fold(x[2], k1k2, arch_load_128(&next[2]));
+            x[3] = fold(x[3], k1k2, arch_load_128(&next[3]));
             chunks = tail;
         }
         // join them, and fold the remaining chunks over 16 bytes
@@ -165,7 +124,7 @@ mod x86 {
         v = fold(v, k3k4, x[2]);
         v = fold(v, k3k4, x[3]);
         for chunk in chunks {
-            v = fold(v, k3k4, load(chunk));
+            v = fold(v, k3k4, arch_load_128(chunk));
         }
 
         // reduce 128 bits to 64
@@ -182,27 +141,19 @@ mod x86 {
         *register = _mm_extract_epi32(_mm_xor_si128(v, t), 1) as u32;
         rest
     }
+
+    fn fold(value: __m128i, keys: __m128i, next: __m128i) -> __m128i {
+        let low = _mm_clmulepi64_si128(value, keys, 0x00);
+        let high = _mm_clmulepi64_si128(value, keys, 0x11);
+        _mm_xor_si128(_mm_xor_si128(low, high), next)
+    }
 }
 
-#[cfg(all(
-    feature = "crc",
-    feature = "unsafe_hint",
-    not(feature = "safe_data"),
-    target_arch = "aarch64"
-))]
-mod aarch64 {
-    use core::arch::aarch64::__crc32d;
-
-    pub(super) fn has_crc() -> bool {
-        cfg_select! {
-            feature = "std" => { ::std::arch::is_aarch64_feature_detected!("crc") }
-            _ => { cfg!(target_feature = "crc") }
-        }
-    }
-
+#[cfg(all(feature = "crc", feature = "unsafe_hint", not(feature = "safe_data")))]
+arch_kernel! {
     /// CRC-32 with the dedicated instructions, over chunks of 8 bytes.
-    #[target_feature(enable = "crc")]
-    pub(super) fn crc32<'a>(register: &mut u32, bytes: &'a [u8]) -> &'a [u8] {
+    #[aarch64("crc")]
+    pub(super) fn crc32_arm<'a>(register: &mut u32, bytes: &'a [u8]) -> &'a [u8] {
         let (chunks, rest) = bytes.as_chunks::<8>();
         for chunk in chunks {
             *register = __crc32d(*register, u64::from_le_bytes(*chunk));

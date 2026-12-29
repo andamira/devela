@@ -429,6 +429,12 @@ while making its foundations lighter and more independently usable.
 - stream System Exclusive boundaries and data through `MidiDecoder::push_stream` and `MidiSysEx`.
 - add `MidiSysExRef` and `MidiSysExId` for inspecting borrowed System Exclusive packets.
 
+### sys::arch
+- add the `arch_kernel!` macro, for functions that run only when the CPU has the features
+  they name, with no `unsafe` in their bodies, under the `unsafe_hint` feature.
+- add `arch_load_128`, `arch_load_256`, `arch_store_128` and `arch_store_256`,
+  safe unaligned moves between arrays and x86 vector registers.
+
 ### sys::fs
 - move application-specific directory resolution from `sys::env` into `sys::fs::app`.
 - rename `AppEnv` to `AppPaths` and the platform implementations to `AppPathsXdg`,

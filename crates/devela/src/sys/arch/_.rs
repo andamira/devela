@@ -31,10 +31,23 @@ crate::mods_out! { // _mods, _reexports, _crate_internals
         pub use super::{
             namespace::_all::Arch,
         };
+
         #[cfg(any(target_pointer_width = "32", target_pointer_width = "64"))]
         pub use super::wasm::_all::*;
     }
     _reexports {
+        #[cfg(feature = "unsafe_hint")]
+        pub use crate::boot::base::sys::arch_kernel;
+        #[doc(inline)]
+        #[cfg(all(
+            feature = "unsafe_hint",
+            target_feature = "sse2",
+            any(target_arch = "x86", target_arch = "x86_64")
+        ))]
+        pub use crate::boot::base::sys::{
+            arch_load_128, arch_load_256, arch_store_128, arch_store_256,
+        };
+
         pub use crate::boot::rust::sys::arch::*;
     }
     _crate_internals {
