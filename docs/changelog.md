@@ -83,7 +83,7 @@ while making its foundations lighter and more independently usable.
 - add geom-related features: `angle`, `measure`, `turn`.
 - add lang-related features: `ffi_all`.
 - add media-related features: `audio_all`, `font_all`, `image_all`, `bdf`, `bitfont`, `dvbf`,
-  `pnm`, `pcm`, `smf`, `wav`.
+  `png`, `pnm`, `pcm`, `smf`, `wav`.
 - add num-related features: `bitten`, `bitwise`, `cast`, `float`, `niche`, `prob`, `ratio`,
   `scale`, `signal`.
 - add run-related features: `cap`, `control`.
@@ -249,6 +249,10 @@ while making its foundations lighter and more independently usable.
   coloring each cell from its coordinates.
 
 #### media::visual::image
+- add `Png`, an allocation-free and const PNG codec, with the `png` feature,
+  reporting `PngError` through the new `ImageError::Png` variant.
+  It decodes every color type and bit depth, also interlaced, and encodes
+  gray, RGB, RGBA and indexed images of 8-bit samples or less.
 - new type `KittyImage`: sends, places and removes images with the Kitty graphics protocol.
   - `encode_zlib` sends them compressed, such as with `Zlib`.
 - add method `SixelEncoder::encode_indexed`, using the palette of a `RasterIndexed8`,
@@ -257,6 +261,7 @@ while making its foundations lighter and more independently usable.
 
 ##### media::visual::image::raster
 - new types: `RasterIndexed8`, `RasterIndexed8Error`.
+- add `RasterFormat::GRAYA16` and `RGBA16`.
 - new type `RasterTriangleIter`: filled triangles under the top-left rule, as cells or row runs.
 - impl `Canvas` and `CanvasRaster` for `RasterSlice`, with its sample type as the color.
 

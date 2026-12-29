@@ -1,17 +1,18 @@
 //
-//!
+//! The [PNG](https://www.w3.org/TR/png-3/) image format.
 //
 
 crate::mods_in! {
-    // #[cfg(test)]
-    // mod _test;
+    #[cfg(test)]
+    mod _test;
 
-    // mod namespace; // Png
+    mod _decode;
+    mod _encode;
+    mod error; // PngError
+    mod namespace; // Png
 }
 crate::mods_out! { // _mods
     _mods {
-        // pub use super::{
-        //     namespace::Png,
-        // };
+        pub use super::{error::*, namespace::*};
     }
 }

@@ -19,3 +19,7 @@ crate::mods_out! { // _mods
         pub use super::{error::*, namespace::*};
     }
 }
+
+// for the zlib streams split across the chunks of PNG
+#[cfg(feature = "png")]
+pub(super) use _decode::{BitReader, inflate_blocks};

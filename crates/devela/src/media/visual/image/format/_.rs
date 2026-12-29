@@ -9,8 +9,8 @@ crate::mods_in! {
     // mod_ jpeg; // FUTURE
     #[cfg(feature = "pnm")]
     mod_ netpbm; // Pnm
-    // #[cfg(feature = "alloc"] // TEMP
-    // mod_ png; // WIP
+    #[cfg(feature = "png")]
+    mod_ png; // Png
     // mod_ qoi; // WIP
 }
 crate::mods_out! { // _mods
@@ -18,7 +18,8 @@ crate::mods_out! { // _mods
         // pub use super::jpg::_all::*;
         #[cfg(feature = "pnm")]
         pub use super::netpbm::_all::*;
-        // pub use super::png::_all::*;
+        #[cfg(feature = "png")]
+        pub use super::png::_all::*;
         // pub use super::qoi::_all::*;
     }
 }

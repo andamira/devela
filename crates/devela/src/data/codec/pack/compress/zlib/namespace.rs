@@ -193,12 +193,7 @@ impl<'a> Zlib<'a> {
         const END: ZlibError = ZlibError::Deflate(DeflateError::UnexpectedEnd);
         is! { input.len() < 2, return Err(END) }
         let (cmf, flg) = (input[0], input[1]);
-        // method 8, a window of up to 32 KiB, and the check bits
-        if cmf & 0x0F != 8 || cmf >> 4 > 7 || u16::from_be_bytes([cmf, flg]) % 31 != 0 {
-            return Err(ZlibError::InvalidHeader);
-        }
-        is! { flg & 0x20 != 0, return Err(ZlibError::PresetDictionary) }
-
+        unwrap![ok? Self::check_header(cmf, flg)];
         let body = slice![input, 2, ..];
         let (read, written) = match Deflate::decode_prefix(body, output) {
             Ok(lengths) => lengths,
@@ -208,5 +203,52 @@ impl<'a> Zlib<'a> {
         let checksum =
             u32::from_be_bytes([body[read], body[read + 1], body[read + 2], body[read + 3]]);
         Ok((read + Self::OVERHEAD, written, checksum))
+    }
+
+    /// Checks the two bytes at the start of a stream.
+    const fn check_header(cmf: u8, flg: u8) -> Result<(), ZlibError> {
+        // method 8, a window of up to 32 KiB, and the check bits
+        if cmf & 0x0F != 8 || cmf >> 4 > 7 || u16::from_be_bytes([cmf, flg]) % 31 != 0 {
+            return Err(ZlibError::InvalidHeader);
+        }
+        is! { flg & 0x20 != 0, return Err(ZlibError::PresetDictionary) }
+        Ok(())
+    }
+
+    /// Decodes a whole stream split across consecutive chunks of PNG with the
+    /// same `tag`, returning the number of bytes written.
+    ///
+    /// `data` is that of the first chunk, and `rest` what follows the chunk.
+    #[cfg(feature = "png")]
+    pub(crate) const fn decode_chunks(
+        data: &[u8],
+        rest: &[u8],
+        tag: [u8; 4],
+        output: &mut [u8],
+    ) -> Result<usize, ZlibError> {
+        use super::super::deflate::{BitReader, inflate_blocks};
+        macro_rules! byte {
+            ($reader:ident) => {
+                match $reader.take(8) {
+                    Ok(byte) => byte as u8,
+                    Err(error) => return Err(ZlibError::Deflate(error)),
+                }
+            };
+        }
+        let mut reader = BitReader::chunked(data, rest, tag);
+        let (cmf, flg) = (byte!(reader), byte!(reader));
+        unwrap![ok? Self::check_header(cmf, flg)];
+        let written = match inflate_blocks(&mut reader, output) {
+            Ok(written) => written,
+            Err(error) => return Err(ZlibError::Deflate(error)),
+        };
+        reader.align();
+        let checksum =
+            u32::from_be_bytes([byte!(reader), byte!(reader), byte!(reader), byte!(reader)]);
+        if checksum != Adler32::checksum_bytes(slice![output, ..written]) {
+            return Err(ZlibError::ChecksumMismatch);
+        }
+        is! { !reader.is_at_end(), return Err(ZlibError::Deflate(DeflateError::TrailingData)) }
+        Ok(written)
     }
 }

@@ -6,19 +6,81 @@ use super::_tables::*;
 use crate::{DeflateError as E, is, slice, unwrap, whilst};
 
 /// Reads bits from a slice, starting by the least significant bit of each byte.
-struct BitReader<'i> {
+///
+/// The input can continue in chunks framed as those of PNG: the length of the data
+/// in 4 big-endian bytes, a tag of 4 bytes, the data, and 4 bytes of checksum.
+pub(in crate::data::codec::pack::compress) struct BitReader<'i> {
+    /// The current run of contiguous bytes.
     input: &'i [u8],
     /// The next byte to load.
     pos: usize,
     bits: u32,
     count: u32,
+    /// What follows, starting at the next chunk.
+    rest: &'i [u8],
+    /// The tag of the chunks the input continues in.
+    tag: [u8; 4],
 }
 
-impl BitReader<'_> {
+impl<'i> BitReader<'i> {
+    /// Reads from a single slice.
+    pub(super) const fn new(input: &'i [u8]) -> Self {
+        Self {
+            input,
+            pos: 0,
+            bits: 0,
+            count: 0,
+            rest: &[],
+            tag: [0; 4],
+        }
+    }
+
+    /// Reads from the data of a chunk, and then from those with the same `tag`
+    /// that follow it at the start of `rest`.
+    #[cfg(feature = "png")]
+    pub(in crate::data::codec::pack::compress) const fn chunked(
+        data: &'i [u8],
+        rest: &'i [u8],
+        tag: [u8; 4],
+    ) -> Self {
+        Self { input: data, pos: 0, bits: 0, count: 0, rest, tag }
+    }
+
+    /// Moves to the data of the next chunk, returning `false` if there is none.
+    const fn next_chunk(&mut self) -> bool {
+        let rest = self.rest;
+        is! { rest.len() < 12, return false }
+        let len = u32::from_be_bytes([rest[0], rest[1], rest[2], rest[3]]) as usize;
+        let [a, b, c, d] = self.tag;
+        is! { rest[4] != a || rest[5] != b || rest[6] != c || rest[7] != d, return false }
+        is! { len > rest.len() - 12, return false }
+        self.input = slice![rest, 8, ..8 + len];
+        self.rest = slice![rest, 12 + len, ..];
+        self.pos = 0;
+        true
+    }
+
+    /// Ensures there's at least one byte left to load in the current run.
+    const fn fill(&mut self) -> Result<(), E> {
+        while self.pos == self.input.len() {
+            is! { !self.next_chunk(), return Err(E::UnexpectedEnd) }
+        }
+        Ok(())
+    }
+
+    /// Returns `true` if there are no more bytes to load.
+    #[cfg(feature = "png")]
+    pub(in crate::data::codec::pack::compress) const fn is_at_end(&mut self) -> bool {
+        self.fill().is_err()
+    }
+
     /// Takes the next `count` bits, up to 16.
-    const fn take(&mut self, count: u8) -> Result<u16, E> {
+    pub(in crate::data::codec::pack::compress) const fn take(
+        &mut self,
+        count: u8,
+    ) -> Result<u16, E> {
         while self.count < count as u32 {
-            is! { self.pos == self.input.len(), return Err(E::UnexpectedEnd) }
+            is! { self.pos == self.input.len(), unwrap![ok? self.fill()] }
             self.bits |= (self.input[self.pos] as u32) << self.count;
             self.pos += 1;
             self.count += 8;
@@ -30,7 +92,7 @@ impl BitReader<'_> {
     }
 
     /// Discards the bits left in the last byte read.
-    const fn align(&mut self) {
+    pub(in crate::data::codec::pack::compress) const fn align(&mut self) {
         (self.bits, self.count) = (0, 0);
     }
 }
@@ -114,13 +176,21 @@ const fn stored(reader: &mut BitReader, output: &mut [u8], at: &mut usize) -> Re
     let size = unwrap![ok? reader.take(16)];
     let check = unwrap![ok? reader.take(16)];
     is! { size != !check, return Err(E::InvalidStoredLength) }
-    let size = size as usize;
-    is! { size > reader.input.len() - reader.pos, return Err(E::UnexpectedEnd) }
+    let mut size = size as usize;
+    // without more chunks to come, the whole block must be there
+    is! { reader.rest.is_empty() && size > reader.input.len() - reader.pos,
+    return Err(E::UnexpectedEnd) }
     is! { size > output.len() - *at, return Err(E::NotEnoughSpace) }
-    let block = slice![reader.input, reader.pos, ..reader.pos + size];
-    slice![mut output, *at, ..*at + size].copy_from_slice(block);
-    reader.pos += size;
-    *at += size;
+    while size > 0 {
+        unwrap![ok? reader.fill()];
+        let left = reader.input.len() - reader.pos;
+        let count = is![size < left, size, left];
+        let part = slice![reader.input, reader.pos, ..reader.pos + count];
+        slice![mut output, *at, ..*at + count].copy_from_slice(part);
+        reader.pos += count;
+        *at += count;
+        size -= count;
+    }
     Ok(())
 }
 
@@ -221,18 +291,27 @@ const fn dynamic(reader: &mut BitReader, output: &mut [u8], at: &mut usize) -> R
     }
 }
 
-/// Decodes the stream at the start of `input`, returning (bytes read, bytes written).
-pub(super) const fn inflate(input: &[u8], output: &mut [u8]) -> Result<(usize, usize), E> {
-    let mut reader = BitReader { input, pos: 0, bits: 0, count: 0 };
+/// Decodes all the blocks of a stream, returning the number of bytes written.
+pub(in crate::data::codec::pack::compress) const fn inflate_blocks(
+    reader: &mut BitReader,
+    output: &mut [u8],
+) -> Result<usize, E> {
     let mut at = 0;
     loop {
         let is_final = unwrap![ok? reader.take(1)] == 1;
         unwrap![ok? match unwrap![ok? reader.take(2)] {
-            0 => stored(&mut reader, output, &mut at),
-            1 => compressed(&mut reader, output, &mut at, &FIXED_LITERALS, &FIXED_DISTANCES),
-            2 => dynamic(&mut reader, output, &mut at),
+            0 => stored(reader, output, &mut at),
+            1 => compressed(reader, output, &mut at, &FIXED_LITERALS, &FIXED_DISTANCES),
+            2 => dynamic(reader, output, &mut at),
             _ => Err(E::InvalidBlockType),
         }];
-        is! { is_final, return Ok((reader.pos, at)) }
+        is! { is_final, return Ok(at) }
     }
+}
+
+/// Decodes the stream at the start of `input`, returning (bytes read, bytes written).
+pub(super) const fn inflate(input: &[u8], output: &mut [u8]) -> Result<(usize, usize), E> {
+    let mut reader = BitReader::new(input);
+    let written = unwrap![ok? inflate_blocks(&mut reader, output)];
+    Ok((reader.pos, written))
 }
