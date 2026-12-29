@@ -121,8 +121,8 @@ const STD_ARCHES_NO_CROSS_COMPILE: &[&str] = &[
 /// The targets, packages and features of the executables of the emulators.
 const EMU_ARCHES: &[(&str, &str, &str)] = &[
     // a static executable for Linux, without any library
-    ("x86_64-unknown-none", "devela_micros", "spectrum,emu_app"),
-    ("x86_64-unknown-linux-gnu", "devela_micros", "spectrum,emu_x11"),
+    ("x86_64-unknown-none", "devela_micros", "spectrum,emu_app,emu_pulse_wire"),
+    ("x86_64-unknown-linux-gnu", "devela_micros", "spectrum,emu_x11,emu_pulse_wire"),
     ("x86_64-unknown-linux-gnu", "devela_extend", "emu_crossterm"),
 ];
 const NO_STD_ARCHES: &[&str] = &[

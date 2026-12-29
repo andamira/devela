@@ -88,23 +88,25 @@ in the targets that don't have an operating system, but running over Linux:
 ```sh
 rustup target add x86_64-unknown-none
 cargo build --release --bin devela-spectrum-tui -p devela_micros \
-    --features spectrum,emu_app,emu_roms --target x86_64-unknown-none
+    --features spectrum,emu_roms,emu_pulse_wire --target x86_64-unknown-none
 ```
 
 For a smaller one add `--profile release-small`, instead of `--release`, that also works
 for `devela-spectrum-x11`.
 
-It takes around 400 KB, or 270 KB with that profile, and less memory.
-It uses somewhat more CPU, because that target doesn't have vector instructions. For sound in it, add `emu_pulse_wire`.
+It takes around 290 KB with that profile, and less memory.
+It uses somewhat more CPU, because that target doesn't have vector instructions.
+The sound is only 12 KB of it. Use `emu_app` instead of `emu_pulse_wire` to leave it out.
 
 It has also been run, in an emulator, for other architectures:
 `aarch64-unknown-none`, `armv7a-none-eabihf`, `riscv64gc-unknown-none-elf`
 and `riscv32imac-unknown-none-elf`. There isn't a target like these for 32-bit x86.
 
-### Small, with sound
+### Over the library of C
 
-With `--cfg emu_libc` it doesn't use `std` either, but it links the library of C,
-so it can also link libpulse. It takes around 300 KB:
+With `--cfg emu_libc` it doesn't use `std` either, but it links the library of C.
+It's for using libpulse, or the systems without a target like those, as 32-bit x86.
+It takes around 300 KB:
 
 ```sh
 RUSTFLAGS="--cfg emu_libc" cargo build --profile release-small --bin devela-spectrum-tui \
