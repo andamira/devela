@@ -374,7 +374,7 @@ while making its foundations lighter and more independently usable.
 ##### sys::device::audio
 - make `audio::alsa` and `audio::pulse` public modules, leaving in `audio` what they share
   and the main items of each: `Alsa`, `AlsaPcmHandle`, `Pulse`, `PulsePcmHandle`,
-  `PulseWire` and `PulseWireStream`.
+  `PulseWire`, `PulseWireStream` and `PulseWireCapture`.
 - add ALSA latency control and query: `AlsaConfig`, `Alsa::open_pcm_with`
   and `AlsaPcmHandle::latency_micros`.
 - add native PulseAudio playback and capture: `Pulse`, `PulsePcmHandle`, `PulseConfig`
@@ -387,6 +387,9 @@ while making its foundations lighter and more independently usable.
   They open with the volume that the server remembers for the application.
 - list the devices with `PulseWire::{pcm_devices, for_each_pcm_device}`,
   and play on any sink with `open_playback_on`.
+- add recording to `PulseWire`: `PulseWireCapture`, opened with
+  `open_default_capture`, `open_capture_with` or `open_capture_on`,
+  reading with or without waiting, and implementing `PcmSource` and `PcmSourcePlanar`.
 - add planar PulseAudio playback and capture, implementing `PcmSinkPlanar`
   and `PcmSourcePlanar` for `PulsePcmHandle`.
 - add PulseAudio playback that asks for its samples through callbacks, without `std`:

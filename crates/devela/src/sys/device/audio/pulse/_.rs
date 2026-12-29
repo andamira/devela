@@ -13,7 +13,7 @@
 //!
 //! # Without the library
 //! [`PulseWire`][crate::PulseWire] speaks the protocol of the server itself, so it links
-//! nothing and works in a static executable. It only plays, for now.
+//! nothing and works in a static executable. It plays and records.
 //!
 //! # Features
 //! The `pulse` feature automatically enables: `device`, `pcm` and `unsafe_ffi`.

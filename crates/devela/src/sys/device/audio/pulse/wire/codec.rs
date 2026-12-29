@@ -30,6 +30,7 @@ pub(super) const TIMEOUT: u64 = 30_000_000_000;
 pub(super) const ERROR: u32 = 0;
 pub(super) const REPLY: u32 = 2;
 pub(super) const CREATE_PLAYBACK_STREAM: u32 = 3;
+pub(super) const CREATE_RECORD_STREAM: u32 = 5;
 pub(super) const AUTH: u32 = 8;
 pub(super) const SET_CLIENT_NAME: u32 = 9;
 pub(super) const DRAIN_PLAYBACK_STREAM: u32 = 12;
@@ -41,8 +42,11 @@ pub(super) const CORK_PLAYBACK_STREAM: u32 = 41;
 pub(super) const FLUSH_PLAYBACK_STREAM: u32 = 42;
 pub(super) const SET_PLAYBACK_STREAM_BUFFER_ATTR: u32 = 72;
 pub(super) const REQUEST: u32 = 61;
+pub(super) const CORK_RECORD_STREAM: u32 = 58;
+pub(super) const FLUSH_RECORD_STREAM: u32 = 59;
 pub(super) const UNDERFLOW: u32 = 63;
 pub(super) const PLAYBACK_STREAM_KILLED: u32 = 64;
+pub(super) const RECORD_STREAM_KILLED: u32 = 65;
 
 /// The descriptor of a packet with `len` bytes of payload.
 pub(super) const fn header(len: u32, channel: u32) -> [u8; HEADER] {
@@ -180,7 +184,7 @@ impl Reply {
     }
 }
 
-/// What a client of playback needs from a command of the server.
+/// What a client needs from a packet of the server.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Incoming {
     /// The reply to the command with this tag.
@@ -191,6 +195,8 @@ pub(super) enum Incoming {
     Request { channel: u32, bytes: u32 },
     /// A stream ran out of samples.
     Underflow { channel: u32 },
+    /// Samples of a stream follow, to be read with [`Inbox::read_data`].
+    Data,
     /// A stream has been removed by the server.
     Killed { channel: u32 },
     /// Anything else, that can be ignored.
@@ -219,7 +225,9 @@ impl Incoming {
                 None => Self::Other,
             },
             (UNDERFLOW, Some(channel)) => Self::Underflow { channel },
-            (PLAYBACK_STREAM_KILLED, Some(channel)) => Self::Killed { channel },
+            (PLAYBACK_STREAM_KILLED | RECORD_STREAM_KILLED, Some(channel)) => {
+                Self::Killed { channel }
+            }
             _ => Self::Other,
         }
     }
@@ -227,21 +235,32 @@ impl Incoming {
 
 /// Puts together the packets that arrive in pieces.
 ///
-/// Only the start of the long ones is kept, which has all that's needed.
+/// Only the start of the long commands is kept, which has all that's needed.
+/// The samples aren't kept here, but read straight to where they're wanted.
 #[derive(Debug)]
 pub(super) struct Inbox {
     buf: [u8; Self::CAPACITY],
     len: usize,
     /// How much of a long packet is still to be discarded.
     skip: usize,
+    /// How many bytes of samples haven't been read, and of which channel.
+    data: usize,
+    channel: u32,
 }
 impl Inbox {
     const CAPACITY: usize = 256;
 
     pub(super) const fn new() -> Self {
-        Self { buf: [0; Self::CAPACITY], len: 0, skip: 0 }
+        Self {
+            buf: [0; Self::CAPACITY],
+            len: 0,
+            skip: 0,
+            data: 0,
+            channel: CONTROL,
+        }
     }
-    /// Returns the next command, reading with `receive` as much as needed.
+    /// Returns the next packet, reading with `receive` as much as needed.
+    /// The samples of the previous one that haven't been read are discarded.
     ///
     /// `receive` returns how many bytes it has put in the buffer, or `None`
     /// if there aren't any yet, which makes this return `None` too.
@@ -249,6 +268,7 @@ impl Inbox {
         &mut self,
         mut receive: impl FnMut(&mut [u8]) -> Result<Option<usize>, E>,
     ) -> Result<Option<Incoming>, E> {
+        self.skip += core::mem::take(&mut self.data);
         loop {
             if self.skip > 0 {
                 let mut discarded = [0; 128];
@@ -263,14 +283,34 @@ impl Inbox {
             // How long the whole packet is, once its descriptor has arrived.
             let total = is! { self.len < HEADER, HEADER, HEADER.saturating_add(word(0) as usize) };
             let kept = total.min(Self::CAPACITY);
+            // Its samples are left unread, and only the descriptor has been.
+            if self.len >= HEADER && word(4) != CONTROL {
+                (self.data, self.channel, self.len) = (total - HEADER, word(4), 0);
+                return Ok(Some(Incoming::Data));
+            }
             if self.len >= HEADER && self.len >= kept {
-                let command = is! { word(4) == CONTROL,
-                Incoming::parse(&self.buf[HEADER..kept]), Incoming::Other };
+                let command = Incoming::parse(&self.buf[HEADER..kept]);
                 (self.skip, self.len) = (total - kept, 0);
                 return Ok(Some(command));
             }
             let Some(n) = receive(&mut self.buf[self.len..kept])? else { return Ok(None) };
             self.len += n;
         }
+    }
+    /// Returns how many bytes of samples of the `channel` can be read.
+    pub(super) const fn data_left(&self, channel: u32) -> usize {
+        is![self.channel == channel, self.data, 0]
+    }
+    /// Reads samples of the last packet with `receive`, like [`next`](Self::next).
+    pub(super) fn read_data<E>(
+        &mut self,
+        out: &mut [u8],
+        mut receive: impl FnMut(&mut [u8]) -> Result<Option<usize>, E>,
+    ) -> Result<Option<usize>, E> {
+        let len = out.len().min(self.data);
+        is! { len == 0, return Ok(Some(0)) }
+        let read = receive(&mut out[..len])?;
+        self.data -= read.unwrap_or(0);
+        Ok(read)
     }
 }

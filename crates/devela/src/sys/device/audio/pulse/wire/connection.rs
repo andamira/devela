@@ -65,6 +65,7 @@ impl Connection {
     }
 
     /// Returns the next packet of the server, if there's one or if asked to wait.
+    /// What's left of the samples of the previous one is discarded.
     ///
     /// An error of the server, to any command, is returned as such.
     pub(super) fn next(&mut self, wait: bool) -> Result<Option<Incoming>, PulseWireError> {
@@ -82,6 +83,23 @@ impl Connection {
         is! { let Some(Incoming::Error { code, .. }) = incoming,
         return Err(PulseWireError::Server(code)) }
         Ok(incoming)
+    }
+    /// Returns how many bytes of samples of the last packet haven't been read.
+    pub(super) const fn data_left(&self, channel: u32) -> usize {
+        self.inbox.data_left(channel)
+    }
+    /// Reads samples of the last packet, without waiting.
+    /// Returns how many bytes, or `None` if they haven't arrived yet.
+    pub(super) fn read_data(&mut self, out: &mut [u8]) -> Result<Option<usize>, PulseWireError> {
+        let socket = self.socket.as_raw();
+        self.inbox.read_data(out, |buf| match Linux::recv_socket(socket, buf, false)? {
+            Some(0) => Err(PulseWireError::Closed),
+            received => Ok(received),
+        })
+    }
+    /// Waits until there's something to read.
+    pub(super) fn wait(&self) -> Result<(), PulseWireError> {
+        wait_until(self.socket.as_raw(), &mut None)
     }
 }
 

@@ -792,6 +792,10 @@ required-features = ["pulse", "io", "std", "wav", "work"]
 name = "pulse_wire"
 path = "examples/sys/device/audio/pulse_wire.rs"
 required-features = ["pulse_wire", "std"]
+[[example]]
+name = "pulse_wire_capture"
+path = "examples/sys/device/audio/pulse_wire_capture.rs"
+required-features = ["pulse_wire", "std"]
 # [[example]]
 # name = "alsa_linux"
 # path = "examples/sys/device/audio/alsa.rs"

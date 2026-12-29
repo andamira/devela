@@ -43,7 +43,8 @@ impl PulseWire {
 
     /// Calls `f` for each sink, and then for each source, of the server.
     ///
-    /// The `id` of a sink can be passed to [`open_playback_on`](Self::open_playback_on).
+    /// The `id` of a sink can be passed to [`open_playback_on`](Self::open_playback_on),
+    /// and that of a source to [`open_capture_on`](Self::open_capture_on).
     /// The sources include the monitors of the sinks.
     ///
     /// The human-readable description is in `desc`, and `name` is `None`.

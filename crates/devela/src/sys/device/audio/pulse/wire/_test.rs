@@ -1,6 +1,6 @@
 use super::{codec::*, list::list, places::unix_server, stream::*};
 use crate::{AudioChannels, AudioDeviceDir, ConstInit, LinuxFd, PcmSample, PcmSpec, PulseConfig};
-use crate::{PcmBuf, PulseWire, PulseWireError, PulseWireStream, is};
+use crate::{PcmBuf, PulseWire, PulseWireCapture, PulseWireError, PulseWireStream, is};
 extern crate std;
 use std::io::{Read, Write};
 use std::os::{fd::IntoRawFd, unix::net::UnixStream};
@@ -381,4 +381,93 @@ fn pulse_wire_device_list_cut_short() {
     server.say(REPLY, 2, &[0]);
     server.say(REPLY, 3, &[0]); // only an index
     assert_eq!(list(socket, &mut |_| Ok(())), Err(PulseWireError::Protocol));
+}
+
+/// Says the samples of a stream, as a packet of its channel.
+fn samples(server: &mut Server, channel: u32, samples: &[i16]) {
+    let bytes: Vec<u8> = samples.iter().flat_map(|s| s.to_ne_bytes()).collect();
+    server.0.write_all(&header(bytes.len() as u32, channel)).unwrap();
+    server.0.write_all(&bytes).unwrap();
+}
+
+/// Opens a capture stream, forgetting what was said to do it.
+fn capturing() -> (Server, PulseWireCapture) {
+    let (mut server, socket) = Server::pair();
+    server.say(REPLY, 1, &[35]);
+    server.say(REPLY, 2, &[0]);
+    server.say(REPLY, 3, &[CHANNEL, 9, 4096, 3840]);
+    let format = sample_format(SPEC.sample).unwrap();
+    let config = PulseConfig::INIT;
+    let stream = PulseWireCapture::connect(socket, None, SPEC, format, config).unwrap();
+    let said = server.heard();
+    let commands: Vec<_> = said.iter().map(|(_, payload)| command(payload)).collect();
+    assert_eq!(commands, [(AUTH, 1), (SET_CLIENT_NAME, 2), (CREATE_RECORD_STREAM, 3)]);
+    // 20 ms of latency, and no single playback stream nor early requests
+    assert!(said[2].1.windows(5).any(|w| w == [b'L', 0, 0, 0x0f, 0]));
+    assert!(said[2].1.ends_with(b"L\xff\xff\xff\xff0"));
+    (server, stream)
+}
+
+#[test]
+fn pulse_wire_capture_reads() {
+    let (mut server, mut stream) = capturing();
+    let mut data = [0i16; 8];
+    assert_eq!(stream.try_read_into(&mut data), Ok(0));
+    // only what has arrived, in whole frames
+    samples(&mut server, CHANNEL, &[1, 2, 3]);
+    assert_eq!(stream.try_read_into(&mut data), Ok(1));
+    assert_eq!(data[..2], [1, 2]);
+    // the rest of the frame, between other packets, and more than what fits
+    server.say(REQUEST, u32::MAX, &[CHANNEL, 80]);
+    samples(&mut server, CHANNEL + 1, &[9, 9]); // of another stream
+    samples(&mut server, CHANNEL, &[4, 5, 6]);
+    samples(&mut server, CHANNEL, &[7, 8, 9, 10]);
+    assert_eq!(stream.read_into(&mut data[..4]), Ok(2));
+    assert_eq!(data[..4], [3, 4, 5, 6]);
+    assert_eq!(stream.try_read_into(&mut data), Ok(2));
+    assert_eq!(data[..4], [7, 8, 9, 10]);
+}
+
+#[test]
+fn pulse_wire_capture_samples_in_pieces() {
+    let (mut server, mut stream) = capturing();
+    let mut data = [0i16; 4];
+    server.0.write_all(&header(8, CHANNEL)).unwrap();
+    server.0.write_all(&[1]).unwrap(); // half a sample
+    assert_eq!(stream.try_read_into(&mut data), Ok(0));
+    server.0.write_all(&[1; 7]).unwrap();
+    assert_eq!(stream.try_read_into(&mut data), Ok(2));
+    assert_eq!(data, [0x0101; 4]);
+}
+
+#[test]
+fn pulse_wire_capture_planar() {
+    let (mut server, mut stream) = capturing();
+    samples(&mut server, CHANNEL, &[1, -1, 2, -2]);
+    let (mut left, mut right) = ([0i16; 2], [0i16; 2]);
+    let mut planes = [&mut left[..], &mut right[..]];
+    let pcm = PcmBuf::from_planar_mut(&mut planes, SPEC);
+    assert_eq!(stream.read_planar(pcm), Ok(2));
+    assert_eq!((left, right), ([1, 2], [-1, -2]));
+}
+
+#[test]
+fn pulse_wire_capture_control() {
+    let (mut server, mut stream) = capturing();
+    stream.set_paused(true).unwrap();
+    assert!(stream.is_paused());
+    assert_eq!(command(&server.heard()[0].1).0, CORK_RECORD_STREAM);
+    // discarding drops an incomplete frame, and what comes before the reply
+    let mut data = [0i16; 4];
+    samples(&mut server, CHANNEL, &[1]);
+    assert_eq!(stream.try_read_into(&mut data), Ok(0));
+    samples(&mut server, CHANNEL, &[2, 3, 4]);
+    server.say(REPLY, 5, &[]);
+    stream.discard().unwrap();
+    assert_eq!(command(&server.heard()[0].1).0, FLUSH_RECORD_STREAM);
+    samples(&mut server, CHANNEL, &[5, 6]);
+    assert_eq!(stream.try_read_into(&mut data), Ok(1));
+    assert_eq!(data[..2], [5, 6]);
+    server.say(RECORD_STREAM_KILLED, u32::MAX, &[CHANNEL]);
+    assert_eq!(stream.try_read_into(&mut data), Err(PulseWireError::Closed));
 }

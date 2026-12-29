@@ -12,9 +12,9 @@ const NORMAL_VOLUME: u32 = 0x10000;
 /// The loudest volume of the protocol.
 const MOST_VOLUME: u32 = u32::MAX / 2;
 /// The most channels of a stream of this client.
-const CHANNELS: usize = 8;
+pub(super) const CHANNELS: usize = 8;
 /// The samples interleaved per transfer of a planar buffer.
-const PLANAR_SAMPLES: usize = 1024;
+pub(super) const PLANAR_SAMPLES: usize = 1024;
 
 #[doc = crate::_tags!(audio linux guard)]
 /// Owned playback stream, over its own connection to the server.
@@ -302,11 +302,7 @@ impl PulseWireStream {
         spec: PcmSpec,
         config: PulseConfig,
     ) -> Result<Self, PulseWireError> {
-        is! { !spec.is_valid() || spec.channel_count() > CHANNELS,
-        return Err(PulseWireError::InvalidSpec(spec)) }
-        let Some(format) = sample_format(spec.sample) else {
-            return Err(PulseWireError::UnsupportedSample(spec.sample));
-        };
+        let format = checked_format(spec)?;
         let socket = Connection::find()?;
         Self::connect(socket, sink, spec, format, config)
     }
@@ -435,6 +431,16 @@ impl PulseWireStream {
 }
 
 /* values of the protocol */
+
+/// Returns the format of the samples of a spec that a stream can have.
+pub(super) const fn checked_format(spec: PcmSpec) -> Result<u8, PulseWireError> {
+    is! { !spec.is_valid() || spec.channel_count() > CHANNELS,
+    return Err(PulseWireError::InvalidSpec(spec)) }
+    match sample_format(spec.sample) {
+        Some(format) => Ok(format),
+        None => Err(PulseWireError::UnsupportedSample(spec.sample)),
+    }
+}
 
 /// Returns the format of native endianness, if there is one.
 pub(super) const fn sample_format(sample: PcmSample) -> Option<u8> {
