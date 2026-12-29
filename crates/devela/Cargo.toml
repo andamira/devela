@@ -105,7 +105,7 @@ targets = [ ## +std:
 ]
 
 
-[features] # 215/300 (85 remaining), 187 visible, 28 hidden
+[features] # 216/300 (84 remaining), 188 visible, 28 hidden
 # ==============================================================================
 # https://doc.rust-lang.org/cargo/reference/features.html
 
@@ -235,8 +235,9 @@ data_all = [
 			crc = ["data"]
 			crc_tables = ["crc"] # faster Crc<u32>, with 8 KiB of lookup tables
 
-		pack_all = ["deflate", "riff", "zlib"]
+		pack_all = ["deflate", "gzip", "riff", "zlib"]
 			deflate = ["data"] # Deflate
+			gzip = ["deflate", "crc"] # Gzip
 			# lzw = ["data"]
 			riff = ["data"]
 			zlib = ["deflate", "adler"] # Zlib

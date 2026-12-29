@@ -79,7 +79,7 @@ while making its foundations lighter and more independently usable.
 - add code-related features: `build`, `call`, `init`, `source`.
 - add data-related features: `access_all`, `codec_all`, `integrity_all`, `layout_all`, `pack_all`,
   `radix_all`, `symbol_all`, `value_all`, `adler`, `base32`, `base64`, `braille`, `buffer`, `byte`,
-  `crc`, `crc_tables`, `crypto`, `deflate`, `ean`, `riff`, `sort`, `strided`, `table`, `unitile`, `uuid`, `value`, `yijing`, `zlib`.
+  `crc`, `crc_tables`, `crypto`, `deflate`, `ean`, `gzip`, `riff`, `sort`, `strided`, `table`, `unitile`, `uuid`, `value`, `yijing`, `zlib`.
 - add geom-related features: `angle`, `measure`, `turn`.
 - add lang-related features: `ffi_all`.
 - add media-related features: `audio_all`, `font_all`, `image_all`, `bdf`, `bitfont`, `dvbf`,
@@ -188,9 +188,11 @@ while making its foundations lighter and more independently usable.
 - add `ByteRuns` to iterate over consecutive bytes, also in const contexts.
 - add `BytePair` to pack blocks with a shared dictionary, expand them at compile time
   or stream their contents without allocation.
-- add `Deflate` and `Zlib`, allocation-free and const codecs, with the `deflate` and `zlib` features.
+- add `Deflate`, `Gzip` and `Zlib`, allocation-free and const codecs,
+  with the `deflate`, `gzip` and `zlib` features.
   Their encoders compress repetitions found at caller-chosen distances,
-  and their decoders accept any valid stream, reporting `DeflateError` and `ZlibError`.
+  and their decoders accept any valid stream,
+  reporting `DeflateError`, `GzipError` and `ZlibError`.
 
 #### data::codec::crypto
 - new namespace: `ShareVisual`, for Naor–Shamir visual secret sharing.
