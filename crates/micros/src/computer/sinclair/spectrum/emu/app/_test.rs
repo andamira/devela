@@ -125,8 +125,7 @@ fn exported_sound() {
     let mut ram = [0; 49152];
     let mut guest = machine(&code, BLANK, &mut ram).unwrap();
     guest.cpu.iff1 = false; // there isn't a ROM to handle the interrupts
-    let mut export =
-        Export::new(path.to_str().unwrap(), Volume::from_text("100").unwrap()).unwrap();
+    let mut export = Export::new(path.to_str().unwrap(), Volume::from_text("0").unwrap()).unwrap();
     let mut frames = 0_usize;
     while export.frame(&mut guest, has_returned).unwrap() {
         frames += 1;

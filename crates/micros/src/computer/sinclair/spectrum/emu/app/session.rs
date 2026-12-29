@@ -728,7 +728,7 @@ mod _test {
         press(&mut session, Key::PageUp);
         assert_eq!(
             select(&mut session, "Volume"),
-            "50%|Left is softer, and right is louder|Enter mutes it"
+            "-28 dB|[#################--------------]|Enter mutes it"
         );
         press(&mut session, Key::Enter);
         assert!(select(&mut session, "Volume").starts_with("muted|"));

@@ -92,7 +92,7 @@ impl Info<'_, '_> {
     /// Adds the ones that need a machine.
     fn machine_rows(&self, host: &Spectrum48Host<'_>, rows: &mut Vec<Row>) {
         if let Some(volume) = self.volume {
-            let notes = ["Left is softer, and right is louder", "Enter mutes it"];
+            let notes = [&volume.bar(), "Enter mutes it"];
             rows.push(Row::new(Item::Volume, &volume.describe(), notes));
         }
         let (value, notes) = match self.lost {

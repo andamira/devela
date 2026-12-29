@@ -201,7 +201,7 @@ mod _test {
     #[test]
     fn taken_samples() {
         let mut output = Output::new();
-        let full = Volume::from_text("100").unwrap();
+        let full = Volume::from_text("0").unwrap();
         let mut taken = [7; 480];
         // it waits to have enough
         output.add(&[1000; 960], full);
@@ -218,7 +218,7 @@ mod _test {
         output.add(&[500; TARGET + EXCESS + 1], full);
         assert_eq!(output.queue.lock().samples.len(), TARGET);
         // the volume changes little by little
-        output.add(&[10_000; 960], Volume::from_text("0").unwrap());
+        output.add(&[10_000; 960], Volume::from_text("mute").unwrap());
         assert!(output.queue.lock().samples.iter().skip(TARGET).is_sorted_by(|a, b| a >= b));
         output.queue.fail("why");
         assert_eq!((output.failure().as_deref(), output.failure()), (Some("why"), None));
@@ -229,7 +229,7 @@ mod _test {
 
     #[test]
     fn more_when_needed() {
-        let (mut output, full) = (Output::new(), Volume::from_text("100").unwrap());
+        let (mut output, full) = (Output::new(), Volume::from_text("0").unwrap());
         let mut taken = [0; TARGET + 10];
         for i in 1..9 {
             // it finishes for a moment, and then there are more waiting
@@ -280,7 +280,7 @@ mod _test {
                 made += 960.0 * (1.0 + f64::from(change) / 1e6);
                 let samples = vec![1; made as usize];
                 made -= samples.len() as f64;
-                change = output.add(&samples, Volume::from_text("100").unwrap());
+                change = output.add(&samples, Volume::from_text("0").unwrap());
                 played += 960.0 * (1.0 + f64::from(drift) / 1e6);
                 while played >= 240.0 {
                     output.queue.take(&mut taken);

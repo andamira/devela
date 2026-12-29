@@ -753,7 +753,8 @@ while making its foundations lighter and more independently usable.
   - show the border as it changes, with its size and the scale as options.
   - play sound with PulseAudio or PipeWire, through libpulse with `emu_pulse`,
     or without it with `emu_pulse_wire`. It comes back when the server restarts.
-  - save the screen as `.png`, `.ppm` or `.scr`, or the sound as `.wav`, without showing anything.
+  - set the volume in decibels, in steps of 2.
+  - save the screen as `.png`, `.ppm` or `.scr`, or the sound as `.wav`.
   - pause the machine, and save the picture as `.png`, while running.
   - change the settings, reset the machine and show the keys in a menu, with `F1`.
   - show the options with `--help`.

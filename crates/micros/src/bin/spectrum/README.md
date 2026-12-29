@@ -56,7 +56,8 @@ its server for PulseAudio. It needs the library `libpulse-simple` and its header
 ```
 
 `PageUp` and `PageDown` change the volume, and `End` mutes it.
-It starts at 40%, or at the one given with `--volume N`, from 0 to 100.
+It goes in steps of 2 decibels, which the ear hears as equal, from 0 (as loud as it can be) to -60,
+and under it there's silence. It starts at -30, or at the one given with `--volume DB`.
 It's also the volume of the `.wav` files.
 
 It doesn't need `std`: libpulse asks for the samples from a thread of its own.
