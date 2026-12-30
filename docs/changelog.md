@@ -374,6 +374,7 @@ while making its foundations lighter and more independently usable.
 - `reduce*` no longer choose `Hecto`, `Deca`, `Deci` or `Centi`.
 - add `PrefixAmount`, to show a quantity with a prefix, made with `PrefixBi::amount`
   or `PrefixSi::amount`.
+- the `unit` feature no longer enables `float`.
 - fix integer conversions from and to fractional SI prefixes, which now work from the exponents.
   The remainder of `convert_i64` and `convert_i128` is now in units of `from`.
 - fix `reduce` losing the sign, and `reduce_i64` and `reduce_i128` not reducing negative values.

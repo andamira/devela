@@ -379,7 +379,7 @@ phys_all = [
 	"wave",
 ]
 	time = ["phys", "float", "text"]
-	unit = ["phys", "float"]
+	unit = ["phys"]
 	wave = ["phys"] # wavelets
 
 run = [] # -----------------------------
