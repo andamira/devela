@@ -219,3 +219,27 @@ fn decode_rejects_u16_samples_for_u8_output() {
     let err = Pnm::decode_u8(pnm, &mut out).expect_err("max value must be unsupported");
     assert_eq![err, ImageError::InvalidPixel];
 }
+
+#[test]
+fn longer_buffers() {
+    for pnm in [&b"P2 2 1 255 7 9"[..], b"P5 2 1 255 \x07\x09"] {
+        let mut out = [1; 4];
+        Pnm::decode_u8(pnm, &mut out).expect("PNM decoded");
+        assert_eq![out, [7, 9, 1, 1]];
+    }
+}
+
+#[test]
+fn decode_to_rgba8() {
+    let cases: [(&[u8], [u8; 8]); 3] = [
+        (b"P1 2 1 1 0", [0, 0, 0, 255, 255, 255, 255, 255]),
+        (b"P2 2 1 15 3 15", [51, 51, 51, 255, 255, 255, 255, 255]),
+        (b"P3 2 1 2 2 1 0 0 0 2", [255, 128, 0, 255, 0, 0, 255, 255]),
+    ];
+    for (pnm, expected) in cases {
+        let mut out = [1; 9];
+        assert_eq![Pnm::decode_rgba8_buffer_len(pnm), Ok(8)];
+        assert_eq![Pnm::decode_rgba8(pnm, &mut out).map(|e| e.dim), Ok([2, 1])];
+        assert_eq![out[..8], expected];
+    }
+}

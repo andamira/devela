@@ -2,6 +2,7 @@
 //! Defines [`Png`].
 //
 
+use super::super::rgba;
 use super::_decode::{self, SIGNATURE};
 use super::_encode;
 use crate::ImageError::InvalidPixel;
@@ -139,9 +140,36 @@ impl Png {
     /// or if an index is missing from the palette.
     /// Bytes after the end of the image are ignored.
     pub const fn decode_u8(bytes: &[u8], out: &mut [u8]) -> ImageResult<(Extent2<usize>, u8)> {
-        let header = unwrap![ok? _decode::decode(bytes, out)];
+        let header = unwrap![ok? _decode::decode(bytes, out)].header;
         let extent = Extent2::new([header.width as usize, header.height as usize]);
         Ok((extent, header.channels()))
+    }
+
+    /// Returns the length of the buffer needed by [`Png::decode_rgba8`].
+    pub const fn decode_rgba8_buffer_len(bytes: &[u8]) -> ImageResult<usize> {
+        let (header, _) = unwrap![ok? _decode::header(bytes)];
+        let working = unwrap![ok? header.buffer_len()];
+        let rgba = unwrap![ok? rgba::rgba8_len(header.width as usize, header.height as usize)];
+        Ok(if working > rgba { working } else { rgba })
+    }
+
+    /// Decodes any image into RGBA with 8-bit samples, at the start of `out`.
+    ///
+    /// Returns the image extent. The palette and the [`transparency`][Png::transparency]
+    /// are applied, gray is copied to the three colors, and 16-bit samples are
+    /// rounded to 8. The alpha is straight, and color space information is ignored.
+    /// The rest of `out` is left with unspecified contents.
+    ///
+    /// # Errors
+    /// Like [`decode_u8`][Png::decode_u8], with a buffer of
+    /// [`decode_rgba8_buffer_len`][Png::decode_rgba8_buffer_len] bytes.
+    pub const fn decode_rgba8(bytes: &[u8], out: &mut [u8]) -> ImageResult<Extent2<usize>> {
+        let needed = unwrap![ok? Self::decode_rgba8_buffer_len(bytes)];
+        unwrap![ok? rgba::check_len(out, needed)];
+        let image = unwrap![ok? _decode::decode(bytes, out)];
+        let (width, height) = (image.header.width as usize, image.header.height as usize);
+        rgba::to_rgba8(out, width * height, image.pixels());
+        Ok(Extent2::new([width, height]))
     }
 }
 

@@ -2,6 +2,7 @@
 //! Reading of the chunks, and reconstruction of the pixels.
 //
 
+use super::super::rgba::Pixels;
 use crate::ImageError::{InsufficientBuffer, InvalidImageSize, InvalidMagicNumber, InvalidPixel};
 use crate::{Crc, ImageError, ImageResult, PngError as E, RasterFormat, Zlib, is, slice};
 use crate::{unwrap, whilst};
@@ -364,7 +365,7 @@ const fn to_native(samples: &mut [u8]) {
 }
 
 /// Decodes the image into the start of `out`, and returns its header.
-pub(super) const fn decode(bytes: &[u8], out: &mut [u8]) -> ImageResult<Header> {
+pub(super) const fn decode<'a>(bytes: &'a [u8], out: &mut [u8]) -> ImageResult<Parsed<'a>> {
     let image = unwrap![ok? parse(bytes, false)];
     let header = image.header;
     let needed = unwrap![ok? header.buffer_len()];
@@ -438,5 +439,39 @@ pub(super) const fn decode(bytes: &[u8], out: &mut [u8]) -> ImageResult<Header> 
             is! { out[i] as usize >= image.palette.len(), return Err(InvalidPixel) }
         }}
     }
-    Ok(header)
+    Ok(image)
+}
+
+impl<'a> Parsed<'a> {
+    /// Returns how the decoded pixels are stored, and which are transparent.
+    pub const fn pixels(&self) -> Pixels<'a> {
+        let (depth, key) = (self.header.depth, self.transparency);
+        // only the bits of the depth count
+        let mask = is![depth >= 16, u16::MAX, (1 << depth) - 1];
+        let mut keys = [0; 3];
+        whilst! { i in 0..key.len() / 2; {
+            // the color type of indexed images has one byte for each color instead
+            is! { i < 3, keys[i] = u16::from_be_bytes([key[2 * i], key[2 * i + 1]]) & mask }
+        }}
+        let has_key = !key.is_empty();
+        let [r, g, b] = keys;
+        match (self.header.color, depth == 16) {
+            // samples of less than 8 bits were scaled to fill their byte
+            (0, false) => Pixels::Gray {
+                max: 255,
+                key: is![has_key, Some(r as u8 * gray_scale(self.header)), None],
+            },
+            (0, true) => Pixels::Gray16 { key: is![has_key, Some(r), None] },
+            (2, false) => Pixels::Rgb {
+                max: 255,
+                key: is![has_key, Some([r as u8, g as u8, b as u8]), None],
+            },
+            (2, true) => Pixels::Rgb16 { key: is![has_key, Some(keys), None] },
+            (3, _) => Pixels::Indexed { colors: self.palette, alphas: key },
+            (4, false) => Pixels::GrayAlpha,
+            (4, true) => Pixels::GrayAlpha16,
+            (_, false) => Pixels::Rgba,
+            (_, true) => Pixels::Rgba16,
+        }
+    }
 }

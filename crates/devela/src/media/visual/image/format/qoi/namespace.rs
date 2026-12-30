@@ -2,6 +2,7 @@
 //! Defines [`Qoi`].
 //
 
+use super::super::rgba::{self, Pixels};
 use super::_decode::{self, SIGNATURE};
 use super::_encode;
 use crate::ImageError::InvalidPixel;
@@ -96,6 +97,31 @@ impl Qoi {
         let header = unwrap![ok? _decode::decode(bytes, out)];
         let extent = Extent2::new([header.width as usize, header.height as usize]);
         Ok((extent, header.channels))
+    }
+
+    /// Returns the length of the buffer needed by [`Qoi::decode_rgba8`].
+    pub const fn decode_rgba8_buffer_len(bytes: &[u8]) -> ImageResult<usize> {
+        let header = unwrap![ok? _decode::header(bytes)];
+        rgba::rgba8_len(header.width as usize, header.height as usize)
+    }
+
+    /// Decodes an image into RGBA with 8-bit samples, at the start of `out`.
+    ///
+    /// Returns the image extent. Images without alpha are opaque.
+    /// Linear samples are kept linear.
+    ///
+    /// # Errors
+    /// Like [`decode_u8`][Qoi::decode_u8], with a buffer of
+    /// [`decode_rgba8_buffer_len`][Qoi::decode_rgba8_buffer_len] bytes.
+    pub const fn decode_rgba8(bytes: &[u8], out: &mut [u8]) -> ImageResult<Extent2<usize>> {
+        let needed = unwrap![ok? Self::decode_rgba8_buffer_len(bytes)];
+        unwrap![ok? rgba::check_len(out, needed)];
+        let header = unwrap![ok? _decode::decode(bytes, out)];
+        let (width, height) = (header.width as usize, header.height as usize);
+        if header.channels == 3 {
+            rgba::to_rgba8(out, width * height, Pixels::Rgb { max: 255, key: None });
+        }
+        Ok(Extent2::new([width, height]))
     }
 }
 

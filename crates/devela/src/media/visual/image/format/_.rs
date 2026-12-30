@@ -35,6 +35,8 @@ crate::mods_in! {
     mod_ png; // Png
     #[cfg(feature = "qoi")]
     mod_ qoi; // Qoi
+    #[cfg(any(feature = "png", feature = "pnm", feature = "qoi"))]
+    mod rgba; // conversion of the decoded pixels
 }
 crate::mods_out! { // _mods
     _mods {
