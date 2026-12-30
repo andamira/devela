@@ -50,6 +50,7 @@ while making its foundations lighter and more independently usable.
   feature set and across all runs, with elapsed time and separate doctest totals.
 - reduce exhaustive workloads under Miri while keeping full native coverage,
   and avoid unsupported Windows console calls when printing test results.
+- add `--parallel` to `check.rs`, to run the Miri targets at the same time, and use it in CI.
 - add compilation benchmarking and LLVM IR analysis tools under `tools/perf/`,
   with feature-matrix measurements, module-level attribution, and report comparison.
 - add nightly rustc self-profiling with phase and query timings, multi-run summaries,

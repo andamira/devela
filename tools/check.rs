@@ -57,6 +57,7 @@ use std::{
     fs::File,
     io::{BufRead, BufReader, Read},
     process::{Command, Stdio, exit},
+    sync::Mutex,
     thread,
     time::{Duration, Instant},
 };
@@ -239,6 +240,7 @@ fn main() -> Result<()> {
                 &args,
                 if nightly { &envs } else { &[] },
                 Some(&mut run),
+                None,
             );
             run.wall = now.elapsed();
             headline(1, &format!("Test timings · {kind} · {flags}"));
@@ -365,10 +367,17 @@ fn main() -> Result<()> {
         let mut a = 1_usize;
         sf! { headline(0, &format!("miri testing ({atotal} runs):")); }
 
+        // the sysroots are shared, so they are built one at a time
+        if args.parallel {
+            for arch in STD_ARCHES {
+                run_cargo_inner(NIGHTLY, "miri", &["setup", "--target", arch], &[], None, None)?;
+            }
+        }
+        let miri_start = Instant::now();
+
         for &(_, label, features, flags) in selected {
             let envs = [("RUSTFLAGS", "--cfg nightly"), ("MIRIFLAGS", flags)];
-            for arch in STD_ARCHES {
-                sf! { headline(1, &format!("{label}: {arch} ({a}/{atotal})")); }
+            let test = |arch: &str, log: Option<&Mutex<Log>>| {
                 // Windows libtest uses SetConsoleTextAttribute, unsupported by Miri.
                 let color = is![arch.contains("-windows-"), "--color=never", "--color=always"];
                 let mut run = TestTimes::default();
@@ -392,18 +401,53 @@ fn main() -> Result<()> {
                     ],
                     &envs,
                     Some(&mut run),
-                );
+                    log,
+                )
+                .map_err(|e| e.to_string());
                 run.wall = start.elapsed();
+                (run, result)
+            };
+
+            // in parallel the first target prints as it goes, and the others at the end
+            let logs: Vec<_> = STD_ARCHES.iter().map(|_| Mutex::new(Vec::new())).collect();
+            let mut done = Vec::new();
+            if args.parallel {
+                done = thread::scope(|scope| {
+                    let test = &test;
+                    let handles: Vec<_> = STD_ARCHES
+                        .iter()
+                        .zip(&logs)
+                        .enumerate()
+                        .map(|(i, (arch, log))| {
+                            scope.spawn(move || test(arch, is![i == 0, None, Some(log)]))
+                        })
+                        .collect();
+                    handles.into_iter().map(|h| h.join().unwrap()).collect()
+                });
+            }
+            let mut done = done.into_iter();
+            let mut failed = None;
+
+            for (arch, log) in STD_ARCHES.iter().zip(&logs) {
+                sf! { headline(1, &format!("{label}: {arch} ({a}/{atotal})")); }
+                let (run, result) = done.next().unwrap_or_else(|| test(arch, None));
+                log.lock().unwrap().iter().for_each(|(is_error, line)| print_line(*is_error, line));
                 let state = is![result.is_ok(), "run", "partial run"];
                 run.report(&format!("{state} {a}/{atotal} · {arch} · {label}"));
                 times.merge(run);
-                if result.is_err() {
-                    times.report("cumulative, incomplete");
-                    return result;
+                if let Err(error) = result {
+                    failed = Some(error);
+                    // the other parallel runs have already finished
+                    is! { !args.parallel, break }
                 }
                 a += 1;
             }
+            if let Some(error) = failed {
+                times.report("cumulative, incomplete");
+                return Err(error.into());
+            }
         }
+        times.real = args.parallel.then(|| miri_start.elapsed());
         times.report("cumulative");
         // WAITING for FIX: https://github.com/rust-lang/wg-cargo-std-aware/issues/69
         // for arch in NO_STD_ARCHES {}
@@ -532,6 +576,7 @@ struct Args {
     all_modules_except: Option<String>,
     minimal_versions: bool,
     miri: Option<&'static str>,
+    parallel: bool,
     install_arches: bool,
     install_nightly: bool,
 }
@@ -558,6 +603,7 @@ fn get_args() -> Result<Args> {
     let mut all_modules_except = None;
     let mut minimal_versions = false;
     let mut miri = None;
+    let mut parallel = false;
     let mut install_arches = false;
     let mut install_nightly = false;
 
@@ -588,6 +634,7 @@ fn get_args() -> Result<Args> {
             Long("miri") => {
                 miri = Some(test_group(&mut parser, &["std", "deps", "no_std"])?);
             }
+            Long("parallel") => { parallel = true; }
             Long("minimal-versions") => { minimal_versions = true; }
             Long("no-msrv") => { no_msrv = true; }
             Short('A') | Long("install-arches") => { install_arches = true; }
@@ -606,6 +653,7 @@ fn get_args() -> Result<Args> {
         all_modules_except,
         minimal_versions,
         miri,
+        parallel,
         install_arches,
         install_nightly,
         // ..Default::default()
@@ -627,6 +675,7 @@ fn print_help(parser: &lexopt::Parser) {
   -d, --docs                       compile the documentation
   -a, --arches                     check {arches} architectures; install missing MSRV targets
       --miri[=GROUP]               run both targets for all groups or select std, deps, no_std
+      --parallel                   with --miri, run both targets at the same time
   -m, --single-modules             check roots/capabilities individually,
                                    using selective roots where supported;
                                    then omit each root once
@@ -802,7 +851,7 @@ fn get_msrv() -> Result<String> {
 ///
 /// If `msrv` is empty then it will be ignored.
 fn run_cargo(msrv: &str, command: &str, arguments: &[&str]) -> Result<()> {
-    run_cargo_inner(msrv, command, arguments, &[], None)
+    run_cargo_inner(msrv, command, arguments, &[], None, None)
 }
 
 /// Runs the given cargo `command` with `arguments`, using the `msrv` rust version,
@@ -813,7 +862,15 @@ fn run_cargo_with_env(
     arguments: &[&str],
     envs: &[(&str, &str)],
 ) -> Result<()> {
-    run_cargo_inner(msrv, command, arguments, envs, None)
+    run_cargo_inner(msrv, command, arguments, envs, None, None)
+}
+
+/// The lines kept from a run, each with whether it came from the error output.
+type Log = Vec<(bool, String)>;
+
+/// Prints a line to the standard output or to the error output.
+fn print_line(is_error: bool, line: &str) {
+    is![is_error, eprintln!("{line}"), println!("{line}")];
 }
 
 /// Shared internal function to execute cargo with optional environment variables.
@@ -823,7 +880,13 @@ fn run_cargo_inner(
     arguments: &[&str],
     envs: &[(&str, &str)],
     mut times: Option<&mut TestTimes>,
+    log: Option<&Mutex<Log>>,
 ) -> Result<()> {
+    // prints a line to its own stream, or keeps it for later
+    let emit = |is_error: bool, line: String| match log {
+        Some(log) => log.lock().unwrap().push((is_error, line)),
+        None => print_line(is_error, &line),
+    };
     let mut cmd = if msrv.is_empty() {
         println!("$ cargo {command} {}", arguments.join(" "));
 
@@ -854,19 +917,19 @@ fn run_cargo_inner(
     let stdout = child.stdout.take().unwrap();
     let stderr = child.stderr.take().unwrap();
 
-    let stderr_handle = thread::spawn(move || {
-        let reader = BufReader::new(stderr);
-        for line in reader.lines() {
-            eprintln!("{}", line.unwrap());
+    thread::scope(|scope| -> Result<()> {
+        scope.spawn(|| {
+            for line in BufReader::new(stderr).lines() {
+                emit(true, line.unwrap());
+            }
+        });
+        for line in BufReader::new(stdout).lines() {
+            let line = line?;
+            is! { let Some(times) = times.as_deref_mut(), times.record(&line) }
+            emit(false, line);
         }
-    });
-
-    for line in BufReader::new(stdout).lines() {
-        let line = line?;
-        println!("{line}");
-        is! { let Some(times) = times.as_deref_mut(), times.record(&line) }
-    }
-    stderr_handle.join().unwrap();
+        Ok(())
+    })?;
 
     let status = child.wait()?;
 
@@ -880,6 +943,8 @@ fn run_cargo_inner(
 #[derive(Default)]
 struct TestTimes {
     wall: Duration,
+    /// The time that has passed, when the runs overlapped and `wall` adds them up.
+    real: Option<Duration>,
     unit: Duration,
     docs: Duration,
     suite: Option<(Instant, bool)>,
@@ -928,7 +993,12 @@ impl TestTimes {
 
     fn phases(&self) {
         let other = self.wall.saturating_sub(self.unit + self.docs);
-        println!("Elapsed (including Cargo): {:.3}s", self.wall.as_secs_f64());
+        if let Some(real) = self.real {
+            println!("Elapsed with parallel targets: {:.3}s", real.as_secs_f64());
+            println!("Added up over the runs: {:.3}s", self.wall.as_secs_f64());
+        } else {
+            println!("Elapsed (including Cargo): {:.3}s", self.wall.as_secs_f64());
+        }
         println!("  Unit/integration suites: {:.3}s", self.unit.as_secs_f64());
         println!("  Doctest suites:          {:.3}s", self.docs.as_secs_f64());
         println!("  Outside complete suites: {:.3}s", other.as_secs_f64());

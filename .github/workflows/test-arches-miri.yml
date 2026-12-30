@@ -40,7 +40,7 @@ jobs:
         if: hashFiles('Cargo.lock') == ''
         run: cargo generate-lockfile
       - run: rustup toolchain install nightly --profile minimal --component miri,rust-src
-      - run: ./tools/check.rs --miri=${{ matrix.group }}
+      - run: ./tools/check.rs --miri=${{ matrix.group }} --parallel
 
   required:
     name: ubuntu / stable
