@@ -12,7 +12,7 @@ use crate::whilst;
     test_size_of(PrefixSi = 1|8; niche Option),
 }]
 /// - <https://en.wikipedia.org/wiki/Metric_prefix>
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum PrefixSi {
     /// 10^30

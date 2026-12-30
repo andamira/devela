@@ -8,10 +8,7 @@ use crate::{PrefixBi, PrefixSi, impl_trait, is};
 /// A quantity split for reading, as a number and a prefix.
 #[doc = crate::_doc_meta!{
     location("phys/unit", struct PrefixAmount),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(PrefixAmount = 16|128; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(PrefixAmount = 24|192; niche Option),
+    test_size_of(PrefixAmount = 8|64; niche Option),
 }]
 /// It's made with [`PrefixBi::amount`] or [`PrefixSi::amount`],
 /// in integers and without allocating.
@@ -32,7 +29,14 @@ pub struct PrefixAmount {
     whole: u16,
     fraction: u16,
     decimals: u8,
-    symbol: &'static str,
+    prefix: AmountPrefix,
+}
+
+/// The prefix of an amount, from either family.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum AmountPrefix {
+    Bi(PrefixBi),
+    Si(PrefixSi),
 }
 
 impl PrefixAmount {
@@ -54,22 +58,25 @@ impl PrefixAmount {
     /// Returns the symbol of the prefix.
     #[must_use]
     pub const fn symbol(&self) -> &'static str {
-        self.symbol
+        match self.prefix {
+            AmountPrefix::Bi(prefix) => prefix.symbol(),
+            AmountPrefix::Si(prefix) => prefix.symbol(),
+        }
     }
 
-    /// Splits `value`, where `symbols` are those of the successive powers of `base`.
-    const fn split(value: u64, base: u64, symbols: &[&'static str], decimals: u8) -> Self {
+    /// Splits `value`, where `prefixes` are those of the successive powers of `base`.
+    const fn split(value: u64, base: u64, prefixes: &[AmountPrefix], decimals: u8) -> Self {
         let (mut i, mut factor) = (0, 1_u64);
-        while i + 1 < symbols.len() && value / factor >= base {
+        while i + 1 < prefixes.len() && value / factor >= base {
             factor *= base;
             i += 1;
         }
-        is! { i == 0, return Self { whole: value as u16, fraction: 0, decimals: 0, symbol: symbols[0] } }
+        is! { i == 0, return Self { whole: value as u16, fraction: 0, decimals: 0, prefix: prefixes[0] } }
         let decimals = is![decimals > 3, 3, decimals];
         let scale = 10_u128.pow(decimals as u32);
         let mut scaled = (value as u128 * scale + factor as u128 / 2) / factor as u128;
         // rounding can reach the next prefix
-        if scaled >= base as u128 * scale && i + 1 < symbols.len() {
+        if scaled >= base as u128 * scale && i + 1 < prefixes.len() {
             factor *= base;
             i += 1;
             scaled = (value as u128 * scale + factor as u128 / 2) / factor as u128;
@@ -78,7 +85,7 @@ impl PrefixAmount {
             whole: (scaled / scale) as u16,
             fraction: (scaled % scale) as u16,
             decimals,
-            symbol: symbols[i],
+            prefix: prefixes[i],
         }
     }
 }
@@ -86,16 +93,16 @@ impl PrefixAmount {
 impl PrefixBi {
     /// Splits a `value` in base units, with up to 3 `decimals`, rounding half up.
     pub const fn amount(value: u64, decimals: u8) -> PrefixAmount {
-        const SYMBOLS: [&str; 7] = [
-            PrefixBi::One.symbol(),
-            PrefixBi::Kibi.symbol(),
-            PrefixBi::Mebi.symbol(),
-            PrefixBi::Gibi.symbol(),
-            PrefixBi::Tebi.symbol(),
-            PrefixBi::Pebi.symbol(),
-            PrefixBi::Exbi.symbol(),
+        const PREFIXES: [AmountPrefix; 7] = [
+            AmountPrefix::Bi(PrefixBi::One),
+            AmountPrefix::Bi(PrefixBi::Kibi),
+            AmountPrefix::Bi(PrefixBi::Mebi),
+            AmountPrefix::Bi(PrefixBi::Gibi),
+            AmountPrefix::Bi(PrefixBi::Tebi),
+            AmountPrefix::Bi(PrefixBi::Pebi),
+            AmountPrefix::Bi(PrefixBi::Exbi),
         ];
-        PrefixAmount::split(value, 1024, &SYMBOLS, decimals)
+        PrefixAmount::split(value, 1024, &PREFIXES, decimals)
     }
 }
 impl PrefixSi {
@@ -103,16 +110,16 @@ impl PrefixSi {
     ///
     /// It only uses the prefixes of the powers of 1000.
     pub const fn amount(value: u64, decimals: u8) -> PrefixAmount {
-        const SYMBOLS: [&str; 7] = [
-            PrefixSi::One.symbol(),
-            PrefixSi::Kilo.symbol(),
-            PrefixSi::Mega.symbol(),
-            PrefixSi::Giga.symbol(),
-            PrefixSi::Tera.symbol(),
-            PrefixSi::Peta.symbol(),
-            PrefixSi::Exa.symbol(),
+        const PREFIXES: [AmountPrefix; 7] = [
+            AmountPrefix::Si(PrefixSi::One),
+            AmountPrefix::Si(PrefixSi::Kilo),
+            AmountPrefix::Si(PrefixSi::Mega),
+            AmountPrefix::Si(PrefixSi::Giga),
+            AmountPrefix::Si(PrefixSi::Tera),
+            AmountPrefix::Si(PrefixSi::Peta),
+            AmountPrefix::Si(PrefixSi::Exa),
         ];
-        PrefixAmount::split(value, 1000, &SYMBOLS, decimals)
+        PrefixAmount::split(value, 1000, &PREFIXES, decimals)
     }
 }
 
@@ -121,7 +128,7 @@ impl_trait![fmt::Display for PrefixAmount |self, f| {
     if self.decimals > 0 {
         write!(f, ".{:0width$}", self.fraction, width = self.decimals as usize)?;
     }
-    write!(f, " {}", self.symbol)
+    write!(f, " {}", self.symbol())
 }];
 
 #[cfg(test)]
