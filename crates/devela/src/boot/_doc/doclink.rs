@@ -52,37 +52,37 @@ pub use __DOCLINK_CUSTOM_DOMAIN;
 macro_rules! doclink· {
     /* Rustdoc item filenames */
 
-    (@item_file struct $item:ident) => {
+    (%item_file struct $item:ident) => {
         ::core::concat!("struct.", ::core::stringify!($item), ".html")
     };
-    (@item_file enum $item:ident) => {
+    (%item_file enum $item:ident) => {
         ::core::concat!("enum.", ::core::stringify!($item), ".html")
     };
-    (@item_file union $item:ident) => {
+    (%item_file union $item:ident) => {
         ::core::concat!("union.", ::core::stringify!($item), ".html")
     };
-    (@item_file trait $item:ident) => {
+    (%item_file trait $item:ident) => {
         ::core::concat!("trait.", ::core::stringify!($item), ".html")
     };
-    (@item_file type $item:ident) => {
+    (%item_file type $item:ident) => {
         ::core::concat!("type.", ::core::stringify!($item), ".html")
     };
-    (@item_file fn $item:ident) => {
+    (%item_file fn $item:ident) => {
         ::core::concat!("fn.", ::core::stringify!($item), ".html")
     };
-    (@item_file const $item:ident) => {
+    (%item_file const $item:ident) => {
         ::core::concat!("constant.", ::core::stringify!($item), ".html")
     };
-    (@item_file static $item:ident) => {
+    (%item_file static $item:ident) => {
         ::core::concat!("static.", ::core::stringify!($item), ".html")
     };
-    (@item_file macro $item:ident) => {
+    (%item_file macro $item:ident) => {
         ::core::concat!("macro.", ::core::stringify!($item), ".html")
     };
-    (@item_file attr $item:ident) => {
+    (%item_file attr $item:ident) => {
         ::core::concat!("attr.", ::core::stringify!($item), ".html")
     };
-    (@item_file derive $item:ident) => {
+    (%item_file derive $item:ident) => {
         ::core::concat!("derive.", ::core::stringify!($item), ".html")
     };
     /* item links */
@@ -101,7 +101,7 @@ macro_rules! doclink· {
      custom crate $module_path:literal
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ $crate::doclink![custom crate $module_path], "/",
-            $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     (
      // [anchor]: https://…/crate_name/module_path/struct.Item.html
@@ -115,14 +115,14 @@ macro_rules! doclink· {
      custom $crate_name:ident $module_path:literal
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ $crate::doclink![custom $crate_name $module_path],
-            "/", $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            "/", $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     (
      // https://…/{env!("CARGO_PKG_NAME")}/module_path/struct.Item.html
      custom_current_crate $module_path:expr,
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ $crate::doclink![custom_current_crate $module_path,],
-            "/", $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            "/", $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     (
      // https://…/{env!("CARGO_PKG_NAME")}/struct.Item.html
@@ -130,7 +130,7 @@ macro_rules! doclink· {
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ crate::__DOCLINK_CUSTOM_DOMAIN!(), env!("CARGO_PKG_NAME"),
             crate::__DOCLINK_CUSTOM_CHANNEL!(), env!("CARGO_PKG_NAME"), "/",
-            $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     /* existing module/path links */
     (
@@ -201,7 +201,7 @@ macro_rules! doclink· {
      crate $module_path:literal
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ $crate::doclink![crate $module_path], "/",
-            $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     (
      // [anchor]: https://docs.rs/…/crate_name/module_path/struct.Item.html
@@ -215,14 +215,14 @@ macro_rules! doclink· {
      $crate_name:ident $module_path:literal
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ $crate::doclink![$crate_name $module_path], "/",
-            $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     (
      // https://docs.rs/…/{env!("CARGO_PKG_NAME")}/module_path/struct.Item.html
      current_crate $module_path:literal
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ $crate::doclink![current_crate $module_path], "/",
-            $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     (
      // https://docs.rs/…/{env!("CARGO_PKG_NAME")}/struct.Item.html
@@ -230,7 +230,7 @@ macro_rules! doclink· {
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ "https://docs.rs/", env!("CARGO_PKG_NAME"),
             crate::__DOCLINK_CUSTOM_CHANNEL!(), env!("CARGO_PKG_NAME"), "/",
-            $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     /* existing module/path links */
     (
@@ -293,37 +293,37 @@ macro_rules! doclink· {
 macro_rules! doclink· {
     /* Rustdoc item filenames */
 
-    (@item_file struct $item:ident) => {
+    (%item_file struct $item:ident) => {
         ::core::concat!("struct.", ::core::stringify!($item), ".html")
     };
-    (@item_file enum $item:ident) => {
+    (%item_file enum $item:ident) => {
         ::core::concat!("enum.", ::core::stringify!($item), ".html")
     };
-    (@item_file union $item:ident) => {
+    (%item_file union $item:ident) => {
         ::core::concat!("union.", ::core::stringify!($item), ".html")
     };
-    (@item_file trait $item:ident) => {
+    (%item_file trait $item:ident) => {
         ::core::concat!("trait.", ::core::stringify!($item), ".html")
     };
-    (@item_file type $item:ident) => {
+    (%item_file type $item:ident) => {
         ::core::concat!("type.", ::core::stringify!($item), ".html")
     };
-    (@item_file fn $item:ident) => {
+    (%item_file fn $item:ident) => {
         ::core::concat!("fn.", ::core::stringify!($item), ".html")
     };
-    (@item_file const $item:ident) => {
+    (%item_file const $item:ident) => {
         ::core::concat!("constant.", ::core::stringify!($item), ".html")
     };
-    (@item_file static $item:ident) => {
+    (%item_file static $item:ident) => {
         ::core::concat!("static.", ::core::stringify!($item), ".html")
     };
-    (@item_file macro $item:ident) => {
+    (%item_file macro $item:ident) => {
         ::core::concat!("macro.", ::core::stringify!($item), ".html")
     };
-    (@item_file attr $item:ident) => {
+    (%item_file attr $item:ident) => {
         ::core::concat!("attr.", ::core::stringify!($item), ".html")
     };
-    (@item_file derive $item:ident) => {
+    (%item_file derive $item:ident) => {
         ::core::concat!("derive.", ::core::stringify!($item), ".html")
     };
     /* item links */
@@ -339,7 +339,7 @@ macro_rules! doclink· {
      custom crate $module_path:literal
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ $crate::doclink![custom crate $module_path], "/",
-            $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     (
      custom $crate_name:ident $anchor:literal $module_path:literal
@@ -351,19 +351,19 @@ macro_rules! doclink· {
      custom $crate_name:ident $module_path:literal
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ $crate::doclink![custom $crate_name $module_path], "/",
-            $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     (
      custom_current_crate $module_path:expr,
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ $crate::doclink![custom_current_crate $module_path,],
-            "/", $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            "/", $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     (
      custom_current_proc_crate
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ "file://", env!("CARGO_TARGET_DIR"), "doc/", env!("CARGO_PKG_NAME"),
-            "/", $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            "/", $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     /* existing module/path links */
     (
@@ -422,7 +422,7 @@ macro_rules! doclink· {
      crate $module_path:literal
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ $crate::doclink![crate $module_path], "/",
-            $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     (
      $crate_name:ident $anchor:literal $module_path:literal
@@ -434,19 +434,19 @@ macro_rules! doclink· {
      $crate_name:ident $module_path:literal
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ $crate::doclink![$crate_name $module_path], "/",
-            $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     (
      current_crate $module_path:literal
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ $crate::doclink![current_crate $module_path], "/",
-            $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     (
      current_proc_crate
      @item $kind:ident $item:ident $($jump_link:literal)?) => {
         ::core::concat![ "file://", env!("CARGO_TARGET_DIR"), "doc/", env!("CARGO_PKG_NAME"), "/",
-            $crate::doclink![@item_file $kind $item] $(, $jump_link)? ]
+            $crate::doclink![%item_file $kind $item] $(, $jump_link)? ]
     };
     /* existing module/path links */
     (

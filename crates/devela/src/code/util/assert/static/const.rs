@@ -37,22 +37,22 @@ macro_rules! const_assert· {
     (
         // Asserts that constants are less than each other.
         lt $x:expr, $($y:expr),+ $(,)?) => {
-        $crate::__const_assert!(@build $x, $($y),+; <);
+        $crate::__const_assert!(%build $x, $($y),+; <);
     };
     (
         // Asserts that constants are less than or equal to each other.
         le $x:expr, $($y:expr),+ $(,)?) => {
-        $crate::__const_assert!(@build $x, $($y),+; <=);
+        $crate::__const_assert!(%build $x, $($y),+; <=);
     };
     (
         // Asserts that constants are greater than each other.
         gt $x:expr, $($y:expr),+ $(,)?) => {
-        $crate::__const_assert!(@build $x, $($y),+; >);
+        $crate::__const_assert!(%build $x, $($y),+; >);
     };
     (
         // Asserts that constants are greater than or equal to each other.
         ge $x:expr, $($y:expr),+ $(,)?) => {
-        $crate::__const_assert!(@build $x, $($y),+; >=);
+        $crate::__const_assert!(%build $x, $($y),+; >=);
     };
     (
         /* Comparisons of slices of primitives (as well as slices of slices).
@@ -96,12 +96,12 @@ pub use const_assert· as const_assert;
 #[macro_export]
 macro_rules! __const_assert· {
     // (receives the expressions and the operator, and performs the appropriate comparison)
-    (@build $x:expr, $($y:expr),+; $op:tt) => {
+    (%build $x:expr, $($y:expr),+; $op:tt) => {
         $crate::const_assert!($x $op $crate::capture_first!(expr $($y),+));
-        $crate::__const_assert!(@build $($y),+; $op);
+        $crate::__const_assert!(%build $($y),+; $op);
     };
     // (terminates recursion when there's only one expression left)
-    (@build $x:expr; $op:tt) => {};
+    (%build $x:expr; $op:tt) => {};
 }
 #[doc(hidden)]
 pub use __const_assert· as __const_assert;

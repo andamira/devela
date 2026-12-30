@@ -5,12 +5,12 @@ use crate::{Char, CharAscii, MismatchedCapacity, NonMaxU32, NonNiche, Str, is, s
 macro_rules! _text_char_scalar_charu_impls {
     //
     () => {
-        _text_char_scalar_charu_impls![@non charu, NonNiche::<u32>, !charu_niche];
-        _text_char_scalar_charu_impls![@niche charu_niche, NonMaxU32, !charu];
+        _text_char_scalar_charu_impls![%non charu, NonNiche::<u32>, !charu_niche];
+        _text_char_scalar_charu_impls![%niche charu_niche, NonMaxU32, !charu];
     };
     // specific implementations for the non-niche version
-    (@non $name:ident, $inner:ty, !$other:ty) => { $crate::paste! {
-        _text_char_scalar_charu_impls![@common $name, $inner, !$other];
+    (%non $name:ident, $inner:ty, !$other:ty) => { $crate::paste! {
+        _text_char_scalar_charu_impls![%common $name, $inner, !$other];
         impl $name {
             #[doc = "Tries to convert this `" $name "` to `char7`."]
             ///
@@ -36,12 +36,12 @@ macro_rules! _text_char_scalar_charu_impls {
         }
     }};
     // specific implementations for the niche version
-    (@niche $name:ident, $inner:ty, !$other:ty) => { $crate::paste! {
-        _text_char_scalar_charu_impls![@common $name, $inner, !$other];
+    (%niche $name:ident, $inner:ty, !$other:ty) => { $crate::paste! {
+        _text_char_scalar_charu_impls![%common $name, $inner, !$other];
         // impl $name {}
     }};
     // common implementations for all versions
-    (@common $name:ident, $inner:ty, !$other:ty) => { $crate::paste! {
+    (%common $name:ident, $inner:ty, !$other:ty) => { $crate::paste! {
         impl $name {
             /* private helper fns */
 

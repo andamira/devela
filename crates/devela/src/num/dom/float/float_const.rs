@@ -253,9 +253,9 @@ pub trait FloatConst: Sized {
 /// $f: the floating-point type.
 macro_rules! _num_dom_float_const_impl {
     ($( $(#[$attrs:meta])* $f:ty ),+) => {
-        $( _num_dom_float_const_impl![@$(#[$attrs])* $f]; )+
+        $( _num_dom_float_const_impl![%$(#[$attrs])* $f]; )+
     };
-    (@$(#[$attrs:meta])* $f:ty) => {
+    (%$(#[$attrs:meta])* $f:ty) => {
         /// # *Mathematical constants*.
         $(#[$attrs])*
         impl FloatConst for $f {

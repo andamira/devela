@@ -22,13 +22,13 @@ macro_rules! _impl_traits_for_non_value {
     };
     ($($IP:ty),+ $(,)?) => { crate::paste! {
         $(
-            _impl_traits_for_non_value!(@
+            _impl_traits_for_non_value!(%
                 [<NonValue $IP:camel>],
                 $IP
                 );
             )+
     }};
-    (@$nv:ident, $IP:ty) => {
+    (%$nv:ident, $IP:ty) => {
 
         // BitSized for NonValue*
         impl<const V: $IP> BitSized<{<$IP>::BYTE_SIZE * 8}> for $nv<V> {}

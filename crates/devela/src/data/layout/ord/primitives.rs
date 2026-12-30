@@ -14,11 +14,11 @@ macro_rules! _data_layout_sort_impl_prims {
     };
 
     // $t: the input/output primitive type
-    (signed   $( $t:ty ),+) => { $( _data_layout_sort_impl_prims![@signed $t]; )+ };
-    (unsigned $( $t:ty ),+) => { $( _data_layout_sort_impl_prims![@unsigned $t]; )+ };
-    (float    $( $t:ty ),+) => { $( _data_layout_sort_impl_prims![@float $t]; )+ };
+    (signed   $( $t:ty ),+) => { $( _data_layout_sort_impl_prims![%signed $t]; )+ };
+    (unsigned $( $t:ty ),+) => { $( _data_layout_sort_impl_prims![%unsigned $t]; )+ };
+    (float    $( $t:ty ),+) => { $( _data_layout_sort_impl_prims![%float $t]; )+ };
 
-    (@signed $t:ty) => { paste! {
+    (%signed $t:ty) => { paste! {
         /// Implement const sorting methods for arrays of primitives.
         impl<const N: usize> Sort<[$t; N]> {
             /// Returns a copied sorted array using bubble sort.
@@ -63,7 +63,7 @@ macro_rules! _data_layout_sort_impl_prims {
         }
     }};
 
-    (@unsigned $t:ty) => { paste! {
+    (%unsigned $t:ty) => { paste! {
         impl<const N: usize> Sort<[$t; N]> {
             /// Returns a copied sorted array using bubble sort.
             #[must_use]
@@ -107,7 +107,7 @@ macro_rules! _data_layout_sort_impl_prims {
         }
     }};
 
-    (@float $t:ty) => { paste! {
+    (%float $t:ty) => { paste! {
         impl<const N: usize> Sort<[$t; N]> {
             /// Returns a copied sorted array using bubble sort.
             #[must_use]

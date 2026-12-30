@@ -130,12 +130,12 @@ pub unsafe trait MemPod: Copy + 'static {
 #[rustfmt::skip]
 macro_rules! _impl_mem_pod {
     // impl for types that are always POD.
-    ($($t:ty),+) => { $( _impl_mem_pod![@$t]; )+ };
-    (@$t:ty) => { unsafe impl MemPod for $t {} };
+    ($($t:ty),+) => { $( _impl_mem_pod![%$t]; )+ };
+    (%$t:ty) => { unsafe impl MemPod for $t {} };
 
     // impl for types that are POD only when wrapped in an Option.
-    (option: $($t:ty),+) => { $( _impl_mem_pod![@option: $t]; )+ };
-    (@option: $t:ty) => { unsafe impl MemPod for Option<$t> {} };
+    (option: $($t:ty),+) => { $( _impl_mem_pod![%option: $t]; )+ };
+    (%option: $t:ty) => { unsafe impl MemPod for Option<$t> {} };
 }
 
 #[rustfmt::skip]

@@ -47,9 +47,9 @@ pub trait PrimJoin<T, U, const LEN: usize> {
 /// Implements the trait methods.
 macro_rules! _num_grain_cast_trait_join_impl_from {
     ( $( $T:ident, $U:ident, $LEN:literal );+ $(;)? ) => {
-        $( _num_grain_cast_trait_join_impl_from![@$T, $U, $LEN]; )+
+        $( _num_grain_cast_trait_join_impl_from![%$T, $U, $LEN]; )+
     };
-    (@$T:ident, $U:ident, $LEN:literal) => { crate::paste! {
+    (%$T:ident, $U:ident, $LEN:literal) => { crate::paste! {
         impl PrimJoin<$T, $U, $LEN> for $T {
             fn from_array_be(values: [$U; $LEN]) -> $T { Cast::<$T>::[<from_ $U _be>](values) }
             fn from_array_le(values: [$U; $LEN]) -> $T { Cast::<$T>::[<from_ $U _le>](values) }

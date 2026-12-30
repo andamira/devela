@@ -20,8 +20,8 @@ use crate::{
 // since the bounds that `$f` can't reach become its own `MIN` or `MAX`.
 // They are known at compile time, so the unneeded comparisons get optimized out.
 macro_rules! impl_cast {
-    ([$($f:ident),+ $(,)?] $to:tt) => { $( impl_cast![@$f $to]; )+ };
-    (@$f:ident { $($t:ident: $checked:ident, $saturating:ident, $wrapping:ident;)+ }) => {
+    ([$($f:ident),+ $(,)?] $to:tt) => { $( impl_cast![%$f $to]; )+ };
+    (%$f:ident { $($t:ident: $checked:ident, $saturating:ident, $wrapping:ident;)+ }) => {
         /// Checked casts and saturating casts.
         ///
         /// # Errors

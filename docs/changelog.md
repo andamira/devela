@@ -135,6 +135,7 @@ while making its foundations lighter and more independently usable.
   `const_assert!`, `const_warn!`, `g_swz!`, `is!`, `iter_strided!`, `lane!`, `macro_apply_alias!`,
   `macro_derive_alias!`, `punroll!`, `rand_pcg!`, `read_at!`, `scalar_offset!`, `set!`
   and `write_at!` into hidden macros, prefixed with `__`.
+- mark the private macro arms with `%` instead of `@`, leaving `@` to the public syntax.
 
 ### examples
 - add `sys/os/android/activity`: build, sign and run a Rust NativeActivity APK with

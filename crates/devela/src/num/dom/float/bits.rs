@@ -13,10 +13,10 @@ macro_rules! _num_dom_float_define_fbits {
     };
     ($($float:ident + $bits:ident),+ $(,)?) => { $crate::paste! { $(
         _num_dom_float_define_fbits![
-            @[<$float bits>], [<$float bits_niche>], $float, $bits, [<NonMax $bits:upper>]
+            %[<$float bits>], [<$float bits_niche>], $float, $bits, [<NonMax $bits:upper>]
         ];
     )+ }};
-    (@$non_niche:ident, $niche:ident, $float:ident, $bits:ident, $NM:ident) => { $crate::paste! {
+    (%$non_niche:ident, $niche:ident, $float:ident, $bits:ident, $NM:ident) => { $crate::paste! {
         /* non-niche */
 
         #[doc = crate::_tags!(num ffi)]

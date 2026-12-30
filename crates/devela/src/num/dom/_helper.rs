@@ -20,26 +20,26 @@
 #[allow(clippy::crate_in_macro_def, reason = "paste! must be in the root of invoking crate")]
 macro_rules! _num_dom_impl_arith· {
     ($W:ident: $($T:ty $( : $cap:literal)? ),+) => { $(
-        $crate::_num_dom_impl_arith![@common $W($T $(:$cap)? )];
-        $crate::_num_dom_impl_arith![@neg $W($T $(:$cap)? )];
+        $crate::_num_dom_impl_arith![%common $W($T $(:$cap)? )];
+        $crate::_num_dom_impl_arith![%neg $W($T $(:$cap)? )];
     )+ };
     ($W:ident: (no_neg) $($T:ty $(: $cap:literal)? ),+) => { $(
-        $crate::_num_dom_impl_arith![@common $W($T $(:$cap)? )];
+        $crate::_num_dom_impl_arith![%common $W($T $(:$cap)? )];
     )+ };
 
-    (@common $W:ident($T:ty $(: $cap:literal)? )) => {
-        $crate::_num_dom_impl_arith![@op $W($T $(:$cap)? ), Add, add];
-        $crate::_num_dom_impl_arith![@op $W($T $(:$cap)? ), Sub, sub];
-        $crate::_num_dom_impl_arith![@op $W($T $(:$cap)? ), Mul, mul];
-        $crate::_num_dom_impl_arith![@op $W($T $(:$cap)? ), Div, div];
-        $crate::_num_dom_impl_arith![@op $W($T $(:$cap)? ), Rem, rem];
-        $crate::_num_dom_impl_arith![@op_assign $W($T $(:$cap)? ), AddAssign, add_assign];
-        $crate::_num_dom_impl_arith![@op_assign $W($T $(:$cap)? ), SubAssign, sub_assign];
-        $crate::_num_dom_impl_arith![@op_assign $W($T $(:$cap)? ), MulAssign, mul_assign];
-        $crate::_num_dom_impl_arith![@op_assign $W($T $(:$cap)? ), DivAssign, div_assign];
-        $crate::_num_dom_impl_arith![@op_assign $W($T $(:$cap)? ), RemAssign, rem_assign];
+    (%common $W:ident($T:ty $(: $cap:literal)? )) => {
+        $crate::_num_dom_impl_arith![%op $W($T $(:$cap)? ), Add, add];
+        $crate::_num_dom_impl_arith![%op $W($T $(:$cap)? ), Sub, sub];
+        $crate::_num_dom_impl_arith![%op $W($T $(:$cap)? ), Mul, mul];
+        $crate::_num_dom_impl_arith![%op $W($T $(:$cap)? ), Div, div];
+        $crate::_num_dom_impl_arith![%op $W($T $(:$cap)? ), Rem, rem];
+        $crate::_num_dom_impl_arith![%op_assign $W($T $(:$cap)? ), AddAssign, add_assign];
+        $crate::_num_dom_impl_arith![%op_assign $W($T $(:$cap)? ), SubAssign, sub_assign];
+        $crate::_num_dom_impl_arith![%op_assign $W($T $(:$cap)? ), MulAssign, mul_assign];
+        $crate::_num_dom_impl_arith![%op_assign $W($T $(:$cap)? ), DivAssign, div_assign];
+        $crate::_num_dom_impl_arith![%op_assign $W($T $(:$cap)? ), RemAssign, rem_assign];
     };
-    (@neg $W:ident($T:ty $(: $cap:literal)? )) => {
+    (%neg $W:ident($T:ty $(: $cap:literal)? )) => {
         $( #[cfg(feature = $cap )] #[cfg_attr(nightly_doc, doc(cfg(feature = $cap)))] )?
         impl core::ops::Neg for $W<$T> {
             type Output = $W<$T>;
@@ -52,48 +52,48 @@ macro_rules! _num_dom_impl_arith· {
     // $T:     the inner type
     // $trait: the trait to implement
     // $fn:    the name of the method
-        @op $W:ident($T:ty $(: $cap:literal)? ), $trait:ident, $fn:ident) => {
+        %op $W:ident($T:ty $(: $cap:literal)? ), $trait:ident, $fn:ident) => {
         /* $W<$T> op $W<$T> -> $W<$T> */
         $( #[cfg(feature = $cap )] #[cfg_attr(nightly_doc, doc(cfg(feature = $cap)))] )?
         impl core::ops::$trait for $W<$T> {
-            $crate::_num_dom_impl_arith![@op_body $W($T), $fn, $W<$T>, 0];
+            $crate::_num_dom_impl_arith![%op_body $W($T), $fn, $W<$T>, 0];
         }
         $( #[cfg(feature = $cap )] #[cfg_attr(nightly_doc, doc(cfg(feature = $cap)))] )?
         impl<'s> core::ops::$trait<$W<$T>> for &'s $W<$T> {
-            $crate::_num_dom_impl_arith![@op_body $W($T), $fn, $W<$T>, 0];
+            $crate::_num_dom_impl_arith![%op_body $W($T), $fn, $W<$T>, 0];
         }
         $( #[cfg(feature = $cap )] #[cfg_attr(nightly_doc, doc(cfg(feature = $cap)))] )?
         impl<'o> core::ops::$trait<&'o $W<$T>> for $W<$T> {
-            $crate::_num_dom_impl_arith![@op_body $W($T), $fn, &'o $W<$T>, 0];
+            $crate::_num_dom_impl_arith![%op_body $W($T), $fn, &'o $W<$T>, 0];
         }
         $( #[cfg(feature = $cap )] #[cfg_attr(nightly_doc, doc(cfg(feature = $cap)))] )?
         impl<'s, 'o> core::ops::$trait<&'o $W<$T>> for &'s $W<$T> {
-            $crate::_num_dom_impl_arith![@op_body $W($T), $fn, &'o $W<$T>, 0];
+            $crate::_num_dom_impl_arith![%op_body $W($T), $fn, &'o $W<$T>, 0];
         }
         /* $W<$T> op $T -> $W<$T> */
         $( #[cfg(feature = $cap )] #[cfg_attr(nightly_doc, doc(cfg(feature = $cap)))] )?
         impl core::ops::$trait<$T> for $W<$T> {
-            $crate::_num_dom_impl_arith![@op_body $W($T), $fn, $T];
+            $crate::_num_dom_impl_arith![%op_body $W($T), $fn, $T];
         }
         $( #[cfg(feature = $cap )] #[cfg_attr(nightly_doc, doc(cfg(feature = $cap)))] )?
         impl<'s> core::ops::$trait<$T> for &'s $W<$T> {
-            $crate::_num_dom_impl_arith![@op_body $W($T), $fn, $T];
+            $crate::_num_dom_impl_arith![%op_body $W($T), $fn, $T];
         }
         $( #[cfg(feature = $cap )] #[cfg_attr(nightly_doc, doc(cfg(feature = $cap)))] )?
         impl<'o> core::ops::$trait<&'o $T> for $W<$T> {
-            $crate::_num_dom_impl_arith![@op_body $W($T), $fn, &'o $T];
+            $crate::_num_dom_impl_arith![%op_body $W($T), $fn, &'o $T];
         }
         $( #[cfg(feature = $cap )] #[cfg_attr(nightly_doc, doc(cfg(feature = $cap)))] )?
         impl<'s, 'o> core::ops::$trait<&'o $T> for &'s $W<$T> {
-            $crate::_num_dom_impl_arith![@op_body $W($T), $fn, &'o $T];
+            $crate::_num_dom_impl_arith![%op_body $W($T), $fn, &'o $T];
         }
     };
-    (@op_body $W:ident($T:ty), $fn:ident, $other:ty $(, $other_field:tt)?) => {
+    (%op_body $W:ident($T:ty), $fn:ident, $other:ty $(, $other_field:tt)?) => {
         type Output = $W<$T>;
         fn $fn(self, other: $other) -> $W<$T> { $W(self.0.$fn(other$(. $other_field)?)) }
     };
 
-    (@op_assign $W:ident($T:ty $(: $cap:literal)?), $trait:ident, $fn:ident) => { crate::paste! {
+    (%op_assign $W:ident($T:ty $(: $cap:literal)?), $trait:ident, $fn:ident) => { crate::paste! {
         /* $W<$T> op_assign $W<$T> */
         $( #[cfg(feature = $cap )] #[cfg_attr(nightly_doc, doc(cfg(feature = $cap)))] )?
         impl core::ops::$trait for $W<$T> {

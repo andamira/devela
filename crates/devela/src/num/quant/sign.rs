@@ -117,8 +117,8 @@ impl Sign {
 // helper macro to implement conversion from numbers to Sign
 macro_rules! _num_quant_sign_impl_into {
     // integer primitives
-    (int: $($int:ty),+) => { $( _num_quant_sign_impl_into![@int: $int]; )+ };
-    (@int: $int:ty) => {
+    (int: $($int:ty),+) => { $( _num_quant_sign_impl_into![%int: $int]; )+ };
+    (%int: $int:ty) => {
         impl From<$int> for Sign {
             /// Returns `Zero` if 0, `Positive` if > 0 and `Negative` if < 0.
             fn from(n: $int) -> Sign {
@@ -132,8 +132,8 @@ macro_rules! _num_quant_sign_impl_into {
         }
     };
     // floating-point primitives
-    (float: $($float:ty),+) => { $( _num_quant_sign_impl_into![@float: $float]; )+ };
-    (@float: $float:ty) => {
+    (float: $($float:ty),+) => { $( _num_quant_sign_impl_into![%float: $float]; )+ };
+    (%float: $float:ty) => {
         impl From<$float> for Sign {
             /// Returns `Zero` if 0.0, `Positive` if > 0 and `Negative` if < 0.
             fn from(n: $float) -> Sign {
@@ -167,8 +167,8 @@ _num_quant_sign_impl_into![bool];
 // helper macro to implement conversion from Sign to numbers (1, 0, -1)
 macro_rules! _num_quant_sign_impl_from {
     // signed integer primitives
-    (sint: $($sint:ty),+) => { $( _num_quant_sign_impl_from![@sint: $sint]; )+ };
-    (@sint: $sint:ty) => {
+    (sint: $($sint:ty),+) => { $( _num_quant_sign_impl_from![%sint: $sint]; )+ };
+    (%sint: $sint:ty) => {
         impl From<Sign> for $sint {
             /// Returns 0 if `Zero`, 1 if `Positive` and -1 if `Negative`.
             fn from(s: Sign) -> $sint {
@@ -181,8 +181,8 @@ macro_rules! _num_quant_sign_impl_from {
         }
     };
     // unsigned integer primitives
-    (uint: $($uint:ty),+) => { $( _num_quant_sign_impl_from![@uint: $uint]; )+ };
-    (@uint: $uint:ty) => {
+    (uint: $($uint:ty),+) => { $( _num_quant_sign_impl_from![%uint: $uint]; )+ };
+    (%uint: $uint:ty) => {
         impl TryFrom<Sign> for $uint {
             type Error = InvalidValue;
 
@@ -200,8 +200,8 @@ macro_rules! _num_quant_sign_impl_from {
         }
     };
     // floating-point primitives
-    (float: $($float:ty),+) => { $( _num_quant_sign_impl_from![@float: $float]; )+ };
-    (@float: $float:ty) => {
+    (float: $($float:ty),+) => { $( _num_quant_sign_impl_from![%float: $float]; )+ };
+    (%float: $float:ty) => {
         impl From<Sign> for $float {
             /// Returns 0.0 if `Zero`, 1.0 if `Positive` and -1.0 if `Negative`.
             fn from(s: Sign) -> $float {

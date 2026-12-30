@@ -46,12 +46,12 @@ macro_rules! _reexport· {
         $( $(#[doc = $tag])+ )? // tags
         #[doc = "<span class='stab portability' title='re-exported from rust&#39;s `core`'>`core`</span>"]
         #[doc = $doc_line] // first doc line
-        #[doc = $crate::_reexport!(@doc_meta_rust
+        #[doc = $crate::_reexport!(%doc_meta_rust
             core $(:: $( $core_path )::+)?
             ; [$( $location $(=> $location_kind $location_item)? )?]
             ; [$($item_to_rename as $item_renamed),*]
         )]
-        #[doc = $crate::_reexport!(@doc_local_tail $($($doc_more)+)?)]
+        #[doc = $crate::_reexport!(%doc_local_tail $($($doc_more)+)?)]
 
         #[cfg_attr(nightly_doc, doc(cfg(all(
             $( feature = $module_feature, )?
@@ -82,12 +82,12 @@ macro_rules! _reexport· {
         $( $(#[doc = $tag])+ )? // tags
         #[doc = "<span class='stab portability' title='re-exported from rust&#39;s `alloc`'>`alloc`</span>"]
         #[doc = $doc_line] // first doc line
-        #[doc = $crate::_reexport!(@doc_meta_rust
+        #[doc = $crate::_reexport!(%doc_meta_rust
             alloc $(:: $( $alloc_path )::+)?
             ; [$( $location $(=> $location_kind $location_item)? )?]
             ; [$($item_to_rename as $item_renamed),*]
         )]
-        #[doc = $crate::_reexport!(@doc_local_tail $($($doc_more)+)?)]
+        #[doc = $crate::_reexport!(%doc_local_tail $($($doc_more)+)?)]
 
         #[cfg_attr(
             nightly_doc,
@@ -117,12 +117,12 @@ macro_rules! _reexport· {
         $( $(#[doc = $tag])+ )? // tags
         #[doc = "<span class='stab portability' title='re-exported from rust&#39;s `std`'>`std`</span>"]
         #[doc = $doc_line] // first doc line
-        #[doc = $crate::_reexport!(@doc_meta_rust
+        #[doc = $crate::_reexport!(%doc_meta_rust
             std $(:: $( $std_path )::+)?
             ; [$( $location $(=> $location_kind $location_item)? )?]
             ; [$($item_to_rename as $item_renamed),*]
         )]
-        #[doc = $crate::_reexport!(@doc_local_tail $($($doc_more)+)?)]
+        #[doc = $crate::_reexport!(%doc_local_tail $($($doc_more)+)?)]
 
         #[cfg_attr(
             nightly_doc,
@@ -154,12 +154,12 @@ macro_rules! _reexport· {
         /// <span class='stab portability' title='re-exported from rust&#39;s `std`
         /// or recreated if `not(std)`'>`?std`</span>
         #[doc = $doc_line] // first doc line
-        #[doc = $crate::_reexport!(@doc_meta_rust
+        #[doc = $crate::_reexport!(%doc_meta_rust
             std $(:: $( $std_path )::+)?
             ; [$( $location $(=> $location_kind $location_item)? )?]
             ; [$($item_to_rename as $item_renamed),*]
         )]
-        #[doc = $crate::_reexport!(@doc_local_tail $($($doc_more)+)?)]
+        #[doc = $crate::_reexport!(%doc_local_tail $($($doc_more)+)?)]
 
         #[cfg_attr(
             nightly_doc,
@@ -258,7 +258,7 @@ macro_rules! _reexport· {
                 ; renamed($item_to_rename as $item_renamed)
             )?),
         }]
-        #[doc = $crate::_reexport!(@doc_local_tail $($($doc_more)+)?)]
+        #[doc = $crate::_reexport!(%doc_local_tail $($($doc_more)+)?)]
 
         // IMPROVE: can't use like this for portable-atomic | core::atomic,
         // should remove depend from here for the portable-atomic part,
@@ -307,7 +307,7 @@ macro_rules! _reexport· {
                 ; renamed($item_to_rename as $item_renamed)
             )?),
         }]
-        #[doc = $crate::_reexport!(@doc_local_tail $($($doc_more)+)?)]
+        #[doc = $crate::_reexport!(%doc_local_tail $($($doc_more)+)?)]
 
         #[cfg_attr(nightly_doc, doc(cfg(all(
             $( feature = $module_feature ,)?
@@ -324,7 +324,7 @@ macro_rules! _reexport· {
     /* documentation metadata for Rust re-exports */
 
     // Exact item, renamed.
-    (@doc_meta_rust
+    (%doc_meta_rust
         $root:ident $(:: $path:ident)*
         ; [$location:literal => $kind:ident $local:ident]
         ; [$old:ident as $new:ident]
@@ -335,7 +335,7 @@ macro_rules! _reexport· {
         }
     };
     // Exact item, original name.
-    (@doc_meta_rust
+    (%doc_meta_rust
         $root:ident $(:: $path:ident)*
         ; [$location:literal => $kind:ident $item:ident]
         ; []
@@ -346,7 +346,7 @@ macro_rules! _reexport· {
         }
     };
     // Module-only location, with renamed items.
-    (@doc_meta_rust
+    (%doc_meta_rust
         $root:ident $(:: $path:ident)*
         ; [$location:literal]
         ; [$($old:ident as $new:ident),+ $(,)?]
@@ -357,7 +357,7 @@ macro_rules! _reexport· {
         }
     };
     // Module-only location.
-    (@doc_meta_rust
+    (%doc_meta_rust
         $root:ident $(:: $path:ident)*
         ; [$location:literal]
         ; []
@@ -368,7 +368,7 @@ macro_rules! _reexport· {
         }
     };
     // No local location, but renamed items.
-    (@doc_meta_rust
+    (%doc_meta_rust
         $root:ident $(:: $path:ident)*
         ; []
         ; [$($old:ident as $new:ident),+ $(,)?]
@@ -378,7 +378,7 @@ macro_rules! _reexport· {
         }
     };
     // No local location.
-    (@doc_meta_rust
+    (%doc_meta_rust
         $root:ident $(:: $path:ident)*
         ; []
         ; []
@@ -391,13 +391,13 @@ macro_rules! _reexport· {
     /* local docs tail */
 
     // Finishes the local documentation emitted by `_reexport!`.
-    (@doc_local_tail) => {
+    (%doc_local_tail) => {
         concat!(
             "\n\n---\n\n",
             "<span class='stab portability' title='Upstream/original documentation'>📜</span><br>"
         )
     };
-    (@doc_local_tail $($doc_more:expr)+) => {
+    (%doc_local_tail $($doc_more:expr)+) => {
         concat!(
             "\n\n", $($doc_more, "\n\n",)+
             "\n\n---\n\n---\n\n",

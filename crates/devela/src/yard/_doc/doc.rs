@@ -36,31 +36,31 @@ macro_rules! _doc· {
     ( // no submodules:
         modules: $path:path; $self:ident) => {
         concat!(
-            $crate::_doc!(@meta_start_lf),
+            $crate::_doc!(%meta_start_lf),
             "[", stringify!($self), "][mod@", stringify!($path), "::", stringify!($self), "]",
-            $crate::_doc!(@meta_end),
+            $crate::_doc!(%meta_end),
         )
     };
     ( // without submodules, but showing the module line.
         modules: $path:path; $self:ident: _ $(,)?) => {
         concat!(
-            $crate::_doc!(@meta_start_br),
+            $crate::_doc!(%meta_start_br),
             "[", stringify!($self), "][mod@", stringify!($path), "::", stringify!($self), "]",
             // $crate::_doc!(@modules: $path; $self: $($mod),+), "}",
-            $crate::_doc!(@meta_end),
+            $crate::_doc!(%meta_end),
         )
     };
     ( // with submodules:
         modules: $path:path; $self:ident: $($mod:ident),+ $(,)?) => {
         concat!(
-            $crate::_doc!(@meta_start_br),
+            $crate::_doc!(%meta_start_br),
             "[", stringify!($self), "][mod@", stringify!($path), "::", stringify!($self), "]::{",
-            $crate::_doc!(@modules: $path; $self: $($mod),+), "}",
-            $crate::_doc!(@meta_end),
+            $crate::_doc!(%modules: $path; $self: $($mod),+), "}",
+            $crate::_doc!(%meta_end),
         )
     };
     // Handles the list of modules ensuring commas are only added between elements.
-    (@modules: $path:path; $self:ident: $first:ident $(, $rest:ident)*) => {
+    (%modules: $path:path; $self:ident: $first:ident $(, $rest:ident)*) => {
         concat!(
             "[", stringify!($first), "](mod@",
                 stringify!($path), "::", stringify!($self), "::",
@@ -77,14 +77,14 @@ macro_rules! _doc· {
     // NOTE: it needs `_std_core!` to be defined in the crate where this is invoked.
     (extends: $($mod:ident),+ $(,)?) => {
         concat!(
-            $crate::_doc!(@meta_start_lf), "Extends: ",
+            $crate::_doc!(%meta_start_lf), "Extends: ",
             // crate::_std_core!(), "::{", $crate::_doc!(@extends: $($mod),+), "}",
-            "std::{", $crate::_doc!(@extends: $($mod),+), "}",
-            $crate::_doc!(@meta_end_hr),
+            "std::{", $crate::_doc!(%extends: $($mod),+), "}",
+            $crate::_doc!(%meta_end_hr),
         )
     };
     // Handles the list of modules ensuring commas are only added between elements.
-    (@extends: $first:ident $(, $rest:ident)*) => {
+    (%extends: $first:ident $(, $rest:ident)*) => {
         concat!(
             // "[", stringify!($first), "](mod@", crate::_std_core!(), "::", stringify!($first), ")",
             // $(
@@ -98,18 +98,18 @@ macro_rules! _doc· {
     };
 
     /* start and end wrappers for modules: & extends: */
-    (@meta_start_br) => {
+    (%meta_start_br) => {
         "<br/><i style='margin-left:0em;'></i><span style='font-size:90%;word-spacing:0px'>"
     };
-    (@meta_start_lf) => {
+    (%meta_start_lf) => {
         "\n\n<i style='margin-left:0em;margin-top:-2em;'></i><span style='font-size:90%;word-spacing:0px'>"
     };
-    (@meta_start_nobr) => {
+    (%meta_start_nobr) => {
         "<i style='margin-left:0em;margin-top:-2em;'></i><span style='font-size:90%;word-spacing:0px'>"
     };
     // end
-    (@meta_end) => { "</span>" };
-    (@meta_end_hr) => { "</span><hr/>" };
+    (%meta_end) => { "</span>" };
+    (%meta_end_hr) => { "</span><hr/>" };
 }
 #[doc(inline)]
 pub use _doc· as _doc;

@@ -27,9 +27,9 @@ pub trait PrimSplit<T, const LEN: usize> {
 // Implements the trait methods
 macro_rules! _num_grain_cast_trait_split_impl_into {
     ( $( $P:ident, $T:ident, $LEN:literal );+ $(;)? ) => {
-        $( _num_grain_cast_trait_split_impl_into![@$P, $T, $LEN]; )+
+        $( _num_grain_cast_trait_split_impl_into![%$P, $T, $LEN]; )+
     };
-    (@$P:ident, $T:ident, $LEN:literal) => { crate::paste! {
+    (%$P:ident, $T:ident, $LEN:literal) => { crate::paste! {
         impl PrimSplit<$T, $LEN> for $P {
             fn into_array_be(self) -> [$T; $LEN] { Cast(self).[<into_ $T _be>]() }
             fn into_array_le(self) -> [$T; $LEN] { Cast(self).[<into_ $T _le>]() }

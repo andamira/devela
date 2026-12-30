@@ -192,9 +192,9 @@ macro_rules! _num_fin_ord_cmp_impl_prims {
     // $p: the integer type
     // $cap: the optional capability feature associated with the `$p` type. E.g "_cmp_u8".
     int: $($p:ty $(: $cap:literal)? ),+ $(,)?) => {
-        $( _num_fin_ord_cmp_impl_prims![@int: $p $(:$cap)? ]; )+
+        $( _num_fin_ord_cmp_impl_prims![%int: $p $(:$cap)? ]; )+
     };
-    (@int: $p:ty $(: $cap:literal)? ) => {
+    (%int: $p:ty $(: $cap:literal)? ) => {
         $( #[cfg(feature = $cap)] )?
         impl Cmp<$p> {
             /// Compares `self` and `other` using total order.
@@ -254,9 +254,9 @@ macro_rules! _num_fin_ord_cmp_impl_prims {
     // (@int: $p:ty $(: $cap:literal)? ) => {
     //     $( #[cfg(feature = $cap)] )?
     float: $($f:ty:$b:literal:$sh:literal $(:$fcap:literal )? ),+ $(,)?) => {
-        $( _num_fin_ord_cmp_impl_prims![@float: $f:$b:$sh $(:$fcap)?]; )+
+        $( _num_fin_ord_cmp_impl_prims![%float: $f:$b:$sh $(:$fcap)?]; )+
     };
-    (@float: $f:ty:$b:literal:$sh:literal $( :$fcap:literal )?) => { paste! {
+    (%float: $f:ty:$b:literal:$sh:literal $( :$fcap:literal )?) => { paste! {
         $( #[cfg(feature = $fcap)] )?
         impl Cmp<$f> {
             #[doc = "A (`const`) port of `" $f "::`[`total_cmp`][prim@" $f "#method.total_cmp]."]

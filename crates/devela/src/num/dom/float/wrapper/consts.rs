@@ -20,8 +20,8 @@ macro_rules! _num_dom_float_impl_const {
         // #[cfg(nightly_float)]
         // _num_dom_float_impl_const![f16, f128];
     };
-    ($( $f:ty),+) => { $( _num_dom_float_impl_const![@$f]; )+ };
-    (@$f:ty) => {
+    ($( $f:ty),+) => { $( _num_dom_float_impl_const![%$f]; )+ };
+    (%$f:ty) => {
         /// # *Mathematical constants.*
         ///
         /// See [`FloatConst`].

@@ -31,7 +31,7 @@ macro_rules! _impl_vector {
         _impl_vector![uint u8, u16, u32, u64, u128, usize];
         _impl_vector![float f32, f64];
     };
-    (@common $t:ty) => {
+    (%common $t:ty) => {
         impl<const D: usize> Vector<$t, D> {
             /// A `Vector` with all zeros.
             pub const ZERO: Self = Self::new([<$t>::NUM_ZERO.unwrap(); D]);
@@ -93,7 +93,7 @@ macro_rules! _impl_vector {
             }
         }
     };
-    (@common_signed $t:ty) => {
+    (%common_signed $t:ty) => {
         impl<const D: usize> Vector<$t, D> {
             /// Negates every component.
             ///
@@ -140,10 +140,10 @@ macro_rules! _impl_vector {
 
     // integers common methods
     (int $($t:ty),+ $(,)?) => {
-        $( _impl_vector![@int $t]; )+
+        $( _impl_vector![%int $t]; )+
     };
-    (@int $t:ty) => {
-        _impl_vector![@common $t];
+    (%int $t:ty) => {
+        _impl_vector![%common $t];
 
         impl<const D: usize> Vector<$t, D> {
             /// Divides every component by `scalar`.
@@ -177,11 +177,11 @@ macro_rules! _impl_vector {
 
     // signed integers specific methods
     (sint $($t:ty),+ $(,)?) => {
-        $( _impl_vector![@sint $t]; )+
+        $( _impl_vector![%sint $t]; )+
     };
-    (@sint $t:ty) => {
+    (%sint $t:ty) => {
         _impl_vector![int $t];
-        _impl_vector![@common_signed $t];
+        _impl_vector![%common_signed $t];
 
         impl<const D: usize> Vector<$t, D> {
             /// Returns the component-wise negation,
@@ -199,9 +199,9 @@ macro_rules! _impl_vector {
 
     // unsigned integers specific methods
     (uint $($t:ty),+ $(,)?) => {
-        $( _impl_vector![@uint $t]; )+
+        $( _impl_vector![%uint $t]; )+
     };
-    (@uint $t:ty) => {
+    (%uint $t:ty) => {
         _impl_vector![int $t];
 
         #[cfg(feature = "int")]
@@ -236,11 +236,11 @@ macro_rules! _impl_vector {
 
     // $f: the inner floating-point primitive type
     (float $($f:ty),+ $(,)?) => {
-        $( _impl_vector![@float $f]; )+
+        $( _impl_vector![%float $f]; )+
     };
-    (@float $f:ty) => {
-        _impl_vector![@common $f];
-        _impl_vector![@common_signed $f];
+    (%float $f:ty) => {
+        _impl_vector![%common $f];
+        _impl_vector![%common_signed $f];
 
         impl<const D: usize> Vector<$f, D> {
             /// Divides every component by `scalar`.

@@ -272,9 +272,9 @@ macro_rules! impl_char {
         impl_char![7, 8, 16];
     };
     ($( $bits:literal),+ ) => { $crate::paste! {
-        $( impl_char!(@[<char $bits>]); )+
+        $( impl_char!(%[<char $bits>]); )+
     }};
-    (@$name:ident) => {
+    (%$name:ident) => {
 
         /* impl traits */
 
@@ -332,8 +332,8 @@ impl_char!();
 
 macro_rules! impl_charu {
     () => { impl_charu![charu, charu_niche]; };
-    ($( $name:ident),+ ) => { $( impl_charu!(@$name); )+ };
-    (@$name:ident) => {
+    ($( $name:ident),+ ) => { $( impl_charu!(%$name); )+ };
+    (%$name:ident) => {
 
         impl UnicodeScalar for $name { // TODO:IMPROVE avoid converting to char
             const MIN: Self = Self::MIN;

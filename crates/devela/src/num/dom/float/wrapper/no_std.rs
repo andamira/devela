@@ -12,9 +12,9 @@ macro_rules! _num_dom_float_impl_no_std {
         _num_dom_float_impl_no_std![(f32, u32, i32), (f64, u64, i32)];
     };
     ($( ($f:ty, $uf:ty, $ie:ty)),+) => {
-        $( _num_dom_float_impl_no_std![@$f, $uf, $ie]; )+
+        $( _num_dom_float_impl_no_std![%$f, $uf, $ie]; )+
     };
-    (@$f:ty, $uf:ty, $ie:ty) => {
+    (%$f:ty, $uf:ty, $ie:ty) => {
         /// # *Implementations without `std`
         impl Float<$f> {
             /// The largest integer less than or equal to itself.

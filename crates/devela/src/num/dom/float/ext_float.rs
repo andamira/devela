@@ -438,9 +438,9 @@ macro_rules! _num_dom_float_ext_impl_prims {
     // $ue:  unsigned int type with the same bit-size.
     // $ie:  the integer type for integer exponentiation.
     ($( ($f:ty, $ue:ty|$ie:ty)),+ $(,)?) => {
-        $( _num_dom_float_ext_impl_prims![@$f, $ue|$ie]; )+
+        $( _num_dom_float_ext_impl_prims![%$f, $ue|$ie]; )+
     };
-    (@$f:ty, $ue:ty|$ie:ty) => {
+    (%$f:ty, $ue:ty|$ie:ty) => {
         impl FloatExt for $f {
             fn floor(self) -> Self { Float(self).floor().0 }
 

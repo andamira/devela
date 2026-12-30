@@ -38,14 +38,14 @@ macro_rules! __impl_int_prime {
         ];
     };
     (signed $( $t:ty | $up:ty | $d:literal ),+ $(,)?) => {
-        $( __impl_int_prime![@signed $t|$up | $d]; )+
+        $( __impl_int_prime![%signed $t|$up | $d]; )+
     };
     (unsigned $( $t:ty | $up:ty | $d:literal ),+ $(,)?) => {
-        $( __impl_int_prime![@unsigned $t|$up | $d]; )+
+        $( __impl_int_prime![%unsigned $t|$up | $d]; )+
     };
     (
     // implements signed ops
-    @signed $t:ty | $up:ty | $d:literal) => { paste! {
+    %signed $t:ty | $up:ty | $d:literal) => { paste! {
         ///
         #[doc = "# Integer prime-related methods for `" $t "`\n\n"]
         #[doc = "- [is_prime](#method.is_prime" $d ")"]
@@ -182,7 +182,7 @@ macro_rules! __impl_int_prime {
     }};
     (
     // implements unsigned ops
-    @unsigned $t:ty | $up:ty | $d:literal) => { paste! {
+    %unsigned $t:ty | $up:ty | $d:literal) => { paste! {
         ///
         #[doc = "# Integer prime-related methods for `" $t "`\n\n"]
         #[doc = "- [is_prime](#method.is_prime" $d ")"]

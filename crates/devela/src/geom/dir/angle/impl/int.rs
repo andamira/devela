@@ -43,9 +43,9 @@ macro_rules! _geom_dir_angle_impl_int {
 
     // integers common methods
     (int $($t:ty : $f:ty),+) => {
-        $( _geom_dir_angle_impl_int![@int $t:$f]; )+
+        $( _geom_dir_angle_impl_int![%int $t:$f]; )+
     };
-    (@int $t:ty : $f:ty) => {
+    (%int $t:ty : $f:ty) => {
         #[doc = concat!("# Methods for angles represented using `", stringify!($t), "`.")]
         impl Angle<$t> {
             /* private helpers */
@@ -165,9 +165,9 @@ macro_rules! _geom_dir_angle_impl_int {
 
     // signed integers specific methods
     (sint $($t:ty : $f:ty),+) => {
-        $( _geom_dir_angle_impl_int![@sint $t:$f]; )+
+        $( _geom_dir_angle_impl_int![%sint $t:$f]; )+
     };
-    (@sint $t:ty : $f:ty) => {
+    (%sint $t:ty : $f:ty) => {
         _geom_dir_angle_impl_int![int $t:$f];
 
         #[doc = concat!("# Methods for angles represented using `", stringify!($t), "`, signed.")]
@@ -231,9 +231,9 @@ macro_rules! _geom_dir_angle_impl_int {
 
     // unsigned integers specific methods
     (uint $($t:ty : $f:ty),+) => {
-        $( _geom_dir_angle_impl_int![@uint $t:$f]; )+
+        $( _geom_dir_angle_impl_int![%uint $t:$f]; )+
     };
-    (@uint $t:ty : $f:ty) => {
+    (%uint $t:ty : $f:ty) => {
         _geom_dir_angle_impl_int![int $t:$f];
 
         #[doc = concat!("# Methods for angles represented using `", stringify!($t), "`, unsigned.")]

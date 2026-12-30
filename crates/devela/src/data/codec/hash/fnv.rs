@@ -52,8 +52,8 @@ macro_rules! _impl_hash_fnv {
         _impl_hash_fnv![usize:BASIS64:PRIME64];
     };
 
-    ($($t:ty:$basis:ident:$prime:ident),+) =>  { $( _impl_hash_fnv![@$t:$basis:$prime]; )+ };
-    (@$t:ty:$basis:ident:$prime:ident) =>  {
+    ($($t:ty:$basis:ident:$prime:ident),+) =>  { $( _impl_hash_fnv![%$t:$basis:$prime]; )+ };
+    (%$t:ty:$basis:ident:$prime:ident) =>  {
 
         impl ConstInit for HasherFnv<$t> { const INIT: Self = Self { state: $basis as $t }; }
         impl Default for HasherFnv<$t> { fn default() -> Self { Self::INIT } }

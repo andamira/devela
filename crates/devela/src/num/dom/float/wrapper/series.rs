@@ -19,9 +19,9 @@ macro_rules! _num_dom_float_impl_shared_series {
         _num_dom_float_impl_shared_series![(f32:u32, u32), (f64:u64, u32)];
     };
     ($( ($f:ty:$uf:ty, $ue:ty)),+ $(,)?) => {
-        $( _num_dom_float_impl_shared_series![@$f:$uf, $ue]; )+
+        $( _num_dom_float_impl_shared_series![%$f:$uf, $ue]; )+
     };
-    (@$f:ty:$uf:ty, $ue:ty) => {
+    (%$f:ty:$uf:ty, $ue:ty) => {
         ///
         /// # *Common methods implemented using Taylor series*
         impl Float<$f> {

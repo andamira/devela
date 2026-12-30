@@ -20,8 +20,8 @@ macro_rules! _tags_empty· {
 #[macro_export(local_inner_macros)] // local modifier needed to enable resolution
 macro_rules! _tags· {
     () => {""};
-    ($($tag:ident)+) => { concat![$( $crate::_tags·![@$tag], " "),+] };
-    (@$tag:ident) =>  { $crate::paste! { [<_TAG_ $tag:upper>] !() }};
+    ($($tag:ident)+) => { concat![$( $crate::_tags·![%$tag], " "),+] };
+    (%$tag:ident) =>  { $crate::paste! { [<_TAG_ $tag:upper>] !() }};
 }
 #[cfg(not(doc))]
 pub use _tags_empty· as _tags;

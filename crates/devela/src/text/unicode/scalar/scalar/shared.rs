@@ -10,9 +10,9 @@ macro_rules! _text_char_scalar_impl_const_fns {
         _text_char_scalar_impl_const_fns![7, 8, 16];
     };
     ($( $bits:literal),+ ) => { $crate::paste! {
-        $( _text_char_scalar_impl_const_fns!(@[<char $bits>]); )+
+        $( _text_char_scalar_impl_const_fns!(%[<char $bits>]); )+
     }};
-    (@$name:ident) => {
+    (%$name:ident) => {
         impl $name {
             /* encode */
 

@@ -42,14 +42,14 @@ macro_rules! __impl_int_div {
         ];
     };
     (signed $( $t:ty : $d:literal ),+) => {
-        $( __impl_int_div![@signed $t:$d]; )+
+        $( __impl_int_div![%signed $t:$d]; )+
     };
     (unsigned $( $t:ty : $d:literal ),+) => {
-        $( __impl_int_div![@unsigned $t:$d]; )+
+        $( __impl_int_div![%unsigned $t:$d]; )+
     };
     (
     // implements signed ops
-    @signed $t:ty : $d:literal) => { paste! {
+    %signed $t:ty : $d:literal) => { paste! {
         ///
         #[doc = "# Integer division related methods for `" $t "`\n\n"]
         #[doc = "- [div_rem](#method.div_rem" $d ")"]
@@ -221,7 +221,7 @@ macro_rules! __impl_int_div {
     }};
     (
     // implements unsigned ops
-    @unsigned $t:ty : $d:literal) => { paste! {
+    %unsigned $t:ty : $d:literal) => { paste! {
         ///
         #[doc = "# Integer division related methods for `" $t "`\n\n"]
         #[doc = "- [div_rem](#method.div_rem" $d ")"]

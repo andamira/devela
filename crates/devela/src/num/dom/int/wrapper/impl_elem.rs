@@ -60,14 +60,14 @@ macro_rules! __impl_int_elem {
         __impl_int_elem![unsigned usize :usize_up |isize_up |"-11"];
     };
     (signed $( $t:ty : $ut:ty | $up:ty |$d:literal ),+) => {
-        $( __impl_int_elem![@signed   $t :$ut :$up |$d]; )+
+        $( __impl_int_elem![%signed   $t :$ut :$up |$d]; )+
     };
     (unsigned $( $t:ty : $up:ty | $iup:ty |$d:literal ),+) => {
-        $( __impl_int_elem![@unsigned $t :$up |$iup |$d]; )+
+        $( __impl_int_elem![%unsigned $t :$up |$iup |$d]; )+
     };
     (
     // implements signed ops
-    @signed $t:ty : $ut:ty : $up:ty |$d:literal) => { paste! {
+    %signed $t:ty : $ut:ty : $up:ty |$d:literal) => { paste! {
         ///
         #[doc = "# Integer elementary methods for `" $t "`\n\n"]
         #[doc = "- [abs](#method.abs" $d ")"]
@@ -383,7 +383,7 @@ macro_rules! __impl_int_elem {
     }};
     (
     // implements unsigned ops
-    @unsigned $t:ty : $up:ty | $iup:ty |$d:literal) => { paste! {
+    %unsigned $t:ty : $up:ty | $iup:ty |$d:literal) => { paste! {
         ///
         #[doc = "# Integer elementary methods for `" $t "`\n\n"]
         #[doc = "- [abs](#method.abs" $d ")"]

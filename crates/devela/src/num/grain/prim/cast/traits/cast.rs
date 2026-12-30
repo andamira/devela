@@ -169,9 +169,9 @@ macro_rules! _num_grain_cast_trait_cast_impl_methods {
         ];
     };
     ($($t:ty),+ $(,)?) => {
-        $( _num_grain_cast_trait_cast_impl_methods![@$t]; )+
+        $( _num_grain_cast_trait_cast_impl_methods![%$t]; )+
     };
-    (@$t:ty) => { crate::paste! {
+    (%$t:ty) => { crate::paste! {
         impl PrimCast for $t {
             fn checked_cast_to_u8(self) -> Result<u8> { Cast(self).checked_cast_to_u8() }
             fn checked_cast_to_u16(self) -> Result<u16> { Cast(self).checked_cast_to_u16() }

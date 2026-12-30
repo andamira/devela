@@ -28,7 +28,7 @@ macro_rules! _run_driver_step_run_frame_body {
         if !$runtime.can_advance() {
             return Err(RunDriverFrameError::InvalidPhase($runtime.phase()));
         }
-        $crate::_run_driver_step_run_frame_body!(@body
+        $crate::_run_driver_step_run_frame_body!(%body
             $runtime, $backend, $app, $renderer, $presenter,
             $scene_of(&*$app), $events, $control,
             $on_continue, $on_stop $(,$break)?
@@ -42,7 +42,7 @@ macro_rules! _run_driver_step_run_frame_body {
         if !$runtime.can_advance() {
             return Err(RunDriverFrameError::InvalidPhase($runtime.phase()));
         }
-        $crate::_run_driver_step_run_frame_body!(@body
+        $crate::_run_driver_step_run_frame_body!(%body
             $runtime, $backend, $app, $renderer, $presenter,
             $scene, $events, $control,
             $on_continue, $on_stop $(,$break)?
@@ -53,7 +53,7 @@ macro_rules! _run_driver_step_run_frame_body {
     ($runtime:expr, $backend:expr, $app:expr, $renderer:expr, $presenter:expr,
      scene_of($scene_of:expr), $events:ident, $control:ident,
      $on_continue:expr, $on_stop:expr $(,$break:expr)?) => {
-        $crate::_run_driver_step_run_frame_body!(@body
+        $crate::_run_driver_step_run_frame_body!(%body
             $runtime, $backend, $app, $renderer, $presenter,
             $scene_of(&*$app), $events, $control,
             $on_continue, $on_stop $(,$break)?
@@ -63,7 +63,7 @@ macro_rules! _run_driver_step_run_frame_body {
     ($runtime:expr, $backend:expr, $app:expr, $renderer:expr, $presenter:expr,
      scene($scene:expr), $events:ident, $control:ident,
      $on_continue:expr, $on_stop:expr $(,$break:expr)?) => {
-        $crate::_run_driver_step_run_frame_body!(@body
+        $crate::_run_driver_step_run_frame_body!(%body
             $runtime, $backend, $app, $renderer, $presenter,
             $scene, $events, $control,
             $on_continue, $on_stop $(,$break)?
@@ -71,7 +71,7 @@ macro_rules! _run_driver_step_run_frame_body {
     };
 
     // shared body
-    (@body
+    (%body
      $runtime:expr, $backend:expr, $app:expr, $renderer:expr, $presenter:expr,
      $scene_or_projection:expr, $events:ident, $control:ident,
      $on_continue:expr, $on_stop:expr $(,$break:expr)?) => {

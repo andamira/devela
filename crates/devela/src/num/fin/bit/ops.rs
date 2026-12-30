@@ -219,8 +219,8 @@ macro_rules! _num_fin_bit_ops_impl_fns {
     };
 
     // `$t`: the type to implement the trait for.
-    ($($t:ty),+) => { $( _num_fin_bit_ops_impl_fns![@$t]; )+ };
-    (@$t:ty) => {
+    ($($t:ty),+) => { $( _num_fin_bit_ops_impl_fns![%$t]; )+ };
+    (%$t:ty) => {
         impl BitOps for $t {
             type Inner = $t;
 

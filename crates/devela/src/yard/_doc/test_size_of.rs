@@ -67,14 +67,14 @@ macro_rules! _doc_test_size_of· {
     // #[doc = _doc_test_size_of!(EventWindow = 16|128; niche !Option)]
     ($(#[$meta:meta])* $ty:ty = $bytes:literal
      $(| $bits:literal)? ; niche ! $wrap:ident $(,)?) => {
-        $crate::_doc_test_size_of!(@doc [$(#[$meta])*] [! $wrap]
+        $crate::_doc_test_size_of!(%doc [$(#[$meta])*] [! $wrap]
             stringify!($ty), concat!(env!("CARGO_PKG_NAME"), "::", stringify!($ty)),
             stringify!($ty), stringify!($bytes) $(, stringify!($bits))?
         )
     };
     ($(#[$meta:meta])* $ty:ty = $bytes:literal
      $(| $bits:literal)? $(; niche $wrap:ident)? $(,)?) => {
-        $crate::_doc_test_size_of!(@doc [$(#[$meta])*] [$($wrap)?]
+        $crate::_doc_test_size_of!(%doc [$(#[$meta])*] [$($wrap)?]
             stringify!($ty), concat!(env!("CARGO_PKG_NAME"), "::", stringify!($ty)),
             stringify!($ty), stringify!($bytes) $(, stringify!($bits))?
         )
@@ -87,14 +87,14 @@ macro_rules! _doc_test_size_of· {
     // #[doc = _doc_test_size_of!(EventWindowCompact: EventWindow = 16|128; !niche Option)]
     ($(#[$meta:meta])* $name:ident : $ty:ty = $bytes:literal
      $(| $bits:literal)? ; niche ! $wrap:ident $(,)?) => {
-        $crate::_doc_test_size_of!(@doc [$(#[$meta])*] [! $wrap]
+        $crate::_doc_test_size_of!(%doc [$(#[$meta])*] [! $wrap]
             stringify!($name), concat!(env!("CARGO_PKG_NAME"), "::", stringify!($ty)),
             stringify!($ty), stringify!($bytes) $(, stringify!($bits))?
         )
     };
     ($(#[$meta:meta])* $name:ident : $ty:ty = $bytes:literal
      $(| $bits:literal)? $(; niche $wrap:ident)? $(,)?) => {
-        $crate::_doc_test_size_of!(@doc [$(#[$meta])*] [$($wrap)?]
+        $crate::_doc_test_size_of!(%doc [$(#[$meta])*] [$($wrap)?]
             stringify!($name), concat!(env!("CARGO_PKG_NAME"), "::", stringify!($ty)),
             stringify!($ty), stringify!($bytes) $(, stringify!($bits))?
         )
@@ -107,20 +107,20 @@ macro_rules! _doc_test_size_of· {
     // #[doc = _doc_test_size_of!(abs EventWindow: crate::EventWindow = 16|128; !niche Option)]
     ($(#[$meta:meta])* abs $name:ident : $ty:ty = $bytes:literal
      $(| $bits:literal)? ; niche ! $wrap:ident $(,)?) => {
-        $crate::_doc_test_size_of!(@doc [$(#[$meta])*] [! $wrap]
+        $crate::_doc_test_size_of!(%doc [$(#[$meta])*] [! $wrap]
             stringify!($name), stringify!($ty), stringify!($ty),
             stringify!($bytes) $(, stringify!($bits))?
         )
     };
     ($(#[$meta:meta])* abs $name:ident : $ty:ty = $bytes:literal
      $(| $bits:literal)? $(; niche $wrap:ident)? $(,)?) => {
-        $crate::_doc_test_size_of!(@doc [$(#[$meta])*] [$($wrap)?]
+        $crate::_doc_test_size_of!(%doc [$(#[$meta])*] [$($wrap)?]
             stringify!($name), stringify!($ty), stringify!($ty),
             stringify!($bytes) $(, stringify!($bits))?
         )
     };
     // Core doc emitter.
-    (@doc [$(#[$meta:meta])*] [$($niche:tt)*]
+    (%doc [$(#[$meta:meta])*] [$($niche:tt)*]
         $label:expr, $test_ty:expr, $shown_ty:expr, $bytes:expr $(, $bits:expr)?
     ) => {
         concat!(
@@ -128,41 +128,41 @@ macro_rules! _doc_test_size_of· {
             "<sup class='_doc_meta _doc_test_size_of' title='stack size, checked by hidden doctest'>",
             "📦 `size_of::<", $shown_ty, ">() == ", $bytes, "` bytes",
             $(" / ", $bits, " bits",)?
-            $crate::_doc_test_size_of!(@meta $(#[$meta])*),
+            $crate::_doc_test_size_of!(%meta $(#[$meta])*),
             "</sup>",
-            $crate::_doc_test_size_of!(@niche_doc [$($niche)*]),
+            $crate::_doc_test_size_of!(%niche_doc [$($niche)*]),
             "\n\n",
             "<div hidden class='devela-hide-next'></div>\n\n",
             "```rust\n",
             $( "# ", stringify!(#[$meta]), "\n", )*
             "# devela::test_size_of!(assert ", $test_ty, " = ", $bytes,
             $("|", $bits,)?
-            $crate::_doc_test_size_of!(@niche_test [$($niche)*]),
+            $crate::_doc_test_size_of!(%niche_test [$($niche)*]),
             ");\n",
             "```\n",
         )
     };
     // Niche-size documentation badge.
-    (@niche_doc []) => { "" };
-    (@niche_doc [Option]) => {
+    (%niche_doc []) => { "" };
+    (%niche_doc [Option]) => {
         concat!("\n", "<sup class='_doc_meta _doc_niche' ",
             "title='checked by hidden doctest: Option<T> has the same stack size as T'>",
             "⚗️`Option<T>` &#x1F7F0; `T`", "</sup>" // = emoji
         )
     };
-    (@niche_doc [! Option]) => {
+    (%niche_doc [! Option]) => {
         concat!("\n", "<sup class='_doc_meta _doc_niche' ",
             "title='checked by hidden doctest: Option<T> does not have the same stack size as T'>",
             "⚗️`Option<T>` &#x2757;&#x1F7F0; `T`", "</sup>" // != emoji
         )
     };
     // Niche-size doctest suffix.
-    (@niche_test []) => { "" };
-    (@niche_test [Option]) => { "; niche Option" };
-    (@niche_test [! Option]) => { "; niche !Option" };
+    (%niche_test []) => { "" };
+    (%niche_test [Option]) => { "; niche Option" };
+    (%niche_test [! Option]) => { "; niche !Option" };
     // Attribute printer helpers.
-    (@meta) => { "" };
-    (@meta $(#[$meta:meta])+) => {
+    (%meta) => { "" };
+    (%meta $(#[$meta:meta])+) => {
         concat!("  &#35;&#xfe0f;&#x20e3; ", $(stringify!(#[$meta]), " ",)+) // [#] emoji
     };
 }

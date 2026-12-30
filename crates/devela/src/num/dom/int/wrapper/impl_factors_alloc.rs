@@ -38,14 +38,14 @@ macro_rules! __impl_int_factors_alloc {
         ];
     };
     (signed $( $t:ty | $d:literal ),+) => {
-        $( __impl_int_factors_alloc![@signed $t|$d]; )+
+        $( __impl_int_factors_alloc![%signed $t|$d]; )+
     };
     (unsigned $( $t:ty | $d:literal ),+) => {
-        $( __impl_int_factors_alloc![@unsigned $t|$d]; )+
+        $( __impl_int_factors_alloc![%unsigned $t|$d]; )+
     };
     (
     // implements signed ops
-    @signed $t:ty | $d:literal) => { paste! {
+    %signed $t:ty | $d:literal) => { paste! {
         ///
         #[doc = "# Integer factors related methods for `" $t "`\n\n"]
         #[doc = "   - [factors](#method.factors" $d ")"]
@@ -216,7 +216,7 @@ macro_rules! __impl_int_factors_alloc {
     }};
     (
     // implements unsigned ops
-    @unsigned $t:ty | $d:literal) => { paste! {
+    %unsigned $t:ty | $d:literal) => { paste! {
         ///
         #[doc = "# Integer factors related methods for `" $t "`\n\n"]
         #[doc = "   - [factors](#method.factors" $d ")"]

@@ -111,7 +111,7 @@ macro_rules! _unroll {
         // Calls an internal recursive macro to expand the loop.
         #[allow(non_upper_case_globals)]
         #[allow(unused_comparisons)]
-        { $crate::unroll![@$v, 0, $end, { if $v >= $start {$($c)*} }]; }
+        { $crate::unroll![%$v, 0, $end, { if $v >= $start {$($c)*} }]; }
     };
     (
     // Validates the range and redirects to internal recursive unrolling with bounds checking.
@@ -120,7 +120,7 @@ macro_rules! _unroll {
         {
             let range = $start..$end;
             assert!($max >= range.end, "`{0}` out of range `{1:?}`", stringify!($max), range,);
-            $crate::unroll![@$v, 0, $max, { if $v >= range.start && $v < range.end { $c } }];
+            $crate::unroll![%$v, 0, $max, { if $v >= range.start && $v < range.end { $c } }];
         }
     };
     (
@@ -128,18 +128,18 @@ macro_rules! _unroll {
     for $v:ident in 0..$end:tt {$($statement:tt)*}) => {
         // Calls the internal recursive unrolling macro.
         #[allow(non_upper_case_globals)]
-        { $crate::unroll![@$v, 0, $end, {$($statement)*}]; }
+        { $crate::unroll![%$v, 0, $end, {$($statement)*}]; }
     };
     (
     /* private, recursive unrolling cases */
-     @$v:ident, $a:expr, 0, $c:block) => {
+     %$v:ident, $a:expr, 0, $c:block) => {
         { const $v: usize = $a; $c }
     };
 "#;
     w!(f, "{macro_code2}")?;
 
     for i in 1..MAX_RECURSION + 1 {
-        w!(f, "    (@$v:ident, $a:expr, {0}, $c:block) => {{", i)?;
+        w!(f, "    (%$v:ident, $a:expr, {0}, $c:block) => {{", i)?;
         if i <= LOWER_LIMIT {
             w!(f, "        {{ const $v: usize = $a; $c }}")?;
             for a in 1..i {
@@ -149,11 +149,11 @@ macro_rules! _unroll {
             let half = i / 2;
 
             if i.is_multiple_of(2) {
-                w!(f, "        $crate::unroll![@$v, $a, {0}, $c];", half)?;
-                w!(f, "        $crate::unroll![@$v, $a + {0}, {0}, $c];", half)?;
+                w!(f, "        $crate::unroll![%$v, $a, {0}, $c];", half)?;
+                w!(f, "        $crate::unroll![%$v, $a + {0}, {0}, $c];", half)?;
             } else {
                 if half > 1 {
-                    w!(f, "        $crate::unroll![@$v, $a, {0}, $c];", i - 1)?;
+                    w!(f, "        $crate::unroll![%$v, $a, {0}, $c];", i - 1)?;
                 }
                 w!(f, "        {{ const $v: usize = $a + {0}; $c }}", i - 1)?;
             }

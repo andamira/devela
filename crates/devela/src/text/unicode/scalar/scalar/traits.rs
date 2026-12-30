@@ -20,9 +20,9 @@ macro_rules! char_core_impls {
         ];
     };
     ($( $name:ident + $default:expr ),+ $(,)?) => {
-        $( char_core_impls![@$name + $default]; )+
+        $( char_core_impls![%$name + $default]; )+
     };
-    (@$name:ident + $default:expr) => { paste! {
+    (%$name:ident + $default:expr) => { paste! {
         mod [< _impl_ $name >] {
             use crate::{Binary, ConstInit, LowerHex, Octal, UpperHex, impl_trait};
             use super::*;

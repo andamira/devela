@@ -36,9 +36,9 @@ macro_rules! _media_visual_color_impl_gamma {
         _media_visual_color_impl_gamma![gamma f32, f64];
     };
     ( gamma $($T:ty),+) => {
-        $( _media_visual_color_impl_gamma![@gamma $T]; )+
+        $( _media_visual_color_impl_gamma![%gamma $T]; )+
     };
-    (@gamma   $T:ty) => {
+    (%gamma   $T:ty) => {
         /// Gamma encoding, decoding, and sRGB transfer functions for floating-point values.
         impl Gamma<$T> {
             /* basic gamma */

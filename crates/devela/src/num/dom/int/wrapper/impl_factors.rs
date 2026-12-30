@@ -45,14 +45,14 @@ macro_rules! __impl_int_factors {
         ];
     };
     (signed $( $t:ty | $d:literal ),+) => {
-        $( __impl_int_factors![@signed $t|$d]; )+
+        $( __impl_int_factors![%signed $t|$d]; )+
     };
     (unsigned $( $t:ty | $d:literal ),+) => {
-        $( __impl_int_factors![@unsigned $t|$d]; )+
+        $( __impl_int_factors![%unsigned $t|$d]; )+
     };
     (
     // implements signed ops
-    @signed $t:ty | $d:literal) => { paste! {
+    %signed $t:ty | $d:literal) => { paste! {
         ///
         #[doc = "# Integer factors related methods for `" $t "`\n\n"]
         // /// - Allocating:
@@ -445,7 +445,7 @@ macro_rules! __impl_int_factors {
     }};
     (
     // implements unsigned ops
-    @unsigned $t:ty | $d:literal) => { paste! {
+    %unsigned $t:ty | $d:literal) => { paste! {
         ///
         #[doc = "# Integer factors related methods for `" $t "`\n\n"]
         #[doc = "   - [factors_buf](#method.factors_buf" $d ")"]

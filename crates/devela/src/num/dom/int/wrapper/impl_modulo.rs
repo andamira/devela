@@ -62,16 +62,16 @@ macro_rules! __impl_int_modulo {
         __impl_int_modulo![unsigned (usize, usize_up|isize_up :Y |"-11")];
     };
     (signed $( ($t:ty, $up:ty:$is_up:ident |$d:literal) ),+) => {
-        $( __impl_int_modulo![@signed ($t, $up:$is_up |$d)]; )+
+        $( __impl_int_modulo![%signed ($t, $up:$is_up |$d)]; )+
     };
     (unsigned $(
         ($t:ty, $up:ty | $iup:ty : $is_up:ident |$d:literal)
     ),+ ) => {
-        $( __impl_int_modulo![@unsigned ($t, $up|$iup :$is_up |$d)]; )+
+        $( __impl_int_modulo![%unsigned ($t, $up|$iup :$is_up |$d)]; )+
     };
     (
     // implements signed ops
-    @signed ($t:ty, $up:ty:$is_up:ident |$d:literal) ) => { paste! {
+    %signed ($t:ty, $up:ty:$is_up:ident |$d:literal) ) => { paste! {
         ///
         #[doc = "# Integer modulo related methods for `" $t "`\n\n"]
         #[doc = "- [modulo](#method.modulo" $d
@@ -825,7 +825,7 @@ macro_rules! __impl_int_modulo {
     }};
     (
     // implements unsigned ops
-    @unsigned
+    %unsigned
          ($t:ty, $up:ty | $iup:ty : $is_up:ident |$d:literal)
     ) => { paste! {
         ///

@@ -75,12 +75,12 @@ macro_rules! impl_non_value {
     // Defines a new unsigned non-value type.
     // E.g.: impl_non_value![U 32, u32] would generate NonValueU32 and NonMaxU32
     ($(#[$gate:meta])? I $bytes:literal | $bits:literal, $IP:ty) => {
-        impl_non_value![@$(#[$gate])? MIN, "A signed", i, $bytes|$bits, $IP];
+        impl_non_value![%$(#[$gate])? MIN, "A signed", i, $bytes|$bits, $IP];
     };
     ($(#[$gate:meta])? U $bytes:literal | $bits:literal, $IP:ty) => {
-        impl_non_value![@$(#[$gate])? MAX, "An unsigned", u, $bytes|$bits, $IP];
+        impl_non_value![%$(#[$gate])? MAX, "An unsigned", u, $bytes|$bits, $IP];
     };
-    (@$(#[$gate:meta])? $XTR:ident, $doc:literal,
+    (%$(#[$gate:meta])? $XTR:ident, $doc:literal,
         $s:ident, $B:literal|$b:literal, $IP:ty) => {
         $(#[$gate])?
         $crate::paste!{

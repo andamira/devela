@@ -101,13 +101,13 @@ macro_rules! impl_niche_new {
         impl_niche_new!(MIN: i8, i16, i32, i64, i128, isize);
     };
     ($($prim:ty),+) => { $crate::paste! {
-        $( impl_niche_new!(@NZ [<NonZero $prim:camel>], $prim); )+
+        $( impl_niche_new!(%NZ [<NonZero $prim:camel>], $prim); )+
     }};
     ($XTR:ident: $($prim:ty),+) => { $crate::paste! {
-        $( impl_niche_new!(@NV [<NonValue $prim:camel>], $prim); )+
-        $( impl_niche_new!(@NM [<Non $XTR:camel $prim:camel>], $prim, $XTR); )+
+        $( impl_niche_new!(%NV [<NonValue $prim:camel>], $prim); )+
+        $( impl_niche_new!(%NM [<Non $XTR:camel $prim:camel>], $prim, $XTR); )+
     }};
-    (@NZ $name:ident, $prim:ty) => {
+    (%NZ $name:ident, $prim:ty) => {
         impl NicheNew<$prim> {
             pub const fn to_non_zero(self) -> $crate::$name {
                 if self.0 == 0 { panic!["value must not be 0"]; }
@@ -119,7 +119,7 @@ macro_rules! impl_niche_new {
             }}
         }
     };
-    (@NV $name:ident, $prim:ty) => {
+    (%NV $name:ident, $prim:ty) => {
         impl NicheNew<$prim> {
             pub const fn to_non_value<const V: $prim>(self) -> $crate::$name<V> {
                 $crate::$name::new(self.0).expect("Invalid value")
@@ -129,7 +129,7 @@ macro_rules! impl_niche_new {
             }
         }
     };
-    (@NM $name:ident, $prim:ty, $LIMIT:ident) => {
+    (%NM $name:ident, $prim:ty, $LIMIT:ident) => {
         impl NicheNew<$prim> {
             pub const fn to_non_extreme(self) -> $crate::$name {
                 if self.0 == <$prim>::$LIMIT {

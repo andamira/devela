@@ -51,14 +51,14 @@ macro_rules! __impl_int_root {
         ];
     };
     (signed $( $t:ty | $up:ty | $d:literal ),+) => {
-        $( __impl_int_root![@signed $t|$up| $d]; )+
+        $( __impl_int_root![%signed $t|$up| $d]; )+
     };
     (unsigned $( $t:ty | $up:ty | $d:literal ),+) => {
-        $( __impl_int_root![@unsigned $t|$up| $d]; )+
+        $( __impl_int_root![%unsigned $t|$up| $d]; )+
     };
     (
     // implements signed ops
-    @signed $t:ty | $up:ty | $d:literal) => { paste! {
+    %signed $t:ty | $up:ty | $d:literal) => { paste! {
         /* sqrt (signed) */
 
         ///
@@ -297,7 +297,7 @@ macro_rules! __impl_int_root {
     }};
     (
     // implements unsigned ops
-    @unsigned $t:ty | $up:ty | $d:literal) => { paste! {
+    %unsigned $t:ty | $up:ty | $d:literal) => { paste! {
         ///
         #[doc = "# Integer root related methods for `" $t "`\n\n"]
         #[doc = "- [is_square](#method.is_square" $d ")"]

@@ -15,9 +15,9 @@ macro_rules! impl_float_shared_minimax {
         impl_float_shared_minimax![(f32:u32, u32), (f64:u64, u32)];
     };
     ($( ($f:ty:$uf:ty, $ue:ty)),+ $(,)?) => {
-        $( impl_float_shared_minimax![@$f:$uf, $ue]; )+
+        $( impl_float_shared_minimax![%$f:$uf, $ue]; )+
     };
-    (@$f:ty:$uf:ty, $ue:ty) => {
+    (%$f:ty:$uf:ty, $ue:ty) => {
         ///
         /// # *Common methods implemented using Taylor series*
         impl Float<$f> {

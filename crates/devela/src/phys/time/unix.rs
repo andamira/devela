@@ -279,8 +279,8 @@ mod std_impls {
 // Implements From<primitive> for TimeUnix*
 macro_rules! _phys_time_unix_impl_from_prim {
     // for many
-    ($ut:ty, $($prim:ty),+) => { $( _phys_time_unix_impl_from_prim![@ $ut, $prim]; )+ };
-    (@ $ut:ty, $prim:ty) => {
+    ($ut:ty, $($prim:ty),+) => { $( _phys_time_unix_impl_from_prim![% $ut, $prim]; )+ };
+    (% $ut:ty, $prim:ty) => {
         impl From<$prim> for $ut {
             fn from(seconds: $prim) -> $ut {
                 Self { seconds: seconds.into() }
@@ -293,8 +293,8 @@ _phys_time_unix_impl_from_prim![TimeUnixU32, u32, u16, u8];
 
 // Implements TryFrom<primitive> for TimeUnix*
 macro_rules! _phys_time_unix_impl_try_from_prim {
-    ($ut:ty, $($prim:ty),+) => { $( _phys_time_unix_impl_try_from_prim![@ $ut, $prim]; )+ };
-    (@ $ut:ty, $prim:ty) => {
+    ($ut:ty, $($prim:ty),+) => { $( _phys_time_unix_impl_try_from_prim![% $ut, $prim]; )+ };
+    (% $ut:ty, $prim:ty) => {
         impl TryFrom<$prim> for $ut {
             type Error = TryFromIntError;
             fn try_from(seconds: $prim) -> Result<$ut, Self::Error> {

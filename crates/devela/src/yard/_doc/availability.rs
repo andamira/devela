@@ -18,26 +18,26 @@
 #[macro_export]
 macro_rules! _doc_availability· {
     (feature = $feat:literal) => {
-        $crate::_doc_availability!{@wrap
+        $crate::_doc_availability!{%wrap
             "Available on <strong>crate feature ",
-            $crate::_doc_availability!{@code $feat},
+            $crate::_doc_availability!{%code $feat},
             "</strong> only."
         }
     };
 
     // Handle one or more required features
     ( all( $(feature = $feat:literal),+ ) ) => {
-        $crate::_doc_availability!{@wrap
+        $crate::_doc_availability!{%wrap
             "Available on <strong>crate features ",
-            $crate::_doc_availability!{@join_features_and $($feat),+},
+            $crate::_doc_availability!{%join_features_and $($feat),+},
             "</strong> only."
         }
     };
     // Handle one or more alternative features
     ( any( $(feature = $feat:literal),+ ) ) => {
-        $crate::_doc_availability!{@wrap
+        $crate::_doc_availability!{%wrap
             "Available on <strong>crate features ",
-            $crate::_doc_availability!{@join_features_or $($feat),+},
+            $crate::_doc_availability!{%join_features_or $($feat),+},
             "</strong> only."
         }
     };
@@ -45,7 +45,7 @@ macro_rules! _doc_availability· {
     /* helper arms */
 
     // Outer wrap
-    (@wrap $($strings:tt)+) => {
+    (%wrap $($strings:tt)+) => {
         concat!(
             "<div class='item-info' style='margin-left:0;'>",
             "<div class='stab portability'>",
@@ -55,25 +55,25 @@ macro_rules! _doc_availability· {
     };
 
     // code-formatted literal
-    (@code $string:literal) => {
+    (%code $string:literal) => {
         concat!("<code style='background:none'>", $string, "</code>")
     };
 
     // single arm for joining features with "and"
-    (@join_features_and $first:literal $(, $rest:literal)*) => {
+    (%join_features_and $first:literal $(, $rest:literal)*) => {
         concat!(
-            $crate::_doc_availability!{@code $first}
+            $crate::_doc_availability!{%code $first}
             $(
-                , " and ", $crate::_doc_availability!{@code $rest}
+                , " and ", $crate::_doc_availability!{%code $rest}
             )*
         )
     };
     // single arm for joining features with "or"
-    (@join_features_or $first:literal $(, $rest:literal)*) => {
+    (%join_features_or $first:literal $(, $rest:literal)*) => {
         concat!(
-            $crate::_doc_availability!{@code $first}
+            $crate::_doc_availability!{%code $first}
             $(
-                , " or ", $crate::_doc_availability!{@code $rest}
+                , " or ", $crate::_doc_availability!{%code $rest}
             )*
         )
     };

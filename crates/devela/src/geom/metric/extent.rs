@@ -74,8 +74,8 @@ macro_rules! impl_extent {
     // integers common methods
     //
     // $t: the inner integer primitive type
-    (int $($t:ty),+) => { $( impl_extent![@int $t]; )+ };
-    (@int $t:ty) => {
+    (int $($t:ty),+) => { $( impl_extent![%int $t]; )+ };
+    (%int $t:ty) => {
         impl<const D: usize> Extent<$t, D> {
             #[must_use]
             /// Returns the internal measure, the product of the extents.
@@ -126,18 +126,18 @@ macro_rules! impl_extent {
         }
     };
 
-    (sint $($t:ty),+) => { $( impl_extent![@sint $t]; )+ };
-    (@sint $t:ty ) => {
+    (sint $($t:ty),+) => { $( impl_extent![%sint $t]; )+ };
+    (%sint $t:ty ) => {
         impl_extent![int $t];
     };
-    (uint $($t:ty),+) => { $( impl_extent![@uint $t]; )+ };
-    (@uint $t:ty ) => {
+    (uint $($t:ty),+) => { $( impl_extent![%uint $t]; )+ };
+    (%uint $t:ty ) => {
         impl_extent![int $t];
     };
 
     // $f: the inner floating-point primitive type
-    (float $($f:ty),+) => { $( impl_extent![@float $f]; )+ };
-    (@float $f:ty) => {
+    (float $($f:ty),+) => { $( impl_extent![%float $f]; )+ };
+    (%float $f:ty) => {
         impl<const D: usize> Extent<$f, D> {
             #[must_use]
             /// Returns the internal measure, the product of the extents.

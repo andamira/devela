@@ -37,14 +37,14 @@ macro_rules! __impl_int_base {
         ];
     };
     (signed $( $t:ty | $d:literal ),+) => {
-        $( __impl_int_base![@signed $t| $d]; )+
+        $( __impl_int_base![%signed $t| $d]; )+
     };
     (unsigned $( $t:ty | $d:literal ),+) => {
-        $( __impl_int_base![@unsigned $t| $d]; )+
+        $( __impl_int_base![%unsigned $t| $d]; )+
     };
     (
     // implements ops on signed primitives
-    @signed $t:ty | $d:literal) => { paste! {
+    %signed $t:ty | $d:literal) => { paste! {
         ///
         #[doc = "# Integer base related methods for `" $t "`\n\n"]
         #[doc = "- [digits](#method.digits" $d ")"]
@@ -155,7 +155,7 @@ macro_rules! __impl_int_base {
     }};
     (
     // implements ops on unsigned primitives
-    @unsigned $t:ty | $d:literal) => { paste! {
+    %unsigned $t:ty | $d:literal) => { paste! {
         ///
         #[doc = "# Integer base related methods for `" $t "`\n\n"]
         #[doc = "- [digits](#method.digits" $d ")"]

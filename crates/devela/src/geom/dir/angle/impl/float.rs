@@ -13,9 +13,9 @@ macro_rules! _geom_dir_angle_impl_float {
         _geom_dir_angle_impl_float![float f32, f64];
     };
     (float $($f:ty),+ $(,)?) => {
-        $( _geom_dir_angle_impl_float![@float $f]; )+
+        $( _geom_dir_angle_impl_float![%float $f]; )+
     };
-    (@float $f:ty) => {
+    (%float $f:ty) => {
         #[doc = concat!("# Methods for angles represented using `", stringify!($f), "`.")]
         impl Angle<$f> {
             /* construct */

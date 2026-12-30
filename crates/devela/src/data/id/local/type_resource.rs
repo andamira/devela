@@ -178,8 +178,8 @@ mod impls {
         {}
 
     macro_rules! _data_id_type_resource_impl_from {
-        ($($t:ty),+) => { $( _data_id_type_resource_impl_from![@$t]; )+ };
-        (@$t:ty) => {
+        ($($t:ty),+) => { $( _data_id_type_resource_impl_from![%$t]; )+ };
+        (%$t:ty) => {
             impl<T> From<$t> for TypeResource<T> where T: TypeResourced<TypeData = $t> {
                 fn from(value: $t) -> Self { TypeResource::new(value) }
             }

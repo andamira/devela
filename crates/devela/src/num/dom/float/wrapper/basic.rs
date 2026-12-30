@@ -20,9 +20,9 @@ macro_rules! _num_dom_float_impl_basic {
     };
 
     ($( ($f:ty:$uf:ty, $ie:ty, $ue:ty)),+) => {
-        $( _num_dom_float_impl_basic![@$f:$uf, $ie, $ue]; )+
+        $( _num_dom_float_impl_basic![%$f:$uf, $ie, $ue]; )+
     };
-    (@$f:ty:$uf:ty, $ie:ty, $ue:ty) => {
+    (%$f:ty:$uf:ty, $ie:ty, $ue:ty) => {
         /// # *Basic common methods*
         impl Float<$f> {
             /// The largest integer less than or equal to itself.

@@ -27,14 +27,14 @@ macro_rules! impl_frac {
 
     ($( $i:ty),+ ) => {
         $(
-            impl_frac![@array $i, [$i; 2], Frac<[$i; 2]>];
-            impl_frac![@int_array $i, [Int<$i>; 2], Frac<[Int<$i>; 2]>];
+            impl_frac![%array $i, [$i; 2], Frac<[$i; 2]>];
+            impl_frac![%int_array $i, [Int<$i>; 2], Frac<[Int<$i>; 2]>];
             // impl_frac![@slice $i, &[$i], [$i; 2]]; // MAYBE
         )+
     };
 
     // both for signed and unsigned
-    (@array $i:ty, $self:ty, $fout:ty) => { $crate::paste! {
+    (%array $i:ty, $self:ty, $fout:ty) => { $crate::paste! {
         ///
         #[doc = "# Fraction related methods for `[" $i "; 2]`\n\n"]
         impl Frac<$self> {
@@ -116,7 +116,7 @@ macro_rules! impl_frac {
         }
     }};
 
-    (@int_array $i:ty, $self:ty, $fout:ty) => { $crate::paste! {
+    (%int_array $i:ty, $self:ty, $fout:ty) => { $crate::paste! {
         ///
         #[doc = "# Fraction related methods for `[Int<" $i ">; 2]`\n\n"]
         impl Frac<$self> {

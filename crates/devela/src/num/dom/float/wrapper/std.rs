@@ -29,22 +29,22 @@ macro_rules! _num_dom_float_impl_std {
         $lib:ident : $f:ty : $($rest:tt)*
     ) => { $crate::paste! {
         impl Float<$f> {
-            _num_dom_float_impl_std![@$lib : $f : $($rest)*];
+            _num_dom_float_impl_std![%$lib : $f : $($rest)*];
         }
     }};
     (
         // Matches multiple operations and uses recursion to process each one.
-        @$lib:ident : $f:ty : $($doc:literal)? $(+const$($_c:lifetime)?)?
+        %$lib:ident : $f:ty : $($doc:literal)? $(+const$($_c:lifetime)?)?
         $opfn:ident = $op:ident : $($arg:ident),*
         ; $($rest:tt)*
     ) => {
-        _num_dom_float_impl_std![@$lib : $f :
+        _num_dom_float_impl_std![%$lib : $f :
             $($doc)? $(+const$($_c)?)? $opfn = $op : $($arg),*];
-        _num_dom_float_impl_std![@$lib : $f : $($rest)*];
+        _num_dom_float_impl_std![%$lib : $f : $($rest)*];
     };
     (
         // Matches a single operation and implements it using the `std` library.
-        @std : $f:ty : $($doc:literal)? $(+const$($_c:lifetime)?)?
+        %std : $f:ty : $($doc:literal)? $(+const$($_c:lifetime)?)?
         $opfn:ident = $op:ident : $($arg:ident),* $(;)?
     ) => {
         $(#[doc = $doc])?
@@ -148,9 +148,9 @@ mod _std {
             _impl_float_std_custom![(f32, i32), (f64, i32)];
         };
         ($( ($f:ty, $e:ty)),+) => {
-            $( _impl_float_std_custom![@$f, $e]; )+
+            $( _impl_float_std_custom![%$f, $e]; )+
         };
-        (@$f:ty, $e:ty) => {
+        (%$f:ty, $e:ty) => {
             /// # *Implementations using the `std` feature*.
             impl Float<$f> {
                 /// Raises itself to the `p` integer power.

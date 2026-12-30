@@ -36,9 +36,9 @@ pub trait ConstInit {
 macro_rules! _impl_init {
     // <A> (e.g: pointers and reference)
     (<$A:ident> $def:expr => $($t:ty),+) => {
-        $( $crate::_impl_init![@<$A> $def => $t]; )+
+        $( $crate::_impl_init![%<$A> $def => $t]; )+
     };
-    (@<$A:ident> $def:expr => $t:ty) => {
+    (%<$A:ident> $def:expr => $t:ty) => {
         impl<$A> $crate::ConstInit for $t {
             #[allow(clippy::declare_interior_mutable_const)]
             const INIT: Self = $def;
@@ -47,9 +47,9 @@ macro_rules! _impl_init {
 
     // <A: A_> (bounded) (e.g. Option, Cell, Range…)
     (<$A:ident:$A_:ident> $def:expr => $($t:ty),+) => {
-        $( $crate::_impl_init![@<$A:$A_> $def => $t]; )+
+        $( $crate::_impl_init![%<$A:$A_> $def => $t]; )+
     };
-    (@<$A:ident:$A_:ident> $def:expr => $t:ty) => {
+    (%<$A:ident:$A_:ident> $def:expr => $t:ty) => {
         impl<$A: $crate::ConstInit> $crate::ConstInit for $t {
             #[allow(clippy::declare_interior_mutable_const, reason = "FIXME?")]
             const INIT: Self = $def;
@@ -58,9 +58,9 @@ macro_rules! _impl_init {
 
     // <A, B>
     (<$A:ident, $B:ident> $def:expr => $($t:ty),+) => {
-        $( $crate::_impl_init![@<$A, $B> $def => $t]; )+
+        $( $crate::_impl_init![%<$A, $B> $def => $t]; )+
     };
-    (@<$A:ident, $B:ident> $def:expr => $t:ty) => {
+    (%<$A:ident, $B:ident> $def:expr => $t:ty) => {
         impl<$A, $B> $crate::ConstInit for $t {
             #[allow(clippy::declare_interior_mutable_const)] //
             const INIT: Self = $def;
@@ -68,8 +68,8 @@ macro_rules! _impl_init {
     };
     // <A: A_, B: B_> (bounded) (e.g. CycleCount)
     (<$A:ident:$A_:ident, $B:ident:$B_:ident> $def:expr => $($t:ty),+) => {
-        $( $crate::_impl_init![@<$A:$A_, $B:$B_> $def => $t]; )+ };
-    (@<$A:ident:$A_:ident, $B:ident:$B_:ident> $def:expr => $t:ty) => {
+        $( $crate::_impl_init![%<$A:$A_, $B:$B_> $def => $t]; )+ };
+    (%<$A:ident:$A_:ident, $B:ident:$B_:ident> $def:expr => $t:ty) => {
         impl<$A:$A_, $B:$B_> $crate::ConstInit for $t {
             #[allow(clippy::declare_interior_mutable_const)] //
             const INIT: Self = $def;
@@ -78,9 +78,9 @@ macro_rules! _impl_init {
 
     // <A, B, C>
     (<$A:ident, $B:ident, $C:ident> $def:expr => $($t:ty),+) => {
-        $( $crate::_impl_init![@<$A, $B, $C> $def => $t]; )+
+        $( $crate::_impl_init![%<$A, $B, $C> $def => $t]; )+
     };
-    (@<$A:ident, $B:ident, $C:ident> $def:expr => $t:ty) => {
+    (%<$A:ident, $B:ident, $C:ident> $def:expr => $t:ty) => {
         impl<$A, $B, $C> $crate::ConstInit for $t {
             #[allow(clippy::declare_interior_mutable_const)] //
             const INIT: Self = $def;
@@ -88,9 +88,9 @@ macro_rules! _impl_init {
     };
     // <> (e.g.: bool, char, integers, floats, NonZero…) (supports attributes)
     ($def:expr => $( $(#[$attr:meta])* $t:ty ),+ $(,)?) => {
-        $( $crate::_impl_init![@$def => $(#[$attr])* $t]; )+
+        $( $crate::_impl_init![%$def => $(#[$attr])* $t]; )+
     };
-    (@$def:expr => $(#[$attr:meta])* $t:ty) => {
+    (%$def:expr => $(#[$attr:meta])* $t:ty) => {
         $(#[$attr])*
         impl $crate::ConstInit for $t {
             #[allow(clippy::declare_interior_mutable_const)]
@@ -100,9 +100,9 @@ macro_rules! _impl_init {
 
     // impl for arrays of the given $LEN lenghts
     (arrays <$A:ident:$BOUND:ident> $($LEN:literal),+) => {
-        $( $crate::_impl_init![@array:$LEN <$A:$BOUND>]; )+
+        $( $crate::_impl_init![%array:$LEN <$A:$BOUND>]; )+
     };
-    (@array:$LEN:literal <$A:ident:$BOUND:ident>) => {
+    (%array:$LEN:literal <$A:ident:$BOUND:ident>) => {
         impl<$A: $crate::ConstInit> $crate::ConstInit for [$A; $LEN] {
             #[allow(clippy::declare_interior_mutable_const)] //
             const INIT: Self = [$A::INIT; $LEN];
@@ -111,38 +111,38 @@ macro_rules! _impl_init {
 
     // impl for tuples of lenghts from 1 to 12
     (tuples <$A:ident:$BOUND:ident>) => {
-        $crate::_impl_init![@tuple <$A:$BOUND> ($A,) => // 1
+        $crate::_impl_init![%tuple <$A:$BOUND> ($A,) => // 1
             ($A::INIT,)];
-        $crate::_impl_init![@tuple <$A:$BOUND> ($A,$A,) => // 2
+        $crate::_impl_init![%tuple <$A:$BOUND> ($A,$A,) => // 2
             ($A::INIT, $A::INIT)];
-        $crate::_impl_init![@tuple <$A:$BOUND> ($A,$A,$A) => // 3
+        $crate::_impl_init![%tuple <$A:$BOUND> ($A,$A,$A) => // 3
             ($A::INIT, $A::INIT, $A::INIT)];
-        $crate::_impl_init![@tuple <$A:$BOUND> ($A,$A,$A,$A) => // 4
+        $crate::_impl_init![%tuple <$A:$BOUND> ($A,$A,$A,$A) => // 4
             ($A::INIT, $A::INIT, $A::INIT, $A::INIT)];
-        $crate::_impl_init![@tuple <$A:$BOUND> ($A,$A,$A,$A,$A) => // 5
+        $crate::_impl_init![%tuple <$A:$BOUND> ($A,$A,$A,$A,$A) => // 5
             ($A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT)];
-        $crate::_impl_init![@tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A) => // 6
+        $crate::_impl_init![%tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A) => // 6
             ($A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT)];
-        $crate::_impl_init![@tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A,$A) => // 7
+        $crate::_impl_init![%tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A,$A) => // 7
             ($A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT,
              $A::INIT)];
-        $crate::_impl_init![@tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A,$A,$A) => // 8
+        $crate::_impl_init![%tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A,$A,$A) => // 8
             ($A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT,
              $A::INIT, $A::INIT)];
-        $crate::_impl_init![@tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A,$A,$A,$A) => // 9
+        $crate::_impl_init![%tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A,$A,$A,$A) => // 9
             ($A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT,
              $A::INIT, $A::INIT, $A::INIT)];
-        $crate::_impl_init![@tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A,$A,$A,$A,$A) => // 10
+        $crate::_impl_init![%tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A,$A,$A,$A,$A) => // 10
             ($A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT,
              $A::INIT, $A::INIT, $A::INIT, $A::INIT)];
-        $crate::_impl_init![@tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A,$A,$A,$A,$A,$A) => // 11
+        $crate::_impl_init![%tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A,$A,$A,$A,$A,$A) => // 11
             ($A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT,
              $A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT)];
-        $crate::_impl_init![@tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A,$A,$A,$A,$A,$A,$A) => // 12
+        $crate::_impl_init![%tuple <$A:$BOUND> ($A,$A,$A,$A,$A,$A,$A,$A,$A,$A,$A,$A) => // 12
             ($A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT,
              $A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT, $A::INIT)];
     };
-    (@tuple <$A:ident:$BOUND:ident> $type:ty => $value:expr) => {
+    (%tuple <$A:ident:$BOUND:ident> $type:ty => $value:expr) => {
         impl<$A: $crate::ConstInit> $crate::ConstInit for $type {
             const INIT: Self = $value;
         }

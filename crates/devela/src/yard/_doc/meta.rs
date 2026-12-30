@@ -43,78 +43,78 @@ macro_rules! _doc_meta_empty· {
 #[macro_export]
 macro_rules! _doc_meta· {
     /* internal dispatcher: end */
-    (@items) => { "" };
-    (@items ,) => { "" };
+    (%items) => { "" };
+    (%items ,) => { "" };
     /* public section: location */
-    (@items location($($args:tt)*) $(, $($rest:tt)*)?) => {
+    (%items location($($args:tt)*) $(, $($rest:tt)*)?) => {
         concat!(
             $crate::_doc_location!(%from_meta $($args)*),
-            $crate::_doc_meta·!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(%items $($($rest)*)?)
         )
     };
     /* public section: vendor */
-    (@items vendor($crate_id:literal) $(, $($rest:tt)*)?) => {
+    (%items vendor($crate_id:literal) $(, $($rest:tt)*)?) => {
         concat!(
             $crate::_doc_vendor!(%from_meta $crate_id),
-            $crate::_doc_meta·!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(%items $($($rest)*)?)
         )
     };
     /* public section: test_size_of */
-    (@items $(#[$meta:meta])* test_size_of($($args:tt)*) $(, $($rest:tt)*)?) => {
+    (%items $(#[$meta:meta])* test_size_of($($args:tt)*) $(, $($rest:tt)*)?) => {
         concat!(
             $crate::_doc_test_size_of!($(#[$meta])* $($args)*),
-            $crate::_doc_meta·!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(%items $($($rest)*)?)
         )
     };
     /* exact renamed Rust item */
-    (@items origin(
+    (%items origin(
         rust $root:ident $(:: $path:ident)*
         ; item($kind:ident $local:ident)
         ; renamed($old:ident as $new:ident)
     ) $(, $($rest:tt)*)?) => {
         concat!(" ",
-            $crate::_doc_meta·!(@emit_origin_rust_item_as $root $(:: $path)*; $kind $old as $new),
-            $crate::_doc_meta·!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(%emit_origin_rust_item_as $root $(:: $path)*; $kind $old as $new),
+            $crate::_doc_meta·!(%items $($($rest)*)?)
         )
     };
     /* exact non-renamed Rust item */
-    (@items origin(
+    (%items origin(
         rust $root:ident $(:: $path:ident)*
         ; item($kind:ident $item:ident)
     ) $(, $($rest:tt)*)?) => {
         concat!(" ",
-            $crate::_doc_meta·!(@emit_origin_rust_item $root $(:: $path)*; $kind $item),
-            $crate::_doc_meta·!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(%emit_origin_rust_item $root $(:: $path)*; $kind $item),
+            $crate::_doc_meta·!(%items $($($rest)*)?)
         )
     };
     /* public section: origin from Rust core/alloc/std */
-    (@items origin(rust $root:ident $(:: $path:ident)* $(;
+    (%items origin(rust $root:ident $(:: $path:ident)* $(;
         renamed($($old:ident as $new:ident),* $(,)?))?) $(, $($rest:tt)*)?) => {
         concat!(" ",
-            $crate::_doc_meta·!(@emit_origin_rust $root $(:: $path)* ; $($($old as $new),*)?),
-            $crate::_doc_meta·!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(%emit_origin_rust $root $(:: $path)* ; $($($old as $new),*)?),
+            $crate::_doc_meta·!(%items $($($rest)*)?)
         )
     };
     /* public section: origin from external crate */
-    (@items origin(crate $dep:literal
+    (%items origin(crate $dep:literal
         $(; renamed($($old:ident as $new:ident),* $(,)?))?) $(, $($rest:tt)*)?) => {
         concat!(" ",
-            $crate::_doc_meta·!(@emit_origin_crate $dep; $($($old as $new),*)?),
-            $crate::_doc_meta·!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(%emit_origin_crate $dep; $($($old as $new),*)?),
+            $crate::_doc_meta·!(%items $($($rest)*)?)
         )
     };
 
     /* optional: display name differs from docs.rs crate slug */
-    (@items origin(crate $shown:literal => $docs:literal
+    (%items origin(crate $shown:literal => $docs:literal
         $(; renamed($($old:ident as $new:ident),* $(,)?))?) $(, $($rest:tt)*)?) => {
         concat!(" ",
-            $crate::_doc_meta·!(@emit_origin_crate_as $shown => $docs; $($($old as $new),*)?),
-            $crate::_doc_meta·!(@items $($($rest)*)?)
+            $crate::_doc_meta·!(%emit_origin_crate_as $shown => $docs; $($($old as $new),*)?),
+            $crate::_doc_meta·!(%items $($($rest)*)?)
         )
     };
 
     /* internal emitters */
-    (@emit_origin_rust_module_link $root:ident $(:: $path:ident)*) => {
+    (%emit_origin_rust_module_link $root:ident $(:: $path:ident)*) => {
         concat!(
             "<a title='location in `",
             ::core::stringify!($root), "`' href=\"https://doc.rust-lang.org/",
@@ -122,7 +122,7 @@ macro_rules! _doc_meta· {
             ::core::stringify!($root), $("::", ::core::stringify!($path),)* "</a>"
         )
     };
-    (@emit_origin_rust_item_link
+    (%emit_origin_rust_item_link
         $root:ident $(:: $path:ident)*;
         $kind:ident $item:ident
     ) => {
@@ -130,66 +130,66 @@ macro_rules! _doc_meta· {
             "<a title='location of `", ::core::stringify!($item), "` in `",
             ::core::stringify!($root), "`' href=\"https://doc.rust-lang.org/",
             ::core::stringify!($root), "/", $(::core::stringify!($path), "/",)*
-            $crate::doclink·![@item_file $kind $item], "\">",
+            $crate::doclink·![%item_file $kind $item], "\">",
             $crate::_doc_location!(%item_label $kind $item), "</a>"
         )
     };
-    (@emit_origin_rust_item
+    (%emit_origin_rust_item
         $root:ident $(:: $path:ident)*;
         $kind:ident $item:ident
     ) => {
         concat!(
             "<sup class='_doc_meta _doc_origin'>re-exported from ",
-            $crate::_doc_meta·!(@emit_origin_rust_module_link $root $(:: $path)*), "::",
-            $crate::_doc_meta·!(@emit_origin_rust_item_link $root $(:: $path)*; $kind $item),
+            $crate::_doc_meta·!(%emit_origin_rust_module_link $root $(:: $path)*), "::",
+            $crate::_doc_meta·!(%emit_origin_rust_item_link $root $(:: $path)*; $kind $item),
             "</sup>"
         )
     };
-    (@emit_origin_rust_item_as
+    (%emit_origin_rust_item_as
         $root:ident $(:: $path:ident)*;
         $kind:ident $old:ident as $new:ident
     ) => {
         concat!(
             "<sup class='_doc_meta _doc_origin'>re-exported from ",
-            $crate::_doc_meta·!(@emit_origin_rust_module_link $root $(:: $path)*), "::",
-            $crate::_doc_meta·!(@emit_origin_rust_item_link $root $(:: $path)*; $kind $old),
+            $crate::_doc_meta·!(%emit_origin_rust_module_link $root $(:: $path)*), "::",
+            $crate::_doc_meta·!(%emit_origin_rust_item_link $root $(:: $path)*; $kind $old),
             " as `", $crate::_doc_location!(%item_label $kind $new), "`</sup>"
         )
     };
-    (@emit_origin_rust $root:ident $(:: $path:ident)* ; $($renamed:tt)*) => {
+    (%emit_origin_rust $root:ident $(:: $path:ident)* ; $($renamed:tt)*) => {
         concat!(
             "<sup class='_doc_meta _doc_origin'>re-exported from <a title='location in `",
             ::core::stringify!($root), "`' href=\"https://doc.rust-lang.org/",
             ::core::stringify!($root), "/", $( ::core::stringify!($path), "/", )* "\">",
             ::core::stringify!($root), $("::", ::core::stringify!($path),)* "</a>",
-            $crate::_doc_meta·!(@emit_renamed $($renamed)*), "</sup>"
+            $crate::_doc_meta·!(%emit_renamed $($renamed)*), "</sup>"
         )
     };
-    (@emit_origin_crate $dep:literal; $($renamed:tt)*) => {
+    (%emit_origin_crate $dep:literal; $($renamed:tt)*) => {
         concat!(
             "<sup class='_doc_meta _doc_origin'>re-exported from the <a title='docs for `", $dep,
             "`' href=\"https://docs.rs/", $dep, "\">", $dep, "</a> crate",
-            $crate::_doc_meta·!(@emit_renamed $($renamed)*), ".</sup>"
+            $crate::_doc_meta·!(%emit_renamed $($renamed)*), ".</sup>"
         )
     };
 
-    (@emit_origin_crate_as $shown:literal => $docs:literal; $($renamed:tt)*) => {
+    (%emit_origin_crate_as $shown:literal => $docs:literal; $($renamed:tt)*) => {
         concat!(
             "<sup class='_doc_meta _doc_origin'>re-exported from the <a title='docs for `", $shown,
             "`' href=\"https://docs.rs/", $docs, "\">", $shown, "</a> crate",
-            $crate::_doc_meta·!(@emit_renamed $($renamed)*), ".</sup>"
+            $crate::_doc_meta·!(%emit_renamed $($renamed)*), ".</sup>"
         )
     };
-    (@emit_renamed) => { "" };
-    (@emit_renamed $($old:ident as $new:ident),+ $(,)?) => {
+    (%emit_renamed) => { "" };
+    (%emit_renamed $($old:ident as $new:ident),+ $(,)?) => {
         concat!( " ", $( "`::", stringify!($old), "` as `", stringify!($new), "` " ),+)
     };
 
     /* diagnostics */
-    (@items $bad:ident($($args:tt)*) $(, $($rest:tt)*)?) => {
+    (%items $bad:ident($($args:tt)*) $(, $($rest:tt)*)?) => {
         compile_error!(concat!("unknown _doc_meta! section: `", stringify!($bad), "`"))
     };
-    (@items $($bad:tt)+) => {
+    (%items $($bad:tt)+) => {
         compile_error!(concat!("could not parse _doc_meta! input near: `",
             stringify!($($bad)+), "`"))
     };
@@ -199,7 +199,7 @@ macro_rules! _doc_meta· {
     ($($rest:tt)+) => {
         concat!(
             "\n\n",
-            $crate::_doc_meta·!(@items $($rest)+),
+            $crate::_doc_meta·!(%items $($rest)+),
             "\n\n", "\n\n",
         )
     };

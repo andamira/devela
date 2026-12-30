@@ -42,14 +42,14 @@ macro_rules! __impl_int_combinatorics {
         ];
     };
     (signed $( $t:ty | $d:literal ),+) => {
-        $( __impl_int_combinatorics![@signed $t| $d]; )+
+        $( __impl_int_combinatorics![%signed $t| $d]; )+
     };
     (unsigned $( $t:ty | $d:literal ),+) => {
-        $( __impl_int_combinatorics![@unsigned $t| $d]; )+
+        $( __impl_int_combinatorics![%unsigned $t| $d]; )+
     };
     (
     // implements signed ops
-    @signed $t:ty | $d:literal) => { paste! {
+    %signed $t:ty | $d:literal) => { paste! {
         ///
         #[doc = "# Integer combinatorics related methods for `" $t "`\n\n"]
         #[doc = "- [factorial](#method.factorial" $d ")"]
@@ -322,7 +322,7 @@ macro_rules! __impl_int_combinatorics {
     }};
     (
     // implements unsigned ops
-    @unsigned $t:ty | $d:literal) => { paste! {
+    %unsigned $t:ty | $d:literal) => { paste! {
         ///
         #[doc = "# Integer combinatorics related methods for `" $t "`\n\n"]
         #[doc = "- [factorial](#method.factorial" $d ")"]

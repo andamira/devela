@@ -92,8 +92,8 @@ pub trait UnitPrefix: Sized {
 // -----------------------------------------------------------------------------
 
 macro_rules! _impl_unit_prefix {
-    ($($t:ty),+) => { $( _impl_unit_prefix![@$t]; )+ };
-    (@$t:ty) => {
+    ($($t:ty),+) => { $( _impl_unit_prefix![%$t]; )+ };
+    (%$t:ty) => {
         impl UnitPrefix for $t {
             fn symbol(&self) -> &str { self.symbol() }
             fn symbol_ascii(&self) -> &str { self.symbol_ascii() }

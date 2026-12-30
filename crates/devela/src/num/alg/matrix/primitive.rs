@@ -14,7 +14,7 @@ macro_rules! _impl_matrix {
 
     /* operations common to all numeric primitives */
 
-    (@common $t:ty) => {
+    (%common $t:ty) => {
         impl<const R: usize, const C: usize, const LEN: usize> Matrix<$t, R, C, LEN> {
             /// A matrix whose elements are all zero.
             pub const ZERO: Self = Self::new([<$t>::NUM_ZERO.unwrap(); LEN]);
@@ -135,10 +135,10 @@ macro_rules! _impl_matrix {
     /* integer operations */
 
     (int $($t:ty),+ $(,)?) => {
-        $( _impl_matrix![@int $t]; )+
+        $( _impl_matrix![%int $t]; )+
     };
-    (@int $t:ty) => {
-        _impl_matrix![@common $t];
+    (%int $t:ty) => {
+        _impl_matrix![%common $t];
 
         impl<const R: usize, const C: usize, const LEN: usize> Matrix<$t, R, C, LEN> {
             /// Divides every matrix entry by `scalar`.
@@ -223,10 +223,10 @@ macro_rules! _impl_matrix {
     /* signed integer operations */
 
     (sint $($t:ty),+ $(,)?) => {
-        $( _impl_matrix![@sint $t]; )+
+        $( _impl_matrix![%sint $t]; )+
     };
 
-    (@sint $t:ty) => {
+    (%sint $t:ty) => {
         _impl_matrix![int $t];
 
         impl<const R: usize, const C: usize, const LEN: usize> Matrix<$t, R, C, LEN> {
@@ -255,19 +255,19 @@ macro_rules! _impl_matrix {
     /* unsigned integer operations */
 
     (uint $($t:ty),+ $(,)?) => {
-        $( _impl_matrix![@uint $t]; )+
+        $( _impl_matrix![%uint $t]; )+
     };
-    (@uint $t:ty) => {
+    (%uint $t:ty) => {
         _impl_matrix![int $t];
     };
 
     /* floating-point operations */
 
     (float $($t:ty),+ $(,)?) => {
-        $( _impl_matrix![@float $t]; )+
+        $( _impl_matrix![%float $t]; )+
     };
-    (@float $t:ty) => {
-        _impl_matrix![@common $t];
+    (%float $t:ty) => {
+        _impl_matrix![%common $t];
 
         impl<const R: usize, const C: usize, const LEN: usize> Matrix<$t, R, C, LEN> {
             /// Negates every matrix entry.

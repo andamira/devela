@@ -99,8 +99,8 @@ macro_rules! impl_lum {
         impl_lum![lumi_light f64|f64:64+false];
     };
     ( // Methods common to all types.
-      common  $( $T:ty | $f:ty ),+) => { $( impl_lum![@common $T|$f]; )+ };
-    (@common     $T:ty | $f:ty    ) => {
+      common  $( $T:ty | $f:ty ),+) => { $( impl_lum![%common $T|$f]; )+ };
+    (%common     $T:ty | $f:ty    ) => {
         impl<const LINEAR: bool, const LIGHTNESS: bool> Lum<$T, LINEAR, LIGHTNESS> {
             /// New `Luminance` with the given channel.
             pub const fn new(c: $T) -> Self { Self { c: [c] } }
@@ -125,9 +125,9 @@ macro_rules! impl_lum {
     };
     ( // Methods for Luminance: (linear non-lightness)
       lumina $( $T:ty | $f:ty : $BITS:literal + $INT:literal),+) => {
-        $( impl_lum![@lumina $T|$f : $BITS+$INT]; )+
+        $( impl_lum![%lumina $T|$f : $BITS+$INT]; )+
     };
-    (@lumina    $T:ty | $f:ty : $BITS:literal + $INT:literal   ) => {
+    (%lumina    $T:ty | $f:ty : $BITS:literal + $INT:literal   ) => {
         // impl_color![lum: $T, $BITS, $INT, true, false]; // TEMP
 
         impl Luminance<$T> {
@@ -143,9 +143,9 @@ macro_rules! impl_lum {
     };
     ( // Methods for Lightness: (non-linear, lightness)
       light $( $T:ty | $f:ty : $BITS:literal + $INT:literal),+) => {
-        $( impl_lum![@light $T|$f : $BITS+$INT]; )+
+        $( impl_lum![%light $T|$f : $BITS+$INT]; )+
     };
-    (@light    $T:ty | $f:ty : $BITS:literal + $INT:literal   ) => {
+    (%light    $T:ty | $f:ty : $BITS:literal + $INT:literal   ) => {
         // impl_color![lum: $T, $BITS, $INT, false, true]; // TEMP
 
         impl Lightness<$T> {
@@ -170,9 +170,9 @@ macro_rules! impl_lum {
     };
     ( // Methods for Luma: (non-linear, non-lightness)
       luma $( $T:ty | $f:ty : $BITS:literal + $INT:literal),+) => {
-        $( impl_lum![@luma $T|$f : $BITS+$INT]; )+
+        $( impl_lum![%luma $T|$f : $BITS+$INT]; )+
     };
-    (@luma    $T:ty | $f:ty : $BITS:literal + $INT:literal    ) => {
+    (%luma    $T:ty | $f:ty : $BITS:literal + $INT:literal    ) => {
         // impl_color![lum: $T, $BITS, $INT, false, false]; // TEMP
 
         impl Luma<$T> {
@@ -197,9 +197,9 @@ macro_rules! impl_lum {
     };
     ( // Methods for LinearLuminance: (linear, lightness)
       lumi_light $( $T:ty | $f:ty : $BITS:literal + $INT:literal),+) => {
-          $( impl_lum![@lumi_light $T|$f : $BITS+$INT]; )+
+          $( impl_lum![%lumi_light $T|$f : $BITS+$INT]; )+
     };
-    (@lumi_light    $T:ty | $f:ty : $BITS:literal + $INT:literal   ) => {
+    (%lumi_light    $T:ty | $f:ty : $BITS:literal + $INT:literal   ) => {
         // impl_color![lum: $T, $BITS, $INT, true, true]; TEMP
 
         impl LinearLightness<$T> {

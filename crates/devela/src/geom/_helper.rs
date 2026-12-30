@@ -13,20 +13,20 @@ use crate::{Distance, Extent, Orientation, Position, Stride};
 #[macro_export]
 #[doc(hidden)]
 macro_rules! __geom_dim_cast_ctor· {
-    (@scalar checked    $x:expr => $P:ty) => { $crate::cast!(checked    $x => $P) };
-    (@scalar saturating $x:expr => $P:ty) => { $crate::cast!(saturating $x => $P) };
-    (@scalar wrapping   $x:expr => $P:ty) => { $crate::cast!(wrapping   $x => $P) };
-    (@plain $Wrap:ident; $op:ident => $P:ty; $($arg:expr),+ $(,)?) => {
+    (%scalar checked    $x:expr => $P:ty) => { $crate::cast!(checked    $x => $P) };
+    (%scalar saturating $x:expr => $P:ty) => { $crate::cast!(saturating $x => $P) };
+    (%scalar wrapping   $x:expr => $P:ty) => { $crate::cast!(wrapping   $x => $P) };
+    (%plain $Wrap:ident; $op:ident => $P:ty; $($arg:expr),+ $(,)?) => {
         $crate::$Wrap::new([
-            $($crate::__geom_dim_cast_ctor!(@scalar $op $arg => $P)),+
+            $($crate::__geom_dim_cast_ctor!(%scalar $op $arg => $P)),+
         ])
     };
 
     ($Wrap:ident; saturating => $P:ty; $($arg:expr),+ $(,)?) => {
-        $crate::__geom_dim_cast_ctor!(@plain $Wrap; saturating => $P; $($arg),+)
+        $crate::__geom_dim_cast_ctor!(%plain $Wrap; saturating => $P; $($arg),+)
     };
     ($Wrap:ident; wrapping => $P:ty; $($arg:expr),+ $(,)?) => {
-        $crate::__geom_dim_cast_ctor!(@plain $Wrap; wrapping => $P; $($arg),+)
+        $crate::__geom_dim_cast_ctor!(%plain $Wrap; wrapping => $P; $($arg),+)
     };
 
     ($Wrap:ident; saturating $from:expr => $P:ty) => {
