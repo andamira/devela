@@ -84,40 +84,40 @@
 macro_rules! is· {
     /* if */
     ($cond:expr, $then:expr) => {
-        $crate::is!(%if $cond, { $then }) };
+        $crate::__is!(%if $cond, { $then }) };
     ($cond:expr, $then:expr;) => {
-        $crate::is!(%if $cond,
+        $crate::__is!(%if $cond,
             { #[allow(clippy::diverging_sub_expression)] let _ = $then; }
         )
     };
     ($cond:expr, $then:expr, $else:expr) => {
-        $crate::is!(%if $cond, { $then }, { $else }) };
+        $crate::__is!(%if $cond, { $then }, { $else }) };
     ($cond:expr, $then:expr;, $else:expr) => {
-        $crate::is!(%if $cond,
+        $crate::__is!(%if $cond,
             { #[allow(clippy::diverging_sub_expression)] let _ = $then; },
             { $else }
         )
     };
     ($cond:expr, $then:expr, $else:expr;) => {
-        $crate::is!(%if $cond, { $then }, { $else; }) };
+        $crate::__is!(%if $cond, { $then }, { $else; }) };
     ($cond:expr, $then:expr;, $else:expr;) => {
-        $crate::is!(%if $cond,
+        $crate::__is!(%if $cond,
             { #[allow(clippy::diverging_sub_expression)] let _ = $then; },
             { #[allow(clippy::diverging_sub_expression)] let _ = $else; }
         )
     };
     ($cond:expr, $then:expr,) => {
-        $crate::is!(%if $cond, { $then }, {}) };
+        $crate::__is!(%if $cond, { $then }, {}) };
     ($cond:expr, $then:expr; ,) => {
-        $crate::is!(%if $cond,
+        $crate::__is!(%if $cond,
             { #[allow(clippy::diverging_sub_expression)] let _ = $then; },
             {}
         )
     };
     ($cond:expr, , $else:expr) => {
-        $crate::is!(%if $cond, {}, { $else }) };
+        $crate::__is!(%if $cond, {}, { $else }) };
     ($cond:expr, , $else:expr;) => {
-        $crate::is!(%if $cond,
+        $crate::__is!(%if $cond,
             {},
             { #[allow(clippy::diverging_sub_expression)] let _ = $else; }
         )
@@ -125,49 +125,56 @@ macro_rules! is· {
 
     /* if let */
     (let $pat:pat = $cond:expr, $then:expr) => {
-        $crate::is!(%let $pat = $cond, { $then }) };
+        $crate::__is!(%let $pat = $cond, { $then }) };
     (let $pat:pat = $cond:expr, $then:expr;) => {
-        $crate::is!(%let $pat = $cond,
+        $crate::__is!(%let $pat = $cond,
             { #[allow(clippy::diverging_sub_expression)] let _ = $then; }
         )
     };
     (let $pat:pat = $cond:expr, $then:expr, $else:expr) => {
-        $crate::is!(%let $pat = $cond, { $then }, { $else }) };
+        $crate::__is!(%let $pat = $cond, { $then }, { $else }) };
     (let $pat:pat = $cond:expr, $then:expr;, $else:expr) => {
-        $crate::is!(%let $pat = $cond,
+        $crate::__is!(%let $pat = $cond,
             { #[allow(clippy::diverging_sub_expression)] let _ = $then; },
             { $else }
         )
     };
     (let $pat:pat = $cond:expr, $then:expr, $else:expr;) => {
-        $crate::is!(%let $pat = $cond,
+        $crate::__is!(%let $pat = $cond,
             { $then },
             { #[allow(clippy::diverging_sub_expression)] let _ = $else; }
         )
     };
     (let $pat:pat = $cond:expr, $then:expr;, $else:expr;) => {
-        $crate::is!(%let $pat = $cond,
+        $crate::__is!(%let $pat = $cond,
             { #[allow(clippy::diverging_sub_expression)] let _ = $then; },
             { #[allow(clippy::diverging_sub_expression)] let _ = $else; }
         )
     };
     (let $pat:pat = $cond:expr, $then:expr,) => {
-        $crate::is!(%let $pat = $cond, { $then }, {}) };
+        $crate::__is!(%let $pat = $cond, { $then }, {}) };
     (let $pat:pat = $cond:expr, $then:expr; ,) => {
-        $crate::is!(%let $pat = $cond,
+        $crate::__is!(%let $pat = $cond,
             { #[allow(clippy::diverging_sub_expression)] let _ = $then; },
             {}
         )
     };
     (let $pat:pat = $cond:expr, , $else:expr) => {
-        $crate::is!(%let $pat = $cond, {}, { $else }) };
+        $crate::__is!(%let $pat = $cond, {}, { $else }) };
     (let $pat:pat = $cond:expr, , $else:expr;) => {
-        $crate::is!(%let $pat = $cond,
+        $crate::__is!(%let $pat = $cond,
             {},
             { #[allow(clippy::diverging_sub_expression)] let _ = $else; }
         )
     };
+}
+#[doc(inline)]
+pub use is· as is;
 
+// Private arms of `is!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __is· {
     /* internals */
     (% if $cond:expr, $then:block) => {
         #[allow(clippy::question_mark, reason = "to remain const-friendly")]
@@ -182,8 +189,8 @@ macro_rules! is· {
         if let $pat = ($cond) $then else $else
     };
 }
-#[doc(inline)]
-pub use is· as is;
+#[doc(hidden)]
+pub use __is· as __is;
 
 #[cfg(test)]
 mod _test {

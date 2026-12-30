@@ -22,7 +22,7 @@ crate::mods_in! {
         mod_ repr; // Representation languages WIP
     pub mod_ sem; // semantic relations
 }
-crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals
+crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals, _hidden
     _mods {
         pub use super::{
             disc::_all::*,
@@ -46,5 +46,8 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals
     _crate_internals {
         pub(crate) use super::_DOC_LANG_MODULES;
         pub(crate) use super::prog::_crate_internals::*;
+    }
+    _hidden {
+        pub use super::prog::_hidden::*;
     }
 }

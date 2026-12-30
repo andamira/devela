@@ -25,7 +25,7 @@ crate::mods_in! {
     mod swizzle; // g_swz!
     mod types; // GlslVec*, g_*
 }
-crate::mods_out! { // _mods
+crate::mods_out! { // _mods, _hidden
     _mods {
         pub use super::{
             scalar::{Glsl, GlslFloat},
@@ -33,5 +33,9 @@ crate::mods_out! { // _mods
             swizzle::g_swz,
             types::*,
         };
+    }
+    _hidden {
+        #[doc(hidden)]
+        pub use super::swizzle::__g_swz;
     }
 }

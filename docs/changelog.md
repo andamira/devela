@@ -131,6 +131,8 @@ while making its foundations lighter and more independently usable.
 - skip `paste!` in the documentation constants of the modules, and stop exporting them.
 - make `mods_out!` write the items of `_mods` and `_pub_mods` directly inside `_all`,
   except for documentation, so that names are resolved faster.
+- move the private arms of `const_assert!`, `g_swz!`, `is!`, `lane!`, `punroll!`, `read_at!`
+  and `write_at!` into hidden macros, prefixed with `__`.
 
 ### examples
 - add `sys/os/android/activity`: build, sign and run a Rust NativeActivity APK with

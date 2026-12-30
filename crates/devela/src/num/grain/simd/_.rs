@@ -37,6 +37,7 @@ crate::mods_out! { // _reexports, _hidden
                 _dep_wide_compile, _dep_wide_use, _core_simd_use,
             },
             _math::__LaneMath,
+            lane::__lane,
         };
     }
 }

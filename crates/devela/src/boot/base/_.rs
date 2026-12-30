@@ -39,6 +39,7 @@ crate::boot::meta::mods_out! { // _pub_mods, _crate_internals, _hidden
     }
     _hidden {
         pub use super::{
+            code::_hidden::*,
             data::_hidden::*,
             num::_hidden::*,
             sys::_hidden::*,

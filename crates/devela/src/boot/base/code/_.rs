@@ -25,4 +25,7 @@ crate::boot::meta::mods_out! {
     _crate_internals {
         pub(crate) use super::init::_impl_init;
     }
+    _hidden {
+        pub use super::{ops::_hidden::*, util::_hidden::*};
+    }
 }

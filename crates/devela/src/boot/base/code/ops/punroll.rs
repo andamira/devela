@@ -24,75 +24,76 @@
 // not even from a separate arm of the same macro, so each one has to be constructed in one step.
 #[macro_export]
 #[cfg_attr(cargo_primary_package, doc(hidden))]
+#[rustfmt::skip]
 macro_rules! punroll· {
     (0 |$i:ident| $stmt:stmt) => {};
     (0 [] |$i:ident| $expr:expr) => { [] };
     (0 () |$i:ident| $expr:expr) => { () };
-    (1 |$i:ident| $stmt:stmt) => { $crate::punroll! { # |$i| $stmt; [0] } };
-    (1 [] |$i:ident| $expr:expr) => { $crate::punroll! { # [] |$i| $expr; [0] } };
-    (1 () |$i:ident| $expr:expr) => { $crate::punroll! { # () |$i| $expr; [0] } };
-    (2 |$i:ident| $stmt:stmt) => { $crate::punroll! { # |$i| $stmt; [0, 1] } };
-    (2 [] |$i:ident| $expr:expr) => { $crate::punroll! { # [] |$i| $expr; [0, 1] } };
-    (2 () |$i:ident| $expr:expr) => { $crate::punroll! { # () |$i| $expr; [0, 1] } };
-    (3 |$i:ident| $stmt:stmt) => { $crate::punroll! { # |$i| $stmt; [0, 1, 2] } };
-    (3 [] |$i:ident| $expr:expr) => { $crate::punroll! { # [] |$i| $expr; [0, 1, 2] } };
-    (3 () |$i:ident| $expr:expr) => { $crate::punroll! { # () |$i| $expr; [0, 1, 2] } };
-    (4 |$i:ident| $stmt:stmt) => { $crate::punroll! { # |$i| $stmt; [0, 1, 2, 3] } };
-    (4 [] |$i:ident| $expr:expr) => { $crate::punroll! { # [] |$i| $expr; [0, 1, 2, 3] } };
-    (4 () |$i:ident| $expr:expr) => { $crate::punroll! { # () |$i| $expr; [0, 1, 2, 3] } };
-    (5 |$i:ident| $stmt:stmt) => { $crate::punroll! { # |$i| $stmt; [0, 1, 2, 3, 4] } };
-    (5 [] |$i:ident| $expr:expr) => { $crate::punroll! { # [] |$i| $expr; [0, 1, 2, 3, 4] } };
-    (5 () |$i:ident| $expr:expr) => { $crate::punroll! { # () |$i| $expr; [0, 1, 2, 3, 4] } };
-    (6 |$i:ident| $stmt:stmt) => { $crate::punroll! { # |$i| $stmt; [0, 1, 2, 3, 4, 5] } };
-    (6 [] |$i:ident| $expr:expr) => { $crate::punroll! { # [] |$i| $expr; [0, 1, 2, 3, 4, 5] } };
-    (6 () |$i:ident| $expr:expr) => { $crate::punroll! { # () |$i| $expr; [0, 1, 2, 3, 4, 5] } };
-    (7 |$i:ident| $stmt:stmt) => { $crate::punroll! { # |$i| $stmt; [0, 1, 2, 3, 4, 5, 6] } };
-    (7 [] |$i:ident| $expr:expr) => { $crate::punroll! { # [] |$i| $expr; [0, 1, 2, 3, 4, 5, 6] } };
-    (7 () |$i:ident| $expr:expr) => { $crate::punroll! { # () |$i| $expr; [0, 1, 2, 3, 4, 5, 6] } };
+    (1 |$i:ident| $stmt:stmt) => { $crate::__punroll! { # |$i| $stmt; [0] } };
+    (1 [] |$i:ident| $expr:expr) => { $crate::__punroll! { # [] |$i| $expr; [0] } };
+    (1 () |$i:ident| $expr:expr) => { $crate::__punroll! { # () |$i| $expr; [0] } };
+    (2 |$i:ident| $stmt:stmt) => { $crate::__punroll! { # |$i| $stmt; [0, 1] } };
+    (2 [] |$i:ident| $expr:expr) => { $crate::__punroll! { # [] |$i| $expr; [0, 1] } };
+    (2 () |$i:ident| $expr:expr) => { $crate::__punroll! { # () |$i| $expr; [0, 1] } };
+    (3 |$i:ident| $stmt:stmt) => { $crate::__punroll! { # |$i| $stmt; [0, 1, 2] } };
+    (3 [] |$i:ident| $expr:expr) => { $crate::__punroll! { # [] |$i| $expr; [0, 1, 2] } };
+    (3 () |$i:ident| $expr:expr) => { $crate::__punroll! { # () |$i| $expr; [0, 1, 2] } };
+    (4 |$i:ident| $stmt:stmt) => { $crate::__punroll! { # |$i| $stmt; [0, 1, 2, 3] } };
+    (4 [] |$i:ident| $expr:expr) => { $crate::__punroll! { # [] |$i| $expr; [0, 1, 2, 3] } };
+    (4 () |$i:ident| $expr:expr) => { $crate::__punroll! { # () |$i| $expr; [0, 1, 2, 3] } };
+    (5 |$i:ident| $stmt:stmt) => { $crate::__punroll! { # |$i| $stmt; [0, 1, 2, 3, 4] } };
+    (5 [] |$i:ident| $expr:expr) => { $crate::__punroll! { # [] |$i| $expr; [0, 1, 2, 3, 4] } };
+    (5 () |$i:ident| $expr:expr) => { $crate::__punroll! { # () |$i| $expr; [0, 1, 2, 3, 4] } };
+    (6 |$i:ident| $stmt:stmt) => { $crate::__punroll! { # |$i| $stmt; [0, 1, 2, 3, 4, 5] } };
+    (6 [] |$i:ident| $expr:expr) => { $crate::__punroll! { # [] |$i| $expr; [0, 1, 2, 3, 4, 5] } };
+    (6 () |$i:ident| $expr:expr) => { $crate::__punroll! { # () |$i| $expr; [0, 1, 2, 3, 4, 5] } };
+    (7 |$i:ident| $stmt:stmt) => { $crate::__punroll! { # |$i| $stmt; [0, 1, 2, 3, 4, 5, 6] } };
+    (7 [] |$i:ident| $expr:expr) => { $crate::__punroll! { # [] |$i| $expr; [0, 1, 2, 3, 4, 5, 6] } };
+    (7 () |$i:ident| $expr:expr) => { $crate::__punroll! { # () |$i| $expr; [0, 1, 2, 3, 4, 5, 6] } };
     (8 |$i:ident| $stmt:stmt) => {
-        $crate::punroll! { # |$i| $stmt; [0, 1, 2, 3, 4, 5, 6, 7] }
+        $crate::__punroll! { # |$i| $stmt; [0, 1, 2, 3, 4, 5, 6, 7] }
     };
     (8 [] |$i:ident| $expr:expr) => {
-        $crate::punroll! { # [] |$i| $expr; [0, 1, 2, 3, 4, 5, 6, 7] }
+        $crate::__punroll! { # [] |$i| $expr; [0, 1, 2, 3, 4, 5, 6, 7] }
     };
     (8 () |$i:ident| $expr:expr) => {
-        $crate::punroll! { # () |$i| $expr; [0, 1, 2, 3, 4, 5, 6, 7] }
+        $crate::__punroll! { # () |$i| $expr; [0, 1, 2, 3, 4, 5, 6, 7] }
     };
     (16 |$i:ident| $stmt:stmt) => {
-        $crate::punroll! { # |$i| $stmt;
+        $crate::__punroll! { # |$i| $stmt;
             [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
         }
     };
     (16 [] |$i:ident| $expr:expr) => {
-        $crate::punroll! { # [] |$i| $expr;
+        $crate::__punroll! { # [] |$i| $expr;
             [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
         }
     };
     (16 () |$i:ident| $expr:expr) => {
-        $crate::punroll! { # () |$i| $expr;
+        $crate::__punroll! { # () |$i| $expr;
             [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
         }
     };
     (32 |$i:ident| $stmt:stmt) => {
-        $crate::punroll! { # |$i| $stmt;
+        $crate::__punroll! { # |$i| $stmt;
             [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
             16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
         }
     };
     (32 [] |$i:ident| $expr:expr) => {
-        $crate::punroll! { # [] |$i| $expr;
+        $crate::__punroll! { # [] |$i| $expr;
             [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
             16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
         }
     };
     (32 () |$i:ident| $expr:expr) => {
-        $crate::punroll! { # () |$i| $expr;
+        $crate::__punroll! { # () |$i| $expr;
             [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
             16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
         }
     };
     (64 |$i:ident| $stmt:stmt) => {
-        $crate::punroll! { # |$i| $stmt;
+        $crate::__punroll! { # |$i| $stmt;
             [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
             16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
             32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
@@ -100,7 +101,7 @@ macro_rules! punroll· {
         }
     };
     (64 [] |$i:ident| $expr:expr) => {
-        $crate::punroll! { # [] |$i| $expr;
+        $crate::__punroll! { # [] |$i| $expr;
             [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
             16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
             32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
@@ -108,14 +109,21 @@ macro_rules! punroll· {
         }
     };
     (64 () |$i:ident| $expr:expr) => {
-        $crate::punroll! { # () |$i| $expr;
+        $crate::__punroll! { # () |$i| $expr;
             [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
             16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
             32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
             48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63]
         }
     };
+}
+#[doc(inline)]
+pub use punroll· as punroll;
 
+// Private arms of `punroll!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __punroll· {
     /* internal expansion routines */
 
     // statements over an index list
@@ -131,8 +139,8 @@ macro_rules! punroll· {
         ( $( { let $i: usize = $idx; $expr } ),+ )
     };
 }
-#[doc(inline)]
-pub use punroll· as punroll;
+#[doc(hidden)]
+pub use __punroll· as __punroll;
 
 #[rustfmt::skip]
 #[cfg(test)]

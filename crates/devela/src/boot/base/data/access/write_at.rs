@@ -104,7 +104,7 @@ macro_rules! write_at· {
         #[allow(unused_mut, unused_assignments)]
         {
             let mut __offset = $offset;
-            $crate::write_at!(% $buf, __offset, $($elem)*);
+            $crate::__write_at!(% $buf, __offset, $($elem)*);
             $offset = __offset;
             __offset
         }
@@ -113,7 +113,7 @@ macro_rules! write_at· {
         #[allow(unused_mut, unused_assignments)]
         {
             let mut __offset = $offset;
-            $crate::write_at!(% $buf, __offset, $($elem)*);
+            $crate::__write_at!(% $buf, __offset, $($elem)*);
             __offset
         }
     }};
@@ -122,7 +122,7 @@ macro_rules! write_at· {
         {
             let __buf = &mut $buf;
             let mut __offset = $offset;
-            $crate::write_at!(% __buf, __offset, $($elem)*);
+            $crate::__write_at!(% __buf, __offset, $($elem)*);
             $offset = __offset;
             __offset
         }
@@ -132,26 +132,34 @@ macro_rules! write_at· {
         {
             let __buf = &mut $buf;
             let mut __offset = $offset;
-            $crate::write_at!(% __buf, __offset, $($elem)*);
+            $crate::__write_at!(% __buf, __offset, $($elem)*);
             __offset
         }
     }};
+}
+#[doc(inline)]
+pub use write_at· as write_at;
+
+// Private arms of `write_at!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __write_at· {
     /* private arms */
     // fixed-width sequence spread
     (% $buf:ident, $off:ident, @0 $seq:expr $(, $($t:tt)*)? ) => {{
-        $( $crate::write_at!(% $buf, $off, $($t)*); )?
+        $( $crate::__write_at!(% $buf, $off, $($t)*); )?
     }};
-    (% $buf:ident, $off:ident, @1 $($t:tt)*) => { $crate::write_at!(%unr $buf, $off, 1 $($t)*); };
-    (% $buf:ident, $off:ident, @2 $($t:tt)*) => { $crate::write_at!(%unr $buf, $off, 2 $($t)*); };
-    (% $buf:ident, $off:ident, @3 $($t:tt)*) => { $crate::write_at!(%unr $buf, $off, 3 $($t)*); };
-    (% $buf:ident, $off:ident, @4 $($t:tt)*) => { $crate::write_at!(%unr $buf, $off, 4 $($t)*); };
-    (% $buf:ident, $off:ident, @5 $($t:tt)*) => { $crate::write_at!(%unr $buf, $off, 5 $($t)*); };
-    (% $buf:ident, $off:ident, @6 $($t:tt)*) => { $crate::write_at!(%unr $buf, $off, 6 $($t)*); };
-    (% $buf:ident, $off:ident, @7 $($t:tt)*) => { $crate::write_at!(%unr $buf, $off, 7 $($t)*); };
-    (% $buf:ident, $off:ident, @8 $($t:tt)*) => { $crate::write_at!(%unr $buf, $off, 8 $($t)*); };
-    (% $buf:ident, $off:ident, @16 $($t:tt)*) => { $crate::write_at!(%unr $buf, $off, 16 $($t)*); };
-    (% $buf:ident, $off:ident, @32 $($t:tt)*) => { $crate::write_at!(%unr $buf, $off, 32 $($t)*); };
-    (% $buf:ident, $off:ident, @64 $($t:tt)*) => { $crate::write_at!(%unr $buf, $off, 64 $($t)*); };
+    (% $buf:ident, $off:ident, @1 $($t:tt)*) => { $crate::__write_at!(%unr $buf, $off, 1 $($t)*); };
+    (% $buf:ident, $off:ident, @2 $($t:tt)*) => { $crate::__write_at!(%unr $buf, $off, 2 $($t)*); };
+    (% $buf:ident, $off:ident, @3 $($t:tt)*) => { $crate::__write_at!(%unr $buf, $off, 3 $($t)*); };
+    (% $buf:ident, $off:ident, @4 $($t:tt)*) => { $crate::__write_at!(%unr $buf, $off, 4 $($t)*); };
+    (% $buf:ident, $off:ident, @5 $($t:tt)*) => { $crate::__write_at!(%unr $buf, $off, 5 $($t)*); };
+    (% $buf:ident, $off:ident, @6 $($t:tt)*) => { $crate::__write_at!(%unr $buf, $off, 6 $($t)*); };
+    (% $buf:ident, $off:ident, @7 $($t:tt)*) => { $crate::__write_at!(%unr $buf, $off, 7 $($t)*); };
+    (% $buf:ident, $off:ident, @8 $($t:tt)*) => { $crate::__write_at!(%unr $buf, $off, 8 $($t)*); };
+    (% $buf:ident, $off:ident, @16 $($t:tt)*) => { $crate::__write_at!(%unr $buf, $off, 16 $($t)*); };
+    (% $buf:ident, $off:ident, @32 $($t:tt)*) => { $crate::__write_at!(%unr $buf, $off, 32 $($t)*); };
+    (% $buf:ident, $off:ident, @64 $($t:tt)*) => { $crate::__write_at!(%unr $buf, $off, 64 $($t)*); };
     // this conflicts with @"str".as_bytes() syntax.
     // (% $buf:ident, $off:ident, @$n:literal $($t:tt)*) => {
     //     compile_error!("unsupported fixed write width; expected 0..=8, 16, 32, or 64")
@@ -159,13 +167,13 @@ macro_rules! write_at· {
     (% unr $buf:ident, $off:ident, $n:tt $seq:expr $(, $($rest:tt)*)? ) => {{
         let __seq = &$seq;
         $crate::punroll![$n |i| { $buf[$off] = __seq[i]; $off += 1; }];
-        $( $crate::write_at!(% $buf, $off, $($rest)*); )?
+        $( $crate::__write_at!(% $buf, $off, $($rest)*); )?
     }};
     // dynamic-width sequence spread
     (% $buf:ident, $off:ident, @$seq:expr, $($rest:tt)*) => {{
         let __seq = &$seq;
         $crate::whilst! { i in 0..__seq.len(); { $buf[$off] = __seq[i]; $off += 1; }}
-        $crate::write_at!(% $buf, $off, $($rest)*);
+        $crate::__write_at!(% $buf, $off, $($rest)*);
     }};
     (% $buf:ident, $off:ident, @$seq:expr) => {{
         let __seq = &$seq;
@@ -173,11 +181,11 @@ macro_rules! write_at· {
     }};
     // UTF-8 scalar
     (% $buf:ident, $off:ident, #$ch:expr, $($rest:tt)*) => {{
-        $crate::write_at!(%utf8_char $buf, $off, $ch);
-        $crate::write_at!(% $buf, $off, $($rest)*);
+        $crate::__write_at!(%utf8_char $buf, $off, $ch);
+        $crate::__write_at!(% $buf, $off, $($rest)*);
     }};
     (% $buf:ident, $off:ident, #$ch:expr) => {{
-        $crate::write_at!(%utf8_char $buf, $off, $ch);
+        $crate::__write_at!(%utf8_char $buf, $off, $ch);
     }};
     (% utf8_char $buf:ident, $off:ident, $ch:expr) => {{
         $off += $crate::__unicode_scalar_write_utf8_at![$buf, $off, $ch];
@@ -186,7 +194,7 @@ macro_rules! write_at· {
     (% $buf:ident, $off:ident, $elem:expr, $($rest:tt)*) => {{
         $buf[$off] = $elem;
         $off += 1;
-        $crate::write_at!(% $buf, $off, $($rest)*);
+        $crate::__write_at!(% $buf, $off, $($rest)*);
     }};
     (% $buf:ident, $off:ident, $elem:expr) => {{
         $buf[$off] = $elem;
@@ -194,8 +202,8 @@ macro_rules! write_at· {
     }};
     (% $buf:ident, $off:ident $(,)?) => {};
 }
-#[doc(inline)]
-pub use write_at· as write_at;
+#[doc(hidden)]
+pub use __write_at· as __write_at;
 
 #[doc(hidden)]
 /// Writes a Unicode scalar value as UTF-8 bytes at the given offset.

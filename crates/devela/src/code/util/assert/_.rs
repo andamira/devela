@@ -24,6 +24,7 @@ crate::mods_out! { // _mods, _reexports, _hidden
     }
     _hidden {
         pub use super::{
+            r#static::_hidden::*,
             test_size_of::_hidden::*,
         };
     }

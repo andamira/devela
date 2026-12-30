@@ -524,6 +524,10 @@ pub mod __hidden {
     pub use super::geom::_hidden::*;
 
     #[doc(hidden)]
+    #[cfg(root_lang)]
+    pub use super::lang::_hidden::*;
+
+    #[doc(hidden)]
     #[cfg(root_media)]
     pub use super::media::_hidden::*;
 

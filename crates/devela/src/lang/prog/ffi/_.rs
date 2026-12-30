@@ -29,7 +29,7 @@ crate::mods_in! {
     // pub mod_ py; // python
     // pub mod_ tg; // telegram
 }
-crate::mods_out! { // _pub_mods, _crate_internals
+crate::mods_out! { // _pub_mods, _crate_internals, _hidden
     _pub_mods {
         pub use super::c::_all::*;
         #[cfg(feature = "glsl")]
@@ -44,5 +44,9 @@ crate::mods_out! { // _pub_mods, _crate_internals
     _crate_internals {
         #[cfg(all(feature = "js", not(windows)))]
         pub(crate) use super::js::_crate_internals::*;
+    }
+    _hidden {
+        #[cfg(feature = "glsl")]
+        pub use super::glsl::_hidden::*;
     }
 }

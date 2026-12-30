@@ -23,7 +23,7 @@ crate::mods_in! {
     pub mod_ script; // Scripting machinery and language forms
         // mod_ template; // Template and substitution language machinery
 }
-crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals
+crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals, _hidden
     _mods {
         pub use super::{
             // calc::_all::*,
@@ -47,5 +47,8 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals
         pub(crate) use super::{
             ffi::_crate_internals::*,
         };
+    }
+    _hidden {
+        pub use super::ffi::_hidden::*;
     }
 }

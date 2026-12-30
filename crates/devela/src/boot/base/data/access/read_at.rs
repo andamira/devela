@@ -88,7 +88,7 @@ macro_rules! read_at· {
     ($buf:ident, += $offset:expr, $($elem:tt)*) => {
         {
             let mut __offset = $offset;
-            let __out = $crate::read_at!(% $buf, __offset, $($elem)*);
+            let __out = $crate::__read_at!(% $buf, __offset, $($elem)*);
             $offset = __offset;
             __out
         }
@@ -96,14 +96,14 @@ macro_rules! read_at· {
     ($buf:ident, $offset:expr, $($elem:tt)*) => {
         {
             let mut __offset = $offset;
-            $crate::read_at!(% $buf, __offset, $($elem)*)
+            $crate::__read_at!(% $buf, __offset, $($elem)*)
         }
     };
     ($buf:expr, += $offset:expr, $($elem:tt)*) => {
         {
             let __buf = &$buf;
             let mut __offset = $offset;
-            let __out = $crate::read_at!(% __buf, __offset, $($elem)*);
+            let __out = $crate::__read_at!(% __buf, __offset, $($elem)*);
             $offset = __offset;
             __out
         }
@@ -112,23 +112,31 @@ macro_rules! read_at· {
         {
             let __buf = &$buf;
             let mut __offset = $offset;
-            $crate::read_at!(% __buf, __offset, $($elem)*)
+            $crate::__read_at!(% __buf, __offset, $($elem)*)
         }
     };
+}
+#[doc(inline)]
+pub use read_at· as read_at;
+
+// Private arms of `read_at!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __read_at· {
     /* private arms */
     // fixed-width sequence gather
     (% $buf:ident, $off:ident, @0) => { [] };
-    (% $buf:ident, $off:ident, @1) => { $crate::read_at!(%unr $buf, $off, 1) };
-    (% $buf:ident, $off:ident, @2) => { $crate::read_at!(%unr $buf, $off, 2) };
-    (% $buf:ident, $off:ident, @3) => { $crate::read_at!(%unr $buf, $off, 3) };
-    (% $buf:ident, $off:ident, @4) => { $crate::read_at!(%unr $buf, $off, 4) };
-    (% $buf:ident, $off:ident, @5) => { $crate::read_at!(%unr $buf, $off, 5) };
-    (% $buf:ident, $off:ident, @6) => { $crate::read_at!(%unr $buf, $off, 6) };
-    (% $buf:ident, $off:ident, @7) => { $crate::read_at!(%unr $buf, $off, 7) };
-    (% $buf:ident, $off:ident, @8) => { $crate::read_at!(%unr $buf, $off, 8) };
-    (% $buf:ident, $off:ident, @16) => { $crate::read_at!(%unr $buf, $off, 16) };
-    (% $buf:ident, $off:ident, @32) => { $crate::read_at!(%unr $buf, $off, 32) };
-    (% $buf:ident, $off:ident, @64) => { $crate::read_at!(%unr $buf, $off, 64) };
+    (% $buf:ident, $off:ident, @1) => { $crate::__read_at!(%unr $buf, $off, 1) };
+    (% $buf:ident, $off:ident, @2) => { $crate::__read_at!(%unr $buf, $off, 2) };
+    (% $buf:ident, $off:ident, @3) => { $crate::__read_at!(%unr $buf, $off, 3) };
+    (% $buf:ident, $off:ident, @4) => { $crate::__read_at!(%unr $buf, $off, 4) };
+    (% $buf:ident, $off:ident, @5) => { $crate::__read_at!(%unr $buf, $off, 5) };
+    (% $buf:ident, $off:ident, @6) => { $crate::__read_at!(%unr $buf, $off, 6) };
+    (% $buf:ident, $off:ident, @7) => { $crate::__read_at!(%unr $buf, $off, 7) };
+    (% $buf:ident, $off:ident, @8) => { $crate::__read_at!(%unr $buf, $off, 8) };
+    (% $buf:ident, $off:ident, @16) => { $crate::__read_at!(%unr $buf, $off, 16) };
+    (% $buf:ident, $off:ident, @32) => { $crate::__read_at!(%unr $buf, $off, 32) };
+    (% $buf:ident, $off:ident, @64) => { $crate::__read_at!(%unr $buf, $off, 64) };
     //
     (% $buf:ident, $off:ident, @$n:literal $($t:tt)*) => {
         compile_error!("unsupported fixed read width; expected 0..=8, 16, 32, or 64")
@@ -145,8 +153,8 @@ macro_rules! read_at· {
         $off
     }};
 }
-#[doc(inline)]
-pub use read_at· as read_at;
+#[doc(hidden)]
+pub use __read_at· as __read_at;
 
 #[cfg(any(doctest, test))]
 mod _test {
