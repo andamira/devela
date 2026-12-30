@@ -15,11 +15,7 @@ use crate::arch_kernel;
 #[cfg(feature = "adler")]
 pub(super) fn adler32<'a>(a: &mut u16, b: &mut u16, bytes: &'a [u8]) -> &'a [u8] {
     #[cfg(all(feature = "unsafe_hint", not(feature = "safe_data")))]
-    if bytes.len() >= 32
-        && let Some(rest) = adler32_avx2(a, b, bytes)
-    {
-        return rest;
-    }
+    let bytes = if bytes.len() >= 32 { adler32_avx2(a, b, bytes) } else { bytes };
     let _ = (a, b); // unused without a kernel
     bytes
 }
@@ -27,19 +23,11 @@ pub(super) fn adler32<'a>(a: &mut u16, b: &mut u16, bytes: &'a [u8]) -> &'a [u8]
 /// Updates the reflected register of a CRC-32/ISO-HDLC state.
 #[cfg(feature = "crc")]
 pub(super) fn crc32<'a>(register: &mut u32, bytes: &'a [u8]) -> &'a [u8] {
+    // at most one of them does anything, depending on the architecture
     #[cfg(all(feature = "unsafe_hint", not(feature = "safe_data")))]
-    {
-        if bytes.len() >= 64
-            && let Some(rest) = crc32_clmul(register, bytes)
-        {
-            return rest;
-        }
-        if bytes.len() >= 8
-            && let Some(rest) = crc32_arm(register, bytes)
-        {
-            return rest;
-        }
-    }
+    let bytes = if bytes.len() >= 64 { crc32_clmul(register, bytes) } else { bytes };
+    #[cfg(all(feature = "unsafe_hint", not(feature = "safe_data")))]
+    let bytes = if bytes.len() >= 8 { crc32_arm(register, bytes) } else { bytes };
     let _ = register; // unused without a kernel
     bytes
 }
@@ -82,6 +70,8 @@ arch_kernel! {
             bytes = rest;
         }
         (*a, *b) = (sum_a as u16, sum_b as u16);
+        bytes
+    } else {
         bytes
     }
 
@@ -140,6 +130,8 @@ arch_kernel! {
         let t = _mm_clmulepi64_si128(_mm_and_si128(t, mask), poly_mu, 0x00);
         *register = _mm_extract_epi32(_mm_xor_si128(v, t), 1) as u32;
         rest
+    } else {
+        bytes
     }
 
     fn fold(value: __m128i, keys: __m128i, next: __m128i) -> __m128i {
@@ -159,5 +151,7 @@ arch_kernel! {
             *register = __crc32d(*register, u64::from_le_bytes(*chunk));
         }
         rest
+    } else {
+        bytes
     }
 }

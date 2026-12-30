@@ -9,7 +9,11 @@
 }]
 /// The function returns `Some` with the result of its body, or `None`,
 /// without running it, when a feature is missing or on another architecture.
-/// On x86 it also returns `None` for targets built without SSE2, such as soft-float ones.
+/// On x86 that includes targets built without SSE2, such as soft-float ones.
+///
+/// Adding `else { .. }` after the body gives it a fallback to run in those cases,
+/// and then the function returns the value itself, with no `Option`.
+/// The fallback is ordinary code, without the features or the intrinsics.
 ///
 /// Name the features once, with `#[x86(..)]` (also for x86-64) or `#[aarch64(..)]`.
 /// The CPU is checked at runtime with the `std` feature of `devela`,
@@ -47,6 +51,22 @@
 /// # }
 /// ```
 ///
+/// With a fallback, it works on every architecture:
+/// ```
+/// use devela::arch_kernel;
+///
+/// arch_kernel! {
+///     #[x86("avx2")]
+///     fn count_lines(bytes: &[u8]) -> usize {
+///         // the same code as below, which the compiler can now vectorize with AVX2
+///         bytes.iter().filter(|&&byte| byte == b'\n').count()
+///     } else {
+///         bytes.iter().filter(|&&byte| byte == b'\n').count()
+///     }
+/// }
+/// assert_eq![count_lines(b"one\ntwo\n"), 2];
+/// ```
+///
 #[doc = include_str!("cheatsheet_x86.md")]
 #[macro_export]
 #[cfg_attr(cargo_primary_package, doc(hidden))]
@@ -73,28 +93,51 @@ pub use arch_kernel· as arch_kernel;
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __arch_kernel· {
+    // with a fallback: returns the value itself
+    (%entry $arch:ident $features:tt $(#[doc = $doc:literal])* ;
+        $vis:vis fn $name:ident $(<$($lt:lifetime),+>)? ($($p:ident: $t:ty),* $(,)?) -> $ret:ty
+        $body:block else $fallback:block
+        $($helpers:tt)*
+    ) => {
+        $(#[doc = $doc])*
+        $vis fn $name $(<$($lt),+>)? ($($p: $t),*) -> $ret {
+            $crate::__arch_kernel!(%try $arch $features [::core::convert::identity]
+                [$(<$($lt),+>)?] ($($p: $t),*) -> $ret $body $($helpers)*);
+            let _ = ($(&$p,)*); // the fallback may not use them all
+            $fallback
+        }
+    };
+    // without it: returns an option
     (%entry $arch:ident $features:tt $(#[doc = $doc:literal])* ;
         $vis:vis fn $name:ident $(<$($lt:lifetime),+>)? ($($p:ident: $t:ty),* $(,)?) -> $ret:ty
         $body:block
-        $(fn $h:ident ($($hp:ident: $ht:ty),* $(,)?) $(-> $hret:ty)? $hbody:block)*
+        $($helpers:tt)*
     ) => {
         $(#[doc = $doc])*
         $vis fn $name $(<$($lt),+>)? ($($p: $t),*) -> Option<$ret> {
-            $crate::__arch_kernel! {
-                %on $arch {
-                    $crate::__arch_kernel!(%fn $features
-                        fn __kernel $(<$($lt),+>)? ($($p: $t),*) -> $ret $body);
-                    $($crate::__arch_kernel!(%fn $features
-                        fn $h ($($hp: $ht),*) $(-> $hret)? $hbody);)*
+            $crate::__arch_kernel!(%try $arch $features [Some]
+                [$(<$($lt),+>)?] ($($p: $t),*) -> $ret $body $($helpers)*);
+            let _ = ($(&$p,)*); // unused on other architectures
+            None
+        }
+    };
+    //% returns early with the wrapped result of the kernel, when the CPU can run it
+    (%try $arch:ident $features:tt [$($wrap:tt)+]
+        [$($generics:tt)*] ($($p:ident: $t:ty),*) -> $ret:ty $body:block
+        $(fn $h:ident ($($hp:ident: $ht:ty),* $(,)?) $(-> $hret:ty)? $hbody:block)*
+    ) => {
+        $crate::__arch_kernel! {
+            %on $arch {
+                $crate::__arch_kernel!(%fn $features
+                    fn __kernel $($generics)* ($($p: $t),*) -> $ret $body);
+                $($crate::__arch_kernel!(%fn $features
+                    fn $h ($($hp: $ht),*) $(-> $hret)? $hbody);)*
 
-                    if $crate::__arch_kernel!(%has $arch $features) {
-                        // SAFETY: the CPU has every feature the kernel enables
-                        return Some(unsafe { __kernel($($p),*) });
-                    }
+                if $crate::__arch_kernel!(%has $arch $features) {
+                    // SAFETY: the CPU has every feature the kernel enables
+                    return $($wrap)+(unsafe { __kernel($($p),*) });
                 }
             }
-            let _ = ($($p,)*); // unused on other architectures
-            None
         }
     };
     //% the target architecture, and its intrinsics
