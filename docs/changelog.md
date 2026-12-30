@@ -100,6 +100,9 @@ while making its foundations lighter and more independently usable.
 - make the module capabilities enable the roots they need.
 - let `event` enable the `ui` root without the rest of its content.
 - hide internal root-selection conditions from public rustdoc availability annotations.
+- show `alloc` in the availability annotations of the allocating example types.
+- show `niche` without parentheses in the availability annotation of `BoundI8Example`.
+- name the `_docs_examples` feature in the title of the example tag.
 - fix compilation of `work` on targets without 8-bit atomics, like AVR and MSP430.
 - exclude the Linux definitions on 16-bit targets, so that `aller` compiles there.
 - rename feature `rand` to `prng`.

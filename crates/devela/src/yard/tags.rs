@@ -100,7 +100,7 @@ _define_symbol_tags! {
     _TAG_ERROR_COMPOSITE, "Composite error", "🚩+";
     // Discrete occurrences or event vocabularies.
     _TAG_EVENT, "Event", "🎫";
-    _TAG_EXAMPLE, "Example", "✨";
+    _TAG_EXAMPLE, "Example, needs the _docs_examples feature", "✨";
     // Structural execution semantics and invocation mechanics.
     // Independent of specific runtime systems or schedulers.
     _TAG_EXEC, "Execution semantics", "↦";

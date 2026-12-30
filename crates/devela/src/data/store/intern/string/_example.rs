@@ -119,6 +119,7 @@ intern_string! {
     /// - Iteration:
     ///   [`iter`](#method.iter), [`symbols`](#method.symbols),
     ///   [`entries`](#method.entries).
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
     pub InternStringAllocExample: alloc;
 
     #[doc = crate::_tags!(example id)]
@@ -133,5 +134,6 @@ intern_string! {
     /// when the interner grows or rehashes its lookup table.
     ///
     #[doc = crate::_DOC_HANDLE_INDEX_METHODS!()]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
     pub InternStringAllocSymbolExample;
 }

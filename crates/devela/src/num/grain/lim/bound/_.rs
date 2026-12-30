@@ -6,8 +6,8 @@ crate::mods_in! {
     #[cfg(all(test, feature = "niche"))]
     mod _test;
 
-    #[cfg(any(all(test, feature = "niche"), feature = "_docs_examples"))]
-    #[cfg_attr(nightly_doc, doc(auto_cfg(hide(feature, values("_docs_examples")))))]
+    #[cfg(any(test, feature = "_docs_examples"))]
+    #[cfg(feature = "niche")]
     mod _example; // BoundI8Example, (BoundI8SymExample)
 
     mod define; // bound_int!
@@ -21,11 +21,13 @@ crate::mods_out! { // _mods, _crate_internals, _hidden
             define::bound_int,
         };
 
-        #[cfg(any(all(test, feature = "niche"), feature = "_docs_examples"))]
+        #[cfg(any(test, feature = "_docs_examples"))]
+        #[cfg(feature = "niche")]
         pub use super::_example::*;
     }
     _crate_internals {
-        #[cfg(any(all(test, feature = "niche"), feature = "_docs_examples"))]
+        #[cfg(any(test, feature = "_docs_examples"))]
+        #[cfg(feature = "niche")]
         pub(crate) use super::_example::*;
     }
     _hidden {
