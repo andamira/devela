@@ -8,6 +8,7 @@
 //!
 //! | Format | Type | Feature | Samples | Compression | Decodes | Encodes | Bytes | Example |
 //! | ------ | ---- | ------- | ------- | ----------- | ------- | ------- | ----: | :-----: |
+//! | GIF | [`Gif`] | `gif` | a palette of up to 256 colors, animation | LZW | all | indexed | 55 | <img src="data:image/gif;base64,R0lGODlhCAAIAPAAAP///9wePCH5BAQAAAAALAAAAAAIAAgAAAIORAKGqHkPo4wKpsruuQUAOw==" alt="GIF" width="48" style="image-rendering:pixelated"> |
 //! | PBM | [`Pnm`] | `pnm` | 1-bit | none | P1, P4 | P1, P4 | 15 | <img src="data:image/x-portable-bitmap;base64,UDQKOCA4CmaZ////fjwY" alt="PBM" width="48" style="image-rendering:pixelated"> |
 //! | PGM | [`Pnm`] | `pnm` | gray | none | P2, P5 | P2, P5 | 75 | <img src="data:image/x-portable-graymap;base64,UDUKOCA4CjI1NQr/YGD//2Bg/2D//2Bg//9gYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBg/2BgYGBgYP///2BgYGD//////2Bg////" alt="PGM" width="48" style="image-rendering:pixelated"> |
 //! | PPM | [`Pnm`] | `pnm` | RGB | none | P3, P6 | P3, P6 | 203 | <img src="data:image/x-portable-pixmap;base64,UDYKOCA4CjI1NQr////cHjzcHjz////////cHjzcHjz////cHjz////////cHjzcHjz////////cHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjzcHjz////cHjzcHjzcHjzcHjzcHjzcHjz////////////cHjzcHjzcHjzcHjz////////////////////cHjzcHjz///////////8=" alt="PPM" width="48" style="image-rendering:pixelated"> |
@@ -15,10 +16,12 @@
 //! | QOI | [`Qoi`] | `qoi` | RGB, RGBA, 8 bits | runs and differences | all | all | 55 | <img src="data:image/qoi;base64,cW9pZgAAAAgAAAAIAwBV/twePMAmwAPAJgMmwAPAJsAD1yYDxCbBA8ImwwPAJsEAAAAAAAAAAQ==" alt="QOI" width="48" style="image-rendering:pixelated"> |
 //!
 //! The example is the same 8×8 picture in each format, with the size of its encoding:
-//! red over white, except in PBM and PGM. Browsers only show the PNG one.
+//! red over white, except in PBM and PGM. Browsers only show the PNG and GIF ones.
 //!
 //! More formats, through external libraries, are in `devela_extend`.
 //!
+#![cfg_attr(feature = "gif", doc = "[`Gif`]: crate::Gif")]
+#![cfg_attr(not(feature = "gif"), doc = "[`Gif`]: #formats")]
 #![cfg_attr(feature = "pnm", doc = "[`Pnm`]: crate::Pnm")]
 #![cfg_attr(not(feature = "pnm"), doc = "[`Pnm`]: #formats")]
 #![cfg_attr(feature = "png", doc = "[`Png`]: crate::Png")]
@@ -28,6 +31,8 @@
 //
 
 crate::mods_in! {
+    #[cfg(feature = "gif")]
+    mod_ gif; // Gif, GifFrames, GifWriter
     // mod_ jpeg; // FUTURE
     #[cfg(feature = "pnm")]
     mod_ netpbm; // Pnm
@@ -40,6 +45,8 @@ crate::mods_in! {
 }
 crate::mods_out! { // _mods
     _mods {
+        #[cfg(feature = "gif")]
+        pub use super::gif::_all::*;
         // pub use super::jpg::_all::*;
         #[cfg(feature = "pnm")]
         pub use super::netpbm::_all::*;

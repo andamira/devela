@@ -255,6 +255,9 @@ while making its foundations lighter and more independently usable.
   coloring each cell from its coordinates.
 
 #### media::visual::image
+- add `Gif`, an allocation-free and const GIF codec, with the `gif` feature.
+  `GifFrames` composes animations into RGBA, and `GifWriter` writes them from
+  palette indices. Errors are reported as `GifError`, through `ImageError::Gif`.
 - add `Png`, an allocation-free and const PNG codec, with the `png` feature,
   reporting `PngError` through the new `ImageError::Png` variant.
   It decodes every color type and bit depth, also interlaced, and encodes

@@ -41,6 +41,11 @@ pub enum ImageError {
     /// Invalid magic number
     InvalidMagicNumber,
 
+    /// Invalid GIF image.
+    #[cfg(feature = "gif")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "gif")))]
+    Gif(crate::GifError),
+
     /// Invalid PNG image.
     #[cfg(feature = "png")]
     #[cfg_attr(nightly_doc, doc(cfg(feature = "png")))]
@@ -85,6 +90,8 @@ mod core_impls {
                 }
                 E::InvalidMagicNumber => write!(f, "Invalid magic number."),
                 E::InvalidPixel => write!(f, "Invalid pixel."),
+                #[cfg(feature = "gif")]
+                E::Gif(e) => Display::fmt(e, f),
                 #[cfg(feature = "png")]
                 E::Png(e) => Display::fmt(e, f),
                 #[cfg(feature = "qoi")]
