@@ -163,7 +163,7 @@ and other emulators can open the ones that it saves.
 It has the border of a television, except with `--border none`.
 
 `F2` or `--no-status` hides the status, which still appears for a while when something changes:
-`game.tap · F1 menu · tape 0:12/4:38 playing turbo · 3x · 960×720`
+`game.tap · F1 menu · tape 0:12/4:38 playing turbo · 3x · 960×752`
 - What is running, and where the tape is.
 - How many dots there are for each pixel. Under 1 some pixels are lost.
 - The size of the window. Terminals [tell more](#in-the-terminal).

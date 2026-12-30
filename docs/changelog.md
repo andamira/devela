@@ -791,6 +791,7 @@ while making its foundations lighter and more independently usable.
   - change the settings, reset the machine and show the keys in a menu, with `F1`.
   - show the options with `--help`.
 - `devela-spectrum-x11`: runs in a Linux X11 window. Needs `std`.
+  - writes with Termivela, as big as the window allows.
 - `devela-spectrum-tui`: runs in a Linux terminal.
   - draws with Kitty images, sixels, octants, sextants, quadrants or half blocks.
   - holds several keys at once in terminals with the Kitty keyboard protocol.

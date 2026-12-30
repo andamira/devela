@@ -10,7 +10,7 @@ use super::{
     layout::Layout,
     session::Spectrum48Session as Session,
 };
-use devela::{Duration, Event, EventWindow, FontBitmap, Fonts, is};
+use devela::{Duration, Event, EventWindow, FontBitmap, FontBitmapView, Fonts, is};
 #[cfg(doc)]
 use devela_micros::SpectrumColor;
 use devela_micros::{
@@ -21,6 +21,10 @@ use devela_micros::{
 const TEXT: u8 = 15;
 const DIM: u8 = 7;
 const PAPER: u8 = 15;
+
+const FONT: FontBitmapView<'_> = Fonts::TERMIVELA_8_16;
+/// The size of a character, in its own dots.
+const CHAR: [usize; 2] = [FONT.advance_x() as usize, FONT.line_advance() as usize];
 
 #[doc = crate::_tags!(ui platform)]
 /// A window of some platform, for a [`Spectrum48Window`] to be shown in it.
@@ -68,11 +72,13 @@ pub struct Spectrum48Window {
 impl Spectrum48Window {
     /// The space around a text, in its own dots.
     const MARGIN: usize = 8;
-    /// The height of a row of text, in its own dots.
-    const ROW: usize = 10;
+    /// The characters of the biggest menu, with some space at the sides, over a row of status.
+    const PAGE: [usize; 2] = [52, 22 + 1];
 
-    /// The initial size that is better: 3 dots for each pixel, with the border of a television.
-    pub const SIZE: [u16; 2] = [(S::SCREEN_WIDTH + 64) * 3, (S::SCREEN_HEIGHT + 48) * 3];
+    /// The initial size that is better: 3 dots for each pixel, with the border of a television,
+    /// and a row for the status.
+    pub const SIZE: [u16; 2] =
+        [(S::SCREEN_WIDTH + 64) * 3, (S::SCREEN_HEIGHT + 48) * 3 + CHAR[1] as u16 * 2];
 
     /// Decides the place of everything in a window with some width and height, in dots.
     #[must_use]
@@ -86,7 +92,7 @@ impl Spectrum48Window {
             picture: vec![],
             frame: vec![],
         };
-        let (row, status) = (Self::ROW * view.text_dot(), session.status(&view.describe()));
+        let (row, status) = (CHAR[1] * view.text_dot(), session.status(&view.describe()));
         let without = |rows: usize| {
             let room = size[1].checked_sub(rows * row).filter(|&room| room > 0 || rows == 0)?;
             Some(Layout::window(session.framing(), [size[0], room]))
@@ -162,10 +168,14 @@ impl Spectrum48Window {
         }
     }
 
-    /// The characters that fit in a row.
+    /// The characters that fit in a row, with some space at the sides.
     fn columns(&self) -> usize {
-        let advance = usize::from(Fonts::BIT_5_6.advance_x());
-        (self.size[0] / self.text_dot() / advance).saturating_sub(2)
+        (self.size[0] / (self.text_dot() * CHAR[0])).saturating_sub(2)
+    }
+    /// The size of the dots of the text: as big as it's possible for any menu to fit.
+    fn text_dot(&self) -> usize {
+        let [w, h] = [0, 1].map(|i| self.size[i] / (Self::PAGE[i] * CHAR[i]));
+        w.min(h).max(1)
     }
     /// Describes how the picture is shown.
     fn describe(&self) -> String {
@@ -194,23 +204,28 @@ impl Spectrum48Window {
         self.frame.clear();
         self.frame.resize(self.size[0] * self.size[1], 0);
         let picture = self.describe();
-        let row = Self::ROW * self.text_dot();
-        let room = [self.columns(), (self.size[1] / row).saturating_sub(self.status)];
-        match session.page(room) {
-            Some(lines) => self.draw_page(&lines),
+        let row = CHAR[1] * self.text_dot();
+        let rows = |status: usize| (self.size[1] / row).saturating_sub(status);
+        // The menus leave a single row for the status, the first one.
+        let mut status = self.status;
+        match session.page([self.columns(), rows(status.min(1))]) {
+            Some(lines) => {
+                status = status.min(1);
+                self.draw_page(&lines, status);
+            }
             None => self.draw_picture(session.picture()),
         }
         is! { session.is_asking(), self.draw_box(Session::QUESTION) }
-        let (dot, advance) = (self.text_dot(), usize::from(Fonts::BIT_5_6.advance_x()));
-        let y = self.size[1] - self.status * Self::ROW * dot + 2 * dot;
-        if self.status > 0
+        let dot = self.text_dot();
+        let [x, y] = [CHAR[0] * dot, self.size[1] - status * row];
+        if status > 0
             && let Some(message) = session.message()
         {
-            return self.draw_text(message, [advance * dot, y], dot, TEXT);
+            return self.draw_text(message, [x, y], dot, TEXT);
         }
         let lines = divide_in(&session.status(&picture), self.columns(), self.status);
-        for (i, line) in lines.iter().enumerate() {
-            self.draw_text(line, [advance * dot, y + i * Self::ROW * dot], dot, DIM);
+        for (i, line) in lines.iter().take(status).enumerate() {
+            self.draw_text(line, [x, y + i * row], dot, DIM);
         }
     }
     fn draw_picture(&mut self, picture: &Spectrum48Picture) {
@@ -219,31 +234,31 @@ impl Spectrum48Window {
         let Layout { columns, rows, cells, .. } = &self.layout;
         fit::resize(|x, y| source[y][x], whole, columns, rows, &mut self.picture);
         let [w, h] = self.size;
-        let room = [w, h - self.status * Self::ROW * self.text_dot()];
+        let room = [w, h - self.status * CHAR[1] * self.text_dot()];
         let [x, y] = [0, 1].map(|i| room[i].saturating_sub(cells[i]) / 2);
         let rows = self.frame.chunks_mut(w.max(1)).skip(y);
         for (to, from) in rows.zip(self.picture.chunks(cells[0])) {
             to[x..x + cells[0]].copy_from_slice(from);
         }
     }
-    /// Draws several lines in the middle, as big as they fit.
-    fn draw_page(&mut self, lines: &[String]) {
-        let advance = usize::from(Fonts::BIT_5_6.advance_x());
-        let widest = lines.iter().map(|line| line.chars().count()).max().unwrap_or(0) * advance;
-        let (size, high) =
-            ([widest, lines.len() * Self::ROW], self.status * Self::ROW * self.text_dot());
-        let room = [self.size[0], self.size[1] - high];
+    /// Draws several lines in the middle, over some rows of status.
+    ///
+    /// They are smaller if they don't fit.
+    fn draw_page(&mut self, lines: &[String], status: usize) {
+        let widest = lines.iter().map(|line| line.chars().count()).max().unwrap_or(0);
+        let size = [widest * CHAR[0], lines.len() * CHAR[1]];
+        let room = [self.size[0], self.size[1] - status * CHAR[1] * self.text_dot()];
         let fits = [0, 1].map(|i| room[i] / size[i].max(1)).into_iter().min().unwrap();
         let dot = self.text_dot().min(fits).max(1);
         let [x, y] = [0, 1].map(|i| room[i].saturating_sub(size[i] * dot) / 2);
         for (i, line) in lines.iter().enumerate() {
-            self.draw_text(line, [x, y + i * Self::ROW * dot], dot, TEXT);
+            self.draw_text(line, [x, y + i * CHAR[1] * dot], dot, TEXT);
         }
     }
     /// Draws a text in the middle, in black over bright white.
     fn draw_box(&mut self, text: &str) {
-        let (font, dot) = (Fonts::BIT_5_6, self.text_dot());
-        let size = [font.text_width(text), usize::from(font.height())];
+        let dot = self.text_dot();
+        let size = [text.chars().count() * CHAR[0], CHAR[1]];
         let size = size.map(|n| (n + Self::MARGIN * 2) * dot);
         let [x, y] = [0, 1].map(|i| self.size[i].saturating_sub(size[i]) / 2);
         for row in self.frame.chunks_mut(self.size[0].max(1)).skip(y).take(size[1]) {
@@ -251,28 +266,16 @@ impl Spectrum48Window {
         }
         self.draw_text(text, [x, y].map(|n| n + Self::MARGIN * dot), dot, 0);
     }
-    /// The size of the dots of the text, for the size of the window.
-    fn text_dot(&self) -> usize {
-        let [w, h] = self.size;
-        // rounded to the nearest
-        (((w / 200).min(h / 150)) + 1).div_euclid(2).max(1)
-    }
     fn draw_text(&mut self, text: &str, [mut x, y]: [usize; 2], dot: usize, color: u8) {
-        let (font, [w, h]) = (Fonts::BIT_5_6, self.size);
+        let [w, h] = self.size;
         for c in text.chars() {
-            // the ones of the status that the font doesn't have
-            let c = match c {
-                '·' => '-',
-                '×' => 'x',
-                _ => c,
-            };
-            font.glyph_pixels(c, &mut |dx, dy| {
+            FONT.glyph_pixels(c, &mut |dx, dy| {
                 let [x, y] = [x + dx as usize * dot, y + dy as usize * dot];
                 for y in y..(y + dot).min(h) {
                     (x..(x + dot).min(w)).for_each(|x| self.frame[y * w + x] = color);
                 }
             });
-            x += usize::from(font.advance_x()) * dot;
+            x += CHAR[0] * dot;
         }
     }
 }
@@ -316,7 +319,7 @@ mod _test {
         let session = Session::still(&screen, SpectrumColor::Red, "a", Options::default());
         View::run(session, &mut host).unwrap();
         let (title, new) = ("ZX Spectrum 48K - a", "[300, 200]");
-        assert_eq!(host.1, [title, "[960, 720]", title, new, new]);
+        assert_eq!(host.1, [title, "[960, 752]", title, new, new]);
         assert!(host.0.is_empty());
     }
     #[test]
@@ -338,8 +341,13 @@ mod _test {
         session.key(EventKey::press(Key::Fn(2)));
         view = View::new([700, 420], &session);
         view.draw(&session);
-        assert_eq!((view.status, view.layout.cells), (1, [700, 410]));
+        assert_eq!((view.status, view.layout.cells), (1, [700, 404]));
         assert!(count(&view, DIM) > 100);
+        // the texts are as big as possible
+        for (size, dot) in [(View::SIZE, 2), ([1366, 700], 1), ([1920, 1080], 2), ([3840, 2160], 5)]
+        {
+            assert_eq!(View::new(size, &session).text_dot(), dot, "{size:?}");
+        }
         // any size is possible, with everything
         for key in [Key::Fn(2), Key::Fn(1)] {
             session.key(EventKey::press(key));
