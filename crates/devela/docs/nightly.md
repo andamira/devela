@@ -35,8 +35,8 @@ See also
 
 # 1.101 will be stable on [2026-12-24](https://releases.rs/docs/1.101.0/) `nightly_stable_1_101`
 > - <https://github.com/rust-lang/rust/milestone/151>
-<!-- > - <https://blog.rust-lang.org/2026/12/24/Rust-1.101.0> -->
-<!-- > - <https://github.com/rust-lang/rust/releases/tag/1.101.0> -->
+> - <https://blog.rust-lang.org/2026/12/24/Rust-1.101.0>
+> - <https://github.com/rust-lang/rust/releases/tag/1.101.0>
 
 - 1.101: ` `[align(8) for RawWakerVTable](https://github.com/rust-lang/rust/pull/158186)
 - 1.101: `c`[arc_is_unique](https://github.com/rust-lang/rust/pull/163458)
@@ -71,9 +71,11 @@ See also
 
 
 # 1.103 will be stable on [2027-02-04](https://releases.rs/docs/1.103.0/) `nightly_stable_1_103`
-> - <https://github.com/rust-lang/rust/milestone/???>
+> - <https://github.com/rust-lang/rust/milestone/156>
 <!-- > - <https://blog.rust-lang.org/2027/03/18/Rust-1.103.0> -->
 <!-- > - <https://github.com/rust-lang/rust/releases/tag/1.103.0> -->
+
+- 1.103: `a`[box_new_uninit_zeroed_in](https://github.com/rust-lang/rust/pull/166148) allocator_ext
 
 
 # … will be stable later ([`nightly_stable_later`](https://releases.rs/#ongoing-stabilization-prs))
@@ -84,7 +86,6 @@ See also
 - 1.??: ` `[attributes on closure & method call expr](https://github.com/rust-lang/rust/pull/159581)
 - 1.??: `c`[abort_immediate](https://github.com/rust-lang/rust/pull/160766)
 - 1.??: `c`[bool_to_result](https://github.com/rust-lang/rust/issues/142748)
-- 1.??: `a`[box_new_uninit_zeroed_in](https://github.com/rust-lang/rust/pull/166148) allocator_ext
 - 1.??: `a`[box_pin_in](https://github.com/rust-lang/rust/pull/166218) allocator_ext
 - 1.??: `c`[breakpoint](https://github.com/rust-lang/rust/pull/142325)
 - 1.??: `c`[cfg_version](https://github.com/rust-lang/rust/pull/141766)

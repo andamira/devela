@@ -89,7 +89,9 @@
 //
 // `nightly_stable_1_103`: core, alloc, std:
 // #![cfg_attr(nightly_stable_1_103, feature())]
-// #![cfg_attr(all(nightly_stable_1_103, feature = "alloc"), feature())]
+#![cfg_attr(all(nightly_stable_1_103, feature = "alloc"), feature(
+    // box_new_uninit_zeroed_in, // WAIT
+))]
 // #![cfg_attr(all(nightly_stable_1_103, feature = "std"), feature())]
 //
 // `nightly_stable_1_104`: core, alloc, std:
