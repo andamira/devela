@@ -65,6 +65,7 @@ crate::mods_out! { // _mods, _reexports, _hidden
     }
     _hidden {
         pub use super::{
+            alias::{__macro_apply_alias, __macro_derive_alias},
             alias::{__macro_drop_item, __macro_nested_derive},
         };
     }

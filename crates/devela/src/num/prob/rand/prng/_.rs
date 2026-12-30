@@ -44,6 +44,7 @@ crate::mods_out! { // _mods, _crate_internals, _hidden
         pub(crate) use super::shift::_crate_internals::*;
     }
     _hidden {
+        pub use super::pcg::_hidden::*;
         #[cfg(feature = "prng")]
         pub(crate) use super::shift::_hidden::*;
     }

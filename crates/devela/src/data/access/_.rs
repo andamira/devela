@@ -24,7 +24,7 @@ crate::mods_in! {
     pub mod_ search; // Exploration of explicit or implicit connectivity
     mod transfer; // Caller-buffered gather/scatter transfers
 }
-crate::mods_out! { // _mods, _pub_mods, _reexports
+crate::mods_out! { // _mods, _pub_mods, _reexports, _hidden
     _mods {
         pub use super::{
             // address::_all::*,
@@ -47,5 +47,9 @@ crate::mods_out! { // _mods, _pub_mods, _reexports
             route::Route,
             search::Search,
         };
+    }
+    _hidden {
+        #[doc(hidden)]
+        pub use super::iter::_hidden::*;
     }
 }

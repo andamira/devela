@@ -29,6 +29,7 @@ crate::mods_out! { // _mods, _hidden
     _hidden {
         #[doc(hidden)]
         pub use super::{
+            define::__buffer_ring,
             impls::_hidden::*,
         };
     }

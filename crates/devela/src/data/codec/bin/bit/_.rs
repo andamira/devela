@@ -41,6 +41,6 @@ crate::mods_out! { // _mods, _hidden
         pub use super::field::BitfieldExample;
     }
     _hidden {
-        pub use super::enumset::_hidden::*;
+        pub use super::{enumset::_hidden::*, field::_hidden::*};
     }
 }

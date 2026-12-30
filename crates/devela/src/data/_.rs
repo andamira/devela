@@ -68,6 +68,7 @@ crate::mods_out! { // _pub_mods, _crate_internals, _reexports, _hidden
     }
     _hidden {
         pub use super::{
+            access::_hidden::*,
             codec::_hidden::*,
             id::_hidden::*,
             layout::_hidden::*,

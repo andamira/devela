@@ -25,7 +25,7 @@ macro_rules! bitfield· {
             impl { $($user_impl:item)* }
         )*
     } => {
-        $crate::bitfield!(%guard_allowed_type $Bitfield, $T);
+        $crate::__bitfield!(%guard_allowed_type $Bitfield, $T);
 
         $(#[$struct_attrs])*
         #[repr(transparent)]
@@ -176,7 +176,7 @@ macro_rules! bitfield· {
             }
         }
         // impl per-field methods
-        $( $crate::bitfield!(%field_methods $vis $Bitfield $T; $f; $start $(..= $end)?); )*
+        $( $crate::__bitfield!(%field_methods $vis $Bitfield $T; $f; $start $(..= $end)?); )*
 
         /* impl utility traits */
 
@@ -327,14 +327,35 @@ macro_rules! bitfield· {
         }
     };
     // impl single-bit field
+
+    ($($tt:tt)*) => { compile_error! { concat![
+        "bitfield!: wrong syntax.\n\n",
+        "Expected:\n",
+        "    bitfield! { $vis struct Name($ty) { CONST = bits; ... } }\n\n",
+        "Examples of constant syntax:\n",
+        "    FLAG = 0;\n"
+        "    KIND = 1..=4;\n"
+        "    LEN  = 5..=15;\n"
+        // "Input:\n",
+        // "    ",
+        // stringify!($($tt)*)
+    ]}};
+}
+#[doc(inline)]
+pub use bitfield· as bitfield;
+
+// Private arms of `bitfield!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __bitfield· {
     (%field_methods $vis:vis $Bitfield:ident $T:ty;
      $f:ident; $bit:tt) => {
-        $crate::bitfield!(%field_methods_range $vis $Bitfield $T; $f; $bit, $bit);
+        $crate::__bitfield!(%field_methods_range $vis $Bitfield $T; $f; $bit, $bit);
     };
     // impl inclusive range field
     (%field_methods $vis:vis $Bitfield:ident $T:ty;
      $f:ident; $start:tt ..= $end:tt) => {
-        $crate::bitfield!(%field_methods_range $vis $Bitfield $T; $f; $start, $end);
+        $crate::__bitfield!(%field_methods_range $vis $Bitfield $T; $f; $start, $end);
     };
     // impl field methods (unified start..end syntax)
     (%field_methods_range $vis:vis $Bitfield:ident $T:ty;
@@ -459,18 +480,6 @@ macro_rules! bitfield· {
             __allowed_types::<$T>();
         };
     }};
-    ($($tt:tt)*) => { compile_error! { concat![
-        "bitfield!: wrong syntax.\n\n",
-        "Expected:\n",
-        "    bitfield! { $vis struct Name($ty) { CONST = bits; ... } }\n\n",
-        "Examples of constant syntax:\n",
-        "    FLAG = 0;\n"
-        "    KIND = 1..=4;\n"
-        "    LEN  = 5..=15;\n"
-        // "Input:\n",
-        // "    ",
-        // stringify!($($tt)*)
-    ]}};
 }
-#[doc(inline)]
-pub use bitfield· as bitfield;
+#[doc(hidden)]
+pub use __bitfield· as __bitfield;

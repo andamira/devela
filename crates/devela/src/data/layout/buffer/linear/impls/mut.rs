@@ -56,7 +56,7 @@ macro_rules! __buffer_linear_impl_slice_mut· {
 
             /* capacity */
 
-            $crate::buffer_linear!(%common_view $name, $I, $P);
+            $crate::__buffer_linear!(%common_view $name, $I, $P);
 
             /* logical range control */
 
@@ -189,7 +189,7 @@ macro_rules! __buffer_linear_impl_slice_mut· {
                 $crate::Slice::range_to_mut(&mut self.storage, len_usize)
             }
 
-            $crate::buffer_linear!(%common_iter_visit $name, $I, $P);
+            $crate::__buffer_linear!(%common_iter_visit $name, $I, $P);
         }
     };
 }

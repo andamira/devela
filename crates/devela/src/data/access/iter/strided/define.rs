@@ -73,14 +73,14 @@ macro_rules! iter_strided· {
     (
         $(#[$attr:meta])* $vis:vis struct $name:ident : mut ($P:ty)
     ) => {
-        $crate::iter_strided!(%mut $(#[$attr])* $vis $name, $P, $crate::NonZero<$P>);
+        $crate::__iter_strided!(%mut $(#[$attr])* $vis $name, $P, $crate::NonZero<$P>);
     };
     (
         $(#[$attr:meta])* $vis:vis struct $name:ident : ref ($P:ty)
 
     /* internals */
     ) => {
-        $crate::iter_strided!(%ref $(#[$attr])* $vis $name, $P, $crate::NonZero<$P>);
+        $crate::__iter_strided!(%ref $(#[$attr])* $vis $name, $P, $crate::NonZero<$P>);
     };
     // safe-guards
     // --------------------------------------------------------------------------------------------
@@ -91,6 +91,14 @@ macro_rules! iter_strided· {
             "E.g.: `iter_strided![", stringify!($vis), " struct ", stringify!($name),
             " : ref (", stringify!($P), ")]`",));
     };
+}
+#[doc(inline)]
+pub use iter_strided· as iter_strided;
+
+// Private arms of `iter_strided!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __iter_strided· {
     // only allow implementions over unsigned integers of size <= pointer-width
     (%guard_allowed_type $P:ty) => {
         const __GUARD_ALLOWED_TYPE: () = {
@@ -109,8 +117,8 @@ macro_rules! iter_strided· {
             stride: $NZ,
         }
         impl<'a, T> $name<'a, T> {
-            $crate::iter_strided!(%guard_allowed_type $P);
-            $crate::iter_strided!(%common_indexing $P, $NZ);
+            $crate::__iter_strided!(%guard_allowed_type $P);
+            $crate::__iter_strided!(%common_indexing $P, $NZ);
             /* constructors */
 
             /// Creates a mutable strided iterator
@@ -136,7 +144,7 @@ macro_rules! iter_strided· {
             /// - the final generated index lies outside `slice`.
             pub const fn from_count_nz(slice: &'a mut [T], start: $P, remaining: $P, stride: $NZ)
                 -> Self {
-                if remaining == 0 { return $crate::iter_strided!(%empty slice, stride); }
+                if remaining == 0 { return $crate::__iter_strided!(%empty slice, stride); }
                 let off = stride.get().checked_mul(remaining - 1)
                     .expect("overflow in stride multiplication");
                 let back = start.checked_add(off).expect("overflow in back computation");
@@ -298,8 +306,8 @@ macro_rules! iter_strided· {
             stride: $NZ,
         }
         impl<'a, T> $name<'a, T> {
-            $crate::iter_strided!(%guard_allowed_type $P);
-            $crate::iter_strided!(%common_indexing $P, $NZ);
+            $crate::__iter_strided!(%guard_allowed_type $P);
+            $crate::__iter_strided!(%common_indexing $P, $NZ);
 
             /* constructors */
 
@@ -325,7 +333,7 @@ macro_rules! iter_strided· {
             /// - the final generated index lies outside `slice`.
             pub const fn from_count_nz(slice: &'a [T], start: $P, remaining: $P, stride: $NZ)
                 -> Self {
-                if remaining == 0 { return $crate::iter_strided!(%empty slice, stride); }
+                if remaining == 0 { return $crate::__iter_strided!(%empty slice, stride); }
                 let off = stride.get().checked_mul(remaining - 1)
                     .expect("overflow in stride multiplication");
                 let back = start.checked_add(off).expect("overflow in back computation");
@@ -546,5 +554,5 @@ macro_rules! iter_strided· {
         Self { slice: $slice, front: 1, back: 0, stride: $stride }
     };
 }
-#[doc(inline)]
-pub use iter_strided· as iter_strided;
+#[doc(hidden)]
+pub use __iter_strided· as __iter_strided;

@@ -158,14 +158,14 @@ macro_rules! buffer_linear· {
             len: $crate::MaybeNiche<$($I)+>,
             _m: $crate::PhantomData<T>,
         }
-        $crate::buffer_linear!(%impl_common_static $name, $($I)+, $crate::niche_prim![$($I)+]);
-        $crate::buffer_linear!(%impls_static
+        $crate::__buffer_linear!(%impl_common_static $name, $($I)+, $crate::niche_prim![$($I)+]);
+        $crate::__buffer_linear!(%impls_static
             $name : $($I)+, $crate::niche_prim![$($I)+] ; $($rest)*);
     };
     ( // implementations only
         impl $name:ident : $(static)? ($($I:tt)+) ; $($rest:tt)*  // for name, index type, impls
     ) => {
-        $crate::buffer_linear!(%impls_static
+        $crate::__buffer_linear!(%impls_static
             $name : $($I)+, $crate::niche_prim![$($I)+] ; $($rest)*);
     };
     (
@@ -183,14 +183,14 @@ macro_rules! buffer_linear· {
             len: $crate::MaybeNiche<$($I)+>,
             _m: $crate::PhantomData<&'a T>,
         }
-        $crate::buffer_linear!(%impl_common_view $name, $($I)+, $crate::niche_prim![$($I)+]);
-        $crate::buffer_linear!(%impls_view
+        $crate::__buffer_linear!(%impl_common_view $name, $($I)+, $crate::niche_prim![$($I)+]);
+        $crate::__buffer_linear!(%impls_view
             $name : $($I)+, $crate::niche_prim![$($I)+] ; $($rest)*);
     };
     ( // implementations only
         impl $name:ident : view ($($I:tt)+) ; $($rest:tt)*       // for name, index type, impls
     ) => {
-        $crate::buffer_linear!(%impls_view
+        $crate::__buffer_linear!(%impls_view
             $name : $($I)+, $crate::niche_prim![$($I)+] ; $($rest)*);
     };
     (
@@ -207,70 +207,75 @@ macro_rules! buffer_linear· {
             storage: S,
             _m: $crate::PhantomData<T>,
         }
-        $crate::buffer_linear!(%impl_common_alloc $name, $($I)+, $crate::niche_prim![$($I)+]);
-        $crate::buffer_linear!(%impls_alloc
+        $crate::__buffer_linear!(%impl_common_alloc $name, $($I)+, $crate::niche_prim![$($I)+]);
+        $crate::__buffer_linear!(%impls_alloc
             $name : $($I)+, $crate::niche_prim![$($I)+] ; $($rest)*);
     };
     ( // implementations only
         impl $name:ident : alloc ($($I:tt)+) ; $($rest:tt)*      // for name, index type, impls
     ) => {
-        $crate::buffer_linear!(%impls_alloc
+        $crate::__buffer_linear!(%impls_alloc
             $name : $($I)+, $crate::niche_prim![$($I)+] ; $($rest)*);
     };
+}
+#[doc(inline)]
+pub use buffer_linear· as buffer_linear;
 
+// Private arms of `buffer_linear!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __buffer_linear· {
     // --------------------------------------------------------------------------------------------
     //% static dispatch
-    (
-
     /* internals */
-     %impls_static $name:ident : $I:ty, $P:ty ;) => {}; // no impls
+    (%impls_static $name:ident : $I:ty, $P:ty ;) => {}; // no impls
     (%impls_static $name:ident : $I:ty, $P:ty ; $(#[$i:meta])* $impl:ident) => { // last impl
-        $crate::buffer_linear!(%impl1_static $name : $I, $P ; $impl);
+        $crate::__buffer_linear!(%impl1_static $name : $I, $P ; $impl);
     };
     // static: array
     (%impls_static $name:ident : $I:ty, $P:ty ; $(#[$i:meta])* array , $($rest:tt)*) => {
         $crate::__buffer_linear_impl_array!($(#[$i])* $name, $I, $P);
-        $crate::buffer_linear!(%impls_static $name : $I, $P ; $($rest)*); };
+        $crate::__buffer_linear!(%impls_static $name : $I, $P ; $($rest)*); };
     (%impl1_static $(#[$i:meta])* $name:ident : $I:ty, $P:ty; array) => {
         $crate::__buffer_linear_impl_array!($(#[$i])* $name, $I, $P); };
     // static: uninit
     (%impls_static $name:ident : $I:ty, $P:ty ; $(#[$i:meta])* uninit , $($rest:tt)*) => {
         $crate::__buffer_linear_impl_uninit!($(#[$i])* $name, $I, $P);
-        $crate::buffer_linear!(%impls_static $name : $I, $P ; $($rest)*); };
+        $crate::__buffer_linear!(%impls_static $name : $I, $P ; $($rest)*); };
     (%impl1_static $(#[$i:meta])* $name:ident : $I:ty, $P:ty; uninit) => {
         $crate::__buffer_linear_impl_uninit!($(#[$i])* $name, $I, $P); };
     // static: option
     (%impls_static $name:ident : $I:ty, $P:ty ; $(#[$i:meta])* option , $($rest:tt)*) => {
         $crate::__buffer_linear_impl_option!($(#[$i])* $name, $I, $P);
-        $crate::buffer_linear!(%impls_static $name : $I, $P ; $($rest)*); };
+        $crate::__buffer_linear!(%impls_static $name : $I, $P ; $($rest)*); };
     (%impl1_static $(#[$i:meta])* $name:ident : $I:ty, $P:ty; option) => {
         $crate::__buffer_linear_impl_option!($(#[$i])* $name, $I, $P); };
     //% view dispatch
     (%impls_view $name:ident : $I:ty, $P:ty ;) => {}; // no impls
     (%impls_view $name:ident : $I:ty, $P:ty ; $(#[$i:meta])* $impl:ident) => { // last impl
-        $crate::buffer_linear!(%impl1_view $name : $I, $P ; $impl);
+        $crate::__buffer_linear!(%impl1_view $name : $I, $P ; $impl);
     };
     // view: slice_mut
     (%impls_view $name:ident : $I:ty, $P:ty ; $(#[$i:meta])* slice_mut , $($rest:tt)*) => {
         $crate::__buffer_linear_impl_slice_mut!($(#[$i])* $name, $I, $P);
-        $crate::buffer_linear!(%impls_view $name : $I, $P ; $($rest)*); };
+        $crate::__buffer_linear!(%impls_view $name : $I, $P ; $($rest)*); };
     (%impl1_view $(#[$i:meta])* $name:ident : $I:ty, $P:ty ; slice_mut) => {
         $crate::__buffer_linear_impl_slice_mut!($(#[$i])* $name, $I, $P); };
     // view: slice
     (%impls_view $name:ident : $I:ty, $P:ty ; $(#[$i:meta])* slice , $($rest:tt)*) => {
         $crate::__buffer_linear_impl_slice!($(#[$i])* $name, $I, $P);
-        $crate::buffer_linear!(%impls_view $name : $I, $P ; $($rest)*); };
+        $crate::__buffer_linear!(%impls_view $name : $I, $P ; $($rest)*); };
     (%impl1_view $(#[$i:meta])* $name:ident : $I:ty, $P:ty ; slice) => {
         $crate::__buffer_linear_impl_slice!($(#[$i])* $name, $I, $P); };
     //% alloc dispatch
     (%impls_alloc $name:ident : $I:ty, $P:ty ;) => {}; // no impls
     (%impls_alloc $name:ident : $I:ty, $P:ty ; $(#[$i:meta])* $impl:ident) => { // last impl
-        $crate::buffer_linear!(%impl1_alloc $name : $I, $P ; $impl);
+        $crate::__buffer_linear!(%impl1_alloc $name : $I, $P ; $impl);
     };
     // alloc: vec
     (%impls_alloc $name:ident : $I:ty, $P:ty ; $(#[$i:meta])* vec , $($rest:tt)*) => {
         $crate::__buffer_linear_impl_vec!($(#[$i])* $name, $I, $P);
-        $crate::buffer_linear!(%impls_alloc $name : $I, $P ; $($rest)*); };
+        $crate::__buffer_linear!(%impls_alloc $name : $I, $P ; $($rest)*); };
     (%impl1_alloc $(#[$i:meta])* $name:ident : $I:ty, $P:ty; vec) => {
         $crate::__buffer_linear_impl_vec!($(#[$i])* $name, $I, $P); };
 
@@ -290,24 +295,24 @@ macro_rules! buffer_linear· {
     (%impl_common_static $name:ident, $I:ty, $P:ty) => {
         /// Common methods.
         impl<T, S> $name<T, S> {
-            $crate::buffer_linear!(%common_tracked $name, $I, $P);
+            $crate::__buffer_linear!(%common_tracked $name, $I, $P);
         }
     };
     (%impl_common_view $name:ident, $I:ty, $P:ty) => {
         /// Common methods.
         impl<'a, T, S> $name<'a, T, S> {
-            $crate::buffer_linear!(%common_tracked $name, $I, $P);
+            $crate::__buffer_linear!(%common_tracked $name, $I, $P);
         }
     };
     (%impl_common_alloc $name:ident, $I:ty, $P:ty) => {
         /// Common methods.
         impl<T, S> $name<T, S> {
-            $crate::buffer_linear!(%common_delegated $name, $I, $P);
+            $crate::__buffer_linear!(%common_delegated $name, $I, $P);
         }
     };
     // common items for tracked len (regimes: static, view)
     (%common_tracked $name:ident, $I:ty, $P:ty) => {
-        $crate::buffer_linear!(%guard_index_repr $I);
+        $crate::__buffer_linear!(%guard_index_repr $I);
 
         /// Constructs a buffer from raw components, assuming all invariants hold.
         const fn _new(storage: S, len: $crate::MaybeNiche<$I>) -> Self {
@@ -405,7 +410,7 @@ macro_rules! buffer_linear· {
     };
     // common items for delegated len (regimes: alloc)
     (%common_delegated $name:ident, $I:ty, $P:ty) => {
-        $crate::buffer_linear!(%guard_index_repr $I);
+        $crate::__buffer_linear!(%guard_index_repr $I);
 
         /// Constructs a buffer from raw components, assuming all invariants hold.
         const fn _new(storage: S) -> Self {
@@ -547,5 +552,5 @@ macro_rules! buffer_linear· {
         };
     };
 }
-#[doc(inline)]
-pub use buffer_linear· as buffer_linear;
+#[doc(hidden)]
+pub use __buffer_linear· as __buffer_linear;

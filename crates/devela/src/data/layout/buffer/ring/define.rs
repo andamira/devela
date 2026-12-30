@@ -117,14 +117,14 @@ macro_rules! buffer_ring· {
             _m: $crate::PhantomData<T>,
         }
 
-        $crate::buffer_ring!(%impl_common_static $name, $($I)+, $crate::niche_prim![$($I)+]);
-        $crate::buffer_ring!(%impls_static
+        $crate::__buffer_ring!(%impl_common_static $name, $($I)+, $crate::niche_prim![$($I)+]);
+        $crate::__buffer_ring!(%impls_static
             $name : $($I)+, $crate::niche_prim![$($I)+] ; $($rest)*);
     };
     ( // implementations only
         impl $name:ident : $(static)? ($($I:tt)+); $($rest:tt)*
     ) => {
-        $crate::buffer_ring!(%impls_static
+        $crate::__buffer_ring!(%impls_static
             $name : $($I)+, $crate::niche_prim![$($I)+] ; $($rest)*);
     };
     (
@@ -160,20 +160,25 @@ macro_rules! buffer_ring· {
     ) => {
         compile_error!("buffer_ring!: alloc backends are not implemented yet");
     };
+}
+#[doc(inline)]
+pub use buffer_ring· as buffer_ring;
 
+// Private arms of `buffer_ring!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __buffer_ring· {
     // --------------------------------------------------------------------------------------------
     // static dispatch
-    (
-
     /* internals */
-    %impls_static $name:ident : $I:ty, $P:ty ;) => {}; // no impls
+    (%impls_static $name:ident : $I:ty, $P:ty ;) => {}; // no impls
     (%impls_static $name:ident : $I:ty, $P:ty ; $(#[$i:meta])* $impl:ident) => { // last impl
-        $crate::buffer_ring!(%impl1_static $(#[$i])* $name : $I, $P ; $impl);
+        $crate::__buffer_ring!(%impl1_static $(#[$i])* $name : $I, $P ; $impl);
     };
     // static: array
     (%impls_static $name:ident : $I:ty, $P:ty ; $(#[$i:meta])* array , $($rest:tt)*) => {
         $crate::__buffer_ring_impl_array!($(#[$i])* $name, $I, $P);
-        $crate::buffer_ring!(%impls_static $name : $I, $P ; $($rest)*);
+        $crate::__buffer_ring!(%impls_static $name : $I, $P ; $($rest)*);
     };
     (%impl1_static $(#[$i:meta])* $name:ident : $I:ty, $P:ty ; array) => {
         $crate::__buffer_ring_impl_array!($(#[$i])* $name, $I, $P);
@@ -181,7 +186,7 @@ macro_rules! buffer_ring· {
     // static: option
     (%impls_static $name:ident : $I:ty, $P:ty ; $(#[$i:meta])* option , $($rest:tt)*) => {
         $crate::__buffer_ring_impl_option!($(#[$i])* $name, $I, $P);
-        $crate::buffer_ring!(%impls_static $name : $I, $P ; $($rest)*);
+        $crate::__buffer_ring!(%impls_static $name : $I, $P ; $($rest)*);
     };
     (%impl1_static $(#[$i:meta])* $name:ident : $I:ty, $P:ty ; option) => {
         $crate::__buffer_ring_impl_option!($(#[$i])* $name, $I, $P);
@@ -200,12 +205,12 @@ macro_rules! buffer_ring· {
     (%impl_common_static $name:ident, $I:ty, $P:ty) => {
         /// Common methods.
         impl<T, S> $name<T, S> {
-            $crate::buffer_ring!(%common_tracked $name, $I, $P);
+            $crate::__buffer_ring!(%common_tracked $name, $I, $P);
         }
     };
     // common items for tracked rings
     (%common_tracked $name:ident, $I:ty, $P:ty) => {
-        $crate::buffer_ring!(%guard_index_repr $I);
+        $crate::__buffer_ring!(%guard_index_repr $I);
 
         /// Constructs a ring from raw components, assuming all invariants hold.
         const fn _new(storage: S,
@@ -389,5 +394,5 @@ macro_rules! buffer_ring· {
         };
     };
 }
-#[doc(inline)]
-pub use buffer_ring· as buffer_ring;
+#[doc(hidden)]
+pub use __buffer_ring· as __buffer_ring;

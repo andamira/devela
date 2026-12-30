@@ -25,7 +25,7 @@ macro_rules! set· {
             impl { $($user_impl:item)* }
         )*
     } => {
-        $crate::set!(%guard_allowed_type $Set, $T);
+        $crate::__set!(%guard_allowed_type $Set, $T);
 
         $( #[$struct_attrs] )*
         #[derive(Clone, Copy)]
@@ -44,7 +44,7 @@ macro_rules! set· {
                 $(#[$f_attrs])*
                 #[allow(non_upper_case_globals)]
                 $vis const $f: Self = Self {
-                    bits: $crate::set!(%mask $T; $( $start $(..= $end)? ),+)
+                    bits: $crate::__set!(%mask $T; $( $start $(..= $end)? ),+)
                 };
             }
             // grouped constants
@@ -54,7 +54,7 @@ macro_rules! set· {
                 $(#[$f_attrs])*
                 #[allow(non_upper_case_globals)]
                 $vis const $f: Self = Self {
-                    bits: $crate::set!(%mask $T; $( $start $(..= $end)? ),+)
+                    bits: $crate::__set!(%mask $T; $( $start $(..= $end)? ),+)
                 };
             }
 
@@ -386,24 +386,7 @@ macro_rules! set· {
             fn not(self) -> Self::Output { Self::all().difference(self) }
         }
     };
-    // reduces a comma-list of bits/ranges into one backing integer mask.
-    (%mask $T:ty; $($start:tt $(..= $end:tt)?),+ $(,)?) => {{
-        0 as $T $(| $crate::set!(%item $T; $start $(..= $end)?))+
-    }};
-    // single bit.
-    (%item $T:ty; $bit:tt) => {
-        $crate::bitwise![mask $T; ($bit)..=($bit)]
-    };
-    // inclusive bit range.
-    (%item $T:ty; $start:tt ..= $end:tt) => {
-        $crate::bitwise![mask $T; ($start)..=($end)]
-    };
-    // only allow implementions over unsigned integers
-    (%guard_allowed_type $Set:ident, $T:ty) => { $crate::paste! {
-        const [<__GUARD_ALLOWED_TYPE_ $Set:upper>]: () = {
-            assert!(<$T>::MIN == 0, "`set!` must be backed by an unsigned integer primitive.");
-        };
-    }};
+
     ($($tt:tt)*) => { compile_error! { concat![
         "set!: wrong syntax.\n\n",
         "Expected:\n",
@@ -420,3 +403,29 @@ macro_rules! set· {
 }
 #[doc(inline)]
 pub use set· as set;
+
+// Private arms of `set!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __set· {
+    // reduces a comma-list of bits/ranges into one backing integer mask.
+    (%mask $T:ty; $($start:tt $(..= $end:tt)?),+ $(,)?) => {{
+        0 as $T $(| $crate::__set!(%item $T; $start $(..= $end)?))+
+    }};
+    // single bit.
+    (%item $T:ty; $bit:tt) => {
+        $crate::bitwise![mask $T; ($bit)..=($bit)]
+    };
+    // inclusive bit range.
+    (%item $T:ty; $start:tt ..= $end:tt) => {
+        $crate::bitwise![mask $T; ($start)..=($end)]
+    };
+    // only allow implementions over unsigned integers
+    (%guard_allowed_type $Set:ident, $T:ty) => { $crate::paste! {
+        const [<__GUARD_ALLOWED_TYPE_ $Set:upper>]: () = {
+            assert!(<$T>::MIN == 0, "`set!` must be backed by an unsigned integer primitive.");
+        };
+    }};
+}
+#[doc(hidden)]
+pub use __set· as __set;

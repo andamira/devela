@@ -10,7 +10,7 @@ crate::mods_in! {
     mod fn_name;
     mod warn;
 }
-crate::mods_out! { // _mods, _reexports
+crate::mods_out! { // _mods, _reexports, _hidden
     _mods {
         #[doc(inline)]
         pub use super::{
@@ -21,5 +21,12 @@ crate::mods_out! { // _mods, _reexports
     }
     _reexports {
         pub use crate::boot::rust::code::util_debug::*;
+    }
+    _hidden {
+        #[doc(hidden)]
+        pub use super::{
+            cdbg::__cdbg,
+            warn::__const_warn,
+        };
     }
 }

@@ -15,6 +15,6 @@ crate::boot::meta::mods_out! { // _mods, _hidden
         };
     }
     _hidden {
-        pub use super::access::_hidden::*;
+        pub use super::{access::_hidden::*, codec::_hidden::*};
     }
 }

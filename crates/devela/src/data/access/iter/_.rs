@@ -26,7 +26,7 @@ crate::mods_in! {
     mod namespace; // Iter
     mod_ strided; // StridedIter, StridedIterMut
 }
-crate::mods_out! { // _mods, _reexports
+crate::mods_out! { // _mods, _reexports, _hidden
     _mods {
         pub use super::{
             lending::_all::*,
@@ -39,5 +39,9 @@ crate::mods_out! { // _mods, _reexports
 
         #[cfg(root_sys)]
         pub use crate::sys::mem::{SliceIter, SliceIterMut};
+    }
+    _hidden {
+        #[doc(hidden)]
+        pub use super::strided::_hidden::*;
     }
 }

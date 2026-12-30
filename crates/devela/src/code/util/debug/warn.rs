@@ -42,8 +42,16 @@ macro_rules! const_warn· {
         $crate::const_warn!(if true, $msg);
     };
     (if $cond:expr, $msg:literal $(,)?) => {
-        $crate::const_warn!(%if $cond, WARNING, $msg);
+        $crate::__const_warn!(%if $cond, WARNING, $msg);
     };
+}
+#[doc(inline)]
+pub use const_warn· as const_warn;
+
+// Private arms of `const_warn!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __const_warn· {
     (%if $cond:expr, $name:ident, $msg:literal $(,)?) => {
         #[allow(dead_code)]
         const _: () = {
@@ -59,5 +67,5 @@ macro_rules! const_warn· {
         };
     };
 }
-#[doc(inline)]
-pub use const_warn· as const_warn;
+#[doc(hidden)]
+pub use __const_warn· as __const_warn;

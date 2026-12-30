@@ -147,7 +147,7 @@ macro_rules! __buffer_linear_impl_vec· {
             /// Returns the active logical range as an exclusive slice.
             pub fn as_mut_slice(&mut self) -> &mut [T] { &mut self.storage }
 
-            $crate::buffer_linear!(%common_iter_visit $name, $I, $P);
+            $crate::__buffer_linear!(%common_iter_visit $name, $I, $P);
         }
     };
 }

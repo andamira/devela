@@ -113,7 +113,7 @@ macro_rules! __buffer_linear_impl_option· {
 
             /* size & capacity */
 
-            $crate::buffer_linear!(%common_static $name, $I, $P);
+            $crate::__buffer_linear!(%common_static $name, $I, $P);
 
             /* logical range control */
 

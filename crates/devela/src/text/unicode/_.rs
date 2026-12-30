@@ -16,7 +16,7 @@ crate::mods_in! {
     pub mod_ scalar; // Char[Ascii|Iter], Digits, UnicodeScalar, char[7|8|16|utf8]
     mod_ width; // (CharMap, WIDTHS)
 }
-crate::mods_out! { // _mods, _pub_mods, _reexports
+crate::mods_out! { // _mods, _pub_mods, _reexports, _hidden
     _mods {
         // pub use super::{
         //     // case::*,
@@ -40,5 +40,9 @@ crate::mods_out! { // _mods, _pub_mods, _reexports
         pub use super::scalar::{CharIter, UnicodeScalar};
         #[doc(inline)] #[cfg(feature = "grapheme")]
         pub use super::grapheme::GraphemeMachine;
+    }
+    _hidden {
+        #[doc(hidden)]
+        pub use super::scalar::_hidden::*;
     }
 }

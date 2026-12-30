@@ -54,21 +54,21 @@
 macro_rules! cdbg· {
     (
      // shows no location (pretty-print)                            cdbg![# x];
-     # $v:expr $(,)?) => { $crate::cdbg![%fmt # concat!(stringify!($v), " = "), $v] };
+     # $v:expr $(,)?) => { $crate::__cdbg![%fmt # concat!(stringify!($v), " = "), $v] };
     (# $($v:expr),+ $(,)?) => { ($($crate::cdbg![# $v]),+,) };
     (
      // shows no location                                           cdbg![x];
      //                                                             cdbg![@ x];
-     $(@)? $v:expr $(,)?) => { $crate::cdbg![%fmt ? concat!(stringify!($v), " = "), $v] };
+     $(@)? $v:expr $(,)?) => { $crate::__cdbg![%fmt ? concat!(stringify!($v), " = "), $v] };
     ($($v:expr),+ $(,)?) => { ($($crate::cdbg![$v]),+,) };
     (
      // shows no location with a custom prefix (pretty-print)       cdbg!["x: "; # x];
-     $prefix:literal ; # $v:expr $(,)?) => { $crate::cdbg![%fmt # $prefix, $v] };
+     $prefix:literal ; # $v:expr $(,)?) => { $crate::__cdbg![%fmt # $prefix, $v] };
     ($prefix:literal ; # $($v:expr),+ $(,)?) => { ($($crate::cdbg![$prefix; # $v]),+,) };
     (
      // shows no location with a custom prefix                      cdbg!["x: "; x];
      //                                                             cdbg![""; x];
-     $prefix:literal ; $(@)? $v:expr $(,)?) => { $crate::cdbg![%fmt ? $prefix, $v] };
+     $prefix:literal ; $(@)? $v:expr $(,)?) => { $crate::__cdbg![%fmt ? $prefix, $v] };
     ($prefix:literal ; $($v:expr),+ $(,)?) => { ($($crate::cdbg![$prefix; $v]),+,) };
     (
 
@@ -211,6 +211,23 @@ macro_rules! cdbg· {
     (fln # $($v:expr),+ $(,)?) => { ($($crate::cdbg![fln # $v]),+,) };
     (fln #) => { eprintln!("[{}:{}:{}]", file!(), line!(), column!()) };
 
+    (
+    // empty prefix shorthand                                       cdbg![; x];
+    ; $($tt:tt)+) => { $crate::cdbg![""; $($tt)+] };
+    (
+    // no-op                                                        cdbg![;];
+    //                                                              cdbg![];
+    ;) => { () };
+    () => { () };
+}
+#[doc(inline)]
+pub use cdbg· as cdbg;
+
+// Private arms of `cdbg!`.
+#[doc(hidden)]
+#[macro_export]
+#[rustfmt::skip]
+macro_rules! __cdbg· {
     /* private */
     //
     // prints a debug value with a custom prefix
@@ -223,14 +240,6 @@ macro_rules! cdbg· {
         let prefix: &str = $prefix;
         match $v { v => { eprintln!("{}{:#?}", prefix, &v); v } }
     }};
-    (
-    // empty prefix shorthand                                       cdbg![; x];
-    ; $($tt:tt)+) => { $crate::cdbg![""; $($tt)+] };
-    (
-    // no-op                                                        cdbg![;];
-    //                                                              cdbg![];
-    ;) => { () };
-    () => { () };
 }
-#[doc(inline)]
-pub use cdbg· as cdbg;
+#[doc(hidden)]
+pub use __cdbg· as __cdbg;

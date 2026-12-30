@@ -131,7 +131,9 @@ while making its foundations lighter and more independently usable.
 - skip `paste!` in the documentation constants of the modules, and stop exporting them.
 - make `mods_out!` write the items of `_mods` and `_pub_mods` directly inside `_all`,
   except for documentation, so that names are resolved faster.
-- move the private arms of `const_assert!`, `g_swz!`, `is!`, `lane!`, `punroll!`, `read_at!`
+- move the private arms of `bitfield!`, `buffer_linear!`, `buffer_ring!`, `cdbg!`,
+  `const_assert!`, `const_warn!`, `g_swz!`, `is!`, `iter_strided!`, `lane!`, `macro_apply_alias!`,
+  `macro_derive_alias!`, `punroll!`, `rand_pcg!`, `read_at!`, `scalar_offset!`, `set!`
   and `write_at!` into hidden macros, prefixed with `__`.
 
 ### examples

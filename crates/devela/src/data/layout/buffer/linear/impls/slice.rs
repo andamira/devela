@@ -42,7 +42,7 @@ macro_rules! __buffer_linear_impl_slice· {
 
             /* capacity */
 
-            $crate::buffer_linear!(%common_view $name, $I, $P);
+            $crate::__buffer_linear!(%common_view $name, $I, $P);
 
             /* peek */
 

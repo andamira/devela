@@ -96,7 +96,7 @@ macro_rules! scalar_offset· {
         $(#[$attr:meta])*
         $vis:vis $Name:ident $(;)?
     ) => {
-        $crate::scalar_offset! { %dispatch_plain
+        $crate::__scalar_offset! { %dispatch_plain
             range[$start ..= $end]
             offset[$Prim]
             attrs[$(#[$attr])*]
@@ -112,7 +112,7 @@ macro_rules! scalar_offset· {
         $(#[$attr:meta])*
         $vis:vis $Name:ident $(;)?
     ) => {
-        $crate::scalar_offset! { %dispatch
+        $crate::__scalar_offset! { %dispatch
             range[$start ..= $end]
             offset[$Prim + $Repr]
             explicit_repr[true]
@@ -122,6 +122,20 @@ macro_rules! scalar_offset· {
         }
     };
 
+    /* diagnostics */
+
+    ($($bad:tt)+) => {
+        compile_error!("invalid scalar_offset! syntax; expected \
+             `[range: START..=END; offset: Prim [+ Repr];] attrs visibility Name;`");
+    };
+}
+#[doc(inline)]
+pub use scalar_offset· as scalar_offset;
+
+// Private arms of `scalar_offset!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __scalar_offset· {
     /* carrier dispatch */
     (%dispatch
         range[$start:literal ..= $end:literal]
@@ -131,7 +145,7 @@ macro_rules! scalar_offset· {
         vis[$vis:vis]
         name[$Name:ident]
     ) => {
-        $crate::scalar_offset! { %define
+        $crate::__scalar_offset! { %define
             range[$start ..= $end]
             offset[u8 + $Repr]
             offset_max[u8::MAX as u32]
@@ -149,7 +163,7 @@ macro_rules! scalar_offset· {
         vis[$vis:vis]
         name[$Name:ident]
     ) => {
-        $crate::scalar_offset! { %define
+        $crate::__scalar_offset! { %define
             range[$start ..= $end]
             offset[u16 + $Repr]
             offset_max[u16::MAX as u32]
@@ -177,7 +191,7 @@ macro_rules! scalar_offset· {
         vis[$vis:vis]
         name[$Name:ident]
     ) => {
-        $crate::scalar_offset! { %dispatch
+        $crate::__scalar_offset! { %dispatch
             range[$start ..= $end]
             offset[u8 + u8]
             explicit_repr[false]
@@ -193,7 +207,7 @@ macro_rules! scalar_offset· {
         vis[$vis:vis]
         name[$Name:ident]
     ) => {
-        $crate::scalar_offset! { %dispatch
+        $crate::__scalar_offset! { %dispatch
             range[$start ..= $end]
             offset[u16 + u16]
             explicit_repr[false]
@@ -349,7 +363,7 @@ macro_rules! scalar_offset· {
             let max_offset_u32 = end - start;
             assert!(max_offset_u32 <= $OFFSET_MAX,
                 "scalar_offset!: range does not fit the selected offset carrier");
-            $crate::scalar_offset! { %validate_repr
+            $crate::__scalar_offset! { %validate_repr
                 explicit_repr[$explicit_repr] offset[$Prim + $Repr] max_u32[max_offset_u32]
             }
         };
@@ -388,16 +402,9 @@ macro_rules! scalar_offset· {
             }
         }
     };
-
-    /* diagnostics */
-
-    ($($bad:tt)+) => {
-        compile_error!("invalid scalar_offset! syntax; expected \
-             `[range: START..=END; offset: Prim [+ Repr];] attrs visibility Name;`");
-    };
 }
-#[doc(inline)]
-pub use scalar_offset· as scalar_offset;
+#[doc(hidden)]
+pub use __scalar_offset· as __scalar_offset;
 
 #[cfg(test)]
 mod _test {

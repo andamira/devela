@@ -76,7 +76,7 @@ macro_rules! __buffer_linear_impl_array· {
 
             /* size & capacity */
 
-            $crate::buffer_linear!(%common_static $name, $I, $P);
+            $crate::__buffer_linear!(%common_static $name, $I, $P);
 
             /* logical range control */
 
@@ -256,7 +256,7 @@ macro_rules! __buffer_linear_impl_array· {
 
             /* iteration & visitation */
 
-            $crate::buffer_linear!(%common_iter_visit $name, $I, $P);
+            $crate::__buffer_linear!(%common_iter_visit $name, $I, $P);
         }
     };
 }

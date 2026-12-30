@@ -87,7 +87,7 @@ macro_rules! __buffer_ring_impl_array· {
 
             /* size & capacity */
 
-            $crate::buffer_ring!(%common_static $name, $I, $P);
+            $crate::__buffer_ring!(%common_static $name, $I, $P);
 
             /* logical range control */
 

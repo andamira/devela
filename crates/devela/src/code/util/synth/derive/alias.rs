@@ -67,7 +67,7 @@ macro_rules! macro_apply_alias· {
         $vis:vis $name:ident = $(#[$($attrs:tt)*])+;
         $($rest:tt)*
     ) => {
-        $crate::macro_apply_alias! {% [$(#[$meta])*] $vis $name () ($(#[$($attrs)*])+) }
+        $crate::__macro_apply_alias! {% [$(#[$meta])*] $vis $name () ($(#[$($attrs)*])+) }
         $crate::macro_apply_alias! { $($rest)* }
     };
     (
@@ -75,9 +75,17 @@ macro_rules! macro_apply_alias· {
         $vis:vis $name:ident ($($params:tt)*) = $(#[$($attrs:tt)*])+;
         $($rest:tt)*
     ) => {
-        $crate::macro_apply_alias! {% [$(#[$meta])*] $vis $name ($($params)*) ($(#[$($attrs)*])+) }
+        $crate::__macro_apply_alias! {% [$(#[$meta])*] $vis $name ($($params)*) ($(#[$($attrs)*])+) }
         $crate::macro_apply_alias! { $($rest)* }
     };
+}
+#[doc(inline)]
+pub use macro_apply_alias· as macro_apply_alias;
+
+// Private arms of `macro_apply_alias!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __macro_apply_alias· {
     (% [$($meta:tt)*] $vis:vis $name:ident () ($(#[$($attrs:tt)*])+)) => {
         $crate::macro_dollar! { ($d:tt) => { $crate::paste! {
             #[allow(nonstandard_style)]
@@ -123,8 +131,8 @@ macro_rules! macro_apply_alias· {
         }}}
     };
 }
-#[doc(inline)]
-pub use macro_apply_alias· as macro_apply_alias;
+#[doc(hidden)]
+pub use __macro_apply_alias· as __macro_apply_alias;
 
 #[doc = crate::_tags!(code)]
 /// Defines derive aliases usable from [`macro_derive`][crate::macro_derive].
@@ -197,7 +205,7 @@ macro_rules! macro_derive_alias· {
         $vis:vis $name:ident = #[derive($($derives:tt)*)];
         $($rest:tt)*
     ) => {
-        $crate::macro_derive_alias! {% [$(#[$meta])*] $vis $name () ($($derives)*) }
+        $crate::__macro_derive_alias! {% [$(#[$meta])*] $vis $name () ($($derives)*) }
         $crate::macro_derive_alias! { $($rest)* }
     };
     (
@@ -205,9 +213,17 @@ macro_rules! macro_derive_alias· {
         $vis:vis $name:ident ($($params:tt)*) = #[derive($($derives:tt)*)];
         $($rest:tt)*
     ) => {
-        $crate::macro_derive_alias! {% [$(#[$meta])*] $vis $name ($($params)*) ($($derives)*) }
+        $crate::__macro_derive_alias! {% [$(#[$meta])*] $vis $name ($($params)*) ($($derives)*) }
         $crate::macro_derive_alias! { $($rest)* }
     };
+}
+#[doc(inline)]
+pub use macro_derive_alias· as macro_derive_alias;
+
+// Private arms of `macro_derive_alias!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __macro_derive_alias· {
     (% [$($meta:tt)*] $vis:vis $name:ident () ($($derives:tt)*)) => {
         $crate::macro_dollar! { ($d:tt) => { $crate::paste! {
             #[allow(nonstandard_style)]
@@ -257,8 +273,8 @@ macro_rules! macro_derive_alias· {
         }}}
     };
 }
-#[doc(inline)]
-pub use macro_derive_alias· as macro_derive_alias;
+#[doc(hidden)]
+pub use __macro_derive_alias· as __macro_derive_alias;
 
 /// Internal item eraser for nested derive expansion.
 #[doc(hidden)]

@@ -49,29 +49,35 @@ macro_rules! rand_pcg· {
 
       // Defines an 8-bit PCG PRNG (`u8` output, 16-bit state)
       $(#[$attrs:meta])* $vis:vis $name:ident : (u8)) => {
-        $crate::rand_pcg!(% $(#[$attrs])* $vis $name, 32+u16, 8+u8, 1,
+        $crate::__rand_pcg!(% $(#[$attrs])* $vis $name, 32+u16, 8+u8, 1,
             output_xsh_rr_16_8, 0xDEFA, 12829, 47989);
     };
     ( // Defines a 16-bit PCG PRNG (`u16` output, 32-bit state)
       $(#[$attrs:meta])* $vis:vis $name:ident : (u16)) => {
-        $crate::rand_pcg!(% $(#[$attrs])* $vis $name, 64+u32, 16+u16, 2,
+        $crate::__rand_pcg!(% $(#[$attrs])* $vis $name, 64+u32, 16+u16, 2,
             output_xsh_rr_32_16, 0xDEFA_0017, 747796405, 2891336453);
     };
     ( // Defines a 32-bit PCG PRNG (`u32` output, 64-bit state)
       $(#[$attrs:meta])* $vis:vis $name:ident : (u32)) => {
-        $crate::rand_pcg!(% $(#[$attrs])* $vis $name, 128+u64, 32+u32, 4,
+        $crate::__rand_pcg!(% $(#[$attrs])* $vis $name, 128+u64, 32+u32, 4,
             output_xsh_rr_64_32, 0xDEFA_0017_DEFA_0017, 6364136223846793005, 1442695040888963407);
     };
     ( // Defines a 64-bit PCG PRNG (`u64` output, 128-bit state)
       $(#[$attrs:meta])* $vis:vis $name:ident : (u64)
 
-    /* internal arms */
     ) => {
-        $crate::rand_pcg!(% $(#[$attrs])* $vis $name, 256+u128, 64+u64, 8,
+        $crate::__rand_pcg!(% $(#[$attrs])* $vis $name, 256+u128, 64+u64, 8,
             output_xsl_rr_128_64, 0xDEFA_0017_DEFA_0017_DEFA_0017_DEFA_0017,
             47026247687942121848144207491837523525, 117397592171526113268558934119004209487);
     };
+}
+#[doc(inline)]
+pub use rand_pcg· as rand_pcg;
 
+// Private arms of `rand_pcg!`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __rand_pcg· {
     // NOTE: This intermediate module exists to attach compile-time doc-routing attributes
     // (`#[compile(...)]`) to an item. Macro invocations themselves cannot carry such
     // attributes in statement position (e.g. rustdoc examples), but modules can.
@@ -83,7 +89,7 @@ macro_rules! rand_pcg· {
      ) => { $crate::paste! {
         $crate::_devela_policy! { $vis mod [<__pcg_def_ $name >],
             // devela-specific doc conventions
-            devela { $crate::rand_pcg!(%define
+            devela { $crate::__rand_pcg!(%define
                 $(#[$attrs])*
                 #[doc = $crate::_tags!(rand)]
                 #[doc = concat!["A ", $obits, "-bit ", $crate::_ABBR_PCG!(), " ",
@@ -92,7 +98,7 @@ macro_rules! rand_pcg· {
                 $vis $name, $sbits+$state, $obits+$output, $obytes, $output_fn, $SEED, $MUL, $INC);
             }
             // simpler docs when invoked externally
-            extern { $crate::rand_pcg!(%define
+            extern { $crate::__rand_pcg!(%define
                 $(#[$attrs])*
                 #[doc = concat![
                 "A ", $obits, "-bit ", $crate::_ABBR_PCG!(), " ", $crate::_ABBR_PRNG!(), ".\n\n"]]
@@ -107,7 +113,7 @@ macro_rules! rand_pcg· {
      $obytes:literal, $output_fn:ident,
      $SEED:literal, $MUL:literal, $INC:literal
      ) => { $crate::paste! {
-        $crate::rand_pcg!(%impls $output $name);
+        $crate::__rand_pcg!(%impls $output $name);
 
         $(#[$attrs])*
         #[doc = "It uses a " $sbits
@@ -516,5 +522,5 @@ macro_rules! rand_pcg· {
         }
     };
 }
-#[doc(inline)]
-pub use rand_pcg· as rand_pcg;
+#[doc(hidden)]
+pub use __rand_pcg· as __rand_pcg;

@@ -14,7 +14,7 @@ crate::mods_in! {
     mod_ scalar; // ch!, char7, char8, char16, charu, charu_niche
     mod unicode_scalar; // UnicodeScalar
 }
-crate::mods_out! { // _mods, _reexports
+crate::mods_out! { // _mods, _reexports, _hidden
     _mods {
         pub use super::{
             iter::_all::CharIter,
@@ -28,5 +28,9 @@ crate::mods_out! { // _mods, _reexports
         pub use crate::boot::rust::text::scalar::*;
     }
     // _self_internals {} // TODO
+    _hidden {
+        #[doc(hidden)]
+        pub use super::offset::__scalar_offset;
+    }
 }
 use scalar::_crate_internals::NonSurrogateU16; // IMPROVE
