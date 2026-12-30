@@ -17,6 +17,10 @@ use devela::{TermInputParser, TermProbe};
 /// Terminal host for a single synchronous reader on one thread.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct TermCrossterm),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(TermCrossterm = 36|288; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(TermCrossterm = 56|448; niche Option),
 }]
 /// Translates [Crossterm events](https://docs.rs/crossterm/0.29/crossterm/event/enum.Event.html)
 /// into [`EventKind`]. [`RunWait`] uses [`SystemInstant`] deadlines.
@@ -44,8 +48,11 @@ pub struct TermCrossterm {
 /// Restores the modes acquired by a Crossterm session, including partial setup.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct TermCrosstermRestore),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(TermCrosstermRestore = 12|96; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(TermCrosstermRestore = 16|128; niche Option),
 }]
-///
 /// Held by [`TermSession`]. Dropping it restores acquired state, including
 /// [raw mode](https://docs.rs/crossterm/0.29/crossterm/terminal/fn.disable_raw_mode.html)
 /// when enabled by this session.

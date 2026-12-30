@@ -34,7 +34,7 @@ crate::set! {
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct TermLinuxRestore),
     #[cfg(target_pointer_width = "32")]
-    test_size_of(TermLinuxRestore = 48|384),
+    test_size_of(TermLinuxRestore = 44|352),
     #[cfg(target_pointer_width = "64")]
     test_size_of(TermLinuxRestore = 56|448),
 }]

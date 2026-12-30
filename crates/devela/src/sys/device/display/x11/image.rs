@@ -8,6 +8,7 @@ use crate::{XDisplay, XError, is, slice};
 /// Presentation backing policy for X11 image upload.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", enum XImageMode),
+    test_size_of(XImageMode = 1|8; niche Option),
 }]
 /// This selects whether image presentation should prefer plain CPU upload,
 /// MIT-SHM upload, or automatically choose the best available path.

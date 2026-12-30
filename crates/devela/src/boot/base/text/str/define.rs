@@ -6,6 +6,7 @@
 /// A string slice namespace.
 #[doc = crate::_doc_meta!{
     location("text/str", struct Str),
+    test_size_of(Str = 0),
 }]
 /// Provides stateless, non-allocating operations over valid UTF-8 string slices.
 ///

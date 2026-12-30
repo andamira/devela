@@ -6,6 +6,7 @@
 /// Color vocabulary depth.
 #[doc = crate::_doc_meta!{
     location("media/visual/color", enum ColorDepth),
+    test_size_of(ColorDepth = 1|8; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]

@@ -11,6 +11,7 @@ use ::std::{boxed::Box, thread::Result as ThreadResult};
 /// Panic-related operations.
 #[doc = crate::_doc_meta!{
     location("code/panic", struct Panic),
+    test_size_of(Panic = 0),
 }]
 #[cfg_attr(nightly_doc, doc(cfg(feature = "std")))]
 #[derive(Debug)]

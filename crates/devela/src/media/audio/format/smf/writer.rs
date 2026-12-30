@@ -6,6 +6,7 @@ use super::{file::MidiDivision, track::MidiTrackKind};
 /// Failure to encode a Standard MIDI File.
 #[doc = crate::_doc_meta!{
     location("media/audio/format", enum MidiWriteError),
+    test_size_of(MidiWriteError = 1|8; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MidiWriteError {
@@ -23,6 +24,10 @@ pub enum MidiWriteError {
 /// Writes a Standard MIDI File into a mutable byte slice without allocation.
 #[doc = crate::_doc_meta!{
     location("media/audio/format", struct MidiFileWriter),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(MidiFileWriter<'_> = 20|160; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(MidiFileWriter<'_> = 40|320; niche Option),
 }]
 /// Start each track with [`Self::begin_track`] and close it with [`Self::end_track`]
 /// or an explicit End of Track event. Track lengths and counts are filled in

@@ -67,6 +67,9 @@ impl InvalidUtf8 {
 
 /* composite errors */
 
+#[cfg(target_pointer_width = "16")]
+crate::test_size_of!(const TextError = 7|56; niche Option);
+
 define_error! { composite: fmt(f)
     #[doc = crate::_tags!(text error_composite)]
     /// An error composite of [`InteriorNul`] + [`InvalidChar`] + [`InvalidUtf8`]
@@ -133,6 +136,12 @@ mod full_composite {
         /// A text-related composite error.
         #[doc = crate::_doc_meta!{
             location("error/text"),
+            #[cfg(target_pointer_width = "16")]
+            test_size_of(TextError = 7|56; niche Option),
+            #[cfg(target_pointer_width = "32")]
+            test_size_of(TextError = 20|160; niche Option),
+            #[cfg(target_pointer_width = "64")]
+            test_size_of(TextError = 40|320; niche Option),
         }]
         #[non_exhaustive]
         pub enum TextError {

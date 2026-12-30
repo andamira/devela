@@ -4,7 +4,13 @@ use cosmic_text::{FontSystem, SwashCache, fontdb::Database};
 #[doc = crate::_tags!(font)]
 /// A [font system](https://docs.rs/cosmic-text/0.19/cosmic_text/struct.FontSystem.html)
 /// with a shared glyph rasterization cache.
-#[doc = crate::_doc_meta!{ location("media/font", struct FontCosmic) }]
+#[doc = crate::_doc_meta!{
+    location("media/font", struct FontCosmic),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(FontCosmic = 768|6144; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(FontCosmic = 1384|11072; niche Option),
+}]
 pub struct FontCosmic {
     pub(super) fonts: FontSystem,
     pub(super) cache: SwashCache,

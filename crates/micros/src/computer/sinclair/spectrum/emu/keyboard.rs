@@ -22,6 +22,7 @@ const REPEAT: u8 = 4;
 /// Converts the keys of a host keyboard into a [`SpectrumKeys`] matrix.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum/emu", struct SpectrumKeyboard),
+    test_size_of(SpectrumKeyboard = 260|2080; niche Option),
 }]
 /// It holds each Spectrum key until the host keys that press it are released.
 ///

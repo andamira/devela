@@ -10,6 +10,10 @@ use crate::{GifFrame, ImageResult, is, unwrap, whilst};
 /// Writes a GIF, frame by frame, into caller-provided storage.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/format", struct GifWriter),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(GifWriter<'_> = 20|160; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(GifWriter<'_> = 40|320; niche Option),
 }]
 /// All the frames share the same palette. See [`Gif`][crate::Gif] for an example.
 ///

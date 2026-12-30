@@ -13,7 +13,13 @@ pub use cosmic_text::Align as TextCosmicAlign;
 #[doc = crate::_tags!(font)]
 /// A reusable [text buffer](https://docs.rs/cosmic-text/0.19/cosmic_text/struct.Buffer.html)
 /// borrowing its font system.
-#[doc = crate::_doc_meta!{ location("media/font", struct TextCosmic) }]
+#[doc = crate::_doc_meta!{
+    location("media/font", struct TextCosmic),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(TextCosmic<'_> = 80|640; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(TextCosmic<'_> = 112|896; niche Option),
+}]
 pub struct TextCosmic<'a> {
     system: &'a mut FontCosmic,
     buffer: Buffer,

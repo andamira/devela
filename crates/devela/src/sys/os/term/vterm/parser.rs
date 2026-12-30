@@ -18,6 +18,10 @@ const MAX_PARAMS: usize = 32;
 /// Parses the output of a terminal program into its [items][TermOutput].
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct TermOutputParser),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(TermOutputParser = 1112|8896; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(TermOutputParser = 1120|8960; niche Option),
 }]
 /// It's the counterpart of [`TermInputParser`][crate::TermInputParser]: that one parses
 /// what a terminal sends to a program, and this one what a program sends to its terminal.

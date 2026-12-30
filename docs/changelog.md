@@ -102,6 +102,9 @@ while making its foundations lighter and more independently usable.
 - hide internal root-selection conditions from public rustdoc availability annotations.
 - show `alloc` in the availability annotations of the allocating example types.
 - show `niche` without parentheses in the availability annotation of `BoundI8Example`.
+- add missing size assertions to the documentation metadata of public types.
+- fix size assertions of the app paths, `IterArgsOsRef` and `TermLinuxRestore` on Windows,
+  32-bit x86 and other platforms.
 - name the `_docs_examples` feature in the title of the example tag.
 - fix compilation of `work` on targets without 8-bit atomics, like AVR and MSP430.
 - exclude the Linux definitions on 16-bit targets, so that `aller` compiles there.
@@ -717,6 +720,7 @@ while making its foundations lighter and more independently usable.
 - add optional dependencies: `arboard`, `cosmic-text`, `cpal`, `crossterm`, `gilrs`, `image`, `midir`,
   `sdl3`, `symphonia` and `symphonia-adapter-libopus`.
 - add `term_linux` feature, for devela's own terminal backend.
+- add size assertions to the documentation metadata of public types.
 
 ### binaries
 
@@ -854,6 +858,7 @@ while making its foundations lighter and more independently usable.
 - add `Spectrum48Host` field `sound`, and `SpectrumSound::stretch` to follow another clock.
 - add methods `Spectrum48Machine::reset` and `Spectrum48Host::{reset, load_tape}`.
 - add documentation metadata to the Spectrum and Z80 emulator types.
+- add missing size assertions to the documentation metadata of public types.
 - add automatic Spectrum tape transport based on sustained EAR port polling,
   that goes on during the second when the ROM waits, also to skip a block.
 - add optional allocation-free `Spectrum48Border` and `Spectrum48BorderFrame` capture.

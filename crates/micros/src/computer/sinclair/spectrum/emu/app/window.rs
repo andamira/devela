@@ -53,7 +53,13 @@ pub trait Spectrum48WindowHost {
 
 #[doc = crate::_tags!(ui)]
 /// What a window shows of a session, in pixels with the colors of the machine.
-#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum/emu", struct Spectrum48Window) }]
+#[doc = crate::_doc_meta!{
+    location("computer/sinclair/spectrum/emu", struct Spectrum48Window),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(Spectrum48Window = 76|608; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(Spectrum48Window = 152|1216; niche Option),
+}]
 ///
 /// It's enough for a frontend where it's possible to present an image: it includes the
 /// texts, and the picture is already enlarged. [`run`][Self::run] does everything

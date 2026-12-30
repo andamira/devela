@@ -8,6 +8,7 @@ use crate::NrfReg32;
 /// One of the two nRF52840 GPIO ports.
 #[doc = crate::_doc_meta!{
     location("mcu/nrf", enum NrfPort),
+    test_size_of(NrfPort = 1|8; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum NrfPort {

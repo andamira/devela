@@ -13,6 +13,7 @@ use crate::c_int;
 /// Standard exit codes for Linux processes
 #[doc = crate::_doc_meta!{
     location("sys/os/linux", struct LINUX_EXIT),
+    test_size_of(LINUX_EXIT = 0),
 }]
 // - /usr/include/sysexits.h
 #[derive(Debug)]
@@ -142,6 +143,7 @@ impl LINUX_EXIT {
 /// [`Linux`][crate::Linux] `sys/errno.h` constants.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux", struct LINUX_ERRNO),
+    test_size_of(LINUX_ERRNO = 0),
 }]
 // - /usr/include/asm-generic/errno.h
 #[derive(Debug)]

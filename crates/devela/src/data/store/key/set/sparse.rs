@@ -12,6 +12,7 @@ pub(crate) type SparseSetResult<T> = Result<T, SparseSetError>;
 /// Sparse-set operation error.
 #[doc = crate::_doc_meta!{
     location("data/store/key/set", enum SparseSetError),
+    test_size_of(SparseSetError = 1|8; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SparseSetError {

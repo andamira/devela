@@ -10,6 +10,14 @@ use super::info::AppInfo;
 /// Windows environment for directories.
 #[doc = crate::_doc_meta!{
     location("sys/fs/app", struct AppPathsWindows),
+    #[cfg(all(target_pointer_width = "32", not(windows)))]
+    test_size_of(AppPathsWindows = 24|192; niche Option),
+    #[cfg(all(target_pointer_width = "32", windows))]
+    test_size_of(AppPathsWindows = 32|256; niche Option),
+    #[cfg(all(target_pointer_width = "64", not(windows)))]
+    test_size_of(AppPathsWindows = 48|384; niche Option),
+    #[cfg(all(target_pointer_width = "64", windows))]
+    test_size_of(AppPathsWindows = 64|512; niche Option),
 }]
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct AppPathsWindows {

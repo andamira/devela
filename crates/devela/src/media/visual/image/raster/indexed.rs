@@ -58,7 +58,13 @@ impl<C> Clone for RasterIndexed8<'_, C> {
 #[allow(missing_docs)]
 #[doc = crate::_tags!(image color error)]
 /// Failure while expanding indexed pixels into caller-provided color storage.
-#[doc = crate::_doc_meta!{location("media/visual/image/raster", enum RasterIndexed8Error)}]
+#[doc = crate::_doc_meta!{
+    location("media/visual/image/raster", enum RasterIndexed8Error),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(RasterIndexed8Error = 12|96; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(RasterIndexed8Error = 24|192; niche Option),
+}]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RasterIndexed8Error {
     /// Pixel count cannot be represented by a machine-sized output length.

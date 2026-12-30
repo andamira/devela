@@ -11,7 +11,7 @@ use crate::{NotEnoughSpace, SixelColor};
     #[cfg(target_pointer_width = "32")]
     test_size_of(SixelPalette<0> = 4|32; niche !Option),
     #[cfg(target_pointer_width = "32")]
-    test_size_of(SixelPalette<255> = 1028|8192; niche Option),
+    test_size_of(SixelPalette<255> = 1024|8192; niche Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(SixelPalette<0> = 8|64; niche !Option),
     #[cfg(target_pointer_width = "64")]
@@ -180,7 +180,13 @@ impl<const CAP: usize> SixelPalette<CAP> {
 
 #[doc = crate::_tags!(color iterator term)]
 /// An iterator over [`SixelPalette`] colors.
-#[doc = crate::_doc_meta!{location("media/visual/image/term")}]
+#[doc = crate::_doc_meta!{
+    location("media/visual/image/term"),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(SixelPaletteIter<'_, 255> = 8|64; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(SixelPaletteIter<'_, 255> = 16|128; niche Option),
+}]
 #[derive(Debug)]
 pub struct SixelPaletteIter<'a, const CAP: usize> {
     palette: &'a SixelPalette<CAP>,

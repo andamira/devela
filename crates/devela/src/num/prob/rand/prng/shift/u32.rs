@@ -9,6 +9,7 @@ use crate::{Cast, ConstInit};
 /// The `XorShift32` <abbr title="Pseudo-Random Number Generator">PRNG</abbr>.
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct XorShift32),
+    test_size_of(XorShift32 = 4|32; niche !Option),
 }]
 /// It has a 32-bit state and generates 32-bit numbers.
 ///

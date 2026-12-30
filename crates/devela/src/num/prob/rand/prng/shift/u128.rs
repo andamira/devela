@@ -9,6 +9,7 @@ use crate::{InfallibleResult, RandQualities, RandSeedable, RandTry};
 /// The `XorShift128` <abbr title="Pseudo-Random Number Generator">PRNG</abbr>.
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct XorShift128),
+    test_size_of(XorShift128 = 16|128; niche !Option),
 }]
 /// It has a 128-bit state and generates 64-bit numbers.
 ///

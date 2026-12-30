@@ -8,6 +8,10 @@ use crate::is;
 /// An item of the output of a terminal program.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", enum TermOutput),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(TermOutput<'_> = 20|160; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(TermOutput<'_> = 32|256; niche Option),
 }]
 /// Parsed by [`TermOutputParser`][crate::TermOutputParser],
 /// and applied to a [`TermScreen`][crate::TermScreen].
@@ -38,6 +42,10 @@ pub enum TermOutput<'a> {
 /// A control sequence in the output of a terminal program.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct TermOutputCsi),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(TermOutputCsi<'_> = 16|128; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(TermOutputCsi<'_> = 24|192; niche Option),
 }]
 /// It has the form `ESC [ marker params intermediate action`.
 #[must_use]

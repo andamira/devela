@@ -8,6 +8,7 @@ use crate::ConstInit;
 /// Errors produced by replicated layout construction and access.
 #[doc = crate::_doc_meta!{
     location("sys/mem/view", enum MemReplicaError),
+    test_size_of(MemReplicaError = 1|8; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MemReplicaError {

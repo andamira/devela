@@ -184,6 +184,7 @@ mod data_types {
     /// Equivalent to GLSL `mat2`, a column-major 2×2 matrix of [`g_float`]s.
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat2),
+        test_size_of(g_mat2 = 16|128; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_mat2(pub [g_float; 2 * 2]);
@@ -191,6 +192,7 @@ mod data_types {
     /// Equivalent to GLSL `mat2x3`, a column-major matrix of [`g_float`]s (2 cols, 3 rows).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat2x3),
+        test_size_of(g_mat2x3 = 24|192; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_mat2x3(pub [g_float; 2 * 3]);
@@ -198,6 +200,7 @@ mod data_types {
     /// Equivalent to GLSL `mat2x4`, a column-major matrix of [`g_float`]s (2 cols, 4 rows).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat2x4),
+        test_size_of(g_mat2x4 = 32|256; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_mat2x4(pub [g_float; 2 * 4]);
@@ -206,6 +209,7 @@ mod data_types {
     /// Equivalent to GLSL `mat3x2`, a column-major matrix of [`g_float`]s (3 cols, 2 rows).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat3x2),
+        test_size_of(g_mat3x2 = 24|192; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_mat3x2(pub [g_float; 3 * 2]);
@@ -213,6 +217,7 @@ mod data_types {
     /// Equivalent to GLSL `mat3x3`, a column-major 3×3 matrix of [`g_float`]s.
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat3),
+        test_size_of(g_mat3 = 36|288; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_mat3(pub [g_float; 3 * 3]);
@@ -220,6 +225,7 @@ mod data_types {
     /// Equivalent to GLSL `mat3x4`, a column-major matrix of [`g_float`]s (3 cols, 4 rows).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat3x4),
+        test_size_of(g_mat3x4 = 48|384; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_mat3x4(pub [g_float; 3 * 4]);
@@ -228,6 +234,7 @@ mod data_types {
     /// Equivalent to GLSL `mat4x2`, a column-major matrix of [`g_float`]s (4 cols, 2 rows).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat4x2),
+        test_size_of(g_mat4x2 = 32|256; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_mat4x2(pub [g_float; 4 * 2]);
@@ -235,6 +242,7 @@ mod data_types {
     /// Equivalent to GLSL `mat4x3`, a column-major matrix of [`g_float`]s (4 cols, 3 rows).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat4x3),
+        test_size_of(g_mat4x3 = 48|384; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_mat4x3(pub [g_float; 4 * 3]);
@@ -242,6 +250,7 @@ mod data_types {
     /// Equivalent to GLSL `mat4x4`, a column-major 4×4 matrix of [`g_float`]s.
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_mat4),
+        test_size_of(g_mat4 = 64|512; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_mat4(pub [g_float; 4 * 4]);
@@ -250,6 +259,7 @@ mod data_types {
     /// Equivalent to GLSL `dmat2`, a column-major 2×2 matrix of [`g_double`]s.
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_dmat2),
+        test_size_of(g_dmat2 = 32|256; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_dmat2(pub [g_double; 2 * 2]);
@@ -257,6 +267,7 @@ mod data_types {
     /// Equivalent to GLSL `dmat3`, a column-major 3×3 matrix of [`g_double`]s.
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_dmat3),
+        test_size_of(g_dmat3 = 72|576; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_dmat3(pub [g_double; 3 * 3]);
@@ -264,6 +275,7 @@ mod data_types {
     /// Equivalent to GLSL `dmat4`, a column-major 4×4 matrix of [`g_double`]s.
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_dmat4),
+        test_size_of(g_dmat4 = 128|1024; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_dmat4(pub [g_double; 4 * 4]);
@@ -274,6 +286,7 @@ mod data_types {
     /// A convenient 2D GLSL vertex representation with [`g_float`]s (position + UV).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_vertex2),
+        test_size_of(g_vertex2 = 16|128; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_vertex2 { pub pos: g_vec2, pub uv: g_vec2 }
@@ -282,6 +295,7 @@ mod data_types {
     /// A convenient 3D GLSL vertex representation with [`g_float`]s (position + UV).
     #[doc = crate::_doc_meta!{
         location("lang/prog/ffi/glsl", struct g_vertex3),
+        test_size_of(g_vertex3 = 20|160; niche !Option),
     }]
     #[repr(C)] #[derive(Clone, Copy, Debug, Default, PartialEq)]
     pub struct g_vertex3 { pub pos: g_vec3, pub uv: g_vec2 }

@@ -10,6 +10,14 @@ use super::info::AppInfo;
 /// Xdg environment for directories.
 #[doc = crate::_doc_meta!{
     location("sys/fs/app", struct AppPathsXdg),
+    #[cfg(all(target_pointer_width = "32", not(windows)))]
+    test_size_of(AppPathsXdg = 24|192; niche Option),
+    #[cfg(all(target_pointer_width = "32", windows))]
+    test_size_of(AppPathsXdg = 28|224; niche Option),
+    #[cfg(all(target_pointer_width = "64", not(windows)))]
+    test_size_of(AppPathsXdg = 48|384; niche Option),
+    #[cfg(all(target_pointer_width = "64", windows))]
+    test_size_of(AppPathsXdg = 56|448; niche Option),
 }]
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct AppPathsXdg {

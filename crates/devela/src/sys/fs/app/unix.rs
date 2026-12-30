@@ -10,6 +10,14 @@ use super::info::AppInfo;
 /// Unix environment for directories.
 #[doc = crate::_doc_meta!{
     location("sys/fs/app", struct AppPathsUnix),
+    #[cfg(all(target_pointer_width = "32", not(windows)))]
+    test_size_of(AppPathsUnix = 24|192; niche Option),
+    #[cfg(all(target_pointer_width = "32", windows))]
+    test_size_of(AppPathsUnix = 28|224; niche Option),
+    #[cfg(all(target_pointer_width = "64", not(windows)))]
+    test_size_of(AppPathsUnix = 48|384; niche Option),
+    #[cfg(all(target_pointer_width = "64", windows))]
+    test_size_of(AppPathsUnix = 56|448; niche Option),
 }]
 /// This constructs directories specific to an application using
 /// its `unixy_name`, which is derived from the application's name.

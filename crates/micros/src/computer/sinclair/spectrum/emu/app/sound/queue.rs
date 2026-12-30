@@ -114,8 +114,13 @@ impl Drop for Output {
 
 #[doc = crate::_tags!(audio concurrency)]
 /// The sound of a machine, for the output that plays it.
-#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum/emu", struct SpectrumSoundQueue) }]
-///
+#[doc = crate::_doc_meta!{
+    location("computer/sinclair/spectrum/emu", struct SpectrumSoundQueue),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(SpectrumSoundQueue = 4|32; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(SpectrumSoundQueue = 8|64; niche Option),
+}]
 /// The output [takes][Self::take] the samples at its own pace. The machine follows it,
 /// changing their rate very little so that there are always as many waiting.
 ///

@@ -6,6 +6,10 @@
 /// Errors from image codecs and the conversion to or from a devela raster.
 #[doc = crate::_doc_meta!{
     location("media/visual/image", enum ImageCodecError),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(ImageCodecError = 12|96; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(ImageCodecError = 24|192; niche Option),
 }]
 /// Codec failures retain the underlying
 /// [`image::ImageError`](https://docs.rs/image/0.25/image/enum.ImageError.html)

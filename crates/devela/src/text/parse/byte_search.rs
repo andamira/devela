@@ -13,7 +13,10 @@ use crate::is;
 #[doc = crate::_tags!(text parser namespace)] // TODO search
 /// A utility struct for searching bytes in slices.
 ///
-#[doc = crate::_doc_meta!{location("text/parse", struct ByteSearch)}]
+#[doc = crate::_doc_meta!{
+    location("text/parse", struct ByteSearch),
+    test_size_of(ByteSearch = 0),
+}]
 ///
 /// # Features
 /// - Supports efficient search for bytes with `dep_memchr` enabled.

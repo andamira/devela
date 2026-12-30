@@ -6,6 +6,7 @@
 /// Errors produced by hedged control-state operations.
 #[doc = crate::_doc_meta!{
     location("sys/mem/cell", enum MemHedgeError),
+    test_size_of(MemHedgeError = 1|8; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum MemHedgeError {

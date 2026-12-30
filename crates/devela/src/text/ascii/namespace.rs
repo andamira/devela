@@ -6,7 +6,10 @@ use crate::is;
 
 #[doc = crate::_tags!(code text namespace)]
 /// ASCII code-space constants, digit conversions, and lookup data.
-#[doc = crate::_doc_meta!{location("text/ascii", struct Ascii)}]
+#[doc = crate::_doc_meta!{
+    location("text/ascii", struct Ascii),
+    test_size_of(Ascii = 0),
+}]
 #[derive(Debug)]
 pub struct Ascii;
 

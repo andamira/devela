@@ -10,6 +10,7 @@ use crate::{AudioStreamDir, CStr, ConstInit, PcmSpec, PulseConfig, PulseError, P
 /// PulseAudio operations.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio/pulse", struct Pulse),
+    test_size_of(Pulse = 0),
 }]
 /// Opening a stream connects to the server, which is chosen by the client
 /// library: usually the one of the user session, or `PULSE_SERVER` if set.

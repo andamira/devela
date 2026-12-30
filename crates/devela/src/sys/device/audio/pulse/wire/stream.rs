@@ -20,6 +20,10 @@ pub(super) const PLANAR_SAMPLES: usize = 1024;
 /// Owned playback stream, over its own connection to the server.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio/pulse", struct PulseWireStream),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(PulseWireStream = 308|2464; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(PulseWireStream = 328|2624; niche Option),
 }]
 /// It is opened by [`PulseWire`][crate::PulseWire], with a fixed spec.
 /// Its frames travel interleaved, so planar buffers are converted on the way.

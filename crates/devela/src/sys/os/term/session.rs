@@ -38,10 +38,12 @@ impl<R> TermSession<R> {
 /// Terminal event polling policy.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", enum TermPollPolicy),
-    #[cfg(feature = "time")]
-    test_size_of(TermPollPolicy = 16),
+    #[cfg(all(target_pointer_width = "32", feature = "time"))]
+    test_size_of(TermPollPolicy = 12|96; niche Option),
+    #[cfg(all(target_pointer_width = "64", feature = "time"))]
+    test_size_of(TermPollPolicy = 16|128; niche Option),
     #[cfg(not(feature = "time"))]
-    test_size_of(TermPollPolicy = 1),
+    test_size_of(TermPollPolicy = 1|8; niche Option),
 }]
 ///
 /// # Features

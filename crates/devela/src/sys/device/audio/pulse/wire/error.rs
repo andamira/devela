@@ -8,6 +8,10 @@ use crate::{LinuxError, PcmSample, PcmSpec, impl_trait};
 /// Error of a stream through the protocol of PulseAudio.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio/pulse", enum PulseWireError),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(PulseWireError = 16|128; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(PulseWireError = 24|192; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[allow(missing_docs)]

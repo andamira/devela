@@ -10,7 +10,13 @@ use devela::{AudioChannels, IoError, IoResult, PcmBuf, PcmLayout, PcmSample, Pcm
 
 #[doc = crate::_tags!(audio platform)]
 /// A selected [CPAL host](https://docs.rs/cpal/0.18/cpal/struct.Host.html).
-#[doc = crate::_doc_meta!{ location("sys/device/audio", struct CpalHost) }]
+#[doc = crate::_doc_meta!{
+    location("sys/device/audio", struct CpalHost),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(CpalHost = 4|32; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(CpalHost = 8|64; niche Option),
+}]
 /// Enable `cpal_pipewire` and `cpal_pulseaudio` for direct Linux host selection.
 /// For older PipeWire installations with pipewire-pulse, enable only `cpal_pulseaudio`.
 pub struct CpalHost(::cpal::Host);
@@ -126,7 +132,13 @@ fn fill<T: SizedSample + FromSample<f32>>(
 
 #[doc = crate::_tags!(audio runtime)]
 /// A [CPAL stream](https://docs.rs/cpal/0.18/cpal/struct.Stream.html) owning its callbacks.
-#[doc = crate::_doc_meta!{ location("sys/device/audio", struct CpalStream) }]
+#[doc = crate::_doc_meta!{
+    location("sys/device/audio", struct CpalStream),
+    #[cfg(target_pointer_width = "32")]
+    test_size_of(CpalStream = 48|384; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(CpalStream = 88|704; niche Option),
+}]
 /// Dropping the stream stops playback. The PCM spec describes the callback side.
 #[must_use]
 pub struct CpalStream {

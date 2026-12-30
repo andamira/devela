@@ -244,7 +244,10 @@ fn help<F: Frontend>(name: &str, styles: [&str; 2]) -> String {
 
 #[doc = crate::_tags!(runtime namespace)]
 /// The emulator as a program, with its command line.
-#[doc = crate::_doc_meta!{ location("computer/sinclair/spectrum/emu", struct Spectrum48App) }]
+#[doc = crate::_doc_meta!{
+    location("computer/sinclair/spectrum/emu", struct Spectrum48App),
+    test_size_of(Spectrum48App = 0),
+}]
 #[derive(Debug)]
 pub struct Spectrum48App;
 
