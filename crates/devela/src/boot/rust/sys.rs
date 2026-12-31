@@ -425,7 +425,7 @@ pub(crate) mod mem_alloc {
         @Global as AllocGlobal
     }
     _reexport! { rust: std::alloc,
-        location: "sys/mem/alloc" => struct AllocSystem, tag: _tags!(allocation),
+        location: "sys/mem/alloc" => struct AllocSystem, tag: _tags!(platform allocation),
         doc: "The default memory allocator provided by the operating system.",
         @System as AllocSystem
     }

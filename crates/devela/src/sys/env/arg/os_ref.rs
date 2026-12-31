@@ -16,13 +16,13 @@ pub(crate) fn args_os_ref_iter() -> IterArgsOsRef {
 #[doc = crate::_doc_meta!{
     location("sys/env"),
     vendor("argv"),
-    #[cfg(all(target_pointer_width = "32", target_os = "linux", not(target_env = "musl")))]
+    #[cfg(all(target_pointer_width = "32", all(target_os = "linux", not(target_env = "musl"), not(miri))))]
     test_size_of(IterArgsOsRef = 8|64; niche !Option),
-    #[cfg(all(target_pointer_width = "32", not(all(target_os = "linux", not(target_env = "musl")))))]
+    #[cfg(all(target_pointer_width = "32", not(all(target_os = "linux", not(target_env = "musl"), not(miri)))))]
     test_size_of(IterArgsOsRef = 8|64; niche Option),
-    #[cfg(all(target_pointer_width = "64", target_os = "linux", not(target_env = "musl")))]
+    #[cfg(all(target_pointer_width = "64", all(target_os = "linux", not(target_env = "musl"), not(miri))))]
     test_size_of(IterArgsOsRef = 16|128; niche !Option),
-    #[cfg(all(target_pointer_width = "64", not(all(target_os = "linux", not(target_env = "musl")))))]
+    #[cfg(all(target_pointer_width = "64", not(all(target_os = "linux", not(target_env = "musl"), not(miri)))))]
     test_size_of(IterArgsOsRef = 16|128; niche Option),
 }]
 /// See [`Env::args_os_ref()`][crate::Env#method.args_os_ref].

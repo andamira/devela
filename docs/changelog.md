@@ -114,6 +114,10 @@ while making its foundations lighter and more independently usable.
   Windows, with the new `target_u64_align4` cfg alias.
 - fix size assertions of `MemHedgeCtrl` on ARM, `LinuxStat` on 32-bit x86 Windows
   and `ExitStatusError` on `wasm32`.
+- fix size assertions of `PulseCallbackHandle` and `IterArgsOsRef` under Miri.
+- fix two DST examples that didn't fit their buffer on 32-bit targets.
+- add `--sizes` to `check.rs`, to check the documented sizes on other targets.
+- check `allest` for Windows and macOS, run the i686 doctests and the size checks in CI.
 - fix compilation of `sleep4!` without `std` on targets without Linux syscalls.
 - name the `_docs_examples` feature in the title of the example tag.
 - fix compilation of `work` on targets without 8-bit atomics, like AVR and MSP430.

@@ -145,7 +145,7 @@ impl<DST: ?Sized, BUF: DstBuf> DstValue<DST, BUF> {
     /// ```
     /// use devela::{Display, DstArray, DstValue};
     ///
-    /// let mut value = DstValue::<dyn Display, DstArray<usize, 2>>::new(1234, |v| v)
+    /// let mut value = DstValue::<dyn Display, DstArray<u64, 2>>::new(1234, |v| v)
     ///     .unwrap();
     /// assert_eq!(format!("{}", value), "1234");
     /// value.replace(1.234, |v| v).unwrap();

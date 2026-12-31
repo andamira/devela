@@ -112,6 +112,9 @@ jobs:
       - name: "cargo test --locked -F all,safe,__dbg"
         run: cargo test --locked -F all,safe,__dbg -v
 
+      - name: "cargo check -F allest"
+        run: cargo check --locked -p devela --lib -F allest
+
   # 4.
   # checks the macos code from linux, without depending on having a free macos runner
   macos-check:
@@ -133,3 +136,35 @@ jobs:
 
       - name: "cargo check --lib --tests -F all,safe,__dbg"
         run: cargo check --lib --tests --target aarch64-apple-darwin -F all,safe,__dbg
+
+      - name: "cargo check --lib -F allest"
+        run: cargo check -p devela --lib --target aarch64-apple-darwin -F allest
+
+  # 5.
+  # runs the doctests on a 32-bit target, mostly for the documented sizes
+  i686:
+    name: "ubuntu / i686 / doctests"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "checkout"
+        uses: actions/checkout@v6
+        with:
+            submodules: true
+
+      - name: "Install stable"
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: i686-unknown-linux-gnu
+
+      - name: "Install 32-bit libraries via APT"
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt update
+          sudo apt install -y gcc-multilib libc6-dev-i386 \
+            libxcb1-dev:i386 libxcb-shm0-dev:i386 libxkbcommon-dev:i386 libxkbcommon-x11-dev:i386
+
+      - name: "cargo test --doc -F allest"
+        run: cargo test -p devela --doc --target i686-unknown-linux-gnu -F allest
+
+      - name: "cargo test --doc -F allest,std,unsafe"
+        run: cargo test -p devela --doc --target i686-unknown-linux-gnu -F allest,std,unsafe

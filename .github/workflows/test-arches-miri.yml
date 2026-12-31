@@ -42,10 +42,25 @@ jobs:
       - run: rustup toolchain install nightly --profile minimal --component miri,rust-src
       - run: ./tools/check.rs --miri=${{ matrix.group }} --parallel
 
+  # checks the documented sizes on targets whose doctests don't run
+  sizes:
+    name: ubuntu / sizes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Generate missing lockfile
+        if: hashFiles('Cargo.lock') == ''
+        run: cargo generate-lockfile
+      - run: rustup toolchain install nightly --profile minimal
+      - run: ./tools/check.rs --sizes
+
   required:
     name: ubuntu / stable
-    needs: [arches, miri]
+    needs: [arches, miri, sizes]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.arches.result }}" = success && test "${{ needs.miri.result }}" = success
+      - run: test "${{ needs.arches.result }}" = success && test "${{ needs.miri.result }}" = success && test "${{ needs.sizes.result }}" = success

@@ -6,6 +6,7 @@ edition = "2024"
 devela = { version = "0.30.0", features = ["std"] }
 itertools = "0.15"
 lexopt = "0.3"
+serde_json = "1"
 toml_edit = "0.25"
 ---
 //
@@ -20,11 +21,14 @@ toml_edit = "0.25"
 //   - const std_arches
 //   - const no_std_arches
 //   - const linux_arches
+//   - const size_arches
+//   - const size_features
 //
 // - fn main:
 //   - tests
 //   - docs
 //   - arches
+//   - sizes
 //   - miri
 //   - modules
 //
@@ -41,6 +45,8 @@ toml_edit = "0.25"
 //   - fn headline
 //   - fn is_current_host_compatible
 //   - fn filter_deps
+//   - fn check_sizes
+//   - fn size_assertions
 //
 // IMPROVE:
 // - filter-out cross-compiling only for no_std platforms.
@@ -193,6 +199,20 @@ const LINUX_ARCHES: &[&str] = &[
     // WAIT?: https://github.com/rust-lang/rust/issues/88995
     // "riscv32gc-unknown-linux-gnu", // not available
 ];
+
+/// Targets whose sizes are only checked at compile time.
+const SIZE_ARCHES: &[&str] = &[
+    // 32-bit, aligns `u64` to 8 bytes
+    "armv7-unknown-linux-gnueabihf",
+    "wasm32-unknown-unknown",
+    // Windows
+    "x86_64-pc-windows-gnu",
+    "i686-pc-windows-gnu",
+    // MacOs
+    "aarch64-apple-darwin",
+];
+/// The feature sets of the size checks.
+const SIZE_FEATURES: &[&str] = &["allest", "allest,std,unsafe"];
 
 type Result<T> = core::result::Result<T, Box<dyn core::error::Error>>;
 
@@ -348,6 +368,12 @@ fn main() -> Result<()> {
                 a += 1;
             }
         }
+    }
+
+    /* sizes */
+
+    if args.sizes {
+        check_sizes()?;
     }
 
     /* miri */
@@ -571,6 +597,7 @@ struct Args {
     tests: Option<&'static str>,
     docs: bool,
     arches: bool,
+    sizes: bool,
     single_modules: bool,
     all_modules_combinations: bool,
     all_modules_except: Option<String>,
@@ -598,6 +625,7 @@ fn get_args() -> Result<Args> {
     let mut tests = None;
     let mut docs = false;
     let mut arches = false;
+    let mut sizes = false;
     let mut single_modules = false;
     let mut all_modules_combinations = false;
     let mut all_modules_except = None;
@@ -631,6 +659,7 @@ fn get_args() -> Result<Args> {
                 all_modules_except = Some(exceptions);
             }
             Long("all-modules-combinations") => { all_modules_combinations = true; }
+            Long("sizes") => { sizes = true; }
             Long("miri") => {
                 miri = Some(test_group(&mut parser, &["std", "deps", "no_std"])?);
             }
@@ -648,6 +677,7 @@ fn get_args() -> Result<Args> {
         tests,
         docs,
         arches,
+        sizes,
         single_modules,
         all_modules_combinations,
         all_modules_except,
@@ -674,6 +704,7 @@ fn print_help(parser: &lexopt::Parser) {
   -t, --tests[=GROUP]              run all tests or select nightly, std, alloc
   -d, --docs                       compile the documentation
   -a, --arches                     check {arches} architectures; install missing MSRV targets
+      --sizes                      check the documented sizes on other targets (nightly)
       --miri[=GROUP]               run both targets for all groups or select std, deps, no_std
       --parallel                   with --miri, run both targets at the same time
   -m, --single-modules             check roots/capabilities individually,
@@ -1150,6 +1181,87 @@ fn is_current_host_compatible(target_arch: &str) -> bool {
     };
 
     is_arch_compatible && is_os_compatible
+}
+
+/// Checks the `test_size_of` lines of the docs on other targets, without running anything.
+///
+/// Each size doctest becomes a `const` assertion, that `cargo check` evaluates for the target.
+/// The doctests are listed with an unstable output format of the nightly `rustdoc`.
+fn check_sizes() -> Result<()> {
+    /// Removes the generated test on exit.
+    struct Generated(String);
+    impl Drop for Generated {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.0);
+            // only succeeds if there are no other tests
+            if let Some(dir) = std::path::Path::new(&self.0).parent() {
+                let _ = std::fs::remove_dir(dir);
+            }
+        }
+    }
+    const NAME: &str = "_size_assertions";
+
+    let dir = FsPath::from_crate_root("crates/devela/tests")?.into_inner();
+    std::fs::create_dir_all(&dir)?;
+    let file = Generated(format!("{}/{NAME}.rs", dir.display()));
+
+    let total = SIZE_ARCHES.len() * SIZE_FEATURES.len();
+    let mut failed = Vec::new();
+    headline(0, &format!("size checking ({total} runs):"));
+
+    for (i, arch) in SIZE_ARCHES.iter().enumerate() {
+        let status = Command::new("rustup")
+            .args(["target", "add", arch, "--toolchain", NIGHTLY])
+            .status()?;
+        is! { !status.success(), return Err(format!("failed to install target `{arch}`").into()) }
+
+        for (j, features) in SIZE_FEATURES.iter().enumerate() {
+            let a = i * SIZE_FEATURES.len() + j + 1;
+            headline(1, &format!("{features}: {arch} ({a}/{total})"));
+            let (source, count) = size_assertions(arch, features)?;
+            println!("{count} size assertions");
+            std::fs::write(&file.0, source)?;
+            let args = ["-p", "devela", "--test", NAME, "--target", arch, "-F", features];
+            if run_cargo(NIGHTLY, "check", &args).is_err() {
+                failed.push(format!("{arch} ({features})"));
+            }
+        }
+    }
+    is! { failed.is_empty(), Ok(()), Err(format!("size checks failed: {}", failed.join(", ")).into()) }
+}
+
+/// Returns the source of the size assertions for a target, and how many there are.
+fn size_assertions(arch: &str, features: &str) -> Result<(String, usize)> {
+    const MACRO: &str = "devela::test_size_of!(";
+
+    let output = Command::new("cargo")
+        .arg(format!("+{NIGHTLY}"))
+        .args(["test", "-q", "-p", "devela", "--doc", "--target", arch, "-F", features])
+        .env("RUSTDOCFLAGS", "-Zunstable-options --output-format=doctest")
+        .stderr(Stdio::inherit())
+        .output()?;
+    is! { !output.status.success(), return Err("failed to list the doctests".into()) }
+
+    let stdout = String::from_utf8(output.stdout)?;
+    let json = stdout.lines().find(|line| line.starts_with('{')).ok_or("no list of doctests")?;
+    let list: serde_json::Value = serde_json::from_str(json)?;
+    let doctests = list["doctests"].as_array().ok_or("unknown format of the list of doctests")?;
+
+    let mut source =
+        String::from("// Generated by tools/check.rs --sizes\n#![allow(missing_docs)]\n");
+    let mut count = 0;
+    for code in doctests.iter().filter_map(|test| test["original_code"].as_str()) {
+        let Some((cfgs, assertion)) = code.trim().split_once("devela::test_size_of!(assert ")
+        else {
+            continue;
+        };
+        // only the generated doctests: attributes followed by a single assertion
+        is! { !(cfgs.is_empty() || cfgs.starts_with("#[")) || assertion.contains('\n'), continue }
+        source.push_str(&format!("{cfgs}{MACRO}const {assertion}\n"));
+        count += 1;
+    }
+    is! { count == 0, return Err("found no size doctests".into()) }
+    Ok((source, count))
 }
 
 /// Filters a list of dependencies by excluding those found in any of the provided exclusion lists.

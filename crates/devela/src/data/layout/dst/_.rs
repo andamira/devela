@@ -20,7 +20,7 @@
 //! ```rust
 //! use devela::{Any, DstArray, DstValue};
 //!
-//! let dst = DstValue::<dyn Any, DstArray<usize, 2>>::new(1234u64, |p| p)
+//! let dst = DstValue::<dyn Any, DstArray<u64, 2>>::new(1234u64, |p| p)
 //!     .ok().expect("Integer did not fit in allocation");
 //! println!("dst as u64 = {:?}", dst.downcast_ref::<u64>());
 //! println!("dst as i8 = {:?}", dst.downcast_ref::<i8>());
