@@ -118,6 +118,7 @@ while making its foundations lighter and more independently usable.
 - fix two DST examples that didn't fit their buffer on 32-bit targets.
 - add `--sizes` to `check.rs`, to check the documented sizes on other targets.
 - check `allest` for Windows and macOS, run the i686 doctests and the size checks in CI.
+- skip the native libraries under Miri, to keep it out of the documented size conditions.
 - fix compilation of `sleep4!` without `std` on targets without Linux syscalls.
 - name the `_docs_examples` feature in the title of the example tag.
 - fix compilation of `work` on targets without 8-bit atomics, like AVR and MSP430.

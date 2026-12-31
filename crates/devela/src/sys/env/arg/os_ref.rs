@@ -16,13 +16,13 @@ pub(crate) fn args_os_ref_iter() -> IterArgsOsRef {
 #[doc = crate::_doc_meta!{
     location("sys/env"),
     vendor("argv"),
-    #[cfg(all(target_pointer_width = "32", all(target_os = "linux", not(target_env = "musl"), not(miri))))]
+    #[cfg(all(target_pointer_width = "32", args_os_argv))]
     test_size_of(IterArgsOsRef = 8|64; niche !Option),
-    #[cfg(all(target_pointer_width = "32", not(all(target_os = "linux", not(target_env = "musl"), not(miri)))))]
+    #[cfg(all(target_pointer_width = "32", not(args_os_argv)))]
     test_size_of(IterArgsOsRef = 8|64; niche Option),
-    #[cfg(all(target_pointer_width = "64", all(target_os = "linux", not(target_env = "musl"), not(miri))))]
+    #[cfg(all(target_pointer_width = "64", args_os_argv))]
     test_size_of(IterArgsOsRef = 16|128; niche !Option),
-    #[cfg(all(target_pointer_width = "64", not(all(target_os = "linux", not(target_env = "musl"), not(miri)))))]
+    #[cfg(all(target_pointer_width = "64", not(args_os_argv)))]
     test_size_of(IterArgsOsRef = 16|128; niche Option),
 }]
 /// See [`Env::args_os_ref()`][crate::Env#method.args_os_ref].
@@ -48,7 +48,7 @@ impl ExactSizeIterator for IterArgsOsRef {
     }
 }
 
-#[cfg(all(target_os = "linux", not(target_env = "musl"), not(miri)))]
+#[cfg(args_os_argv)]
 mod r#impl {
     use crate::{CStr, OsStr, c_char, c_int};
     use std::os::unix::ffi::OsStrExt;
@@ -121,7 +121,7 @@ mod r#impl {
 }
 
 /// Fallback implementation.
-#[cfg(any(not(target_os = "linux"), target_env = "musl", miri))]
+#[cfg(not(args_os_argv))]
 mod r#impl {
     use crate::{Once, OsStr};
     use std::{env, iter, ptr, slice};

@@ -16,7 +16,9 @@ pub(crate) fn main() -> Result<(), IoError> {
     };
 
     // Avoid mistaking host libraries for target libraries when cross-compiling.
-    let _native_target = std::env::var("HOST").unwrap() == std::env::var("TARGET").unwrap();
+    // Miri can't call them either.
+    let _native_target = std::env::var("HOST").unwrap() == std::env::var("TARGET").unwrap()
+        && std::env::var_os("CARGO_CFG_MIRI").is_none();
 
     #[cfg(feature = "alsa")]
     if _native_target {

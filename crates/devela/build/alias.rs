@@ -68,6 +68,7 @@ fn module_aliases(aliases: &mut Vec<&'static str>) {
 // any_target_arch_riscv
 // linux_syscall_target
 // target_u64_align4
+// args_os_argv
 fn target_aliases(aliases: &mut Vec<&'static str>) {
     let arch = var("CARGO_CFG_TARGET_ARCH").unwrap();
     let os = var("CARGO_CFG_TARGET_OS").unwrap();
@@ -77,6 +78,11 @@ fn target_aliases(aliases: &mut Vec<&'static str>) {
 
     if linux_arch {
         new_alias(aliases, "any_target_arch_linux");
+    }
+    // Where the arguments are read straight from `argv`, without allocating.
+    let musl = var("CARGO_CFG_TARGET_ENV").is_ok_and(|env| env == "musl");
+    if os == "linux" && !musl && var_os("CARGO_CFG_MIRI").is_none() {
+        new_alias(aliases, "args_os_argv");
     }
     if matches!(arch.as_str(), "riscv32" | "riscv64") {
         new_alias(aliases, "any_target_arch_riscv");
