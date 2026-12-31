@@ -52,6 +52,12 @@ fn try_main() -> Result<(), Box<dyn core::error::Error>> {
 
     environment::main()?;
     linking::main()?;
+    #[cfg(all(feature = "spectrum", feature = "emu_app"))]
+    {
+        Build::rerun_if_changed("src");
+        Build::emit_build_stamp("EMU_BUILD_STAMP")?;
+        Build::emit_target("EMU_TARGET")?;
+    }
     #[cfg(all(feature = "spectrum", feature = "emu_roms"))]
     roms::main()?;
 

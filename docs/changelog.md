@@ -36,6 +36,7 @@ while making its foundations lighter and more independently usable.
 - add crate maturity and coverage ratings, with rationale in `docs/assessment.md`.
 
 ## build
+- add `Build::{timestamp_utc, emit_build_stamp, emit_target}` with `SOURCE_DATE_EPOCH` support.
 - show `CARGO_CFG_TARGET_FEATURE` in `__dbg` info.
 
 ## dependencies
@@ -43,6 +44,8 @@ while making its foundations lighter and more independently usable.
 - remove `safe_arch`, superseded by `arch_kernel!`.
 
 ## tooling
+- package the Spectrum emulators for Linux, Windows and macOS with `tools/emu-dist.sh`,
+  on release or on demand with `emu-spectrum.yml`.
 - update `check.rs` to derive module checks from the Cargo feature graph,
   validate aggregate feature contracts, use selective root compilation
   where supported, and provision architecture targets.
@@ -800,6 +803,7 @@ while making its foundations lighter and more independently usable.
   shared by every computer that can be emulated.
 
 ### binaries
+- show the UTC build stamp and Rust target with `-V` in all four Spectrum frontends.
 - add a ZX Spectrum 48K emulator, as `devela-spectrum-x11` and `devela-spectrum-tui`.
 - both of them:
   - boot into BASIC with the original ROM, embedded with `emu_roms`, or use another with `--rom`.

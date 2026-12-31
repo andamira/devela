@@ -1,0 +1,173 @@
+name: Spectrum packages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      selection:
+        description: "all, linux, windows, macos, tui, x11, crossterm, sdl3 or one package suffix"
+        type: string
+        required: true
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        shell: bash
+        env:
+          SELECTION: ${{ inputs.selection || 'all' }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ -n $TAG ]]; then
+            version=$(sed -n 's/^version = "\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)
+            [[ ${TAG#v} == "$version" ]] || { echo "Tag $TAG differs from $version"; exit 1; }
+          fi
+          tools/emu-dist.sh --plan "$SELECTION" > plan.txt
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          rows = []
+          for line in open("plan.txt"):
+              name, target, *fronts = line.split()
+              runner = {"aarch64-apple-darwin": "macos-15",
+                        "x86_64-apple-darwin": "macos-15-intel"}.get(target, "ubuntu-24.04")
+              rows.append(dict(name=name, target=target, runner=runner, fronts=" ".join(fronts)))
+          assert rows
+          print("matrix=" + json.dumps({"include": rows}))
+          PY
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    env:
+      TARGET: ${{ matrix.target }}
+      PACKAGE: ${{ matrix.name }}
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare compiler and libraries
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --target "$TARGET"
+          case $TARGET in
+            *windows-gnu)
+              sudo apt-get update
+              sudo apt-get install -y g++-mingw-w64-x86-64 zip ;;
+            *linux-gnu)
+              sudo apt-get update
+              sudo apt-get install -y cmake pkg-config libx11-dev libxext-dev libxcursor-dev \
+                libxi-dev libxfixes-dev libxrandr-dev libxrender-dev libxss-dev libxtst-dev ;;
+          esac
+      - run: tools/emu-dist.sh "$PACKAGE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spectrum-${{ matrix.name }}
+          path: |
+            dist/spectrum/*.tar.gz
+            dist/spectrum/*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  windows:
+    needs: [plan, build]
+    if: contains(needs.plan.outputs.matrix, 'windows-gnu')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: spectrum-*windows-x86_64
+          path: packages
+      - name: Run each packaged Windows executable
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem packages -Recurse -Filter *.zip
+          Expand-Archive -Path $zip.FullName -DestinationPath unpacked
+          $programs = Get-ChildItem unpacked -Recurse -Filter *.exe
+          if (!$programs) { throw "No executables found" }
+          foreach ($program in $programs) {
+            $lines = & $program.FullName -V
+            if ($LASTEXITCODE -ne 0 -or $lines.Count -ne 2 -or
+                $lines[1] -notmatch '^Built .+Z for x86_64-pc-windows-gnu$') {
+              throw "Cannot start $program"
+            }
+            $lines
+          }
+
+  collect:
+    needs: [plan, build, windows]
+    if: >-
+      always() && needs.build.result == 'success' &&
+      (needs.windows.result == 'success' || needs.windows.result == 'skipped')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: spectrum-*
+          merge-multiple: true
+          path: packages
+      - name: Check selection and generate checksums
+        working-directory: packages
+        env:
+          MATRIX: ${{ needs.plan.outputs.matrix }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, tarfile, zipfile
+          files = set(pathlib.Path(".").iterdir())
+          for row in json.loads(os.environ["MATRIX"])["include"]:
+              ext = ".zip" if "windows" in row["target"] else ".tar.gz"
+              file, = [f for f in files if f.name.endswith("-" + row["name"] + ext)]
+              files.remove(file)
+              with (zipfile.ZipFile(file) if ext == ".zip" else tarfile.open(file)) as archive:
+                  names = archive.namelist() if ext == ".zip" else archive.getnames()
+                  entries = {n.split("/")[-1] for n in names}
+                  assert {"AMSTRAD.txt", "LICENSE-APACHE", "LICENSE-MIT", "README.txt"} <= entries
+                  suffix = ".exe" if ext == ".zip" else ""
+                  expected = {"devela-spectrum-" + f + suffix for f in row["fronts"].split()}
+                  assert expected == {n for n in entries if n.startswith("devela-spectrum-") and n != file.name[:-len(ext)]}
+          assert not files
+          PY
+          sha256sum devela-spectrum-* > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: checksums
+          path: packages/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'release'
+        with:
+          name: release-files
+          path: packages/
+          compression-level: 0
+
+  publish:
+    needs: collect
+    if: github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: packages
+      - name: Attach packages to the published release
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          sha256sum -c SHA256SUMS
+          gh release upload "$TAG" devela-spectrum-* SHA256SUMS

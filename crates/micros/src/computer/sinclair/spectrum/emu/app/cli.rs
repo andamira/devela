@@ -268,7 +268,12 @@ fn start<F: Frontend>(name: &str, front: &mut F) -> Result<(), String> {
     let request = Request::parse(&args, front);
     let text = match request.map_err(|error| format!("{error}\nTry {name} --help"))? {
         Request::Run(o) => return is![o.boot, boot(&o, front), open(&o, front)],
-        Request::Version => format!("{name} {}\n", env!("CARGO_PKG_VERSION")),
+        Request::Version => format!(
+            "{name} {}\nBuilt {} for {}\n",
+            env!("CARGO_PKG_VERSION"),
+            env!("EMU_BUILD_STAMP"),
+            env!("EMU_TARGET"),
+        ),
         Request::Help => {
             let styled = host::is_terminal() && host::variable("NO_COLOR").is_none();
             help::<F>(name, is![styled, ["\x1b[1m", "\x1b[0m"], [""; 2]])

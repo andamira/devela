@@ -1,5 +1,41 @@
 # Spectrum emulator
 
+[Downloads](https://github.com/andamira/devela/releases) ·
+[Build on demand](https://github.com/andamira/devela/actions/workflows/emu-spectrum.yml)
+
+Choose a package by the end of its name:
+
+| Package | Programs |
+| --- | --- |
+| `tui-linux-{x86_64,aarch64,armv7,riscv64}` | Linux terminal without shared libraries |
+| `desktop-linux-x86_64` | X11 and SDL3 |
+| `windows-x86_64` | Crossterm and SDL3 |
+| `macos-{aarch64,x86_64}` | Crossterm and SDL3, for Apple Silicon or Intel respectively |
+
+Unpack the archive. Run a program with `-V` for its version, UTC build time and Rust target,
+or `--help` for its options. The Linux TUI uses bare Rust targets, so its target says
+`none` even though the program runs on Linux. The Mac binaries aren't notarized.
+
+### Packaging
+
+From the repository root, `tools/emu-dist.sh --plan all` lists each archive, Rust target
+and frontend. Use `tools/emu-dist.sh linux` to build the Linux archives, or substitute
+`windows`, `macos`, `all`, one package suffix, or a frontend such as `sdl3`.
+For a single executable use e.g. `sdl3-windows-x86_64` or `crossterm-linux-x86_64`.
+The same choices work in the manual workflow. Manual builds stay in Actions.
+Publishing a GitHub release for the workspace version builds all eight packages
+and attaches them with `SHA256SUMS`. Run the manual workflow first to test a release.
+
+Local builds need Bash, Python 3, Rust with each selected target installed,
+the repository ROM, and CMake for SDL3. Use x86_64 Linux for Linux and Windows
+(with MinGW-w64 and zip for Windows, X11 development headers for Linux desktop).
+Build Mac packages on macOS with Xcode command line tools, or set `EMU_MAC_HOST`
+to an SSH host with these tools. A missing prerequisite fails the selection.
+Output goes to `dist/spectrum/` or `EMU_DIST_DIR`. The checksums cover the latest
+selection only. Set `SOURCE_DATE_EPOCH` to override the build time with Unix seconds.
+
+### Executables
+
 The same emulator in several executables:
 
 | Executable | Feature | Where |

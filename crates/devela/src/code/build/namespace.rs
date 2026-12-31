@@ -19,6 +19,80 @@ use std::{
 #[derive(Debug)]
 pub struct Build;
 
+/// # Build metadata
+impl Build {
+    /// Returns the UTC build time, e.g. `2023-11-14T22:13:20Z`.
+    ///
+    /// Uses `SOURCE_DATE_EPOCH` (whole Unix seconds) when set, or the system clock.
+    /// Fails for invalid input or dates outside the years 1970 through 9999.
+    pub fn timestamp_utc() -> Result<String, Box<dyn std::error::Error>> {
+        use std::time::{SystemTime, UNIX_EPOCH};
+
+        let seconds = match env::var("SOURCE_DATE_EPOCH") {
+            Ok(value) => value.parse::<u64>()?,
+            Err(env::VarError::NotPresent) => {
+                SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs()
+            }
+            Err(error) => return Err(error.into()),
+        };
+        Self::format_timestamp(seconds).ok_or_else(|| "build timestamp exceeds year 9999".into())
+    }
+
+    // Also compiled directly by build scripts, without the rest of devela.
+    fn format_timestamp(seconds: u64) -> Option<String> {
+        if seconds > 253_402_300_799 {
+            return None;
+        }
+        let mut days = seconds / 86_400;
+        let (h, m, s) = (seconds / 3600 % 24, seconds / 60 % 60, seconds % 60);
+        for year in 1970..=9999 {
+            let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+            let length = if leap { 366 } else { 365 };
+            if days >= length {
+                days -= length;
+                continue;
+            }
+            let feb = if leap { 29 } else { 28 };
+            let months = [31, feb, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+            for (index, length) in months.into_iter().enumerate() {
+                if days < length {
+                    let (mo, d) = (index + 1, days + 1);
+                    return Some(format!("{year:04}-{mo:02}-{d:02}T{h:02}:{m:02}:{s:02}Z"));
+                }
+                days -= length;
+            }
+        }
+        None
+    }
+
+    /// Emits the UTC build stamp as `key`, tracking changes to `SOURCE_DATE_EPOCH`.
+    pub fn emit_build_stamp(key: &str) -> Result<(), Box<dyn std::error::Error>> {
+        Self::rerun_if_env_changed("SOURCE_DATE_EPOCH");
+        Self::emit_env(key, Self::timestamp_utc()?);
+        Ok(())
+    }
+
+    /// Emits Cargo's compilation target triple as `key`.
+    pub fn emit_target(key: &str) -> Result<(), env::VarError> {
+        Self::emit_env(key, env::var("TARGET")?);
+        Ok(())
+    }
+}
+
+#[test]
+fn build_timestamp_boundaries() {
+    for (seconds, stamp) in [
+        (0, "1970-01-01T00:00:00Z"),
+        (951_782_400, "2000-02-29T00:00:00Z"),
+        (1_700_000_000, "2023-11-14T22:13:20Z"),
+        (4_107_542_400, "2100-03-01T00:00:00Z"),
+        (253_402_300_799, "9999-12-31T23:59:59Z"),
+    ] {
+        assert_eq!(Build::format_timestamp(seconds).as_deref(), Some(stamp));
+    }
+    assert_eq!(Build::format_timestamp(253_402_300_800), None);
+}
+
 /// # Build environment
 impl Build {
     /// Returns the current crate's name.
