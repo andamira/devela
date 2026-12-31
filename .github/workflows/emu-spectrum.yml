@@ -90,20 +90,40 @@ jobs:
           pattern: spectrum-*windows-x86_64
           path: packages
       - name: Run each packaged Windows executable
-        shell: pwsh
+        shell: python
         run: |
-          $zip = Get-ChildItem packages -Recurse -Filter *.zip
-          Expand-Archive -Path $zip.FullName -DestinationPath unpacked
-          $programs = Get-ChildItem unpacked -Recurse -Filter *.exe
-          if (!$programs) { throw "No executables found" }
-          foreach ($program in $programs) {
-            $lines = & $program.FullName -V
-            if ($LASTEXITCODE -ne 0 -or $lines.Count -ne 2 -or
-                $lines[1] -notmatch '^Built .+Z for x86_64-pc-windows-gnu$') {
-              throw "Cannot start $program"
-            }
-            $lines
-          }
+          from pathlib import Path
+          import re, subprocess, zipfile
+
+          package, = Path("packages").rglob("*.zip")
+          with zipfile.ZipFile(package) as archive:
+              archive.extractall("unpacked")
+          programs = sorted(Path("unpacked").rglob("*.exe"))
+          if not programs:
+              raise SystemExit("No Windows executables found")
+
+          version = package.name.removeprefix("devela-spectrum-").removesuffix("-windows-x86_64.zip")
+          stamp = rb"Built \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ for x86_64-pc-windows-gnu"
+          failures = []
+          for program in programs:
+              print(f"Running {program.name} -V", flush=True)
+              try:
+                  result = subprocess.run([str(program.resolve()), "-V"], capture_output=True,
+                                          stdin=subprocess.DEVNULL, timeout=20)
+              except (OSError, subprocess.TimeoutExpired) as error:
+                  failures.append(f"{program.name}: {error}")
+                  continue
+              code = result.returncode
+              print(f"exit={code} (0x{code & 0xffffffff:08X})")
+              print(f"stdout={result.stdout!r}\nstderr={result.stderr!r}")
+              lines = result.stdout.splitlines()
+              expected = f"{program.stem} {version}".encode()
+              if code:
+                  failures.append(f"{program.name}: exit 0x{code & 0xffffffff:08X}")
+              elif len(lines) != 2 or lines[0] != expected or not re.fullmatch(stamp, lines[1]):
+                  failures.append(f"{program.name}: unexpected version output, expected {expected!r} and UTC build line")
+          if failures:
+              raise SystemExit("\n".join(failures))
 
   collect:
     needs: [plan, build, windows]
