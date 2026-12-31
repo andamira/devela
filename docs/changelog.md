@@ -20,6 +20,7 @@ while making its foundations lighter and more independently usable.
 - modularity: introduce `boot`, untangle module dependencies, and refine feature granularity.
 - mathematics: add fixed-point arithmetic, mathematical sequences, and compact integer representations.
 - graphics: extend raster drawing and support GLSL-style shaders over scalar and vectorized arithmetic.
+- codecs: add allocation-free, const DEFLATE, gzip, zlib, PNG, GIF and QOI codecs.
 - audio and MIDI: add MIDI messages and files, PulseAudio, and improve ALSA support.
 - terminals: add pseudoterminals, virtual screens, output parsing, and capability detection.
 - text: update to Unicode 18.0, improve grapheme segmentation, character widths, and text layout.
@@ -79,15 +80,16 @@ while making its foundations lighter and more independently usable.
 
 ### features & flags
 - refactor module features for selective capabilities and recursive `_all` aggregations.
-- add features: `aller`, `allest`,
+- add features: `aller`, `allest`.
 - add code-related features: `build`, `call`, `init`, `source`.
 - add data-related features: `access_all`, `codec_all`, `integrity_all`, `layout_all`, `pack_all`,
   `radix_all`, `symbol_all`, `value_all`, `adler`, `base32`, `base64`, `braille`, `buffer`, `byte`,
   `crc`, `crc_tables`, `crypto`, `deflate`, `ean`, `gzip`, `riff`, `sort`, `strided`, `table`, `unitile`, `uuid`, `value`, `yijing`, `zlib`.
+- add error-related features: `error_all`.
 - add geom-related features: `angle`, `measure`, `turn`.
 - add lang-related features: `ffi_all`.
 - add media-related features: `audio_all`, `font_all`, `image_all`, `bdf`, `bitfont`, `dvbf`,
-  `png`, `pnm`, `qoi`, `pcm`, `smf`, `wav`.
+  `gif`, `png`, `pnm`, `qoi`, `pcm`, `smf`, `wav`.
 - add num-related features: `bitten`, `bitwise`, `cast`, `float`, `niche`, `prob`, `ratio`,
   `scale`, `signal`.
 - add run-related features: `cap`, `control`.
@@ -176,7 +178,7 @@ while making its foundations lighter and more independently usable.
 
 ### code::init
 - keep the extended `ConstInit` implementations behind the `init` feature.
-- Change `Option`'s `ConstInit` impl to `None`.
+- change `Option`'s `ConstInit` impl to `None`.
 
 ### code::ops
 - gate `CallSemantics` and its call-site dimensions with the `call` feature.
@@ -262,7 +264,7 @@ while making its foundations lighter and more independently usable.
 - new type: `Palette`.
 - new aliases: `RgbBytes`, `RgbaBytes`.
 - add conversion methods to `Rgb8` and `Rgba8`.
-- add sRGB hex parsing and decoding,
+- add sRGB hex parsing and decoding.
 
 #### media::visual::draw
 - add `CanvasRasterExt` methods `canvas_fill_triangle` and `canvas_fill_fan`.
@@ -407,7 +409,7 @@ while making its foundations lighter and more independently usable.
 - fix `PrefixSi::reduce_i128` truncating values between `Exa` and `Zetta`.
 - fix the symbols of `Hecto` and `Deca`, and the names of `Atto`, `Tebi` and `Mebi`.
 
-## run
+### run
 - feature-gate the `run` module.
 
 ### run::app
@@ -418,7 +420,7 @@ while making its foundations lighter and more independently usable.
   with exact speed ratios, pause, requested steps, a catch-up limit and an interpolation fraction.
 - new trait `RunWait`: let a host wait for an event or an absolute deadline.
 
-##### sys::device::audio
+#### sys::device::audio
 - make `audio::alsa` and `audio::pulse` public modules, leaving in `audio` what they share
   and the main items of each: `Alsa`, `AlsaPcmHandle`, `Pulse`, `PulsePcmHandle`,
   `PulseWire`, `PulseWireStream` and `PulseWireCapture`.
@@ -576,7 +578,7 @@ while making its foundations lighter and more independently usable.
 #### sys::os::term
 - new type `TermStatusLine`: a live status line under ordinary output lines,
   redrawn in place on terminals and written once as a final line elsewhere.
-- Add `TermBackend::{listen_resize, wait_event}`.
+- add `TermBackend::{listen_resize, wait_event}`.
 - fix `Ansi::CURSOR_PREV_LINE*` moving to the next line.
 - new traits `TermelText` (a cell's text: any scalar type, `GraphemeU8` or `GraphemeNonNul`)
   and `TermelSpan` (the columns a cell starts).
@@ -717,7 +719,7 @@ while making its foundations lighter and more independently usable.
 
 ## Crate
 
-## Modules
+- rename the `bridge_bindgen` binary to `bridge-bindgen`.
 
 ---
 
