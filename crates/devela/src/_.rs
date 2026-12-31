@@ -173,9 +173,15 @@
     )
 )]
 #![cfg_attr(
-    all(nightly_stable_later, not(miri), feature = "std"),
-    feature(tcp_deferaccept, process_chroot)
+    all(
+        nightly_stable_later,
+        not(miri),
+        feature = "std",
+        any(target_os = "linux", target_os = "android")
+    ),
+    feature(tcp_deferaccept)
 )]
+#![cfg_attr(all(nightly_stable_later, not(miri), feature = "std", unix), feature(process_chroot))]
 //
 // documentation
 //
