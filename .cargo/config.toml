@@ -226,11 +226,14 @@ mnu = "miri test -F=no_std,unsafe"
 
 # INSTALL
 i = "install"
-ie = "install --example"
 ib = "install --bin"
+ie = "install --example"
 if = "install --force"
-ife = "install --force --example"
 ifb = "install --force --bin"
+ife = "install --force --example"
+ifp = "install --force --path ."
+ifpb = "install --force --path . --bin"
+ifpe = "install --force --path . --example"
 
 # PUBLISH
 p = "publish --dry-run -F __publish"
