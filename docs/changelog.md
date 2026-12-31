@@ -1,7 +1,7 @@
 # devela changelog
 
-[0.31.0-wip] unreleased
-=======================
+[0.31.0] 2026-12-31
+===================
 
 > We may say most aptly, that the Analytical Engine
 > weaves algebraical patterns just as the Jacquard-loom
