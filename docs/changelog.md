@@ -16,6 +16,8 @@
 
 # Repository
 
+## dependencies
+- bump sdl3 to `0.24`.
 
 
 ---
