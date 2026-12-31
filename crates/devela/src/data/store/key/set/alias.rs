@@ -8,13 +8,6 @@ pub type HashSetStd<T> = std::collections::HashSet<T>;
 #[cfg(all(feature = "hash", any(feature = "std", feature = "dep_hashbrown")))]
 pub use other::*;
 #[cfg(all(feature = "hash", any(feature = "std", feature = "dep_hashbrown")))]
-#[cfg_attr(
-    nightly_doc,
-    doc(cfg(all(
-        feature = "hash",
-        any(feature = "std", all(feature = "dep_hashbrown", feature = "hash"))
-    )))
-)]
 mod other {
     use crate::{HashSet, HasherBuildFx};
 

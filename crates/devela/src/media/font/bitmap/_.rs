@@ -10,12 +10,16 @@ crate::mods_in! {
     // items
 
     #[cfg(feature = "bitfont")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "bitfont")))]
     mod face; // FontBitmap
     #[cfg(feature = "bitfont")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "bitfont")))]
     mod pixel;
     #[cfg(feature = "bitfont")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "bitfont")))]
     mod view;
     #[cfg(feature = "bitfont")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "bitfont")))]
     mod word;
 
     // assets

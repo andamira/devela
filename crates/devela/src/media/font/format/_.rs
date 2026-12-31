@@ -4,8 +4,10 @@
 
 crate::mods_in! {
     #[cfg(feature = "bdf")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "bdf")))]
     mod_ bdf; // Bdf
     #[cfg(feature = "dvbf")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "dvbf")))]
     mod_ dvbf; // Dvbf
 }
 crate::mods_out! { // _mods

@@ -32,13 +32,17 @@
 
 crate::mods_in! {
     #[cfg(feature = "gif")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "gif")))]
     mod_ gif; // Gif, GifFrames, GifWriter
     // mod_ jpeg; // FUTURE
     #[cfg(feature = "pnm")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "pnm")))]
     mod_ netpbm; // Pnm
     #[cfg(feature = "png")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "png")))]
     mod_ png; // Png
     #[cfg(feature = "qoi")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "qoi")))]
     mod_ qoi; // Qoi
     #[cfg(any(feature = "png", feature = "pnm", feature = "qoi"))]
     mod rgba; // conversion of the decoded pixels
