@@ -19,13 +19,14 @@ cd "$(dirname "$0")/.."
 
 # Package suffix, Rust target, frontends. Release groups are disjoint.
 packages() {
-	cat <<'END'
+	local windows=${EMU_WINDOWS_TARGET:-x86_64-pc-windows-gnu}
+	cat <<END
 tui-linux-x86_64 x86_64-unknown-none tui
 tui-linux-aarch64 aarch64-unknown-none tui
 tui-linux-armv7 armv7a-none-eabihf tui
 tui-linux-riscv64 riscv64gc-unknown-none-elf tui
 desktop-linux-x86_64 x86_64-unknown-linux-gnu x11 sdl3
-windows-x86_64 x86_64-pc-windows-gnu crossterm sdl3
+windows-x86_64 $windows crossterm sdl3
 macos-aarch64 aarch64-apple-darwin crossterm sdl3
 macos-x86_64 x86_64-apple-darwin crossterm sdl3
 END
@@ -77,7 +78,10 @@ mkdir -p "$dist"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 host=$(rustc -vV | sed -n 's/^host: //p')
-target_dir=$(cargo metadata --format-version 1 --no-deps | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
+python=python3
+if [[ $host == *windows* ]]; then python=python; fi
+target_dir=$(cargo metadata --format-version 1 --no-deps | "$python" -c 'import json,sys; sys.stdout.write(json.load(sys.stdin)["target_directory"])')
+if [[ $host == *windows* ]]; then target_dir=$(cygpath -u "$target_dir"); fi
 unset CARGO_ENCODED_RUSTFLAGS
 export RUSTFLAGS=''
 mac_host=${EMU_MAC_HOST:-${SUDOKA_MAC_HOST:-}}
@@ -120,7 +124,8 @@ build() {
 	esac
 	cargo build "${args[@]}" -p "$crate" --bin "$bin" --features "$features"
 	built=$target_dir/$target/release-small/$bin$exe
-	if [[ $host == "$target" || ($host == x86_64-unknown-linux-* && $target == x86_64-unknown-*) ]]; then
+	# The separate Windows job tests both executables after unpacking the ZIP.
+	if [[ $host == "$target" && $target != *windows* || ($host == x86_64-unknown-linux-* && $target == x86_64-unknown-*) ]]; then
 		output=$("$built" -V)
 		echo "$output"
 		[[ $output == "$bin $version"$'\nBuilt '*"Z for $target" ]] ||
@@ -172,7 +177,7 @@ Amstrad have kindly given their permission for the redistribution of their
 copyrighted material but retain that copyright. See AMSTRAD.txt.
 END
 	if [[ $exe ]]; then
-		(cd "$work" && zip -qrX "$archive" "$base")
+		(cd "$work" && "$python" -m zipfile -c "$archive" "$base")
 	else
 		tar -C "$work" -czf "$work/$archive" "$base"
 	fi

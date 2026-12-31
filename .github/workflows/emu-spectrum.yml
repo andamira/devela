@@ -16,6 +16,8 @@ permissions:
 
 jobs:
   plan:
+    env:
+      EMU_WINDOWS_TARGET: x86_64-pc-windows-msvc
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -37,7 +39,8 @@ jobs:
           rows = []
           for line in open("plan.txt"):
               name, target, *fronts = line.split()
-              runner = {"aarch64-apple-darwin": "macos-15",
+              runner = {"x86_64-pc-windows-msvc": "windows-latest",
+                        "aarch64-apple-darwin": "macos-15",
                         "x86_64-apple-darwin": "macos-15-intel"}.get(target, "ubuntu-24.04")
               rows.append(dict(name=name, target=target, runner=runner, fronts=" ".join(fronts)))
           assert rows
@@ -55,22 +58,29 @@ jobs:
       PACKAGE: ${{ matrix.name }}
       RUSTUP_TOOLCHAIN: stable
     steps:
+      - name: Preserve build script symlinks and Unix line endings
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          git config --global core.symlinks true
+          git config --global core.autocrlf false
       - uses: actions/checkout@v6
       - name: Prepare compiler and libraries
         shell: bash
         run: |
           rustup toolchain install stable --profile minimal --target "$TARGET"
           case $TARGET in
-            *windows-gnu)
-              sudo apt-get update
-              sudo apt-get install -y g++-mingw-w64-x86-64 zip ;;
+            *windows-msvc)
+              echo "EMU_WINDOWS_TARGET=$TARGET" >> "$GITHUB_ENV" ;;
             *linux-gnu)
               sudo apt-get update
               sudo apt-get install -y cmake pkg-config libx11-dev libxext-dev libxcursor-dev \
                 libxi-dev libxfixes-dev libxrandr-dev libxrender-dev libxss-dev libxtst-dev \
                 libxcb1-dev libxcb-shm0-dev libxkbcommon-dev libxkbcommon-x11-dev ;;
           esac
-      - run: tools/emu-dist.sh "$PACKAGE"
+      - name: Build and package
+        shell: bash
+        run: bash tools/emu-dist.sh "$PACKAGE"
       - uses: actions/upload-artifact@v6
         with:
           name: spectrum-${{ matrix.name }}
@@ -82,7 +92,7 @@ jobs:
 
   windows:
     needs: [plan, build]
-    if: contains(needs.plan.outputs.matrix, 'windows-gnu')
+    if: contains(needs.plan.outputs.matrix, 'windows-msvc')
     runs-on: windows-latest
     steps:
       - uses: actions/download-artifact@v7
@@ -103,7 +113,7 @@ jobs:
               raise SystemExit("No Windows executables found")
 
           version = package.name.removeprefix("devela-spectrum-").removesuffix("-windows-x86_64.zip")
-          stamp = rb"Built \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ for x86_64-pc-windows-gnu"
+          stamp = rb"Built \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ for x86_64-pc-windows-msvc"
           failures = []
           for program in programs:
               print(f"Running {program.name} -V", flush=True)
@@ -124,6 +134,18 @@ jobs:
                   failures.append(f"{program.name}: unexpected version output, expected {expected!r} and UTC build line")
           if failures:
               raise SystemExit("\n".join(failures))
+
+      - name: Look for Windows crash reports
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-WinEvent -FilterHashtable @{
+            LogName = 'Application'
+            Id = 1000
+            StartTime = (Get-Date).AddMinutes(-5)
+          } -ErrorAction SilentlyContinue |
+            Where-Object { $_.Message -match 'devela-spectrum-' } |
+            Format-List TimeCreated, Message
 
   collect:
     needs: [plan, build, windows]

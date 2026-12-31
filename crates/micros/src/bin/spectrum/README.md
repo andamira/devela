@@ -27,8 +27,12 @@ Publishing a GitHub release for the workspace version builds all eight packages
 and attaches them with `SHA256SUMS`. Run the manual workflow first to test a release.
 
 Local builds need Bash, Python 3, Rust with each selected target installed,
-the repository ROM, and CMake for SDL3. Use x86_64 Linux for Linux and Windows
-(with MinGW-w64 and zip for Windows, X11 development headers for Linux desktop).
+the repository ROM, and CMake for SDL3. Linux desktop builds need X11 development headers.
+CI builds the Windows archive with MSVC and tests it on a separate Windows runner.
+To build it locally in Git Bash with Visual Studio C++ tools and Python on PATH, run
+`EMU_WINDOWS_TARGET=x86_64-pc-windows-msvc bash tools/emu-dist.sh windows`.
+On Linux the Windows target defaults to MinGW-w64. Check both programs with
+`-V` on Windows before distributing a cross-built archive.
 Build Mac packages on macOS with Xcode command line tools, or set `EMU_MAC_HOST`
 to an SSH host with these tools. A missing prerequisite fails the selection.
 Output goes to `dist/spectrum/` or `EMU_DIST_DIR`. The checksums cover the latest
