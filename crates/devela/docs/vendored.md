@@ -42,60 +42,60 @@ See the linked modifications for detailed changes.
   as part of the [`Tuple`] trait ([*modifications*][M_tupl]).
 
 [argv]: https://crates.io/crates/argv/0.1.13
-  [M_argv]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/argv.md
+  [M_argv]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/argv.md
   [`IterArgsOsRef`]: https://docs.rs/devela/latest/devela/sys/env/struct.IterArgsOsRef.html
   [`Env::args_os_ref`]: https://docs.rs/devela/latest/devela/sys/env/struct.Env.html#method.args_os_ref
 [bytehound-preload]: https://github.com/koute/bytehound/blob/77ea03c7ed90ad4f176c316cd837a77bc09aa6f3/preload/src/spin_lock.rs
-  [M_bytehound-preload]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/bytehound-preload.md
+  [M_bytehound-preload]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/bytehound-preload.md
   [`SpinLock`]: https://docs.rs/devela/latest/devela/work/sync/struct.SpinLock.html
   [`SpinLockGuard`]: https://docs.rs/devela/latest/devela/work/sync/struct.SpinLockGuard.html
 [const_list]: https://crates.io/crates/const_list/0.1.0
   [`ConstList`]: https://docs.rs/devela/latest/devela/data/layout/linked/struct.ConstList.html
 [crossbeam-utils]: https://crates.io/crates/crossbeam-utils/0.8.21
-  [M_crossbeam-utils]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/crossbeam-utils.md
+  [M_crossbeam-utils]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/crossbeam-utils.md
   [`CacheAlign`]: https://docs.rs/devela/latest/devela/sys/mem/struct.CacheAlign.html
 [etcetera]: https://crates.io/crates/etcetera/0.8.0
-  [M_etcetera]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/etcetera.md
+  [M_etcetera]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/etcetera.md
   [`AppPaths`]: https://docs.rs/devela/latest/devela/sys/fs/app/trait.AppPaths.html
 [fmtor]: https://crates.io/crates/fmtor/0.1.2
   [`fmt_or`]: https://docs.rs/devela/latest/devela/code/result/trait.OptionExt.html#tymethod.fmt_or
   [`fmt_or_else`]: https://docs.rs/devela/latest/devela/code/result/trait.OptionExt.html#tymethod.fmt_or_else
   [`fmt_or_empty`]: https://docs.rs/devela/latest/devela/code/result/trait.OptionExt.html#tymethod.fmt_or_empty
 [rustc_hash]: https://crates.io/crates/rustc-hash/2.1.3
-  [M_rustc-hash]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/rustc-hash.md
+  [M_rustc-hash]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/rustc-hash.md
   [`HasherFx`]: https://docs.rs/devela/latest/devela/data/codec/hash/struct.HasherFx.html
 [macro_rules_attribute]: https://crates.io/crates/macro_rules_attribute/0.2.0
-  [M_macro_rules_attribute]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/macro_rules_attribute.md
+  [M_macro_rules_attribute]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/macro_rules_attribute.md
   [`macro_apply`]: https://docs.rs/devela/latest/devela/code/util/synth/attr.macro_apply.html
   [`macro_derive`]: https://docs.rs/devela/latest/devela/code/util/synth/attr.macro_derive.html
   [`macro_derive_with`]: https://docs.rs/devela/latest/devela/code/util/synth/attr.macro_derive_with.html
   [`macro_apply_alias!`]: https://docs.rs/devela/latest/devela/code/util/synth/macro.macro_apply_alias.html
   [`macro_derive_alias!`]: https://docs.rs/devela/latest/devela/code/util/synth/macro.macro_derive-alias.html
 [mini-alloc]: https://crates.io/crates/mini-alloc/0.9.0
-  [M_mini-alloc]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/mini-alloc.md
+  [M_mini-alloc]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/mini-alloc.md
   [`AllocWasm`]: https://docs.rs/devela/latest/devela/sys/mem/alloc/struct.AllocWasm.html
 [no_std_io]: https://crates.io/crates/no_std_io/0.6.0
 [core2]: https://crates.io/crates/core2/0.4.0
-  [M_no_std_io]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/no_std_io.md
+  [M_no_std_io]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/no_std_io.md
   [`sys::io`]: https://docs.rs/devela/latest/devela/sys/io/
 [pastey]: https://crates.io/crates/pastey/0.2.2
-  [M_pastey]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/pastey.md
+  [M_pastey]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/pastey.md
   [`paste!`]: https://docs.rs/devela/latest/devela/code/util/token/macro.paste.html
 [pollster]: https://crates.io/crates/pollster/0.3.0
-  [M_pollster]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/pollster.md
+  [M_pollster]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/pollster.md
   [`block_on`]: https://docs.rs/devela/latest/devela/work/future/trait.FutureExt.html#method.block_on
 [quickdiv]: https://crates.io/crates/quickdiv/0.1.1
-  [M_quickdiv]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/quickdiv.md
+  [M_quickdiv]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/quickdiv.md
   [`divisor!`]: https://docs.rs/devela/latest/devela/num/macro.divisor.html
 [stack_dst]: https://crates.io/crates/stack_dst/0.8.1
-  [M_stack_dst]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/stack_dst.md
+  [M_stack_dst]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/stack_dst.md
   [`data::layout::dst`]: https://docs.rs/devela/latest/devela/data/layout/dst/index.html
 [static_assertions]: https://crates.io/crates/static_assertions/1.1.0
-  [M_static_assertions]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/static_assertions.md
+  [M_static_assertions]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/static_assertions.md
   [`const_assert!`]: https://docs.rs/devela/latest/devela/code/util/assert/macro.const_assert.html
   [`ConstBool`]: https://docs.rs/devela/latest/devela/num/fin/logic/trait.ConstBool.html
 [tupl]: https://crates.io/crates/tupl/0.4.0
-  [M_tupl]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/tupl.md
+  [M_tupl]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/tupl.md
   [`Tuple`]: https://docs.rs/devela/latest/devela/data/list/tuple/trait.Tuple.html
 
 ## MIT licenses
@@ -117,20 +117,20 @@ See the linked modifications for detailed changes.
   as the [`FatPtr`] struct.
 
 [crunchy]: https://crates.io/crates/crunchy/0.2.3
-  [M_crunchy]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/crunchy.md
+  [M_crunchy]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/crunchy.md
   [`unroll!`]: https://docs.rs/devela/latest/devela/code/util/synth/macro.unroll.html
 [current]: https://crates.io/crates/current/0.1.2
-  [M_current]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/current.md
+  [M_current]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/current.md
   [`Current`]: https://docs.rs/devela/latest/devela/sys/mem/struct.Current.html
   [`CurrentGuard`]: https://docs.rs/devela/latest/devela/sys/mem/struct.CurrentGuard.html
 [grapheme_machine]: https://crates.io/crates/grapheme_machine/0.2.0
-  [M_grapheme_machine]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/grapheme_machine.md
+  [M_grapheme_machine]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/grapheme_machine.md
   [`GraphemeMachine`]: https://docs.rs/devela/latest/devela/text/unicode/grapheme/struct.GraphemeMachine.html
   [`text::grapheme`]: https://docs.rs/devela/latest/devela/text/unicode/grapheme/
 [musl]: https://git.musl-libc.org/cgit/musl/tag/?h=v1.2.5
   [`Linux`]: https://docs.rs/devela/latest/devela/os/linux/struct.Linux.html
 [object-id]: https://crates.io/crates/object-id/0.1.4
-  [M_object-id]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/object-id.md
+  [M_object-id]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/object-id.md
   [`IdPin`]: https://docs.rs/devela/latest/devela/data/uid/struct.IdPin.html
   [`IdPinBox`]: https://docs.rs/devela/latest/devela/data/uid/struct.IdPinBox.html
 [rawbytes]: https://crates.io/crates/rawbytes/1.0.0
@@ -167,22 +167,22 @@ See the linked modifications for detailed changes.
   [`Xyza8b`]: https://docs.rs/devela/latest/devela/num/rand/struct.Xyza8b.html
 [agg]: https://crates.io/crates/agg/0.1.0
 [apply]: https://crates.io/crates/apply/0.3.0
-  [M_apply]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/apply.md
+  [M_apply]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/apply.md
   [`Hook`]: https://docs.rs/devela/latest/devela/code/ops/trait.Hook.html
   [`Morph`]: https://docs.rs/devela/latest/devela/code/ops/trait.Morph.html
 [blit-fonts]: https://github.com/azmr/blit-fonts
   [`Fonts::BIT_3_5`]: https://docs.rs/devela/latest/devela/media/font/struct.Fonts.html#associatedconstant.BIT_3_5
   [`Fonts::BIT_5_6`]: https://docs.rs/devela/latest/devela/media/font/struct.Fonts.html#associatedconstant.BIT_5_6
 [jiff]: https://crates.io/crates/jiff/0.2.1
-  [M_jiff]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/jiff.md
+  [M_jiff]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/jiff.md
   [`TimeDelta`]: https://docs.rs/devela/latest/devela/phys/time/struct.TimeDelta.html
 [pengyhash]: https://github.com/tinypeng/pengyhash/blob/70a23e40a2be2e784a68078213b7675055f21949/pengyhash.c
-  [M_pengyhash]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/pengy.md
+  [M_pengyhash]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/pengyhash.md
   [`HasherPengy`]: https://docs.rs/devela/latest/devela/data/codec/hash/struct.HasherPengy.html
 [size_of_trait]: https://crates.io/crates/size-of-trait/1.1.3
   [`size_of_expr!`]: https://docs.rs/devela/latest/devela/sys/mem/macro.size_of_expr.html
 [Terminus Font]: https://terminus-font.sourceforge.net/
-  [M_termivela]: https://github.com/andamira/devela/blob/main/src/_doc/vendored/termivela.md
+  [M_termivela]: https://github.com/andamira/devela/blob/main/src/_doc/reference/vendored/termivela.md
   [Termivela]: https://docs.rs/devela/latest/devela/media/font/struct.Fonts.html#termivela
 [Xabc]: https://web.archive.org/web/20140328221846/https://www.electro-tech-online.com/threads/ultra-fast-pseudorandom-number-generator-for-8-bit.124249/
   [`Xabc`]: https://docs.rs/devela/latest/devela/num/rand/struct.Xabc.html

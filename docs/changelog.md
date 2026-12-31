@@ -18,6 +18,7 @@ while making its foundations lighter and more independently usable.
 
 - msrv bump: minimum supported Rust version increased to 1.100.0.
 - modularity: introduce `boot`, untangle module dependencies, and refine feature granularity.
+- compile times: without features, devela now compiles in about 60% less time than in 0.30.
 - mathematics: add fixed-point arithmetic, mathematical sequences, and compact integer representations.
 - graphics: extend raster drawing and support GLSL-style shaders over scalar and vectorized arithmetic.
 - codecs: add allocation-free, const DEFLATE, gzip, zlib, PNG, GIF and QOI codecs.
@@ -26,8 +27,7 @@ while making its foundations lighter and more independently usable.
 - text: update to Unicode 18.0, improve grapheme segmentation, character widths, and text layout.
 - applications: expand Android integration, shared software rendering, gamepad input, and runtime timing.
 - extensions: integrate SDL3, Crossterm, CPAL, Symphonia, cosmic-text, and other optional backends.
-- emulation: introduce a ZX Spectrum 48K emulator with Z80 execution, tape loading, sound,
-  and graphical and terminal frontends.
+- emulation: introduce a ZX Spectrum 48K emulator with graphical and terminal frontends.
 
 ------------------------------------------------------------------------------
 
@@ -776,12 +776,14 @@ while making its foundations lighter and more independently usable.
 
 ##### sys::device::display
 
-- add `GilrsBackend` for standalone gamepad input.
 - add `Sdl3Backend` implementing `RunBackend` and `RunWait` with RGB8 presentation.
 - return addressed `Event`s from `Sdl3Backend` and add opt-in gamepad input.
 - accept `RGBX8` and `BGRX8` rasters in `Sdl3Backend::present`.
 - give the position of the keys in `Sdl3Backend`, the modifiers pressed on their own,
   and the characters as they are typed. Add `Sdl3Backend::set_title`.
+
+##### sys::device::gamepad
+- add `GilrsBackend` for standalone gamepad input.
 
 ##### sys::device::midi
 
