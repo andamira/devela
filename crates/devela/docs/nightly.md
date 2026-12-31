@@ -33,22 +33,19 @@ See also
 - <https://github.com/rust-lang/rust/blob/master/library/std/src/lib.rs>
 
 
-# 1.101 will be stable on [2026-12-24](https://releases.rs/docs/1.101.0/) `nightly_stable_1_101`
+# 1.101 is stable since [2026-12-24](https://releases.rs/docs/1.101.0/) `nightly_stable_1_101`
 > - <https://github.com/rust-lang/rust/milestone/151>
 > - <https://blog.rust-lang.org/2026/12/24/Rust-1.101.0>
 > - <https://github.com/rust-lang/rust/releases/tag/1.101.0>
 
 - 1.101: ` `[align(8) for RawWakerVTable](https://github.com/rust-lang/rust/pull/158186)
-- 1.101: `c`[arc_is_unique](https://github.com/rust-lang/rust/pull/163458)
 - 1.101: `c`[debug_closure_helpers](https://github.com/rust-lang/rust/pull/146099)
-- 1.101: ` `[Drop array elements in order after a partial move](https://github.com/rust-lang/rust/pull/165037)
-- 1.101: ` `[Lower `#[no_mangle]` to `#[symbol_name]`/`#[link_name]`](https://github.com/rust-lang/rust/pull/159374)
 - 1.101: `c`[exclusive_wrapper](https://github.com/rust-lang/rust/pull/163366)
 - 1.101: `c`[funnel_shifts](https://github.com/rust-lang/rust/pull/161015)
 - 1.101: `c`[optimize_attribute](https://github.com/rust-lang/rust/pull/157273)
 - 1.101: `c`[ptr_cast_slice](https://github.com/rust-lang/rust/pull/162927)
 - 1.101: `c`[slice_split_once](https://github.com/rust-lang/rust/pull/164641)
-- 1.101: `c`[unwrap_infallible](https://github.com/rust-lang/rust/pull/161712)
+- 1.101: `a`[string_into_chars](https://github.com/rust-lang/rust/pull/163816)
 - 1.101: ` `[update LLVM to 22](https://github.com/rust-lang/rust/pull/163572)
 - 1.101: `a`[vec_try_remove](https://github.com/rust-lang/rust/pull/163459)
 - 1.101: ` `[-Zembed-metadata](https://github.com/rust-lang/rust/pull/163436)
@@ -62,15 +59,18 @@ See also
 - 1.102: `c`[alignment_type](https://github.com/rust-lang/rust/pull/153261)
 - 1.102: `c`[case_ignorable, cased, titlecase](https://github.com/rust-lang/rust/pull/165434)
 - 1.102: ` `[const generic transmute min support](https://github.com/rust-lang/rust/pull/166064)
-- 1.102: `s`[feature_detection_boolean_syntax](https://github.com/rust-lang/rust/pull/165619)
+- 1.102: ` `[Drop array elements in order after a partial move](https://github.com/rust-lang/rust/pull/165037)
 - 1.102: `c`[float_bits_const](https://github.com/rust-lang/rust/pull/166421)
 - 1.102: `c`[int_from_ascii](https://github.com/rust-lang/rust/pull/163696)
+- 1.102: ` `[Lower `#[no_mangle]` to `#[symbol_name]`/`#[link_name]`](https://github.com/rust-lang/rust/pull/159374)
 - 1.102: `c`[nonzero_ops](https://github.com/rust-lang/rust/pull/164485)
 - 1.102: ` `[riscv +relax](https://github.com/rust-lang/rust/pull/164378)
 - 1.102: ` `[rustdoc:remap-path-scope](https://github.com/rust-lang/rust/pull/163895)
+- 1.102: `c`[unwrap_infallible](https://github.com/rust-lang/rust/pull/161712) (reverted on 1.101)
+- 1.102: ` `[-Znext-solver=globally](https://github.com/rust-lang/rust/pull/164209)
 
 
-# 1.103 will be stable on [2027-02-04](https://releases.rs/docs/1.103.0/) `nightly_stable_1_103`
+# 1.103 will be stable on [2027-03-18](https://releases.rs/docs/1.103.0/) `nightly_stable_1_103`
 > - <https://github.com/rust-lang/rust/milestone/156>
 <!-- > - <https://blog.rust-lang.org/2027/03/18/Rust-1.103.0> -->
 <!-- > - <https://github.com/rust-lang/rust/releases/tag/1.103.0> -->
@@ -83,6 +83,7 @@ See also
 - 1.??: `F`[doc_cfg](https://github.com/rust-lang/rust/pull/150055)
         = `nightly_doc` flag
 - 1.??: `a`[allocator_ext](https://github.com/rust-lang/rust/issues/163177) from:allocator_api
+- 1.??: `a`[arc_is_unique](https://github.com/rust-lang/rust/issues/138938) (reverted on 1.101)
 - 1.??: ` `[attributes on closure & method call expr](https://github.com/rust-lang/rust/pull/159581)
 - 1.??: `c`[abort_immediate](https://github.com/rust-lang/rust/pull/160766)
 - 1.??: `c`[bool_to_result](https://github.com/rust-lang/rust/issues/142748)
@@ -92,13 +93,14 @@ See also
 - 1.??: `c`[char_case](https://github.com/rust-lang/rust/pull/166360)
 - 1.??: `c`[const_char_classify](https://github.com/rust-lang/rust/pull/138129)
         `c` `const_sockaddr_setters`
-- 1.??: ` `[core_io](https://github.com/rust-lang/rust/pull/160951) NOTE core_io_fundamentals
+- 1.??: `c`[core_io](https://github.com/rust-lang/rust/pull/160951) NOTE core_io_fundamentals
 - 1.??: `c`[cstr_display](https://github.com/rust-lang/rust/pull/163711)
 - 1.??: `c`[derive_coerce_pointee](https://github.com/rust-lang/rust/pull/133820)
 - 1.??: ` `[diagnostic::on_unknown](https://github.com/rust-lang/rust/pull/163636)
 - 1.??: `c`[disjoint_bitor](https://github.com/rust-lang/rust/pull/165009)
 - 1.??: `c`[duration_millis_float](https://github.com/rust-lang/rust/pull/165566)
 - 1.??: `s`[exitcode_exit_method](https://github.com/rust-lang/rust/issues/161908)
+- 1.??: `s`[feature_detection_boolean_syntax](https://github.com/rust-lang/rust/issues/164651)
 - 1.??: ` `[flags for doctest cross compilation](https://github.com/rust-lang/rust/pull/137096)
 - 1.??: `c`[fn_align](https://github.com/rust-lang/rust/pull/140261)
 - 1.??: `c`[frontmatter](https://github.com/rust-lang/rust/pull/148051)
@@ -132,18 +134,16 @@ See also
 - 1.??: ` `[stabilize Polonius alpha](https://github.com/rust-lang/rust/pull/167995)
 - 1.??: ` `[stabilize stack-protector](https://github.com/rust-lang/rust/pull/165704)
 - 1.??: `c`[str_as_str](https://github.com/rust-lang/rust/pull/152971)
-- 1.??: `c`[string_into_chars](https://github.com/rust-lang/rust/pull/163816)
 - 1.??: `c`[supertrait_item_shadowing](https://github.com/rust-lang/rust/pull/148605)
 - 1.??: `s`[tcp_deferaccept](https://github.com/rust-lang/rust/pull/154834) NOTE: not(miri)
 - 1.??: `s`[tcp_keepalive](https://github.com/rust-lang/rust/pull/167601)
-- 1.??: `c`[unix_kill_process_group](https://github.com/rust-lang/rust/pull/166442)
+- 1.??: ` `[unix_kill_process_group](https://github.com/rust-lang/rust/pull/166442)
 - 1.??: `c`[unsafe_cell_from_mut](https://github.com/rust-lang/rust/pull/131261)
 - 1.??: `a`[vec_from_fn](https://github.com/rust-lang/rust/pull/162685)
 - 1.??: `a`[vec_repeat](https://github.com/rust-lang/rust/pull/166120)
 - 1.??: `a`[word_to_titlecase](https://github.com/rust-lang/rust/pull/166361)
 - 1.??: `c`[write_filled](https://github.com/rust-lang/rust/pull/167929) PARTOF: maybe_uninit_filled
 - 1.??: ` `[-Zinstrument-mcount](https://github.com/rust-lang/rust/pull/152122)
-- 1.??: ` `[-Znext-solver=globally](https://github.com/rust-lang/rust/pull/164209)
 
 # … may be stable even later
 

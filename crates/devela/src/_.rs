@@ -73,19 +73,29 @@
         optimize_attribute,
         ptr_cast_slice,
         slice_split_once,
-        unwrap_infallible,
     )
 )]
-#![cfg_attr(all(nightly_stable_1_101, feature = "alloc"), feature(vec_try_remove, arc_is_unique,))]
+#![cfg_attr(
+    all(nightly_stable_1_101, feature = "alloc"),
+    feature(string_into_chars, vec_try_remove,)
+)]
 // #![cfg_attr(all(nightly_stable_1_101, feature = "std"), feature())]
 //
 // `nightly_stable_1_102`: core, alloc, std:
 #![cfg_attr(
     nightly_stable_1_102,
-    feature(alignment_type, case_ignorable, float_bits_const, int_from_ascii, titlecase,)
+    feature(
+        alignment_type,
+        case_ignorable,
+        float_bits_const,
+        int_from_ascii,
+        nonzero_ops,
+        titlecase,
+        unwrap_infallible,
+    )
 )]
 // #![cfg_attr(all(nightly_stable_1_102, feature = "alloc"), feature())]
-#![cfg_attr(all(nightly_stable_1_102, feature = "std"), feature(feature_detection_boolean_syntax,))]
+// #![cfg_attr(all(nightly_stable_1_102, feature = "std"), feature())]
 //
 // `nightly_stable_1_103`: core, alloc, std:
 // #![cfg_attr(nightly_stable_1_103, feature())]
@@ -127,7 +137,6 @@
         macro_metavar_expr,
         macro_metavar_expr_concat,
         more_qualified_paths,
-        nonzero_ops,
         once_cell_get_mut,
         offset_of_enum,
         offset_of_slice,
@@ -143,10 +152,10 @@
     all(nightly_stable_later, feature = "alloc"),
     feature(
         allocator_ext, // box_new_uninit_zeroed_in,
+        arc_is_unique,
         btree_extract_if,
         new_zeroed_alloc,
         smart_pointer_map,
-        string_into_chars,
         vec_from_fn,
         vec_repeat,
         word_to_titlecase,
@@ -154,7 +163,14 @@
 )]
 #![cfg_attr(
     all(nightly_stable_later, feature = "std"),
-    feature(exitcode_exit_method, gethostname, once_wait, path_is_empty, tcp_keepalive,)
+    feature(
+        exitcode_exit_method,
+        feature_detection_boolean_syntax,
+        gethostname,
+        once_wait,
+        path_is_empty,
+        tcp_keepalive,
+    )
 )]
 #![cfg_attr(
     all(nightly_stable_later, not(miri), feature = "std"),
