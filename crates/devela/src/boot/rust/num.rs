@@ -145,6 +145,7 @@ pub(crate) mod grain_simd {
         //     @Mask as SimdMask
         // }
         _reexport! { rust: core::simd,
+            extra_flags:(nightly_simd),
             location: "num/grain/simd" => struct Simd, tag: _tags!(num),
             doc: "A SIMD vector with the shape of `[T; N]` but the operations of `T`.",
             Simd
@@ -154,16 +155,19 @@ pub(crate) mod grain_simd {
 
         // cmp
         _reexport! { rust: core::simd::cmp,
+            extra_flags:(nightly_simd),
             location: "num/grain/simd" => trait SimdOrd, tag: _tags!(num ord),
             doc: "Parallel `Ord`.",
             SimdOrd
         }
         _reexport! { rust: core::simd::cmp,
+            extra_flags:(nightly_simd),
             location: "num/grain/simd" => trait SimdPartialEq, tag: _tags!(num),
             doc: "Parallel `PartialEq`.",
             SimdPartialEq
         }
         _reexport! { rust: core::simd::cmp,
+            extra_flags:(nightly_simd),
             location: "num/grain/simd" => trait SimdPartialOrd, tag: _tags!(num ord),
             doc: "Parallel PartialOrd.",
             SimdPartialOrd
@@ -171,16 +175,19 @@ pub(crate) mod grain_simd {
 
         // num
         _reexport! { rust: core::simd::num,
+            extra_flags:(nightly_simd),
             location: "num/grain/simd" => trait SimdFloat, tag: _tags!(num),
             doc: "Operations on SIMD vectors of floats.",
             SimdFloat
         }
         _reexport! { rust: core::simd::num,
+            extra_flags:(nightly_simd),
             location: "num/grain/simd" => trait SimdInt, tag: _tags!(num),
             doc: "Operations on SIMD vectors of signed integers.",
             SimdInt
         }
         _reexport! { rust: core::simd::num,
+            extra_flags:(nightly_simd),
             location: "num/grain/simd" => trait SimdUint, tag: _tags!(num),
             doc: "Operations on SIMD vectors of unsigned integers.",
             SimdUint
@@ -188,11 +195,13 @@ pub(crate) mod grain_simd {
 
         // ptr
         _reexport! { rust: core::simd::ptr,
+            extra_flags:(nightly_simd),
             location: "num/grain/simd" => trait SimdConstPtr, tag: _tags!(num lifetime),
             doc: "Operations on SIMD vectors of constant pointers.",
             SimdConstPtr
         }
         _reexport! { rust: core::simd::ptr,
+            extra_flags:(nightly_simd),
             location: "num/grain/simd" => trait SimdMutPtr, tag: _tags!(num lifetime),
             doc: "Operations on SIMD vectors of mutable pointers.",
             SimdMutPtr

@@ -136,6 +136,7 @@ macro_rules! _impl_ratio_prim {
         }]
         #[doc = _DOC_RATIO!()]
         #[cfg($gate)]
+        #[cfg_attr(nightly_doc, doc(cfg($gate)))]
         pub type $Name = Ratio<$N, $D>;
 
         _impl_init! { Self::ZERO => $Name }

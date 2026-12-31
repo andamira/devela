@@ -4,6 +4,7 @@
 
 crate::buffer_ring!(
     #[doc = crate::_tags!(data_structure)]
+    #[cfg_attr(nightly_doc, doc(cfg(any(feature = "buffer", feature = "event"))))]
     /// A fixed-capacity ring buffer using `u8` indices.
     #[doc = crate::_doc_meta!{
         location("data/layout/buffer", struct BufferRingU8),

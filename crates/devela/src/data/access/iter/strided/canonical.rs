@@ -4,6 +4,7 @@
 
 crate::iter_strided! {
     #[doc = crate::_tags!(iterator)]
+    #[cfg_attr(nightly_doc, doc(cfg(any(feature = "strided", feature = "table"))))]
     /// Iterates over a slice using an affine index progression.
     #[doc = crate::_doc_meta!{
         location("data/access/iter", struct StridedIter),
@@ -40,6 +41,7 @@ crate::iter_strided! {
 
 crate::iter_strided! {
     #[doc = crate::_tags!(iterator)]
+    #[cfg_attr(nightly_doc, doc(cfg(any(feature = "strided", feature = "table"))))]
     /// Iterates mutably over a slice using an affine index progression.
     #[doc = crate::_doc_meta!{
         location("data/access/iter", struct StridedIterMut),
