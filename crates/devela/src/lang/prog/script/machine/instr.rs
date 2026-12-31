@@ -8,8 +8,10 @@ use crate::{ConstInit, ScriptCallId, Value64};
 /// An operation executed by a [`ScriptMachine`][crate::ScriptMachine].
 #[doc = crate::_doc_meta!{
     location("lang/prog/script/machine"),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(ScriptOp = 12|96; niche Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(ScriptOp = 16|128; niche Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(ScriptOp = 16|128; niche Option),
 }]

@@ -105,6 +105,11 @@ while making its foundations lighter and more independently usable.
 - add missing size assertions to the documentation metadata of public types.
 - fix size assertions of the app paths, `IterArgsOsRef` and `TermLinuxRestore` on Windows,
   32-bit x86 and other platforms.
+- fix size assertions on the 32-bit targets that align `u64` to 8 bytes, like ARM, wasm and
+  Windows, with the new `target_u64_align4` cfg alias.
+- fix size assertions of `MemHedgeCtrl` on ARM, `LinuxStat` on 32-bit x86 Windows
+  and `ExitStatusError` on `wasm32`.
+- fix compilation of `sleep4!` without `std` on targets without Linux syscalls.
 - name the `_docs_examples` feature in the title of the example tag.
 - fix compilation of `work` on targets without 8-bit atomics, like AVR and MSP430.
 - exclude the Linux definitions on 16-bit targets, so that `aller` compiles there.

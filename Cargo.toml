@@ -346,6 +346,7 @@ check-cfg = [ # Allowed configuration flags:
 	"cfg(any_target_arch_linux)", # target_arch = x86_64 | x86 | arm | aarch64 | riscv32 | riscv64
 	"cfg(any_target_arch_riscv)", # target_arch = riscv32 | riscv64
 	"cfg(linux_syscall_target)", # supported Linux arch + target_os = linux | none
+	"cfg(target_u64_align4)", # target_arch = x86, except on windows and uefi
 	#
 	# devela_macros diagnostic policy flags:
 	# --------------------------------------------------------------------------

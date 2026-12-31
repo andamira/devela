@@ -45,8 +45,10 @@ pub struct TimeSplit<Y, MO, D, H, M, S, MS, US, NS> {
 /// A time split from years to nanoseconds, normalized *(152b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitNorm),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(TimeSplitNorm = 20|160; niche !Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(TimeSplitNorm = 24|192; niche !Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(TimeSplitNorm = 24|192; niche !Option),
 }]
@@ -62,8 +64,10 @@ pub type TimeSplitYearDay<Y, MO, D> = TimeSplit<Y, MO, D, (), (), (), (), (), ()
 /// A time split from years to days, normalized *(80b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitYearDayNorm),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(TimeSplitYearDayNorm = 12|96; niche !Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(TimeSplitYearDayNorm = 16|128; niche !Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(TimeSplitYearDayNorm = 16|128; niche !Option),
 }]
@@ -96,8 +100,10 @@ pub type TimeSplitHourSec<H, M, S> = TimeSplit<(), (), (), H, M, S, (), (), ()>;
 /// A time split from hours to seconds, normalized *(80b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitHourSecNorm),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(TimeSplitHourSecNorm = 12|96; niche !Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(TimeSplitHourSecNorm = 16|128; niche !Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(TimeSplitHourSecNorm = 16|128; niche !Option),
 }]

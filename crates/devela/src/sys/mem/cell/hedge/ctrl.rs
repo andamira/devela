@@ -10,8 +10,10 @@ use crate::{MemHedgeError, MemHedgeState};
 /// Shared control plane for one hedged read request at a time.
 #[doc = crate::_doc_meta!{
     location("sys/mem/cell", struct MemHedgeCtrl),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", not(target_arch = "arm")))]
     test_size_of(MemHedgeCtrl = 256|2048; niche !Option),
+    #[cfg(target_arch = "arm")]
+    test_size_of(MemHedgeCtrl = 128|1024; niche !Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(MemHedgeCtrl = 512|4096; niche !Option),
 }]

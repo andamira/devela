@@ -8,8 +8,10 @@ use crate::{TermColor, TermColors, TermStyle, Termel};
 /// Reusable terminal style and colors for constructing elements.
 #[doc = crate::_doc_meta!{
     location("sys/os/term/grid", struct TermPen),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(TermPen<devela::TermStyle, devela::TermColors> = 12|96),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(TermPen<devela::TermStyle, devela::TermColors> = 16|128),
     #[cfg(target_pointer_width = "64")]
     test_size_of(TermPen<devela::TermStyle, devela::TermColors> = 16|128),
 }]

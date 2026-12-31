@@ -9,10 +9,14 @@ use crate::{WebEventKey, WebEventMouse, WebEventPointer, WebEventWheel};
 /// Pollable ingress queue for normalized web events.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", struct WebEventIngress),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(WebEventIngress<0> = 8|64),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(WebEventIngress<0> = 16|128),
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(WebEventIngress<1> = 68|544; niche Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(WebEventIngress<1> = 80|640; niche Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(WebEventIngress<0> = 16|128),
     #[cfg(target_pointer_width = "64")]

@@ -9,8 +9,10 @@ use crate::{c_void, impl_trait};
 /// Additional information about a signal.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/process", struct LinuxSiginfo),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(LinuxSiginfo = 40|320; niche !Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(LinuxSiginfo = 48|384; niche !Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(LinuxSiginfo = 48|384; niche !Option),
 }]

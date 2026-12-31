@@ -11,10 +11,14 @@ use crate::{BufferRingU8, ConstInit, Event, MismatchedCapacity};
 /// A fixed-capacity FIFO queue for [`Event`].
 #[doc = crate::_doc_meta!{
     location("ui/event", struct EventQueue),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(EventQueue<1> = 64|512; niche Option),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(EventQueue<1> = 72|576; niche Option),
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(EventQueue<4> = 244|1952; niche Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(EventQueue<4> = 264|2112; niche Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(EventQueue<1> = 72|576; niche Option),
     #[cfg(target_pointer_width = "64")]

@@ -8,7 +8,10 @@ use crate::{ExitStatus, impl_trait};
 /// Indicates that a process terminated unsuccessfully.
 #[doc = crate::_doc_meta!{
     location("work/exec/process", struct ExitStatusError),
-    test_size_of(ExitStatusError = 4|32; niche !Option)
+    #[cfg(not(target_arch = "wasm32"))]
+    test_size_of(ExitStatusError = 4|32; niche !Option),
+    #[cfg(target_arch = "wasm32")]
+    test_size_of(ExitStatusError = 0; niche !Option),
 }]
 /// This type is a stable placeholder for the unstable standard library's
 /// [`ExitStatusError`](https://doc.rust-lang.org/std/process/struct.ExitStatusError.html)

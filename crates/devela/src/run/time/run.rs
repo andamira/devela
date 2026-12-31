@@ -8,8 +8,10 @@ use crate::{RunCycle, RunPhase, RuntimeTick};
 /// A handle to the live execution context of a running system.
 #[doc = crate::_doc_meta!{
     location("run/time", struct Runtime),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(Runtime<()> = 12|96; niche Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(Runtime<()> = 16|128; niche Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(Runtime<()> = 16|128; niche Option),
 }]

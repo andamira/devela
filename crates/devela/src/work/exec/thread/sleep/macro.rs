@@ -95,9 +95,10 @@ macro_rules! sleep4· {
     };
 }
 
-#[cfg(any(
-    feature = "std",
-    all(feature = "linux", feature = "time", not(feature = "std"), not(miri))
-))]
+#[cfg(feature = "std")]
+#[doc(inline)]
+pub use sleep4· as sleep4;
+#[cfg(feature = "time")]
+#[crate::macro_apply(crate::_linux_syscall_not_std)]
 #[doc(inline)]
 pub use sleep4· as sleep4;

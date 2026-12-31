@@ -29,8 +29,10 @@ crate::set! {
 /// Frame-local visual record for a UI identity.
 #[doc = crate::_doc_meta! {
     location("ui/view", struct UiView),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(UiView = 28|224; niche Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(UiView = 32|256; niche Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(UiView = 32|256; niche Option),
 }]

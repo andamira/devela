@@ -15,8 +15,10 @@ use crate::{
 /// A fully-typed event with optional timing and metadata.
 #[doc = crate::_doc_meta!{
     location("ui/event", struct Event),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(Event = 60|480; niche Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(Event = 64|512; niche Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(Event = 64|512; niche Option),
 }]

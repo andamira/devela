@@ -130,8 +130,10 @@ impl<'a, 'glyphs, T> IteratorFused for FontBitmapPixelIter<'a, 'glyphs, T> where
 /// One set pixel produced while rendering monochrome bitmap text.
 #[doc = crate::_doc_meta!{
     location("media/font", struct FontBitmapPixel),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(FontBitmapPixel = 28|224; niche Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(FontBitmapPixel = 32|256; niche Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(FontBitmapPixel = 32|256; niche Option),
 }]

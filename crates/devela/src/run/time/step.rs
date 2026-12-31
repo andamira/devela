@@ -8,8 +8,10 @@ use crate::{RunPhase, RuntimeTick};
 /// A per-step snapshot passed to app logic.
 #[doc = crate::_doc_meta!{
     location("run/time", struct RunStep),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(RunStep<'_, ()> = 20|160; niche Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(RunStep<'_, ()> = 24|192; niche Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(RunStep<'_, ()> = 32|256; niche Option),
 }]

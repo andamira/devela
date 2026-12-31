@@ -8,8 +8,10 @@ use crate::{RunPhase, RunStep, RuntimeTick};
 /// A per-frame snapshot passed to rendering or other backend-facing work.
 #[doc = crate::_doc_meta!{
     location("run/time", struct RunFrame),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(RunFrame = 20|160; niche Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(RunFrame = 24|192; niche Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(RunFrame = 32|256; niche Option),
 }]

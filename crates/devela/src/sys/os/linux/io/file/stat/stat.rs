@@ -52,9 +52,9 @@ pub enum LinuxFileType {
     location("sys/os/linux/io", struct LinuxStat),
     #[cfg(target_arch = "x86_64")]
     test_size_of(LinuxStat = 144|1152),
-    #[cfg(target_arch = "x86")]
+    #[cfg(all(target_arch = "x86", target_u64_align4))]
     test_size_of(LinuxStat = 96|768),
-    #[cfg(target_arch = "arm")]
+    #[cfg(any(target_arch = "arm", all(target_arch = "x86", not(target_u64_align4))))]
     test_size_of(LinuxStat = 104|832),
     #[cfg(not(any(target_arch = "x86_64", target_arch = "x86", target_arch = "arm")))]
     test_size_of(LinuxStat = 128|1024),

@@ -63,10 +63,11 @@ fn module_aliases(aliases: &mut Vec<&'static str>) {
     }
 }
 
-// 3
+// 4
 // any_target_arch_linux
 // any_target_arch_riscv
 // linux_syscall_target
+// target_u64_align4
 fn target_aliases(aliases: &mut Vec<&'static str>) {
     let arch = var("CARGO_CFG_TARGET_ARCH").unwrap();
     let os = var("CARGO_CFG_TARGET_OS").unwrap();
@@ -82,5 +83,9 @@ fn target_aliases(aliases: &mut Vec<&'static str>) {
     }
     if linux_arch && matches!(os.as_str(), "linux" | "none") {
         new_alias(aliases, "linux_syscall_target");
+    }
+    // The System V ABI of x86 aligns 64-bit integers to 4 bytes, and the other 32-bit ABIs to 8.
+    if arch == "x86" && !matches!(os.as_str(), "windows" | "uefi") {
+        new_alias(aliases, "target_u64_align4");
     }
 }

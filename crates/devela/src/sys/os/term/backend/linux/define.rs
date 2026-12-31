@@ -38,10 +38,14 @@ const TERM_INPUT_BUF_CAP: usize = 64;
     #[cfg(all(feature = "time", feature = "event", feature = "cap", target_pointer_width = "64"))]
     test_size_of(TermLinux = 416|3328),
 
-    #[cfg(all(not(feature = "time"), feature = "event", feature = "cap", target_pointer_width = "32"))]
+    #[cfg(all(not(feature = "time"), feature = "event", feature = "cap", target_pointer_width = "32", target_u64_align4))]
     test_size_of(TermLinux = 388|3104),
-    #[cfg(all(feature = "time", feature = "event", feature = "cap", target_pointer_width = "32"))]
+    #[cfg(all(not(feature = "time"), feature = "event", feature = "cap", target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(TermLinux = 408|3264),
+    #[cfg(all(feature = "time", feature = "event", feature = "cap", target_pointer_width = "32", target_u64_align4))]
     test_size_of(TermLinux = 396|3168),
+    #[cfg(all(feature = "time", feature = "event", feature = "cap", target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(TermLinux = 416|3328),
 }]
 /// Owns terminal input parsing, scoped session control, cached terminal and
 /// runtime capabilities, and the last known terminal size over the lower-level

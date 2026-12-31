@@ -8,8 +8,10 @@ use crate::{InfallibleResult, NotEnoughElements, RandQualities, RandTry};
 /// A test-friendly random source backed by a fixed sequence.
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct RandFake),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
     test_size_of(RandFake<4> = 36; niche !Option),
+    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
+    test_size_of(RandFake<4> = 40; niche !Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(RandFake<4> = 40; niche !Option),
 }]
