@@ -33,24 +33,6 @@ See also
 - <https://github.com/rust-lang/rust/blob/master/library/std/src/lib.rs>
 
 
-# 1.101 is stable since [2026-12-24](https://releases.rs/docs/1.101.0/) `nightly_stable_1_101`
-> - <https://github.com/rust-lang/rust/milestone/151>
-> - <https://blog.rust-lang.org/2026/12/24/Rust-1.101.0>
-> - <https://github.com/rust-lang/rust/releases/tag/1.101.0>
-
-- 1.101: ` `[align(8) for RawWakerVTable](https://github.com/rust-lang/rust/pull/158186)
-- 1.101: `c`[debug_closure_helpers](https://github.com/rust-lang/rust/pull/146099)
-- 1.101: `c`[exclusive_wrapper](https://github.com/rust-lang/rust/pull/163366)
-- 1.101: `c`[funnel_shifts](https://github.com/rust-lang/rust/pull/161015)
-- 1.101: `c`[optimize_attribute](https://github.com/rust-lang/rust/pull/157273)
-- 1.101: `c`[ptr_cast_slice](https://github.com/rust-lang/rust/pull/162927)
-- 1.101: `c`[slice_split_once](https://github.com/rust-lang/rust/pull/164641)
-- 1.101: `a`[string_into_chars](https://github.com/rust-lang/rust/pull/163816)
-- 1.101: ` `[update LLVM to 22](https://github.com/rust-lang/rust/pull/163572)
-- 1.101: `a`[vec_try_remove](https://github.com/rust-lang/rust/pull/163459)
-- 1.101: ` `[-Zembed-metadata](https://github.com/rust-lang/rust/pull/163436)
-
-
 # 1.102 will be stable on [2027-02-04](https://releases.rs/docs/1.102.0/) `nightly_stable_1_102`
 > - <https://github.com/rust-lang/rust/milestone/153>
 <!-- > - <https://blog.rust-lang.org/2027/02/04/Rust-1.102.0> -->
