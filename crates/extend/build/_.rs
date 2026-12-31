@@ -5,6 +5,9 @@
 #![cfg_attr(test, allow(dead_code))]
 #![allow(unexpected_cfgs, reason = "_build_namespace std feature-gate")]
 //
+// nightly (flags)
+#![cfg_attr(nightly_doc, feature(doc_cfg))]
+//
 
 /* helpers */
 
