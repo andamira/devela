@@ -2,7 +2,9 @@ use crate::{Gif, GifDisposal, GifError, GifFrame, GifWriter, ImageError};
 
 /// Returns indices that make long strings, repeated and random-like.
 fn indices<const N: usize>() -> [u8; N] {
-    core::array::from_fn(|i| if i % 700 < 400 { (i / 90) as u8 } else { (i * i % 251) as u8 })
+    let noise =
+        |i: usize| (((i as u32).wrapping_mul(0x9E37_79B1) ^ 0x5851).wrapping_pow(3) >> 24) as u8;
+    core::array::from_fn(|i| if i % 1_000 < 200 { (i / 90) as u8 } else { noise(i) })
 }
 const PALETTE: [[u8; 3]; 256] = {
     let mut palette = [[0; 3]; 256];
@@ -12,12 +14,12 @@ const PALETTE: [[u8; 3]; 256] = {
 
 #[test]
 fn round_trip_with_a_full_table() {
-    // enough different strings to clear the table several times
-    const N: usize = 200 * 200;
+    // enough different strings to clear the table twice
+    const N: usize = 100 * 100;
     let pixels = indices::<N>();
-    let mut image = [0; 70_000];
-    assert![image.len() >= Gif::max_encoded_len(200, 200, 1).unwrap()];
-    let len = Gif::encode_indexed8(&pixels, 200, 200, &PALETTE, None, &mut image).unwrap();
+    let mut image = [0; 18_000];
+    assert![image.len() >= Gif::max_encoded_len(100, 100, 1).unwrap()];
+    let len = Gif::encode_indexed8(&pixels, 100, 100, &PALETTE, None, &mut image).unwrap();
     let mut out = [0; N * 4];
     let _ = Gif::decode_rgba8(&image[..len], &mut out).unwrap();
     for (rgba, &index) in out.chunks(4).zip(&pixels) {

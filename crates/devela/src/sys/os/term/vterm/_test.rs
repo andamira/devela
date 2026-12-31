@@ -270,7 +270,8 @@ fn modes_given_to_another_terminal() {
 /// What's rendered from a grid has to give the same grid when it's read back.
 #[test]
 fn rendered_colors_are_read_back() {
-    const N: usize = 5 * 5; // every kind of foreground with every kind of background
+    const W: usize = 2 * 25; // each of the pairs, after the one of its row
+    const H: usize = 5; // a row for each kind, as both foreground and background
     let kinds = [
         TermColor::DEFAULT,
         TermColor::indexed(1),
@@ -278,18 +279,18 @@ fn rendered_colors_are_read_back() {
         TermColor::indexed(214),
         TermColor::rgb([1, 20, 255]),
     ];
-    let blank = [TermScreenCell::<char>::BLANK; N * N];
+    let blank = [TermScreenCell::<char>::BLANK; W * H];
     let mut cells = blank;
     for (n, cell) in cells.iter_mut().enumerate() {
-        // Each row alternates its own pair of colors with all the others.
-        let i = if n % 2 == 0 { n / N } else { n % N };
+        let (row, col) = (n / W, n % W);
+        let i = if col % 2 == 0 { row * 6 } else { col / 2 };
         let style = if i % 3 == 0 { TermStyle::BOLD } else { TermStyle::INVERSE };
         *cell = cell.with_colors(TermColors::new(kinds[i % 5], kinds[i / 5])).with_style(style);
     }
-    let grid = TermGrid::new(cells, ext!(N, N)).unwrap();
-    let mut render = TermRenderer::from_buf([0; N * N * 64], N as u16, N as u16);
+    let grid = TermGrid::new(cells, ext!(W, H)).unwrap();
+    let mut render = TermRenderer::from_buf([0; W * H * 64], W as u16, H as u16);
     render.try_render_grid(&grid).unwrap();
-    let mut screen = TermScreen::new(blank, blank, ext!(N, N)).unwrap();
+    let mut screen = TermScreen::new(blank, blank, ext!(W, H)).unwrap();
     screen.feed(&mut TermOutputParser::<0>::new(), render.buffered());
     for (i, (a, b)) in grid.as_slice().iter().zip(screen.grid().as_slice()).enumerate() {
         assert_eq!((a.style(), a.colors()), (b.style(), b.colors()), "cell {i}");
