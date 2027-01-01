@@ -35,6 +35,7 @@
 ### text
 - add strict parsing: `Version::parse`, `VersionFull::parse`, `VersionParseError[Kind]`.
 - add `VersionSpelled`, for versions as projects write them, and `VersionSuffix`.
+- add `VersionSpelled::find` and `find_from`, to find versions inside text.
 
 ---
 

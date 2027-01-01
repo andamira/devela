@@ -2,7 +2,7 @@
 //! Parsing of [`Version`] and [`VersionFull`], and defines [`VersionSpelled`].
 //
 
-use crate::{AsciiSet, TextCursor, TextScanner};
+use crate::{AsciiSet, TextCursor, TextIndex, TextRange, TextScanner};
 use crate::{Version, VersionFull, is, unwrap, whilst};
 use ::core::{
     cmp::Ordering,
@@ -219,6 +219,68 @@ impl<'a> VersionSpelled<'a> {
         })
     }
 
+    /// Finds the first version in `text`, and where it is.
+    ///
+    /// See [`find_from`][Self::find_from] for what counts as one.
+    ///
+    /// # Examples
+    /// ```
+    /// use devela::{Version, VersionSpelled};
+    ///
+    /// let output = "rustc 1.101.0-nightly (abc123 2027-01-01)";
+    /// let (range, found) = VersionSpelled::find(output).unwrap();
+    /// assert_eq!(found.as_str(), "1.101.0-nightly");
+    /// assert_eq!(found.version(), Version::new(1, 101, 0));
+    /// assert_eq!((range.start.0, range.end.0), (6, 21));
+    /// ```
+    #[must_use]
+    pub const fn find(text: &'a str) -> Option<(TextRange, Self)> {
+        Self::find_from(text, TextIndex(0))
+    }
+
+    /// Finds the next version in `text` starting at the byte `from`, and where it is.
+    ///
+    /// To find the following one, pass the end of the returned range.
+    ///
+    /// A version found this way:
+    /// - has at least two numbers, and is accepted by [`parse`][Self::parse].
+    /// - doesn't follow a letter, a digit or a dot, so there's none in `x86_64`.
+    /// - has no letter right after its numbers, so there's none in `2.0GHz` or `3.12.0rc1`.
+    ///
+    /// It ends before a final dot, and its suffix ends before a `_`.
+    ///
+    /// Decimal numbers and IPv4 addresses are written like versions, and are found too.
+    ///
+    /// # Examples
+    /// ```
+    /// use devela::VersionSpelled;
+    ///
+    /// let output = "rustc 1.88.0-nightly (ddf4f6c 2025-06-26) (1.88.0.0)";
+    /// let (range, _) = VersionSpelled::find(output).unwrap();
+    /// let (_, next) = VersionSpelled::find_from(output, range.end).unwrap();
+    /// assert_eq!(next.as_str(), "1.88.0.0");
+    /// ```
+    #[must_use]
+    pub const fn find_from(text: &'a str, from: TextIndex) -> Option<(TextRange, Self)> {
+        let bytes = text.as_bytes();
+        let scanner = TextScanner::new(text);
+        let mut start = from.as_usize();
+        while start < bytes.len() {
+            let glued =
+                start > 0 && (bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'.');
+            if !glued && let Some(end) = version_end(bytes, start) {
+                let range = TextRange::from_prim(start as u32, end as u32);
+                if let Ok(version) = Self::parse(unwrap![some scanner.slice_str(range)])
+                    && version.components >= 2
+                {
+                    return Some((range, version));
+                }
+            }
+            start += 1;
+        }
+        None
+    }
+
     /// The text it was parsed from.
     #[must_use]
     pub const fn as_str(self) -> &'a str {
@@ -365,6 +427,47 @@ const fn has_leading_zero(identifier: &[u8]) -> bool {
     true
 }
 
+/// Returns where the version starting at `start` would end, if one could start there.
+const fn version_end(bytes: &[u8], start: usize) -> Option<usize> {
+    let mut end = start;
+    is! { bytes[end] == b'v', end += 1 }
+    is! { !is_digit_at(bytes, end), return None }
+    loop {
+        while is_digit_at(bytes, end) {
+            end += 1;
+        }
+        is! { end < bytes.len() && bytes[end] == b'.' && is_digit_at(bytes, end + 1), end += 1, break }
+    }
+    is! { end < bytes.len() && bytes[end].is_ascii_alphabetic(), return None }
+    if end < bytes.len() && matches!(bytes[end], b'-' | b'_') {
+        end = identifiers_end(bytes, end);
+    }
+    if end < bytes.len() && bytes[end] == b'+' {
+        end = identifiers_end(bytes, end);
+    }
+    Some(end)
+}
+/// Returns the end of the identifiers after the separator at `at`,
+/// or `at` if there are none.
+const fn identifiers_end(bytes: &[u8], at: usize) -> usize {
+    let mut end = at;
+    // each turn takes a separator and the identifier after it
+    while is_identifier_at(bytes, end + 1) {
+        end += 1;
+        while is_identifier_at(bytes, end) {
+            end += 1;
+        }
+        is! { !(end < bytes.len() && bytes[end] == b'.'), break }
+    }
+    end
+}
+const fn is_digit_at(bytes: &[u8], at: usize) -> bool {
+    at < bytes.len() && bytes[at].is_ascii_digit()
+}
+const fn is_identifier_at(bytes: &[u8], at: usize) -> bool {
+    at < bytes.len() && IDENTIFIER.contains_byte(bytes[at])
+}
+
 #[cfg(test)]
 mod _test {
     use super::VersionParseErrorKind as K;
@@ -453,6 +556,41 @@ mod _test {
             assert!(pair[0].cmp_as(pair[1], VersionSuffix::Revision).is_lt(), "{pair:?}");
             assert!(pair[1].cmp_as(pair[0], VersionSuffix::Revision).is_gt(), "{pair:?}");
         }
+    }
+    #[test]
+    #[cfg(feature = "std")]
+    fn versions_inside_other_text() {
+        use crate::{TextIndex, VersionSpelled};
+        fn all(text: &str) -> std::vec::Vec<&str> {
+            let (mut found, mut from) = (std::vec::Vec::new(), TextIndex(0));
+            while let Some((range, version)) = VersionSpelled::find_from(text, from) {
+                assert_eq!(&text[range.start.as_usize()..range.end.as_usize()], version.as_str());
+                found.push(version.as_str());
+                from = range.end;
+            }
+            found
+        }
+        for (text, expected) in [
+            ("cargo 1.100.1 (abc123 2026-01-01)", &["1.100.1"][..]),
+            ("gcc (crosstool-NG esp-14.2.0_20241119) 14.2.0", &["14.2.0_20241119", "14.2.0"]),
+            ("clang version 19.1.2 (esp-19.1.2_20250225)", &["19.1.2", "19.1.2_20250225"]),
+            ("Open On-Chip Debugger v0.12.0-esp32-20241016", &["v0.12.0-esp32-20241016"]),
+            ("ESP-IDF v5.5-dev-1234-gabcdef-dirty", &["v5.5-dev-1234-gabcdef-dirty"]),
+            ("git version 2.43.0.windows.1", &["2.43.0"]),
+            ("Use 1.101. Or 1.2.3-rc.1.", &["1.101", "1.2.3-rc.1"]),
+            ("libfoo-1.2+build.5, tool_3.4", &["1.2+build.5", "3.4"]),
+            ("1.2.3- and 4.5+", &["1.2.3", "4.5"]),
+            ("ping 127.0.0.1 took 0.5 ms", &["127.0.0.1", "0.5"]),
+            ("x86_64 i686 2027-01-01 2.0GHz 3.12.0rc1 rev1.2 a.1.2", &[]),
+            ("1.2.3.4.5 1.0.20241016 v 7 .", &[]),
+            ("é 1.0 — 2.0é", &["1.0", "2.0"]),
+            ("", &[]),
+        ] {
+            assert_eq!(all(text), expected, "{text:?}");
+        }
+        assert_eq!(VersionSpelled::find_from("1.0", TextIndex(9)), None);
+        // starting in the middle of one doesn't find its tail
+        assert_eq!(VersionSpelled::find_from("10.2.3", TextIndex(1)), None);
     }
     #[test]
     fn core_only_and_const() {
