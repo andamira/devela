@@ -14,10 +14,12 @@ use super::{
     volume::Volume,
 };
 use Spectrum48Frontend as Frontend;
-use devela::is;
+use devela::{BuildInfo, build_info, is};
 use devela_micros::{
     ComputerSpectrum48 as S, Spectrum48Host, Spectrum48Machine, SpectrumTape, SpectrumUlaOut,
 };
+
+const BUILD: BuildInfo = build_info!();
 
 #[doc = crate::_tags!(runtime)]
 /// Presents the emulator in some platform.
@@ -268,12 +270,7 @@ fn start<F: Frontend>(name: &str, front: &mut F) -> Result<(), String> {
     let request = Request::parse(&args, front);
     let text = match request.map_err(|error| format!("{error}\nTry {name} --help"))? {
         Request::Run(o) => return is![o.boot, boot(&o, front), open(&o, front)],
-        Request::Version => format!(
-            "{name} {}\nBuilt {} for {}\n",
-            env!("CARGO_PKG_VERSION"),
-            env!("EMU_BUILD_STAMP"),
-            env!("EMU_TARGET"),
-        ),
+        Request::Version => format!("{name} {}\n{}\n", BUILD.version, BUILD.stamps()),
         Request::Help => {
             let styled = host::is_terminal() && host::variable("NO_COLOR").is_none();
             help::<F>(name, is![styled, ["\x1b[1m", "\x1b[0m"], [""; 2]])

@@ -213,6 +213,17 @@ impl BuildStamp {
     const fn from_parts((unix, utc): StampParts) -> Self {
         Self { unix, utc }
     }
+
+    /// Returns the date part, e.g. `2023-11-14`.
+    #[must_use]
+    pub const fn date(&self) -> &'static str {
+        self.utc.split_at(10).0
+    }
+    /// Returns the time part, e.g. `22:13:20Z`.
+    #[must_use]
+    pub const fn time(&self) -> &'static str {
+        self.utc.split_at(11).1
+    }
 }
 
 impl Display for BuildStamp {
@@ -250,6 +261,8 @@ mod _test {
              Commit b1b9bf712345 2023-11-14T22:13:20Z (modified)\n\
              Built 2023-11-14T22:13:20Z for triple"
         );
+        assert_eq!(full.built.date(), "2023-11-14");
+        assert_eq!(full.built.time(), "22:13:20Z");
         let bare = BuildInfo::__new("pkg", None, "1.0.0", None, (built, None));
         assert_eq!(format!("{bare}"), "pkg 1.0.0\nBuilt 2023-11-14T22:13:20Z");
     }

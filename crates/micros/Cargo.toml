@@ -130,6 +130,7 @@ emu = ["devela/event", "devela/float", "devela/run"]
 	# the program around the emulator, for terminals and windows. It needs `std` or Linux
 	emu_app = [
 		"emu", "alloc",
+		"devela/build", # code: build_info!
 		"devela/base64", "devela/braille", "devela/unitile", "devela/zlib", # data
 		"devela/color", "devela/dvbf", "devela/image", "devela/png", "devela/pnm", "devela/wav", # media
 		"devela/control", # run

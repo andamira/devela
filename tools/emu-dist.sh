@@ -86,6 +86,14 @@ unset CARGO_ENCODED_RUSTFLAGS
 export RUSTFLAGS=''
 mac_host=${EMU_MAC_HOST:-${SUDOKA_MAC_HOST:-}}
 
+# The same commit for every package, also where the sources travel without git.
+if [[ -z ${DEVELA_BUILD_COMMIT:-} ]] && commit=$(git rev-parse --verify -q HEAD); then
+	export DEVELA_BUILD_COMMIT=$commit
+	export DEVELA_BUILD_COMMIT_EPOCH=$(git log -1 --no-show-signature --format=%ct)
+	export DEVELA_BUILD_MODIFIED=false
+	[[ -z $(git status --porcelain) ]] || DEVELA_BUILD_MODIFIED=true
+fi
+
 # Send the working tree, including local edits. Only the archives come back.
 remote_mac() {
 	local sources=(Cargo.toml .cargo/config.toml crates tools/emu-dist.sh LICENSE-APACHE LICENSE-MIT)
@@ -100,6 +108,9 @@ remote_mac() {
 			trap \"rm -rf \\\"\$work\\\"\" EXIT
 			cd \"\$work\"
 			tar -xf -
+			DEVELA_BUILD_COMMIT=${DEVELA_BUILD_COMMIT:-} \
+			DEVELA_BUILD_COMMIT_EPOCH=${DEVELA_BUILD_COMMIT_EPOCH:-} \
+			DEVELA_BUILD_MODIFIED=${DEVELA_BUILD_MODIFIED:-} \
 			bash tools/emu-dist.sh $1 </dev/null >&2
 			cd dist/spectrum
 			tar -cf - *.tar.gz
@@ -128,7 +139,7 @@ build() {
 	if [[ $host == "$target" && $target != *windows* || ($host == x86_64-unknown-linux-* && $target == x86_64-unknown-*) ]]; then
 		output=$("$built" -V)
 		echo "$output"
-		[[ $output == "$bin $version"$'\nBuilt '*"Z for $target" ]] ||
+		[[ $output == "$bin $version"$'\n'*'Built '*"Z for $target" ]] ||
 			{ echo "Unexpected version for $bin" >&2; exit 1; }
 	fi
 	cp "$built" "$dir/$bin$exe"
