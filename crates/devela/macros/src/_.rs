@@ -9,6 +9,8 @@
 //
 // TOC
 // - helpers
+// - build:
+//   - __build_parts
 // - compile:
 //   - cif
 //   - compile
@@ -53,6 +55,18 @@ extern crate self as devela_macros;
 use proc_macro::TokenStream as TS;
 use std::collections::HashSet;
 
+// NOTE: manually imports the Build namespace from devela, as the build script does.
+macro_rules! _TAG_NAMESPACE {
+    () => {
+        ""
+    };
+}
+use _TAG_NAMESPACE;
+#[allow(dead_code, unexpected_cfgs)]
+#[path = "../build/_build_namespace.rs"] // SYMLINK TO /src/code/build/namespace.rs
+mod _build_namespace;
+use _build_namespace::Build;
+
 #[path = "bodies/_.rs"]
 mod bodies; // Proc-macros bodies
 #[path = "copied/_.rs"]
@@ -67,6 +81,13 @@ use {bodies::*, copied::*};
 // Allows a group of items to share the same cfg options.
 #[allow(unused_macros)] #[rustfmt::skip] macro_rules! items { ($($item:item)*) => { $($item)* }; }
 items! { #[allow(unused_imports)] use items; }
+
+/* build */
+
+#[doc(hidden)]
+/// The build-time values behind `devela::build_info!`, its intended caller.
+#[proc_macro] #[rustfmt::skip]
+pub fn __build_parts(input: TS) -> TS { body_build_parts(input) }
 
 /* compile */
 

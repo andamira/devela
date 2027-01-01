@@ -30,6 +30,7 @@
 ## Modules
 
 ### code
+- add `build_info!`, gathering `BuildInfo`, `BuildCommit` and `BuildStamp`.
 - add `VersionFull::cmp_precedence`, comparing by Semantic Versioning precedence.
 - add strict parsing: `Version::parse`, `VersionFull::parse`, `VersionParseError[Kind]`.
 - add `VersionSpelled`, for versions as projects write them, and `VersionSuffix`.

@@ -26,20 +26,25 @@ impl Build {
     /// Uses `SOURCE_DATE_EPOCH` (whole Unix seconds) when set, or the system clock.
     /// Fails for invalid input or dates outside the years 1970 through 9999.
     pub fn timestamp_utc() -> Result<String, Box<dyn std::error::Error>> {
+        let seconds = Self::timestamp_seconds()?;
+        Self::format_timestamp(seconds).ok_or_else(|| "build timestamp exceeds year 9999".into())
+    }
+
+    // Also used by `devela_macros`, which compiles this file directly.
+    pub(crate) fn timestamp_seconds() -> Result<u64, Box<dyn std::error::Error>> {
         use std::time::{SystemTime, UNIX_EPOCH};
 
-        let seconds = match env::var("SOURCE_DATE_EPOCH") {
+        Ok(match env::var("SOURCE_DATE_EPOCH") {
             Ok(value) => value.parse::<u64>()?,
             Err(env::VarError::NotPresent) => {
                 SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs()
             }
             Err(error) => return Err(error.into()),
-        };
-        Self::format_timestamp(seconds).ok_or_else(|| "build timestamp exceeds year 9999".into())
+        })
     }
 
     // Also compiled directly by build scripts, without the rest of devela.
-    fn format_timestamp(seconds: u64) -> Option<String> {
+    pub(crate) fn format_timestamp(seconds: u64) -> Option<String> {
         if seconds > 253_402_300_799 {
             return None;
         }

@@ -74,6 +74,8 @@ crate::boot::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals
         pub(crate) use super::_DOC_CODE_MODULES;
     }
     _hidden {
+        #[cfg(feature = "build")]
+        pub use super::build::_hidden::*;
         pub use super::util::_hidden::*;
     }
 }

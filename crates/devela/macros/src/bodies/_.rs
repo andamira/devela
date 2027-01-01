@@ -9,6 +9,7 @@ crate::items! {
     #[path = "shared/_.rs"]
     mod shared;
 
+    mod build_info; // __build_parts!
     mod derive; // macro_apply!, macro_derive!, macro_derive-with!
     mod compile; // cif!, compile!, compile_attr!, (compile_doc!)
     mod enumint; // enumint!
@@ -19,6 +20,7 @@ crate::items! {
     mod repeat; // repeat!
 
     pub(crate) use {
+        build_info::*,
         derive::*,
         compile::*,
         enumint::*,

@@ -8,11 +8,17 @@
 crate::mods_in! {
     #[cfg(feature = "std")]
     mod namespace; // Build
+    mod info; // build_info!, BuildInfo, BuildCommit, BuildStamp
     // mod _util;
 }
-crate::mods_out! { // _mods
+crate::mods_out! { // _mods, _hidden
     _mods {
-    #[cfg(feature = "std")]
+        pub use super::info::{BuildCommit, BuildInfo, BuildStamp, build_info};
+        #[cfg(feature = "std")]
         pub use super::namespace::Build;
+    }
+    _hidden {
+        #[doc(hidden)]
+        pub use devela_macros::__build_parts;
     }
 }
