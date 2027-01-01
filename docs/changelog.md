@@ -32,6 +32,10 @@
 ### code
 - add `VersionFull::cmp_precedence`, comparing by Semantic Versioning precedence.
 
+### text
+- add strict parsing: `Version::parse`, `VersionFull::parse`, `VersionParseError[Kind]`.
+- add `VersionSpelled`, for versions as projects write them, and `VersionSuffix`.
+
 ---
 
 # devela_extend

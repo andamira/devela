@@ -11,6 +11,8 @@ crate::mods_in! {
 
     #[cfg(feature = "parse")]
     mod_ scanner; // TextScanner
+    #[cfg(feature = "parse")]
+    mod version; // VersionParseError[Kind], Version[Full]::parse
 }
 crate::mods_out! { // _mods, _reexports
     _mods {
@@ -19,7 +21,7 @@ crate::mods_out! { // _mods, _reexports
             error::*,
         };
         #[cfg(feature = "parse")]
-        pub use super::scanner::_all::*;
+        pub use super::{scanner::_all::*, version::*};
     }
     _reexports {
         pub use crate::boot::rust::text::parse::*;
