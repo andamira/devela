@@ -1,6 +1,9 @@
 //
 //! Parsing of [`Version`] and [`VersionFull`], and defines [`VersionSpelled`].
 //
+// These items are public through `code::source`, beside the other version types.
+// They're defined here because they depend on the scanner.
+//
 
 use crate::{AsciiSet, TextCursor, TextIndex, TextRange, TextScanner};
 use crate::{Version, VersionFull, is, unwrap, whilst};
@@ -15,7 +18,7 @@ const IDENTIFIER: AsciiSet = unwrap![some AsciiSet::ALNUM.with_byte(b'-')];
 #[doc = crate::_tags!(text parser error)]
 /// Why a version couldn't be parsed.
 #[doc = crate::_doc_meta!{
-    location("text/parse", enum VersionParseErrorKind),
+    location("code/source", enum VersionParseErrorKind),
     test_size_of(VersionParseErrorKind = 1|8; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -37,7 +40,7 @@ pub enum VersionParseErrorKind {
 #[doc = crate::_tags!(text parser error)]
 /// A version parsing failure paired with its cursor location.
 #[doc = crate::_doc_meta!{
-    location("text/parse", struct VersionParseError),
+    location("code/source", struct VersionParseError),
     test_size_of(VersionParseError = 8|64; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -127,7 +130,7 @@ impl<'a> VersionFull<'a> {
 #[doc = crate::_tags!(code)]
 /// How to read the suffix of a [`VersionSpelled`] when comparing.
 #[doc = crate::_doc_meta!{
-    location("text/parse", enum VersionSuffix),
+    location("code/source", enum VersionSuffix),
     test_size_of(VersionSuffix = 1|8; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -141,7 +144,7 @@ pub enum VersionSuffix {
 #[doc = crate::_tags!(code)]
 /// A version as a project writes it, following Semantic Versioning or not.
 #[doc = crate::_doc_meta!{
-    location("text/parse", struct VersionSpelled),
+    location("code/source", struct VersionSpelled),
     #[cfg(target_pointer_width = "32")]
     test_size_of(VersionSpelled = 36|288; niche Option),
     #[cfg(target_pointer_width = "64")]
