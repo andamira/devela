@@ -13,6 +13,8 @@ crate::mods_in! {
     mod_ scanner; // TextScanner
     #[cfg(feature = "parse")]
     pub(crate) mod version; // version parsing, re-exported only from code::source
+    #[cfg(feature = "parse")]
+    pub(crate) mod version_req; // version requirements, idem
 }
 crate::mods_out! { // _mods, _reexports
     _mods {

@@ -21,7 +21,7 @@ crate::mods_in! {
     mod location; // CodeLocation
     #[cfg(feature = "source")]
     mod span; // CodeSpan
-    mod version; // Version, VersionFull (parsing types live in text/parse/version.rs)
+    mod version; // Version, VersionFull (parsing types live in text/parse/version*.rs)
 }
 crate::mods_out! { // _mods, _reexports
     _mods {
@@ -31,6 +31,10 @@ crate::mods_out! { // _mods, _reexports
         #[cfg(feature = "parse")]
         pub use crate::text::parse::version::{
             VersionParseError, VersionParseErrorKind, VersionSpelled, VersionSuffix,
+        };
+        #[cfg(feature = "parse")]
+        pub use crate::text::parse::version_req::{
+            VersionComparator, VersionComparators, VersionOp, VersionReq,
         };
         #[cfg(feature = "source")]
         pub use super::{
