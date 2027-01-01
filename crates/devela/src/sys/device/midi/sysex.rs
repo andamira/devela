@@ -28,10 +28,10 @@ pub enum MidiSysExId {
 /// A borrowed System Exclusive payload with a validated identifier.
 #[doc = crate::_doc_meta!{
     location("sys/device/midi", struct MidiSysExRef),
-    #[cfg(target_pointerwidth = "32")]
-    test_size_of(MidiSysExRef = 4|32; niche Option),
-    #[cfg(target_pointerwidth = "64")]
+    #[cfg(target_pointer_width = "32")]
     test_size_of(MidiSysExRef = 8|64; niche Option),
+    #[cfg(target_pointer_width = "64")]
+    test_size_of(MidiSysExRef = 16|128; niche Option),
 }]
 /// Checks seven-bit data and header structure. Manufacturer assignments,
 /// message-specific lengths and checksums remain the caller's responsibility.

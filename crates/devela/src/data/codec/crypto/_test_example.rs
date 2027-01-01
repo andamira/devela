@@ -26,9 +26,9 @@ crate::digest! {
     #[doc = crate::_tags!(example crypto hash)] #[doc = "Incremental Md5 state."]
     #[doc = crate::_doc_meta!{
         location("data/codec/crypto", struct Md5),
-        #[cfg(target_pointer_width = "32")]
+        #[cfg(all(target_arch = "x86", not(target_os = "windows")))] // 4-byte aligned u64
         test_size_of(Md5 = 92|736; niche !Option),
-        #[cfg(target_pointer_width = "64")]
+        #[cfg(not(all(target_arch = "x86", not(target_os = "windows"))))]
         test_size_of(Md5 = 96|768; niche !Option),
     }]
     #[doc = _doc_example!()]
@@ -50,9 +50,9 @@ crate::digest! {
     #[doc = crate::_tags!(example crypto hash)] #[doc = "Incremental SHA-256 state."]
     #[doc = crate::_doc_meta!{
         location("data/codec/crypto", struct Sha256),
-        #[cfg(target_pointer_width = "32")]
+        #[cfg(all(target_arch = "x86", not(target_os = "windows")))] // 4-byte aligned u64
         test_size_of(Sha256 = 108|864; niche !Option),
-        #[cfg(target_pointer_width = "64")]
+        #[cfg(not(all(target_arch = "x86", not(target_os = "windows"))))]
         test_size_of(Sha256 = 112|896; niche !Option),
     }]
     #[doc = _doc_example!()]

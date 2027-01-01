@@ -60,7 +60,9 @@ type CommitParts = (&'static str, Option<StampParts>, Option<bool>);
 /// What was built, from which source, and when.
 #[doc = crate::_doc_meta!{
     location("code/build", struct BuildInfo),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_arch = "x86", not(target_os = "windows")))] // 4-byte aligned u64
+    test_size_of(BuildInfo = 76|608; niche Option),
+    #[cfg(all(target_pointer_width = "32", not(all(target_arch = "x86", not(target_os = "windows")))))]
     test_size_of(BuildInfo = 80|640; niche Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(BuildInfo = 136|1088; niche Option),
@@ -152,7 +154,9 @@ impl Display for BuildInfo {
 /// The source commit of a build.
 #[doc = crate::_doc_meta!{
     location("code/build", struct BuildCommit),
-    #[cfg(target_pointer_width = "32")]
+    #[cfg(all(target_arch = "x86", not(target_os = "windows")))] // 4-byte aligned u64
+    test_size_of(BuildCommit = 28|224; niche Option),
+    #[cfg(all(target_pointer_width = "32", not(all(target_arch = "x86", not(target_os = "windows")))))]
     test_size_of(BuildCommit = 32|256; niche Option),
     #[cfg(target_pointer_width = "64")]
     test_size_of(BuildCommit = 48|384; niche Option),
