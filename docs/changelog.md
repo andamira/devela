@@ -29,6 +29,8 @@
 
 ## Modules
 
+### code
+- add `VersionFull::cmp_precedence`, comparing by Semantic Versioning precedence.
 
 ---
 
