@@ -12,7 +12,7 @@ const HEADER_LEN: usize = 12;
 /// The bytes of each table record.
 const RECORD_LEN: usize = 16;
 
-#[doc = crate::_tags!(font parser)]
+#[doc = crate::_tags!(font codec)]
 /// An OpenType or TrueType font, borrowed from its bytes.
 #[doc = crate::_doc_meta!{
     location("media/font/format/otf", struct Otf),

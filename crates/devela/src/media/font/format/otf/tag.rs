@@ -2,9 +2,9 @@
 //! Defines [`OtfTag`].
 //
 
-use crate::{Debug, FmtResult, Formatter, impl_trait, whilst};
+use crate::{Debug, FmtResult, Formatter, impl_trait, whilst, word};
 
-#[doc = crate::_tags!(font)]
+#[doc = crate::_tags!(font codec)]
 /// The four-byte name of a table or feature in an OpenType font.
 #[doc = crate::_doc_meta!{
     location("media/font/format/otf", struct OtfTag),
@@ -37,6 +37,8 @@ impl OtfTag {
         self.0
     }
 }
+
+word! { impl OtfTag([u8; 4]); }
 
 // as text, escaping what isn't printable ASCII
 impl_trait![fmt::Display for OtfTag |self, f| {

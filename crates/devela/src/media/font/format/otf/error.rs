@@ -4,7 +4,7 @@
 
 use crate::{OtfTag, impl_trait};
 
-#[doc = crate::_tags!(font parser error)]
+#[doc = crate::_tags!(font error)]
 /// Why a font couldn't be read.
 #[doc = crate::_doc_meta!{
     location("media/font/format/otf", enum OtfError),
