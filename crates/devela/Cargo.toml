@@ -108,7 +108,7 @@ targets = [ ## +std:
 ]
 
 
-[features] # 219/300 (81 remaining), 191 visible, 28 hidden
+[features] # 220/300 (80 remaining), 192 visible, 28 hidden
 # ==============================================================================
 # https://doc.rust-lang.org/cargo/reference/features.html
 
@@ -334,11 +334,11 @@ media_all = [
 
 	# doc = []
 	font = ["media", "text"]
-	font_all = ["font", "bdf", "bitfont", "dvbf"]
+	font_all = ["font", "bdf", "bitfont", "dvbf", "otf"]
 		bdf = ["font", "geom", "parse"]
 		bitfont = ["font", "geom"]
 		dvbf = ["bitfont"]
-		# otf = ["font"]
+		otf = ["font", "byte", "geom"]
 
 	visual_all = ["color", "draw", "image_all"]
 		color = ["media", "data", "float", "text"]

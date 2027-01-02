@@ -12,6 +12,7 @@ crate::mods_in! {
     mod_ bitmap; // Bitmap font data, glyph masks, views, storage and access
     // mod_ color; // Font-specific color structures
     mod_ format; // Font storage and interchange formats
+    mod glyph; // FontGlyphId
     // mod_ generate; // Procedural construction, derivation and synthesis
     // mod_ inspect; // Descriptive inspection and optional quality policies
     // mod_ metric; // Objective dimensions and placement
@@ -26,6 +27,7 @@ crate::mods_out! { // _mods
             bitmap::_all::*,
             // color::_all::*,
             format::_all::*,
+            glyph::FontGlyphId,
             // generate::_all::*,
             // inspect::_all::*,
             // metric::_all::*,

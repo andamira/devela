@@ -50,6 +50,8 @@
 
 ### media
 - add `RasterPathFill` and `RasterPathIter`, an anti-aliased filled path.
+- add the `otf` feature, so far reading the glyph data of TrueType fonts.
+- add `Otf`, `OtfTag`, `OtfError` and `FontGlyphId`.
 
 ### text
 - add `TextLineColumn`, the line and column of a byte position.

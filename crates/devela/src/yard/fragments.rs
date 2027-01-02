@@ -208,6 +208,7 @@ crate::CONST! { pub(crate),
     _DOC_MEDIA_DOC          = "Structured document layout and generation.";
     _DOC_MEDIA_DOC_PDF      = "PDF document generation.";
     _DOC_MEDIA_FONT         = "Font data, metrics, and shaping systems.";
+    _DOC_MEDIA_FONT_FORMAT_OTF = "OpenType and TrueType fonts.";
     _DOC_MEDIA_MOTION       = "Perceptual motion and temporal sequencing.";
     _DOC_MEDIA_VISUAL       = "Visual media representation and processing.";
     _DOC_MEDIA_VISUAL_COLOR = "Color models and chromatic systems.";
