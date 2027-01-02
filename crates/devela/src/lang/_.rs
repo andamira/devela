@@ -11,7 +11,7 @@
 #![cfg_attr(feature = "safe_lang", forbid(unsafe_code))]
 // docs
 crate::CONST! { pub(crate) _DOC_LANG_MODULES =
-    crate::_doc!(modules: crate; lang: prog, sem); // disc, gram, hum, repr
+    crate::_doc!(modules: crate; lang: prog, repr, sem); // disc, gram, hum
 }
 
 crate::mods_in! {
@@ -19,7 +19,7 @@ crate::mods_in! {
         mod_ gram; // Grammar machinery WIP
         mod_ hum; // Human languages WIP
     pub mod_ prog; // Programming languages
-        mod_ repr; // Representation languages WIP
+    pub mod_ repr; // Representation languages WIP
     pub mod_ sem; // semantic relations
 }
 crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals, _hidden
@@ -28,12 +28,12 @@ crate::mods_out! { // _mods, _pub_mods, _reexports, _crate_internals, _hidden
             disc::_all::*,
             gram::_all::*,
             hum::_all::*,
-            repr::_all::*,
         };
     }
     _pub_mods {
         pub use super::{
             prog::_all::*,
+            repr::_all::*,
             sem::_all::*,
         };
     }
