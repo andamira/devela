@@ -25,7 +25,8 @@
 
 ## programs
 - add `progs/devela`, the start of the `devela` binary (package `devela_tool`),
-  showing which goals declared in `.devela.toml` are ready, and the needs they miss.
+  showing which goals declared in `.devela.toml` are ready, and the needs they miss,
+  and with `msrv`, which toolchains are recent enough.
 
 
 ---

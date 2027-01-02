@@ -6,6 +6,7 @@
 
 mod config;
 mod detect;
+mod msrv;
 mod report;
 
 use config::{Config, Goal, Need, Note};
@@ -28,10 +29,14 @@ fn main() -> ExitCode {
         ["needs", goals @ ..] if !goals.iter().any(|g| g.starts_with('-')) => project()
             .and_then(|(path, config)| needs(&path, &config, goals))
             .map(|text| (text, true)),
+        ["msrv"] => project().and_then(|(path, config)| {
+            let root = path.parent().expect("a file is in a folder");
+            Ok((msrv::show(root, &config)?, true))
+        }),
         ["status", goals @ ..] if !goals.iter().any(|g| g.starts_with('-')) => {
             project().and_then(|(path, config)| status(&path, &config, goals))
         }
-        ["needs" | "status", word, ..] | [word, ..] => {
+        ["needs" | "status" | "msrv", word, ..] | [word, ..] => {
             eprintln!("devela: unexpected `{word}`. See `devela --help`.");
             return ExitCode::from(2);
         }

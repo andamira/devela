@@ -3,6 +3,12 @@
 [goal.spectrum]
 needs = ["rust-z80", "fuse"]
 
+[goal.atari]
+needs = ["rust-mos", "atari-sdk", "atari800"]
+
+[goal.esp32-s3]
+needs = ["esp", "espflash"]
+
 [goal.android]
 needs = ["cargo-ndk", "android-ndk", "adb"]
 targets = ["aarch64-linux-android"]
@@ -14,6 +20,26 @@ note = "see crates/micros/examples/computer/sinclair/spectrum48/README.md"
 [need.fuse]
 command = "fuse"
 get = "sudo apt install fuse-emulator-gtk"
+
+[need.rust-mos]
+toolchain = "rust-mos"
+note = "see crates/micros/examples/computer/atari/atari800xl/README.md"
+
+[need.atari-sdk]
+command = "mos-atari8-dos-clang"
+note = "it comes with rust-mos. Put its bin folder on PATH, or set SDKBIN for the examples"
+
+[need.atari800]
+command = "atari800"
+get = "sudo apt install atari800"
+
+[need.esp]
+toolchain = "esp"
+note = "see crates/micros/examples/board/esp32/README.md"
+
+[need.espflash]
+command = "espflash"
+get = "cargo install espflash --locked"
 
 [need.cargo-ndk]
 command = "cargo-ndk"

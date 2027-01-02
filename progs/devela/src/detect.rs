@@ -23,7 +23,7 @@ impl State {
 }
 
 /// Lines printed by a program, or why they couldn't be read.
-type Lines = Result<Vec<String>, String>;
+pub type Lines = Result<Vec<String>, String>;
 
 /// Looks for needs, asking rustup at most once for each list.
 pub struct Detector<'a> {
@@ -51,12 +51,14 @@ impl<'a> Detector<'a> {
             },
             Some(Find::Path(written)) => self.path(written),
             Some(Find::Target(name)) => {
-                let lines =
-                    self.targets.get_or_init(|| self.rustup(&["target", "list", "--installed"]));
+                let lines = self
+                    .targets
+                    .get_or_init(|| rustup(self.root, &["target", "list", "--installed"]));
                 listed(lines, "target", name, |line| line == name)
             }
             Some(Find::Toolchain(name)) => {
-                let lines = self.toolchains.get_or_init(|| self.rustup(&["toolchain", "list"]));
+                let lines =
+                    self.toolchains.get_or_init(|| rustup(self.root, &["toolchain", "list"]));
                 listed(lines, "toolchain", name, |line| is_toolchain(line, name))
             }
         }
@@ -76,17 +78,17 @@ impl<'a> Detector<'a> {
             Err(why) => State::Missing(format!("path {written} ({why})")),
         }
     }
+}
 
-    /// Runs rustup in the project, where its toolchain applies.
-    fn rustup(&self, args: &[&str]) -> Lines {
-        let out = Command::new("rustup").args(args).current_dir(self.root).output();
-        let out = out.map_err(|e| format!("can't run rustup: {e}"))?;
-        if !out.status.success() {
-            let text = String::from_utf8_lossy(&out.stderr);
-            return Err(format!("rustup: {}", text.lines().next().unwrap_or("it failed")));
-        }
-        Ok(String::from_utf8_lossy(&out.stdout).lines().map(String::from).collect())
+/// Runs rustup in a project, where its toolchain applies, and returns the lines it prints.
+pub fn rustup(root: &Path, args: &[&str]) -> Lines {
+    let out = Command::new("rustup").args(args).current_dir(root).output();
+    let out = out.map_err(|e| format!("can't run rustup: {e}"))?;
+    if !out.status.success() {
+        let text = String::from_utf8_lossy(&out.stderr);
+        return Err(format!("rustup: {}", text.lines().next().unwrap_or("it failed")));
     }
+    Ok(String::from_utf8_lossy(&out.stdout).lines().map(String::from).collect())
 }
 
 fn listed(lines: &Lines, what: &str, name: &str, is: impl Fn(&str) -> bool) -> State {
