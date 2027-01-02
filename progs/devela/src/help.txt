@@ -5,7 +5,8 @@ Usage: devela [OPTION] [COMMAND]
 Commands:
   status            Show which goals of this project are ready, and what's missing
   status GOAL...    Show all that these goals need. Fails if they aren't ready
-  needs             List the goals and needs in the .devela.toml of this project
+  needs             List the goals in the .devela.toml of this project, and their needs
+  needs GOAL...     Show how the needs of these goals are detected, and how to get them
 
 Options:
       --paths       Show where the configuration and the tools are

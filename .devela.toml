@@ -4,18 +4,16 @@
 needs = ["rust-z80", "fuse"]
 
 [goal.android]
-needs = ["rust-android-arm64", "cargo-ndk", "android-ndk", "adb"]
+needs = ["cargo-ndk", "android-ndk", "adb"]
+targets = ["aarch64-linux-android"]
 
 [need.rust-z80]
 toolchain = "rust-z80"
-get = "see crates/micros/examples/computer/sinclair/spectrum48/README.md"
+note = "see crates/micros/examples/computer/sinclair/spectrum48/README.md"
 
 [need.fuse]
 command = "fuse"
 get = "sudo apt install fuse-emulator-gtk"
-
-[need.rust-android-arm64]
-target = "aarch64-linux-android"
 
 [need.cargo-ndk]
 command = "cargo-ndk"
@@ -23,8 +21,8 @@ get = "cargo install cargo-ndk --locked"
 
 [need.android-ndk]
 path = "$ANDROID_NDK_HOME/source.properties"
-get = "see crates/devela/examples/sys/os/android/README.md"
+note = "see crates/devela/examples/sys/os/android/README.md"
 
 [need.adb]
 command = "adb"
-get = "see crates/devela/examples/sys/os/android/README.md"
+note = "see crates/devela/examples/sys/os/android/README.md"

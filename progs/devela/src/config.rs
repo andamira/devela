@@ -22,10 +22,15 @@ pub struct Need {
     pub name: String,
     /// How to detect it, if the file says so.
     pub find: Option<Find>,
-    /// How to get it: a command, or where it's explained.
+    /// The command that gets it.
     pub get: Option<String>,
+    /// Anything else to know, like where it's explained.
+    pub note: Option<String>,
 }
 impl Need {
+    fn new(name: String) -> Self {
+        Self { name, find: None, get: None, note: None }
+    }
     /// Returns how to get it, which for a Rust target doesn't have to be written.
     pub fn get(&self) -> Option<String> {
         match (&self.get, &self.find) {
@@ -47,6 +52,17 @@ pub enum Find {
     Toolchain(String),
     /// A file or a folder.
     Path(String),
+}
+impl Find {
+    /// Returns the kind of thing, and which one.
+    pub fn parts(&self) -> (&'static str, &str) {
+        match self {
+            Self::Command(s) => ("command", s),
+            Self::Target(s) => ("target", s),
+            Self::Toolchain(s) => ("toolchain", s),
+            Self::Path(s) => ("path", s),
+        }
+    }
 }
 
 /// A message about a place of the file.
@@ -110,6 +126,8 @@ impl Config {
         let mut table = Table::Top;
         // the needs that the goals name, to look for them at the end
         let mut named = Vec::new();
+        // the Rust targets that the goals name, which are needs without a table
+        let mut targets = Vec::new();
 
         while let Some(event) = reader.next()? {
             let at = reader.at();
@@ -122,7 +140,7 @@ impl Config {
                             Table::Goal
                         }
                         [kind, name] if kind == "need" => {
-                            config.needs.push(Need { name: name.clone(), find: None, get: None });
+                            config.needs.push(Need::new(name.clone()));
                             Table::Need
                         }
                         _ => {
@@ -138,13 +156,21 @@ impl Config {
                 TomlEvent::Key(key) => {
                     let value = reader.value()?;
                     match table {
-                        Table::Goal if key.decoded_eq(&["needs"]) => {
+                        Table::Goal
+                            if key.decoded_eq(&["needs"]) || key.decoded_eq(&["targets"]) =>
+                        {
                             let Value::List(list) = value else {
-                                return Err(reader.note(at, "`needs` must be a list of names"));
+                                let text =
+                                    format!("`{}` must be a list of names", key.as_written());
+                                return Err(reader.note(at, text));
                             };
                             let goal = config.goals.last_mut().expect("inside a goal");
-                            goal.needs = list.iter().map(|(name, _)| name.clone()).collect();
-                            named.extend(list);
+                            goal.needs.extend(list.iter().map(|(name, _)| name.clone()));
+                            if key.decoded_eq(&["needs"]) {
+                                named.extend(list);
+                            } else {
+                                targets.extend(list.into_iter().map(|(name, _)| name));
+                            }
                         }
                         Table::Need => {
                             let need = config.needs.last_mut().expect("inside a need");
@@ -153,7 +179,7 @@ impl Config {
                                 "target" => Some(Find::Target as _),
                                 "toolchain" => Some(Find::Toolchain as _),
                                 "path" => Some(Find::Path as _),
-                                "get" => None,
+                                "get" | "note" => None,
                                 _ => {
                                     config.ignored.push(reader.unknown(at, "key", key));
                                     continue;
@@ -164,7 +190,8 @@ impl Config {
                                 return Err(reader.note(at, text));
                             };
                             match find {
-                                None => need.get = Some(value),
+                                None if key.decoded_eq(&["get"]) => need.get = Some(value),
+                                None => need.note = Some(value),
                                 Some(_) if need.find.is_some() => {
                                     let text = "a need is detected in only one way";
                                     return Err(reader.note(at, text));
@@ -178,6 +205,12 @@ impl Config {
                 }
                 // `value` takes the rest, after their key
                 _ => {}
+            }
+        }
+        for name in targets {
+            if !config.needs.iter().any(|n| n.name == name) {
+                let find = Some(Find::Target(name.clone()));
+                config.needs.push(Need { find, ..Need::new(name) });
             }
         }
         for (name, at) in named {
@@ -268,7 +301,8 @@ mod tests {
             Need {
                 name: "fuse".into(),
                 find: Some(Find::Command("fuse".into())),
-                get: None
+                get: None,
+                note: None
             }
         );
         assert!(c.ignored.is_empty());
@@ -306,6 +340,18 @@ mod tests {
         let c = Config::read("[need.a]\ntarget = 't'\n[need.b]\ncommand = 'b'").unwrap();
         assert_eq!(c.needs[0].get().as_deref(), Some("rustup target add t"));
         assert_eq!(c.needs[1].get(), None);
+    }
+    #[test]
+    fn goals_name_targets() {
+        let c = Config::read(
+            "[goal.a]\nneeds = ['x']\ntargets = ['t', 'x']\n[goal.b]\ntargets = ['t']\n\
+             [need.x]\ncommand = 'x'\nnote = 'n'",
+        )
+        .unwrap();
+        assert_eq!(c.goals[0].needs, ["x", "t", "x"]);
+        assert_eq!(c.needs.len(), 2);
+        assert_eq!(c.needs[0].note.as_deref(), Some("n"));
+        assert_eq!(c.needs[1].find, Some(Find::Target("t".into())));
     }
     #[test]
     fn empty() {

@@ -6,9 +6,10 @@
 
 mod config;
 mod detect;
+mod report;
 
-use config::{Config, Find, Need, Note};
-use detect::{Detector, State};
+use config::{Config, Goal, Need, Note};
+use detect::Detector;
 use devela::{
     AppInfo, AppPaths, AppPathsNative, BuildInfo, Env, ExitCode, Path, PathBuf, build_info,
 };
@@ -24,7 +25,9 @@ fn main() -> ExitCode {
         [] | ["-h" | "--help" | "help"] => Ok((HELP.into(), true)),
         ["-V" | "--version"] => Ok((format!("{BUILD}\n"), true)),
         ["--paths"] => Ok((paths(), true)),
-        ["needs"] => project().map(|(_, config)| (list(&config), true)),
+        ["needs", goals @ ..] if !goals.iter().any(|g| g.starts_with('-')) => project()
+            .and_then(|(path, config)| needs(&path, &config, goals))
+            .map(|text| (text, true)),
         ["status", goals @ ..] if !goals.iter().any(|g| g.starts_with('-')) => {
             project().and_then(|(path, config)| status(&path, &config, goals))
         }
@@ -83,92 +86,53 @@ fn paths() -> String {
     out
 }
 
-/// Shows which goals are ready, and what the others miss.
-///
-/// With names, it shows all that those goals need, and whether all of them are ready.
-fn status(path: &Path, config: &Config, names: &[&str]) -> Result<(String, bool), String> {
-    if let Some(name) = names.iter().find(|n| !config.goals.iter().any(|g| g.name == **n)) {
-        return Err(format!("there's no goal `{name}` in {}", path.display()));
-    }
-    let detector = Detector::new(path.parent().expect("a file is in a folder"));
-    // only what's asked for, and each need only once
-    let asked = |goal: &str| names.is_empty() || names.contains(&goal);
-    let goals: Vec<_> = config.goals.iter().filter(|g| asked(&g.name)).collect();
-    let states: Vec<(&Need, State)> = config
-        .needs
-        .iter()
-        .filter(|need| names.is_empty() || goals.iter().any(|g| g.needs.contains(&need.name)))
-        .map(|need| (need, detector.detect(need.find.as_ref())))
-        .collect();
-
-    let (mut out, mut ready) = (String::new(), true);
-    for goal in goals {
-        let needs: Vec<_> = states.iter().filter(|(n, _)| goal.needs.contains(&n.name)).collect();
-        let found = needs.iter().filter(|(_, state)| state.is_found()).count();
-        if found == needs.len() {
-            _ = writeln!(out, "{}: ready", goal.name);
-        } else {
-            ready = false;
-            _ = writeln!(out, "{}: {found} of {}", goal.name, needs.len());
-        }
-        for (need, state) in needs {
-            show(&mut out, need, state, !names.is_empty());
-        }
-    }
-    let alone: Vec<_> = states
-        .iter()
-        .filter(|(n, state)| {
-            !state.is_found() && !config.goals.iter().any(|g| g.needs.contains(&n.name))
+/// Finds the goals with these names.
+fn goals<'a>(path: &Path, config: &'a Config, names: &[&str]) -> Result<Vec<&'a Goal>, String> {
+    let find = |name: &&str| {
+        config.goals.iter().find(|g| g.name == **name).ok_or_else(|| {
+            let all: Vec<&str> = config.goals.iter().map(|g| g.name.as_str()).collect();
+            format!("there's no goal `{name}` in {}. It has: {}", path.display(), all.join(", "))
         })
-        .collect();
-    if !alone.is_empty() {
-        out.push_str("without a goal:\n");
-        alone.iter().for_each(|(need, state)| show(&mut out, need, state, false));
-    }
-    Ok((out, ready || names.is_empty()))
+    };
+    names.iter().map(find).collect()
 }
 
-/// Writes the state of a need. The ones found are only written if `all`.
-fn show(out: &mut String, need: &Need, state: &State, all: bool) {
-    let (word, text) = match state {
-        State::Found(_) if !all => return,
-        State::Found(text) => ("found", text),
-        State::Missing(text) => ("missing", text),
-        State::Unknown(text) => ("unknown", text),
-    };
-    _ = writeln!(out, "  {}: {word}, {text}", need.name);
-    if let (false, Some(get)) = (state.is_found(), need.get()) {
-        _ = writeln!(out, "    get: {get}");
+/// Shows the goals and the needs of the project, without looking for them.
+fn needs(path: &Path, config: &Config, names: &[&str]) -> Result<String, String> {
+    if names.is_empty() {
+        return Ok(report::needs(config));
     }
+    let goals = goals(path, config, names)?;
+    Ok(report::needs_of(&goals, &needed(config, &goals)))
+}
+
+/// Shows which goals are ready, and what the others miss.
+///
+/// With names, it shows all that those goals need, and returns whether they have it.
+fn status(path: &Path, config: &Config, names: &[&str]) -> Result<(String, bool), String> {
+    let goals = goals(path, config, names)?;
+    let detector = Detector::new(path.parent().expect("a file is in a folder"));
+    let needs = if names.is_empty() {
+        config.needs.iter().collect()
+    } else {
+        needed(config, &goals)
+    };
+    let seen: Vec<_> = needs.iter().map(|n| (*n, detector.detect(n.find.as_ref()))).collect();
+    if names.is_empty() {
+        return Ok((report::status(config, &seen), true));
+    }
+    Ok((report::status_of(&goals, &seen), seen.iter().all(|(_, state)| state.is_found())))
+}
+
+/// The needs of some goals, once each.
+fn needed<'a>(config: &'a Config, goals: &[&Goal]) -> Vec<&'a Need> {
+    let needed = |need: &&Need| goals.iter().any(|g| g.needs.contains(&need.name));
+    config.needs.iter().filter(needed).collect()
 }
 
 /// Writes a note after its place, as `path:line:column`.
 fn place(path: &Path, Note { at, text }: &Note) -> String {
     format!("{}:{at}: {text}", path.display())
-}
-
-fn list(config: &Config) -> String {
-    let mut out = String::new();
-    for goal in &config.goals {
-        _ = writeln!(out, "{}: {}", goal.name, goal.needs.join(", "));
-    }
-    if !config.goals.is_empty() && !config.needs.is_empty() {
-        out.push('\n');
-    }
-    for need in &config.needs {
-        let (kind, value) = match &need.find {
-            Some(Find::Command(s)) => ("command ", s.as_str()),
-            Some(Find::Target(s)) => ("target ", s.as_str()),
-            Some(Find::Toolchain(s)) => ("toolchain ", s.as_str()),
-            Some(Find::Path(s)) => ("path ", s.as_str()),
-            None => ("no way to detect it", ""),
-        };
-        _ = writeln!(out, "{}: {kind}{value}", need.name);
-        if let Some(get) = need.get() {
-            _ = writeln!(out, "  get: {get}");
-        }
-    }
-    out
 }
 
 #[cfg(test)]
@@ -177,9 +141,9 @@ mod tests {
 
     const TEXT: &str = "
         [goal.good]\nneeds = ['here']
-        [goal.bad]\nneeds = ['here', 'gone', 'vague']
+        [goal.bad]\nneeds = ['gone', 'here', 'vague']
         [need.here]\npath = 'Cargo.toml'\nget = 'unused'
-        [need.gone]\npath = 'gone'\nget = 'make it'
+        [need.gone]\npath = 'nowhere'\nget = 'make it'\nnote = 'see it'
         [need.vague]
         [need.alone]\npath = 'alone'";
 
@@ -192,15 +156,36 @@ mod tests {
 
     #[test]
     fn status_of_all() {
-        let text = "good: ready\nbad: 1 of 3\n  gone: missing, path gone\n    get: make it\n  \
-            vague: unknown, the file doesn't say how to detect it\n\
-            without a goal:\n  alone: missing, path alone\n";
+        let text = "\
+Ready:
+  good
+
+Missing:
+  bad  1 of 3  gone, vague?
+
+Missing, without a goal:
+  alone
+
+Unknown (?):
+  the file doesn't say how to detect it
+
+To get them:
+  make it
+
+Notes:
+  gone  see it
+";
         assert_eq!(run(&[]), Ok((text.into(), true)));
     }
     #[test]
     fn status_of_some() {
-        assert_eq!(run(&["good"]), Ok(("good: ready\n  here: found, Cargo.toml\n".into(), true)));
-        assert!(!run(&["good", "bad"]).unwrap().1);
+        let text = "good: ready\n  found    here  Cargo.toml\n";
+        assert_eq!(run(&["good"]), Ok((text.into(), true)));
+        let (text, good) = run(&["bad"]).unwrap();
+        assert!(!good);
+        assert!(text.starts_with(
+            "bad: 1 of 3\n  missing  gone   path nowhere\n  found    here   Cargo.toml\n"
+        ));
         assert!(run(&["ugly"]).is_err());
     }
 }
