@@ -18,7 +18,7 @@
 
 #[cfg(feature = "unsafe_layout")]
 use crate::MemPod;
-use crate::{Boundary1d, Extent2, Position2, RasterGrid, is};
+use crate::{Boundary1d, Extent2, Position2, RasterElement, RasterGrid, is};
 
 /* typed-sample family */
 
@@ -86,6 +86,44 @@ pub trait RasterBuf: RasterView {
         let index = RasterGrid::new(self.raster_extent()).cell_index(coord)?;
         is! { index > usize::MAX as u64, return None }
         self.raster_samples_mut().get_mut(index as usize)
+    }
+    /// Repaints the cells of `elements`, with the samples returned by `paint`.
+    ///
+    /// `paint` receives each element, with its coordinates and coverage, and the
+    /// current sample of its cell. Elements outside the raster are skipped.
+    ///
+    /// # Examples
+    /// ```
+    /// use devela::{Coverage8, Extent2, RasterBuf, RasterElement, RasterFormat};
+    /// use devela::{RasterSlice, pos};
+    ///
+    /// let mut pixels = [100_u8; 4];
+    /// let size = Extent2::new([4, 1]);
+    /// let mut raster = RasterSlice::dense_mut(RasterFormat::GRAY8, size, &mut pixels).unwrap();
+    ///
+    /// let elements = [
+    ///     RasterElement::full(pos![1, 0]),
+    ///     RasterElement::new(pos![2, 0], Coverage8::new(51)),
+    ///     RasterElement::full(pos![4, 0]), // outside
+    /// ];
+    /// raster.raster_paint_elements(elements, |element, under| {
+    ///     under + element.coverage().scale_u8(200 - under)
+    /// });
+    /// assert_eq!(pixels, [100, 200, 120, 100]);
+    /// ```
+    fn raster_paint_elements(
+        &mut self,
+        elements: impl IntoIterator<Item = RasterElement>,
+        mut paint: impl FnMut(RasterElement, Self::Sample) -> Self::Sample,
+    ) where
+        Self: Sized,
+        Self::Sample: Copy,
+    {
+        for element in elements {
+            if let Some(sample) = self.raster_get_mut(element.coord()) {
+                *sample = paint(element, *sample);
+            }
+        }
     }
 }
 

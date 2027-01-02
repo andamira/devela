@@ -1,12 +1,12 @@
 //
-//! Draws a line of text with a TrueType font, saves it as a PGM image,
+//! Draws a line of colored text with a TrueType font, saves it as a PPM image,
 //! and previews it in the terminal.
 //!
 //! ```sh
-//! cargo run --release --example font_otf -F std,otf,pnm,term -- FONT.ttf "some text" 96
+//! cargo run --release --example font_otf -F std,otf,pnm,color,term -- FONT.ttf "some text" 96
 //!
 //! # alternatively:
-//! ./x rre font_otf -F std,otf,pnm,term -- FONT.ttf "some text" 96
+//! ./x rre font_otf -F std,otf,pnm,color,term -- FONT.ttf "some text" 96
 //! ```
 //!
 //! The text and the size of the em square, in pixels, are optional.
@@ -14,14 +14,20 @@
 //! The preview needs a terminal with 24-bit color, and fits in `COLUMNS`.
 //
 
-use devela::{AffineMap2, Ansi, Extent2, FontGlyphId, Otf, OtfError, Pnm};
-use devela::{RasterGrid, RasterPathFill};
+use devela::{AffineMap2, Ansi, Extent2, FontGlyphId, Otf, OtfError, Pnm, Rgb8};
+use devela::{RasterBuf, RasterFormat, RasterGrid, RasterPathFill, RasterSlice};
 use std::{env, error::Error, fs};
 
 const TEXT: &str = "¡Feliz año!";
 const PIXELS: f32 = 96.0;
-const OUT: &str = "font_otf.pgm";
+const OUT: &str = "font_otf.ppm";
 const USAGE: &str = "usage: font_otf FONT.ttf [TEXT] [PIXELS, from 1 to 1000]";
+
+const BACKGROUND: Rgb8 = Rgb8::new(20, 22, 30);
+/// The ink goes from left to right, through one pair of colors above the middle
+/// of the lowercase letters, and through another one below it.
+const UPPER: [Rgb8; 2] = [Rgb8::new(255, 196, 64), Rgb8::new(255, 72, 144)];
+const LOWER: [Rgb8; 2] = [Rgb8::new(64, 224, 208), Rgb8::new(144, 104, 255)];
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = env::args().skip(1);
@@ -50,9 +56,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// A grayscale image, white on black.
+/// An RGB image.
 struct Image {
-    gray: Vec<u8>,
+    rgb: Vec<[u8; 3]>,
     width: usize,
     height: usize,
 }
@@ -99,25 +105,33 @@ impl Image {
         }
 
         let (width, height) = (width as usize, height as usize);
-        let mut gray = vec![0; width * height];
-        for element in fill.elements() {
+        // The fill gives the coverage of each cell; its color is ours to choose.
+        let mut rgb = vec![BACKGROUND.into_array(); width * height];
+        let mut raster = RasterSlice::dense_mut(RasterFormat::RGB8, grid.extent(), &mut rgb)
+            .expect("a valid RGB8 raster");
+        let middle = (baseline - ascent * 0.3) as u32;
+        raster.raster_paint_elements(fill.elements(), |element, under| {
             let [x, y] = element.coord().dim;
-            gray[y as usize * width + x as usize] = element.coverage().get();
-        }
-        Ok(Self { gray, width, height })
+            let [left, right] = if y < middle { UPPER } else { LOWER };
+            let ink = left.mix(right, (x as usize * 255 / width) as u8);
+            Rgb8::from_array(under).mix(ink, element.coverage().get()).into_array()
+        });
+        Ok(Self { rgb, width, height })
     }
 
-    /// Writes the image to a PGM file.
+    /// Writes the image to a PPM file.
     fn save(&self, path: &str) -> Result<(), Box<dyn Error>> {
-        let mut pgm = vec![0; self.gray.len() + 32];
-        let len = Pnm::encode_p5_gray8(&self.gray, self.width, self.height, &mut pgm)?;
-        fs::write(path, &pgm[..len])?;
+        let mut ppm = vec![0; self.rgb.len() * 3 + 32];
+        let bytes = self.rgb.as_flattened();
+        let len = Pnm::encode_p6_rgb8(bytes, self.width, self.height, &mut ppm)?;
+        fs::write(path, &ppm[..len])?;
         Ok(())
     }
 
     /// Prints the image with half blocks: two rows of pixels for each line.
     fn print(&self) {
-        let pixel = |x, y| [self.gray.get(y * self.width + x).copied().unwrap_or(0); 3];
+        let background = BACKGROUND.into_array();
+        let pixel = |x, y| self.rgb.get(y * self.width + x).copied().unwrap_or(background);
         for y in (0..self.height).step_by(2) {
             for x in 0..self.width {
                 print!("{}▀", Ansi::RGB(pixel(x, y), pixel(x, y + 1)));

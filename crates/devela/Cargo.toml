@@ -772,7 +772,7 @@ path = "examples/data/id/seq.rs"
 [[example]]
 name = "font_otf"
 path = "examples/media/font/otf.rs"
-required-features = ["std", "otf", "pnm", "term"]
+required-features = ["std", "otf", "pnm", "color", "term"]
 [[example]]
 name = "draw_shader"
 path = "examples/media/visual/draw/shader.rs"

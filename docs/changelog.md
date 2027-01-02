@@ -61,6 +61,8 @@
   with decoding of its keys and strings, and skipping of values.
 
 ### media
+- add `Rgb8::mix`.
+- add `RasterBuf::raster_paint_elements`.
 - add `RasterPathFill` and `RasterPathIter`, an anti-aliased filled path.
 - add the `otf` feature, reading the characters, outlines and metrics of TrueType fonts.
 - add `Otf`, `OtfOutline`, `OtfTag`, `OtfError` and `FontGlyphId`.

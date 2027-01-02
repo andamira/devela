@@ -19,6 +19,35 @@ impl Rgb8 {
     pub const fn b(self) -> u8 { self.c[2] }
 }
 
+/// # Mixing
+impl Rgb8 {
+    /// Returns the color `amount / 255` of the way from `self` to `other`.
+    ///
+    /// An `amount` of `0` gives `self` and `255` gives `other`. With the
+    /// coverage of a cell, it blends `other` over `self`.
+    ///
+    /// It mixes the stored values, which for sRGB colors are gamma-encoded,
+    /// not proportional to light.
+    ///
+    /// # Examples
+    /// ```
+    /// use devela::Rgb8;
+    ///
+    /// let (black, orange) = (Rgb8::new(0, 0, 0), Rgb8::new(255, 128, 0));
+    /// assert_eq!(black.mix(orange, 51), Rgb8::new(51, 26, 0));
+    /// ```
+    pub const fn mix(self, other: Rgb8, amount: u8) -> Rgb8 {
+        const fn channel(a: u8, b: u8, amount: u8) -> u8 {
+            // Can't overflow: the sum of the products is at most 255 × 255.
+            let sum = a as u16 * (u8::MAX - amount) as u16 + b as u16 * amount as u16 + 128;
+            // a division by 255, rounding to the nearest
+            ((sum + (sum >> 8)) >> 8) as u8
+        }
+        let ([ar, ag, ab], [br, bg, bb]) = (self.c, other.c);
+        Rgb8::new(channel(ar, br, amount), channel(ag, bg, amount), channel(ab, bb, amount))
+    }
+}
+
 /// # General conversions
 impl Rgb8 {
     /// Creates a color from RGB bytes.
