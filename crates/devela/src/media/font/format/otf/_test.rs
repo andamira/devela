@@ -1,22 +1,38 @@
-use crate::{FontGlyphId, Otf, OtfError, OtfTag};
+use crate::{FontGlyphId, Otf, OtfError, OtfTag, whilst};
 
 /// The length of the test font.
-const LEN: usize = 158;
+const LEN: usize = 230;
 /// Where each of its tables starts.
-const HEAD: usize = 76;
-const MAXP: usize = 132;
-const LOCA: usize = 138;
-const GLYF: usize = 146;
+const HEAD: usize = 92;
+const MAXP: usize = 146;
+const LOCA: usize = 152;
+const CMAP: usize = 160;
+const GLYF: usize = 218;
+/// Where the format 4 subtable starts.
+const SEGMENTS: usize = CMAP + 12;
 
 /// A tiny font made for these tests: three glyphs, the second one blank.
-/// The glyph data is filler, not yet outlines.
+/// The glyph data is filler: outlines get tested on their own.
+///
+/// It maps `A` and `B` by a delta, and `a`, `b` and `c` through the glyph array,
+/// `b` to nothing and `c` to a glyph it doesn't have.
 const FONT: [u8; LEN] = {
     let mut font = [0; LEN];
-    put(&mut font, 0, &[0, 1, 0, 0, 0, 4]);
-    record(&mut font, 0, *b"glyf", GLYF, 12);
-    record(&mut font, 1, *b"head", HEAD, 54);
-    record(&mut font, 2, *b"loca", LOCA, 8);
-    record(&mut font, 3, *b"maxp", MAXP, 6);
+    put(&mut font, 0, &[0, 1, 0, 0, 0, 5]);
+    record(&mut font, 0, *b"cmap", CMAP, 58);
+    record(&mut font, 1, *b"glyf", GLYF, 12);
+    record(&mut font, 2, *b"head", HEAD, 54);
+    record(&mut font, 3, *b"loca", LOCA, 8);
+    record(&mut font, 4, *b"maxp", MAXP, 6);
+
+    // one subtable, for Windows Unicode, in format 4 with 3 segments
+    put16s(&mut font, CMAP, &[0, 1, 3, 1, 0, 12]);
+    put16s(&mut font, SEGMENTS, &[4, 46, 0, 6, 4, 1, 2]);
+    put16s(&mut font, SEGMENTS + 14, &[0x42, 0x63, 0xFFFF, 0]); // ends, padding
+    put16s(&mut font, SEGMENTS + 22, &[0x41, 0x61, 0xFFFF]); // starts
+    put16s(&mut font, SEGMENTS + 28, &[1_u16.wrapping_sub(0x41), 0, 1]); // deltas
+    put16s(&mut font, SEGMENTS + 34, &[0, 4, 0]); // range offsets
+    put16s(&mut font, SEGMENTS + 40, &[2, 0, 9]); // glyph array
 
     put(&mut font, HEAD + 12, &[0x5F, 0x0F, 0x3C, 0xF5]);
     put16(&mut font, HEAD + 18, 1000); // units per em
@@ -38,6 +54,9 @@ const fn put(font: &mut [u8], at: usize, bytes: &[u8]) {
 }
 const fn put16(font: &mut [u8], at: usize, value: u16) {
     put(font, at, &value.to_be_bytes());
+}
+const fn put16s(font: &mut [u8], at: usize, values: &[u16]) {
+    whilst! { i in 0..values.len(); { put16(font, at + i * 2, values[i]); }}
 }
 const fn record(font: &mut [u8], index: usize, tag: [u8; 4], offset: usize, len: usize) {
     let at = 12 + index * 16;
@@ -74,11 +93,11 @@ fn header_values() {
 #[test]
 fn tables() {
     let font = Otf::parse(&FONT).unwrap();
-    assert_eq!(font.table_count(), 4);
-    assert_eq!(font.table_tag(0), Some(OtfTag::GLYF));
-    assert_eq!(font.table_tag(4), None);
+    assert_eq!(font.table_count(), 5);
+    assert_eq!(font.table_tag(0), Some(OtfTag::CMAP));
+    assert_eq!(font.table_tag(5), None);
     assert_eq!(font.table(OtfTag::MAXP), Some(&FONT[MAXP..MAXP + 6]));
-    assert_eq!(font.table(OtfTag::new(*b"cmap")), None);
+    assert_eq!(font.table(OtfTag::new(*b"name")), None);
 }
 #[test]
 fn glyph_data() {
@@ -118,16 +137,59 @@ fn what_is_not_a_font() {
 #[test]
 fn damaged_tables() {
     use OtfError::{BadTable, MissingTable};
-    // the record of `head` is the second one
-    assert_eq!(broken(28, b"hexd"), MissingTable(OtfTag::HEAD));
-    assert_eq!(broken(36, &[0, 1, 0, 0]), BadTable(OtfTag::HEAD)); // past the end
-    assert_eq!(broken(40, &[0xFF; 4]), BadTable(OtfTag::HEAD)); // overflowing
-    assert_eq!(broken(40, &[0, 0, 0, 53]), BadTable(OtfTag::HEAD)); // too short
+    // the record of `head` is the third one
+    assert_eq!(broken(44, b"hexd"), MissingTable(OtfTag::HEAD));
+    assert_eq!(broken(52, &[0, 1, 0, 0]), BadTable(OtfTag::HEAD)); // past the end
+    assert_eq!(broken(56, &[0xFF; 4]), BadTable(OtfTag::HEAD)); // overflowing
+    assert_eq!(broken(56, &[0, 0, 0, 53]), BadTable(OtfTag::HEAD)); // too short
     assert_eq!(broken(HEAD + 12, &[0]), BadTable(OtfTag::HEAD)); // magic number
     assert_eq!(broken(HEAD + 18, &[0, 15]), BadTable(OtfTag::HEAD)); // units per em
     assert_eq!(broken(HEAD + 50, &[0, 2]), BadTable(OtfTag::HEAD)); // `loca` format
     assert_eq!(broken(MAXP + 4, &[0, 0]), BadTable(OtfTag::MAXP)); // no glyphs
     assert_eq!(broken(MAXP + 4, &[0, 4]), BadTable(OtfTag::LOCA)); // one glyph more
+}
+#[test]
+fn characters() {
+    let font = Otf::parse(&FONT).unwrap();
+    let id = |c| font.glyph_id(c).map(FontGlyphId::get);
+    assert_eq!([id('A'), id('B'), id('a')], [Some(1), Some(2), Some(2)]);
+    // between and around segments
+    assert_eq!([id('@'), id('C'), id('d'), id('z')], [None; 4]);
+    // mapped to no glyph, to one past the last, and the closing segment
+    assert_eq!([id('b'), id('c'), id('\u{FFFF}')], [None; 3]);
+    assert_eq!(id('\u{1F600}'), None);
+}
+#[test]
+fn without_characters() {
+    // an absent `cmap`, and one without a Unicode subtable in format 4
+    let mut renamed = FONT;
+    put(&mut renamed, 12, b"cmaq");
+    let mut format_6 = FONT;
+    put16(&mut format_6, SEGMENTS, 6);
+    let mut symbols = FONT;
+    put16(&mut symbols, CMAP + 6, 0);
+    for font in [renamed, format_6, symbols] {
+        assert_eq!(Otf::parse(&font).unwrap().glyph_id('A'), None);
+    }
+}
+#[test]
+fn damaged_character_map() {
+    let bad = OtfError::BadTable(OtfTag::CMAP);
+    assert_eq!(broken(CMAP + 2, &[0xFF, 0xFF]), bad); // records past the end
+    assert_eq!(broken(CMAP + 10, &[0, 59]), bad); // subtable past the end
+    assert_eq!(broken(SEGMENTS + 6, &[0, 0]), bad); // no segments
+    assert_eq!(broken(SEGMENTS + 6, &[0, 7]), bad); // odd
+    assert_eq!(broken(SEGMENTS + 6, &[0, 10]), bad); // arrays past the end
+    // a range offset that reaches past the table
+    let mut font = FONT;
+    put16(&mut font, SEGMENTS + 36, 0xFFFE);
+    assert_eq!(Otf::parse(&font).unwrap().glyph_id('a'), None);
+}
+#[test]
+fn outline_of_a_blank_or_missing_glyph() {
+    let font = Otf::parse(&FONT).unwrap();
+    assert_eq!(font.outline(glyph(1)).unwrap().next(), None);
+    assert_eq!(font.outline(glyph(3)).unwrap_err(), OtfError::BadGlyph(glyph(3)));
 }
 #[test]
 fn every_truncation_fails() {

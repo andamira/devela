@@ -9,7 +9,7 @@ crate::mods_in! {
     // mod arc;
     mod_ bezier; // Bezier, BezierQuad, BezierCubic
     // mod_ line; // Linear geometric primitives such as segments and rays
-    // mod_ path;
+    mod_ path; // PathCommand, PathSink
     // mod_ spline;
 }
 crate::mods_out! { // _mods
@@ -18,7 +18,7 @@ crate::mods_out! { // _mods
             // arc::*,
             bezier::_all::*,
             // line::_all::*,
-            // path::_all::*,
+            path::_all::*,
             // spline::_all::*,
         };
     }

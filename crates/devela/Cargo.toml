@@ -338,7 +338,7 @@ media_all = [
 		bdf = ["font", "geom", "parse"]
 		bitfont = ["font", "geom"]
 		dvbf = ["bitfont"]
-		otf = ["font", "byte", "geom"]
+		otf = ["font", "byte", "fig"]
 
 	visual_all = ["color", "draw", "image_all"]
 		color = ["media", "data", "float", "text"]

@@ -3,8 +3,8 @@
 //
 // > How much of each raster cell does a filled path cover?
 
-use crate::{Bezier, Coverage8, IteratorFused, Point2, RasterElement, RasterGrid};
-use crate::{Position2, is, whilst};
+use crate::{Bezier, Coverage8, IteratorFused, PathCommand, PathSink, Point2, Position2};
+use crate::{RasterElement, RasterGrid, is, whilst};
 
 #[doc = crate::_tags!(image)]
 /// Fills a path with anti-aliasing, computing the coverage of each raster cell.
@@ -17,8 +17,10 @@ use crate::{Position2, is, whilst};
 /// A path is a set of closed contours made of lines and Bézier curves, given
 /// by [`move_to`][Self::move_to], [`line_to`][Self::line_to],
 /// [`quad_to`][Self::quad_to], [`cubic_to`][Self::cubic_to] and
-/// [`close`][Self::close]. Reading [`elements`][Self::elements] gives the
+/// [`close`][Self::close], or as [`PathCommand`]s through
+/// [`command`][Self::command]. Reading [`elements`][Self::elements] gives the
 /// covered cells of the [`RasterGrid`], each with its [`Coverage8`].
+/// It's also a [`PathSink`].
 ///
 /// - Coordinates are in cells: the cell `[x, y]` spans `x..x+1` by `y..y+1`.
 /// - Any part of the path may lie outside the grid.
@@ -178,6 +180,19 @@ impl<'a> RasterPathFill<'a> {
         self.pen = self.start;
     }
 
+    /// Takes one `command`, calling the method that matches it.
+    pub const fn command(&mut self, command: PathCommand<f32>) {
+        match command {
+            PathCommand::MoveTo(point) => self.move_to(point),
+            PathCommand::LineTo(end) => self.line_to(end),
+            PathCommand::QuadTo(control, end) => self.quad_to(control, end),
+            PathCommand::CubicTo(control1, control2, end) => {
+                self.cubic_to(control1, control2, end);
+            }
+            PathCommand::Close => self.close(),
+        }
+    }
+
     /* output */
 
     /// Closes the current contour, and returns the cells that the path covers,
@@ -315,6 +330,27 @@ impl RasterPathIter<'_> {
 }
 
 /* traits */
+
+impl PathSink<f32> for RasterPathFill<'_> {
+    fn move_to(&mut self, point: Point2<f32>) {
+        Self::move_to(self, point);
+    }
+    fn line_to(&mut self, end: Point2<f32>) {
+        Self::line_to(self, end);
+    }
+    fn quad_to(&mut self, control: Point2<f32>, end: Point2<f32>) {
+        Self::quad_to(self, control, end);
+    }
+    fn cubic_to(&mut self, control1: Point2<f32>, control2: Point2<f32>, end: Point2<f32>) {
+        Self::cubic_to(self, control1, control2, end);
+    }
+    fn close(&mut self) {
+        Self::close(self);
+    }
+    fn command(&mut self, command: PathCommand<f32>) {
+        Self::command(self, command);
+    }
+}
 
 impl Iterator for RasterPathIter<'_> {
     type Item = RasterElement;

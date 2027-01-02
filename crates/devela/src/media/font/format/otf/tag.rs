@@ -18,6 +18,8 @@ pub struct OtfTag([u8; 4]);
 impl OtfTag {
     /// Compact font format outlines.
     pub const CFF: Self = Self(*b"CFF ");
+    /// Which glyph stands for each character.
+    pub const CMAP: Self = Self(*b"cmap");
     /// TrueType outlines.
     pub const GLYF: Self = Self(*b"glyf");
     /// The font header.

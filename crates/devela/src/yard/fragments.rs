@@ -135,6 +135,7 @@ crate::CONST! { pub(crate),
     _DOC_GEOM_FIG_CURVE        = "One-dimensional geometric figures and paths.";
     _DOC_GEOM_FIG_CURVE_BEZIER = "Bézier curves, of any degree.";
     _DOC_GEOM_FIG_CURVE_LINE   = "Linear geometric primitives such as segments and rays.";
+    _DOC_GEOM_FIG_CURVE_PATH   = "Paths, as commands and where they go.";
     _DOC_GEOM_FIG_FOLD         = "Discrete folded structures and crease patterns.";
     _DOC_GEOM_FIG_POLY         = "Polygonal and polyhedral geometric figures.";
     _DOC_GEOM_FIG_SET          = "Collections of geometric figures for aggregation and derivation.";

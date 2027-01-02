@@ -1,4 +1,4 @@
-use crate::{Extent2, Point2, RasterGrid, RasterPathFill};
+use crate::{Extent2, PathCommand, PathSink, Point2, RasterGrid, RasterPathFill};
 
 const W: usize = 16;
 const H: usize = 12;
@@ -199,4 +199,31 @@ fn curves_enclose_their_area() {
     let (exact, perimeter) = (core::f32::consts::PI * 25.0, core::f32::consts::PI * 10.0);
     let lost = exact - area(&circle);
     assert!(lost > -0.1 && lost < perimeter * RasterPathFill::TOLERANCE, "{lost}");
+}
+#[test]
+fn commands_draw_like_the_methods() {
+    use PathCommand as C;
+    let commands = [
+        C::MoveTo(p(1.0, 1.0)),
+        C::LineTo(p(9.0, 1.0)),
+        C::QuadTo(p(14.0, 5.0), p(9.0, 9.0)),
+        C::CubicTo(p(7.0, 12.0), p(3.0, 6.0), p(1.0, 9.0)),
+        C::Close,
+    ];
+    let by_methods = render(|fill| {
+        fill.move_to(p(1.0, 1.0));
+        fill.line_to(p(9.0, 1.0));
+        fill.quad_to(p(14.0, 5.0), p(9.0, 9.0));
+        fill.cubic_to(p(7.0, 12.0), p(3.0, 6.0), p(1.0, 9.0));
+        fill.close();
+    });
+    let by_command = render(|fill| commands.iter().for_each(|&c| fill.command(c)));
+    let by_trait = render(|fill| {
+        fn draw(sink: &mut impl PathSink<f32>, commands: &[PathCommand<f32>]) {
+            commands.iter().for_each(|&c| sink.command(c));
+        }
+        draw(fill, &commands);
+    });
+    assert_eq!(by_methods, by_command);
+    assert_eq!(by_methods, by_trait);
 }

@@ -48,6 +48,7 @@
 ### geom
 - add `Bezier`, with `BezierQuad` and `BezierCubic`.
 - add `AffineMap` and `AffineMap2`.
+- add `PathCommand` and `PathSink`.
 
 ### lang
 - add the `toml` feature, with `TomlEvents`, reading part of TOML 1.1 as events,
@@ -55,8 +56,8 @@
 
 ### media
 - add `RasterPathFill` and `RasterPathIter`, an anti-aliased filled path.
-- add the `otf` feature, so far reading the glyph data of TrueType fonts.
-- add `Otf`, `OtfTag`, `OtfError` and `FontGlyphId`.
+- add the `otf` feature, reading the characters and outlines of TrueType fonts.
+- add `Otf`, `OtfOutline`, `OtfTag`, `OtfError` and `FontGlyphId`.
 
 ### text
 - add `TextLineColumn`, the line and column of a byte position.

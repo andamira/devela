@@ -17,7 +17,7 @@ const RECORD_LEN: usize = 16;
 #[doc = crate::_doc_meta!{
     location("media/font/format/otf", struct Otf),
     test_size_of2(Otf<'_> = {
-        64: 64 align 8, 32: 40 align 4, 16a1: 27 align 1, 16a2: 28 align 2,
+        64: 80 align 8, 32: 48 align 4, 16a1: 31 align 1, 16a2: 32 align 2,
     }; niche Option),
 }]
 /// [`parse`][Self::parse] checks what every later query relies on,
@@ -26,6 +26,9 @@ const RECORD_LEN: usize = 16;
 ///
 /// Positions are in the units of the font, [`units_per_em`] of them to the em,
 /// with `y` growing upwards.
+///
+/// A character becomes a glyph with [`glyph_id`][Self::glyph_id], and a glyph a
+/// path with [`outline`][Self::outline].
 ///
 /// For now it reads fonts with TrueType outlines.
 ///
@@ -37,8 +40,10 @@ pub struct Otf<'a> {
     data: &'a [u8],
     loca: &'a [u8],
     glyf: &'a [u8],
+    /// The character map in format 4, empty if the font has none.
+    pub(super) cmap: &'a [u8],
     tables: u16,
-    glyphs: u16,
+    pub(super) glyphs: u16,
     units_per_em: u16,
     /// `x_min, y_min, x_max, y_max`.
     bounds: [i16; 4],
@@ -49,7 +54,8 @@ pub struct Otf<'a> {
 impl<'a> Otf<'a> {
     /// Reads the font in `data`.
     ///
-    /// It needs the `head`, `maxp`, `loca` and `glyf` tables.
+    /// It needs the `head`, `maxp`, `loca` and `glyf` tables,
+    /// and reads `cmap` if it's there.
     pub const fn parse(data: &'a [u8]) -> Result<Self, OtfError> {
         let mut cursor = Cursor::new(data);
         let Some(version) = cursor.take_4() else { return Err(OtfError::NotSfnt) };
@@ -61,13 +67,15 @@ impl<'a> Otf<'a> {
         let Some(tables) = cursor.take_u16_be() else {
             return Err(OtfError::Truncated);
         };
-        is! { data.len() < HEADER_LEN + tables as usize * RECORD_LEN,
-        return Err(OtfError::Truncated) }
+        // in `u64` since it can overflow a 16-bit `usize`
+        let directory = HEADER_LEN as u64 + tables as u64 * RECORD_LEN as u64;
+        is! { (data.len() as u64) < directory, return Err(OtfError::Truncated) }
 
         let mut font = Self {
             data,
             loca: &[],
             glyf: &[],
+            cmap: &[],
             tables,
             glyphs: 0,
             units_per_em: 0,
@@ -120,6 +128,13 @@ impl<'a> Otf<'a> {
         };
         font.glyf = match font.required(OtfTag::GLYF, 0) {
             Ok(table) => table,
+            Err(e) => return Err(e),
+        };
+
+        /* cmap */
+
+        font.cmap = match font.find_cmap() {
+            Ok(subtable) => subtable,
             Err(e) => return Err(e),
         };
         Ok(font)
@@ -200,7 +215,7 @@ impl<'a> Otf<'a> {
     /* private */
 
     /// Returns the table named `tag`, with at least `min_len` bytes.
-    const fn required(&self, tag: OtfTag, min_len: usize) -> Result<&'a [u8], OtfError> {
+    pub(super) const fn required(&self, tag: OtfTag, min_len: usize) -> Result<&'a [u8], OtfError> {
         let [a, b, c, d] = tag.bytes();
         whilst! { i in 0..self.tables as usize; {
             let mut cursor = Cursor::at(self.data, HEADER_LEN + i * RECORD_LEN);
@@ -226,10 +241,10 @@ impl<'a> Otf<'a> {
 
 /* helpers */
 
-const fn u16_at(bytes: &[u8], at: usize) -> Option<u16> {
+pub(super) const fn u16_at(bytes: &[u8], at: usize) -> Option<u16> {
     Cursor::at(bytes, at).take_u16_be()
 }
-const fn u32_at(bytes: &[u8], at: usize) -> Option<u32> {
+pub(super) const fn u32_at(bytes: &[u8], at: usize) -> Option<u32> {
     Cursor::at(bytes, at).take_u32_be()
 }
 /// Returns `len` bytes from `offset`, if they all exist.

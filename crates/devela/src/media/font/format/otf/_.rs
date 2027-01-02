@@ -9,16 +9,20 @@
 //! and TrueType fonts are read in place from their bytes, without allocating.
 //! Nothing gets copied: an [`Otf`] borrows the font and reads it on request.
 //!
-//! So far it reads the table directory and finds the data of each glyph.
-//! Character mapping, outlines and metrics are still to come.
+//! So far it maps characters to glyphs, and streams the outlines of simple
+//! TrueType glyphs. Compound glyphs and metrics are still to come.
 //
 
 crate::mods_in! {
     #[cfg(test)]
     mod _test;
+    #[cfg(test)]
+    mod _test_outline;
 
+    mod cmap; //
     mod define; // Otf
     mod error; // OtfError
+    mod outline; // OtfOutline
     mod tag; // OtfTag
 }
 crate::mods_out! { // _mods
@@ -26,6 +30,7 @@ crate::mods_out! { // _mods
         pub use super::{
             define::Otf,
             error::OtfError,
+            outline::OtfOutline,
             tag::OtfTag,
         };
     }
