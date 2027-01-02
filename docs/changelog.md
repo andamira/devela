@@ -46,7 +46,8 @@
 - add `AffineMap` and `AffineMap2`.
 
 ### lang
-- add the `toml` feature, with `TomlEvents`, reading part of TOML 1.1 as events.
+- add the `toml` feature, with `TomlEvents`, reading part of TOML 1.1 as events,
+  and decoding of its keys and strings.
 
 ### media
 - add `RasterPathFill` and `RasterPathIter`, an anti-aliased filled path.

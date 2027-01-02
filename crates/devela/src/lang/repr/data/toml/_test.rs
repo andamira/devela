@@ -3,7 +3,7 @@
 //
 
 use crate::{TextLineColumn, TomlErrorKind as K, TomlEvent as E, TomlEvents, TomlScalar as S};
-use crate::{TomlStrKind, whilst};
+use crate::{TomlKeyPart, TomlStr, TomlStrKind, whilst};
 
 /// Checks the events of `text`, written as a compact list.
 #[track_caller]
@@ -184,7 +184,17 @@ fn toml_never_panics() {
         }
         let mut events = TomlEvents::new(crate::Str::from_utf8(&buf[..len]).unwrap());
         let mut steps = 0;
-        while let Ok(Some(_)) = events.next_event() {
+        while let Ok(Some(event)) = events.next_event() {
+            let mut out = [0; 16];
+            match event {
+                E::Key(k) | E::Table(k) | E::ArrayTable(k) => {
+                    for part in k.parts() {
+                        assert!(part.decode(&mut out).is_some());
+                    }
+                }
+                E::Value(S::String(s)) => assert!(s.decode(&mut out).is_some()),
+                _ => {}
+            }
             steps += 1;
             assert!(steps <= len);
         }
@@ -195,4 +205,60 @@ const _: () = {
     assert!(matches!(events.next_event(), Ok(Some(E::Key(_)))));
     assert!(matches!(events.next_event(), Ok(Some(E::Value(S::Integer(_))))));
     assert!(matches!(events.next_event(), Ok(None)));
+};
+
+/// The value of `a` in `a = <written>`.
+fn string(text: &str) -> TomlStr<'_> {
+    let mut events = TomlEvents::new(text);
+    events.next_event().unwrap();
+    let Some(E::Value(S::String(s))) = events.next_event().unwrap() else {
+        panic!("{text}")
+    };
+    s
+}
+#[test]
+fn toml_decode_strings() {
+    let s = string(r#"a = "x\b\t\n\f\r\e\"\\\x41\u00f1\u20AC\U0001F600y""#);
+    let value = "x\u{8}\t\n\u{c}\r\u{1b}\"\\Añ€😀y";
+    let mut buf = [0; 64];
+    assert_eq!(s.as_str(), None);
+    assert_eq!(s.decode(&mut buf), Some(value));
+    assert!(s.decoded_eq(value));
+    assert!(!s.decoded_eq(&value[1..]));
+    assert!(!s.decoded_eq("x"));
+    assert!(!s.decoded_eq(""));
+    // exactly enough room, and one byte less
+    assert_eq!(s.decode(&mut buf[..value.len()]), Some(value));
+    assert_eq!(s.decode(&mut buf[..value.len() - 1]), None);
+    assert_eq!(s.decode(&mut buf[..0]), None);
+
+    // nothing to decode: borrowed, whatever the buffer
+    for text in ["a = \"ñ b\"", r"a = 'C:\x'", "a = ''"] {
+        let s = string(text);
+        assert_eq!(s.as_str(), Some(s.as_written()));
+        assert_eq!(s.decode(&mut []), Some(s.as_written()));
+        assert!(s.decoded_eq(s.as_written()));
+    }
+}
+#[test]
+fn toml_key_parts() {
+    let mut events = TomlEvents::new(r#"a . "b.\"c" .'d\' ."" = 1"#);
+    let Some(E::Key(key)) = events.next_event().unwrap() else { panic!() };
+    let path = ["a", "b.\"c", "d\\", ""];
+    let mut parts = key.parts();
+    let mut buf = [0; 16];
+    for name in path {
+        assert_eq!(parts.next_part().unwrap().decode(&mut buf), Some(name));
+    }
+    assert_eq!(parts.next_part(), None);
+    assert_eq!(key.parts().next(), Some(TomlKeyPart::Bare("a")));
+    assert!(key.decoded_eq(&path));
+    assert!(!key.decoded_eq(&path[..3]));
+    assert!(!key.decoded_eq(&["a", "b.\"c", "d\\", "", ""]));
+    assert!(!key.decoded_eq(&[]));
+}
+const _: () = {
+    let mut events = TomlEvents::new(r#"[a."\x62"]"#);
+    let Ok(Some(E::Table(table))) = events.next_event() else { panic!() };
+    assert!(table.decoded_eq(&["a", "b"]));
 };

@@ -2,6 +2,7 @@
 //! Defines [`TomlEvents`].
 //
 
+use super::string::unescape;
 use crate::{TextIndex, TextRange, TextScanner, is, whilst};
 use crate::{TomlError, TomlErrorKind, TomlEvent, TomlKey, TomlScalar, TomlStr, TomlStrKind};
 
@@ -345,29 +346,13 @@ impl<'a> TomlEvents<'a> {
 
     /// Validates an escape, starting at its `\`.
     const fn escape(&mut self) -> Result<(), TomlError> {
-        let start = self.scanner.mark();
-        self.scanner.skip_byte();
-        let digits = match self.scanner.next_byte() {
-            Some(b'b' | b't' | b'n' | b'f' | b'r' | b'e' | b'"' | b'\\') => return Ok(()),
-            Some(b'x') => 2,
-            Some(b'u') => 4,
-            Some(b'U') => 8,
-            _ => return Err(TomlError::new(start, Kind::InvalidEscape)),
-        };
-        let mut code = 0u32;
-        whilst! { _i in 0..digits; {
-            let digit = match self.scanner.next_byte() {
-                Some(b @ b'0'..=b'9') => b - b'0',
-                Some(b @ b'a'..=b'f') => b - b'a' + 10,
-                Some(b @ b'A'..=b'F') => b - b'A' + 10,
-                _ => return Err(TomlError::new(start, Kind::InvalidEscape)),
-            };
-            code = (code << 4) | digit as u32;
-        }}
-        // surrogates and values past the last code point aren't characters
-        match char::from_u32(code) {
-            Some(_) => Ok(()),
-            None => Err(TomlError::new(start, Kind::InvalidEscape)),
+        let at = self.scanner.pos().as_usize();
+        match unescape(self.scanner.bytes(), at) {
+            Some((_, next)) => {
+                let _ = self.scanner.advance((next - at) as _);
+                Ok(())
+            }
+            None => Err(TomlError::new(self.scanner.mark(), Kind::InvalidEscape)),
         }
     }
 

@@ -15,8 +15,9 @@
 crate::mods_in! {
     mod error; // TomlError[Kind]
     mod event; // TomlEvent, TomlScalar
+    mod key; // TomlKey, TomlKeyPart, TomlKeyParts
     mod reader; // TomlEvents
-    mod string; // TomlKey, TomlStr, TomlStrKind
+    mod string; // TomlStr, TomlStrKind
 
     #[cfg(test)]
     mod _test;
@@ -26,6 +27,7 @@ crate::mods_out! { // _mods
         pub use super::{
             error::*,
             event::*,
+            key::*,
             reader::*,
             string::*,
         };
