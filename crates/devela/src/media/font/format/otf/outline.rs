@@ -2,33 +2,43 @@
 //! Defines [`OtfOutline`], decoding the `glyf` table.
 //
 
-use super::define::u16_at;
-use crate::{FontGlyphId, IteratorFused, Otf, OtfError, PathCommand, Point2, is, whilst};
+use super::{
+    define::u16_at,
+    glyf::{Component, ComponentError, ON_CURVE, Simple},
+};
+use crate::{AffineMap2, FontGlyphId, IteratorFused, Otf, OtfError, PathCommand, Point2};
+use crate::{is, whilst};
 
-/* flags of each point */
+/// The most components that one glyph can draw, however they're nested.
+const MAX_COMPONENTS: u16 = 1024;
+/// The most points that one glyph can have, the same for a compound one.
+const MAX_POINTS: u32 = 1 << 16;
 
-const ON_CURVE: u8 = 0x01;
-const X_SHORT: u8 = 0x02;
-const Y_SHORT: u8 = 0x04;
-const REPEAT: u8 = 0x08;
-/// For a short `x`, that it's positive; else, that it doesn't change.
-const X_SAME: u8 = 0x10;
-/// For a short `y`, that it's positive; else, that it doesn't change.
-const Y_SAME: u8 = 0x20;
+/// What's left to draw of a compound glyph.
+#[derive(Clone, Copy, Debug)]
+struct Frame<'a> {
+    /// The records of its components.
+    records: &'a [u8],
+    /// Where the glyph goes within the outline.
+    map: AffineMap2<f32>,
+}
 
 impl<'a> Otf<'a> {
     /// Returns the outline of a glyph, as a stream of path commands.
     ///
     /// Positions are in font units, with `y` growing upwards: map them with an
     /// [`AffineMap2`][crate::AffineMap2] to place the glyph on a raster.
-    /// A blank glyph, like a space, gives no commands.
+    /// A blank glyph, like a space, gives no commands. A compound one, made out
+    /// of others as accented letters often are, gives the paths of its parts.
     ///
     /// The whole glyph gets checked here, so that the stream can't fail.
     ///
     /// # Errors
     /// - [`OtfError::BadGlyph`] if there's no such glyph, or it's damaged.
-    /// - [`OtfError::Unsupported`] for a compound glyph, made out of others,
-    ///   as accented letters often are.
+    ///   That includes a compound glyph nested deeper than
+    ///   [`OtfOutline::MAX_DEPTH`], like one that contains itself.
+    /// - [`OtfError::Unsupported`] for a compound glyph that places a part by
+    ///   making two points meet, which is very rare.
     ///
     /// # Examples
     /// ```
@@ -53,10 +63,7 @@ impl<'a> Otf<'a> {
     /// }
     /// ```
     pub const fn outline(&self, glyph: FontGlyphId) -> Result<OtfOutline<'a>, OtfError> {
-        match self.glyph_data(glyph) {
-            Some(data) => OtfOutline::new(data, glyph),
-            None => Err(OtfError::BadGlyph(glyph)),
-        }
+        OtfOutline::new(*self, glyph)
     }
 }
 
@@ -65,7 +72,7 @@ impl<'a> Otf<'a> {
 #[doc = crate::_doc_meta!{
     location("media/font/format/otf", struct OtfOutline),
     test_size_of(OtfOutline<'_> = {
-        64: 128 align 8, 32: 96 align 4, 16a1: 70 align 1, 16a2: 74 align 2,
+        64: 576 align 8, 32: 440 align 4, 16a1: 359 align 1, 16a2: 364 align 2,
     }; niche Option),
 }]
 /// It yields a [`PathCommand`] at a time, in font units, without storing the
@@ -76,18 +83,22 @@ impl<'a> Otf<'a> {
 #[must_use]
 #[derive(Clone, Debug)]
 pub struct OtfOutline<'a> {
-    /* what's left of each array in the glyph */
-    ends: &'a [u8],
-    flags: &'a [u8],
-    xs: &'a [u8],
-    ys: &'a [u8],
-    /* decoding the points */
-    index: u32,
+    font: Otf<'a>,
+    /// The glyph that was asked for.
+    glyph: FontGlyphId,
+
+    /* the simple glyph being decoded */
+    simple: Simple<'a>,
+    /// Where it goes within the outline.
+    map: AffineMap2<f32>,
+
+    /* the compound glyphs that contain it, from the outermost in */
+    frames: [Frame<'a>; OtfOutline::MAX_DEPTH],
+    depth: usize,
+    /// The components and points met so far, to limit them.
+    components: u16,
     points: u32,
-    flag: u8,
-    repeat: u8,
-    x: i32,
-    y: i32,
+
     /* the current contour */
     /// Where the path starts.
     first_on: Option<Point2<f32>>,
@@ -101,6 +112,9 @@ pub struct OtfOutline<'a> {
 }
 
 impl<'a> OtfOutline<'a> {
+    /// How deep compound glyphs can nest.
+    pub const MAX_DEPTH: usize = 8;
+
     /// Returns the lower left and upper right corners of the box that holds
     /// the glyph, as the font states it. A blank glyph has both at the origin.
     pub const fn bounds(&self) -> [Point2<i16>; 2] {
@@ -118,14 +132,16 @@ impl<'a> OtfOutline<'a> {
                     None => continue,
                 }
             }
-            is! { self.index == self.points, return None }
-            let (point, on_curve) = self.read_point();
-            if let [high, low, rest @ ..] = self.ends {
-                if u16::from_be_bytes([*high, *low]) as u32 + 1 == self.index {
-                    self.closing = true;
-                    self.ends = rest;
+            if self.simple.index == self.simple.points {
+                match self.advance() {
+                    Ok(true) => continue,
+                    // `new` already went through all this, so it can't fail
+                    Ok(false) | Err(_) => return None,
                 }
             }
+            let (point, flag, last) = self.simple.read_point();
+            let (point, on_curve) = (self.map.apply(point), flag & ON_CURVE != 0);
+            is! { last, self.closing = true }
             if let Some(command) = self.point_step(point, on_curve) {
                 return Some(command);
             }
@@ -134,104 +150,110 @@ impl<'a> OtfOutline<'a> {
 
     /* private */
 
-    /// Reads the glyph in `data`, checking that its points can all be decoded.
-    pub(super) const fn new(data: &'a [u8], glyph: FontGlyphId) -> Result<Self, OtfError> {
+    /// Reads a glyph, checking that it can be decoded to its end.
+    pub(super) const fn new(font: Otf<'a>, glyph: FontGlyphId) -> Result<Self, OtfError> {
         let bad = OtfError::BadGlyph(glyph);
-        let mut outline = Self {
-            ends: &[],
-            flags: &[],
-            xs: &[],
-            ys: &[],
-            index: 0,
+        let Some(data) = font.glyph_data(glyph) else { return Err(bad) };
+        let mut bounds = [0; 4];
+        if !data.is_empty() {
+            whilst! { i in 0..4; {
+                let Some(bound) = u16_at(data, 2 + i * 2) else { return Err(bad) };
+                bounds[i] = bound.cast_signed();
+            }}
+        }
+
+        // go through all of it once, so that reading it later can't fail
+        let mut check = Self::empty(font, glyph);
+        if let Err(e) = check.enter(data, AffineMap2::IDENTITY) {
+            return Err(e);
+        }
+        loop {
+            match check.advance() {
+                Ok(true) => {}
+                Ok(false) => break,
+                Err(e) => return Err(e),
+            }
+        }
+
+        let mut outline = Self::empty(font, glyph);
+        outline.bounds = bounds;
+        match outline.enter(data, AffineMap2::IDENTITY) {
+            Ok(_) => Ok(outline),
+            Err(e) => Err(e),
+        }
+    }
+
+    const fn empty(font: Otf<'a>, glyph: FontGlyphId) -> Self {
+        let frame = Frame { records: &[], map: AffineMap2::IDENTITY };
+        Self {
+            font,
+            glyph,
+            simple: Simple::EMPTY,
+            map: AffineMap2::IDENTITY,
+            frames: [frame; Self::MAX_DEPTH],
+            depth: 0,
+            components: 0,
             points: 0,
-            flag: 0,
-            repeat: 0,
-            x: 0,
-            y: 0,
             first_on: None,
             first_off: None,
             last_off: None,
             closing: false,
             bounds: [0; 4],
-        };
-        is! { data.is_empty(), return Ok(outline) }
-
-        let Some(contours) = u16_at(data, 0) else { return Err(bad) };
-        whilst! { i in 0..4; {
-            let Some(bound) = u16_at(data, 2 + i * 2) else { return Err(bad) };
-            outline.bounds[i] = bound.cast_signed();
-        }}
-        let contours = contours.cast_signed();
-        is! { contours < 0, return Err(OtfError::Unsupported) }
-        is! { contours == 0, return Ok(outline) }
-
-        // the header, the last point of each contour, and the instructions
-        let ends_len = contours as u32 * 2;
-        is! { 12 + ends_len as u64 > data.len() as u64, return Err(bad) }
-        let (_, rest) = data.split_at(10);
-        let (ends, _) = rest.split_at(ends_len as usize);
-        let mut previous: i32 = -1;
-        whilst! { i in 0..contours as usize; {
-            let Some(end) = u16_at(ends, i * 2) else { return Err(bad) };
-            is! { end as i32 <= previous, return Err(bad) }
-            previous = end as i32;
-        }}
-        let points = previous as u32 + 1;
-        let Some(instructions) = u16_at(data, 10 + ends_len as usize) else {
-            return Err(bad);
-        };
-        let flags_at = 12 + ends_len as u64 + instructions as u64;
-        is! { flags_at > data.len() as u64, return Err(bad) }
-        let (_, flags) = data.split_at(flags_at as usize);
-
-        // walk the flags to find where the coordinates start and end
-        let (mut at, mut counted) = (0, 0_u32);
-        let (mut x_len, mut y_len) = (0_u32, 0_u32);
-        while counted < points {
-            is! { at >= flags.len(), return Err(bad) }
-            let flag = flags[at];
-            at += 1;
-            let mut run = 1;
-            if flag & REPEAT != 0 {
-                is! { at >= flags.len(), return Err(bad) }
-                run += flags[at] as u32;
-                at += 1;
-            }
-            is! { run > points - counted, return Err(bad) }
-            x_len += run * delta_len(flag, X_SHORT, X_SAME);
-            y_len += run * delta_len(flag, Y_SHORT, Y_SAME);
-            counted += run;
         }
-        let (flags, rest) = flags.split_at(at);
-        is! { x_len as u64 + y_len as u64 > rest.len() as u64, return Err(bad) }
-        let (xs, rest) = rest.split_at(x_len as usize);
-        let (ys, _) = rest.split_at(y_len as usize);
-
-        outline.ends = ends;
-        outline.flags = flags;
-        outline.xs = xs;
-        outline.ys = ys;
-        outline.points = points;
-        Ok(outline)
     }
 
-    /// Decodes the next point, and whether it's on the curve.
-    const fn read_point(&mut self) -> (Point2<f32>, bool) {
-        if self.repeat > 0 {
-            self.repeat -= 1;
-        } else if let [flag, rest @ ..] = self.flags {
-            (self.flag, self.flags) = (*flag, rest);
-            if self.flag & REPEAT != 0 {
-                if let [repeat, rest @ ..] = self.flags {
-                    (self.repeat, self.flags) = (*repeat, rest);
-                }
+    /// Starts on the glyph in `data`, which goes under `map`.
+    ///
+    /// A simple glyph gets ready to give its points, returning `true`.
+    /// A compound one gets stacked, and a blank one gets skipped.
+    const fn enter(&mut self, data: &'a [u8], map: AffineMap2<f32>) -> Result<bool, OtfError> {
+        let bad = OtfError::BadGlyph(self.glyph);
+        is! { data.is_empty(), return Ok(false) }
+        let Some(contours) = u16_at(data, 0) else { return Err(bad) };
+
+        // a negative count marks a compound glyph
+        if contours.cast_signed() < 0 {
+            is! { self.depth == Self::MAX_DEPTH || data.len() <= 10, return Err(bad) }
+            let (_, records) = data.split_at(10);
+            self.frames[self.depth] = Frame { records, map };
+            self.depth += 1;
+            Ok(false)
+        } else {
+            let Some(simple) = Simple::new(data, contours) else { return Err(bad) };
+            self.points = self.points.saturating_add(simple.points);
+            is! { self.points > MAX_POINTS, return Err(bad) }
+            (self.simple, self.map) = (simple, map);
+            Ok(true)
+        }
+    }
+
+    /// Moves on to the next simple glyph among the components,
+    /// returning `false` when there are none left.
+    const fn advance(&mut self) -> Result<bool, OtfError> {
+        let bad = OtfError::BadGlyph(self.glyph);
+        while self.depth > 0 {
+            let top = self.depth - 1;
+            let Frame { records, map } = self.frames[top];
+            if records.is_empty() {
+                self.depth = top;
+                continue;
+            }
+            let component = match Component::read(records) {
+                Ok(component) => component,
+                Err(ComponentError::Damaged) => return Err(bad),
+                Err(ComponentError::PointMatching) => return Err(OtfError::Unsupported),
+            };
+            self.frames[top].records = component.rest;
+            self.components += 1;
+            is! { self.components > MAX_COMPONENTS, return Err(bad) }
+            let Some(data) = self.font.glyph_data(component.glyph) else { return Err(bad) };
+            match self.enter(data, component.map.then(&map)) {
+                Ok(true) => return Ok(true),
+                Ok(false) => {}
+                Err(e) => return Err(e),
             }
         }
-        // At most `65_536` deltas of an `i16` each: it can't overflow.
-        self.x += read_delta(&mut self.xs, self.flag, X_SHORT, X_SAME);
-        self.y += read_delta(&mut self.ys, self.flag, Y_SHORT, Y_SAME);
-        self.index += 1;
-        (Point2::new([self.x as f32, self.y as f32]), self.flag & ON_CURVE != 0)
+        Ok(false)
     }
 
     /// Takes the next point of a contour.
@@ -315,24 +337,4 @@ impl IteratorFused for OtfOutline<'_> {}
 const fn midpoint(a: Point2<f32>, b: Point2<f32>) -> Point2<f32> {
     let ([ax, ay], [bx, by]) = (a.coords, b.coords);
     Point2::new([(ax + bx) * 0.5, (ay + by) * 0.5])
-}
-/// The bytes that the coordinate of a point takes.
-const fn delta_len(flag: u8, short: u8, same: u8) -> u32 {
-    is! { flag & short != 0, return 1 }
-    is![flag & same != 0, 0, 2]
-}
-/// Takes the change in a coordinate from the bytes left for it.
-const fn read_delta(bytes: &mut &[u8], flag: u8, short: u8, same: u8) -> i32 {
-    if flag & short != 0 {
-        if let [delta, rest @ ..] = *bytes {
-            *bytes = rest;
-            return is![flag & same != 0, *delta as i32, -(*delta as i32)];
-        }
-    } else if flag & same == 0 {
-        if let [high, low, rest @ ..] = *bytes {
-            *bytes = rest;
-            return i16::from_be_bytes([*high, *low]) as i32;
-        }
-    }
-    0
 }

@@ -18,7 +18,7 @@ pub enum OtfError {
     /// Compressed web fonts (WOFF) are among these.
     NotSfnt,
     /// Something that can't be read yet: CFF outlines, a collection of fonts,
-    /// or a compound glyph.
+    /// or a compound glyph that places a part by matching points.
     ///
     /// It will go away once these are covered.
     Unsupported,
