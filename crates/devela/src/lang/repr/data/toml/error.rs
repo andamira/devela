@@ -1,8 +1,8 @@
 //
-//! Defines [`TomlError`], [`TomlErrorKind`].
+//! Defines [`TomlError`], [`TomlErrorKind`], [`TomlWriteError`].
 //
 
-use crate::{_impl_init, TextCursor, TextLineColumn, impl_trait};
+use crate::{_impl_init, IoErrorKind, TextCursor, TextLineColumn, impl_trait};
 
 #[doc = crate::_tags!(lang parser error)]
 /// Why a TOML document couldn't be read.
@@ -99,6 +99,43 @@ impl TomlError {
         TextLineColumn::locate(text.as_bytes(), self.at.index)
     }
 }
+
+#[doc = crate::_tags!(lang error)]
+/// Why a TOML document couldn't be written.
+#[doc = crate::_doc_meta!{
+    location("lang/repr/data/toml", enum TomlWriteError),
+    test_size_of(TomlWriteError = 1 align 1; niche Option),
+}]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum TomlWriteError {
+    /// The document doesn't fit in the slice.
+    Full,
+    /// Writing into the sink failed.
+    Io(IoErrorKind),
+    /// This can't be written here, like a value without a key.
+    Misplaced,
+    /// A key has no value, or an array or inline table wasn't closed.
+    Unfinished,
+    /// Arrays and inline tables are nested too deeply.
+    TooDeep,
+    /// An already formatted value isn't a number, a boolean or a date-time.
+    InvalidValue,
+    /// A comment has a control character.
+    ControlChar,
+}
+impl_trait![fmt::Display+Error for TomlWriteError |self, f| {
+    use TomlWriteError as E;
+    match self {
+        E::Full => f.write_str("the document doesn't fit"),
+        E::Io(kind) => write!(f, "writing failed: {kind:?}"),
+        E::Misplaced => f.write_str("can't be written here"),
+        E::Unfinished => f.write_str("unfinished key, array or inline table"),
+        E::TooDeep => f.write_str("nested too deeply"),
+        E::InvalidValue => f.write_str("invalid value"),
+        E::ControlChar => f.write_str("control character not allowed"),
+    }
+}];
 
 #[cfg(test)]
 mod _test {

@@ -489,3 +489,124 @@ const _: () = {
     let Ok(Some(E::Table(table))) = events.next_event() else { panic!() };
     assert!(table.decoded_eq(&["a", "b"]));
 };
+
+#[test]
+fn toml_writer_round_trips() {
+    use crate::{TomlScalar, TomlWriter};
+    // every ASCII character and some longer ones, both as key and as value
+    let mut text = [0; 128 + 6];
+    for (i, byte) in text.iter_mut().take(128).enumerate() {
+        *byte = i as u8;
+    }
+    text[128..].copy_from_slice("ñ€a".as_bytes());
+    let text = core::str::from_utf8(&text).unwrap();
+
+    let mut out = [0; 1024];
+    let mut toml = TomlWriter::from_slice(&mut out);
+    toml.key(text).string(text);
+    let written = toml.finish().unwrap();
+
+    let mut events = TomlEvents::new(written);
+    let Ok(Some(E::Key(key))) = events.next_event() else { panic!("{written:?}") };
+    assert!(key.decoded_eq(&[text]));
+    let Ok(Some(E::Value(TomlScalar::String(value)))) = events.next_event() else {
+        panic!()
+    };
+    assert!(value.decoded_eq(text));
+    assert_eq!(events.next_event(), Ok(None));
+}
+#[test]
+fn toml_writer_layout() {
+    use crate::TomlWriter;
+    let mut out = [0; 256];
+    let mut toml = TomlWriter::from_slice(&mut out);
+    toml.comment("one\n\ntwo");
+    toml.dotted_key(&["a", "b c", ""]).integer(i64::MIN);
+    toml.key("empty").array().end();
+    toml.key("none").inline_table().end();
+    toml.key("t").inline_table();
+    toml.key("x")
+        .array()
+        .integer(0)
+        .inline_table()
+        .end()
+        .value("1979-05-27 07:32:00Z")
+        .end();
+    toml.key("y").value("+inf").end();
+    toml.array_table(&["p", "q.r"]).key("k").bool(false);
+    toml.blank().comment("end");
+    let expected = "# one\n#\n# two\n\
+        a.\"b c\".\"\" = -9223372036854775808\n\
+        empty = []\n\
+        none = {}\n\
+        t = { x = [0, {}, 1979-05-27 07:32:00Z], y = +inf }\n\
+        \n\
+        [[p.\"q.r\"]]\n\
+        k = false\n\
+        \n\
+        # end\n";
+    let written = toml.finish().unwrap();
+    assert_eq!(written, expected);
+    let mut slots = [TomlSlot::EMPTY; 16];
+    assert_eq!(TomlEvents::validate(written, &mut slots), Ok(()));
+}
+#[test]
+fn toml_writer_errors() {
+    use crate::{TomlBuf, TomlWriteError as W, TomlWriter};
+    #[track_caller]
+    fn fails(expected: W, write: impl FnOnce(&mut TomlWriter<TomlBuf>)) {
+        let mut out = [0; 512];
+        let mut toml = TomlWriter::from_slice(&mut out);
+        write(&mut toml);
+        assert_eq!(toml.finish(), Err(expected));
+    }
+    fails(W::Misplaced, |t| _ = t.bool(true));
+    fails(W::Misplaced, |t| _ = t.key("a").key("b"));
+    fails(W::Misplaced, |t| _ = t.key("a").table(&["b"]));
+    fails(W::Misplaced, |t| _ = t.key("a").array().key("b"));
+    fails(W::Misplaced, |t| _ = t.key("a").inline_table().integer(1));
+    fails(W::Misplaced, |t| _ = t.key("a").array().comment("c"));
+    fails(W::Misplaced, |t| _ = t.key("a").inline_table().key("b").end());
+    fails(W::Misplaced, |t| _ = t.end());
+    fails(W::Misplaced, |t| _ = t.table(&[]));
+    fails(W::Unfinished, |t| _ = t.key("a"));
+    fails(W::Unfinished, |t| _ = t.key("a").array());
+    fails(W::InvalidValue, |t| _ = t.key("a").value("1 # no"));
+    fails(W::InvalidValue, |t| _ = t.key("a").value("\"s\""));
+    fails(W::ControlChar, |t| _ = t.comment("a\r\nb"));
+    fails(W::TooDeep, |t| {
+        t.key("a");
+        for _ in 0..65 {
+            t.array();
+        }
+    });
+    // the first error is kept, and a full slice isn't written past
+    let mut out = [b'.'; 8];
+    let mut toml = TomlWriter::from_slice(&mut out[..6]);
+    toml.key("ab").string("cdef").end();
+    assert_eq!(toml.error(), Some(W::Full));
+    assert_eq!(&out, b"ab = \"..");
+}
+#[test]
+fn toml_writer_io() {
+    use crate::{IoErrorKind, TomlWriteError, TomlWriter};
+    let mut out = [0; 64];
+    let mut toml = TomlWriter::new(&mut out[..]);
+    toml.key("a").float(1.0).key("b").float(1e100).key("c").float(f64::NAN);
+    toml.key("d").float(f64::NEG_INFINITY).key("e").string("x");
+    let len = 64 - toml.finish().unwrap().len(); // what's left of the slice
+    assert_eq!(&out[..len], b"a = 1.0\nb = 1e100\nc = nan\nd = -inf\ne = \"x\"\n");
+
+    let mut out = [0; 4];
+    let mut toml = TomlWriter::new(&mut out[..]);
+    toml.key("long").bool(true);
+    assert!(matches!(toml.finish(), Err(TomlWriteError::Io(IoErrorKind::WriteZero))));
+}
+
+const _: () = {
+    let mut out = [0; 32];
+    let mut toml = crate::TomlWriter::from_slice(&mut out);
+    toml.table(&["a b"]).key("c").array().integer(-1).string("\"").end();
+    let Ok(text) = toml.finish() else { panic!() };
+    assert!(crate::Str::eq(text, "[\"a b\"]\nc = [-1, \"\\\"\"]\n"));
+};

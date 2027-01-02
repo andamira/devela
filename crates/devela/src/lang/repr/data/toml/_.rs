@@ -9,6 +9,8 @@
 //! of events, without allocating. Each [`TomlEvent`] records what's written:
 //! a dotted key is one event, and values are converted only on request.
 //! Nothing is kept, so what's defined twice is found by [`TomlEvents::validate`].
+//!
+//! New documents are written by [`TomlWriter`], also without allocating.
 //
 
 crate::mods_in! {
@@ -19,6 +21,7 @@ crate::mods_in! {
     mod reader; // TomlEvents
     mod string; // TomlStr, TomlStrKind
     mod word; // the unquoted values
+    mod writer; // TomlWriter, TomlBuf
 
     #[cfg(test)]
     mod _test;
@@ -32,6 +35,7 @@ crate::mods_out! { // _mods
             key::*,
             reader::*,
             string::*,
+            writer::*,
         };
     }
 }
