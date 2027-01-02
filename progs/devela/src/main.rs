@@ -137,7 +137,7 @@ fn show(out: &mut String, need: &Need, state: &State, all: bool) {
         State::Unknown(text) => ("unknown", text),
     };
     _ = writeln!(out, "  {}: {word}, {text}", need.name);
-    if let (false, Some(get)) = (state.is_found(), &need.get) {
+    if let (false, Some(get)) = (state.is_found(), need.get()) {
         _ = writeln!(out, "    get: {get}");
     }
 }
@@ -164,7 +164,7 @@ fn list(config: &Config) -> String {
             None => ("no way to detect it", ""),
         };
         _ = writeln!(out, "{}: {kind}{value}", need.name);
-        if let Some(get) = &need.get {
+        if let Some(get) = need.get() {
             _ = writeln!(out, "  get: {get}");
         }
     }

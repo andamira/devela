@@ -16,7 +16,6 @@ get = "sudo apt install fuse-emulator-gtk"
 
 [need.rust-android-arm64]
 target = "aarch64-linux-android"
-get = "rustup target add aarch64-linux-android"
 
 [need.cargo-ndk]
 command = "cargo-ndk"

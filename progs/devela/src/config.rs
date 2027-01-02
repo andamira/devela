@@ -25,6 +25,16 @@ pub struct Need {
     /// How to get it: a command, or where it's explained.
     pub get: Option<String>,
 }
+impl Need {
+    /// Returns how to get it, which for a Rust target doesn't have to be written.
+    pub fn get(&self) -> Option<String> {
+        match (&self.get, &self.find) {
+            (Some(get), _) => Some(get.clone()),
+            (None, Some(Find::Target(target))) => Some(format!("rustup target add {target}")),
+            _ => None,
+        }
+    }
+}
 
 /// How to detect a need.
 #[derive(Debug, PartialEq)]
@@ -290,6 +300,12 @@ mod tests {
                 (5, "unknown table `other`")
             ]
         );
+    }
+    #[test]
+    fn targets_know_how_to_be_gotten() {
+        let c = Config::read("[need.a]\ntarget = 't'\n[need.b]\ncommand = 'b'").unwrap();
+        assert_eq!(c.needs[0].get().as_deref(), Some("rustup target add t"));
+        assert_eq!(c.needs[1].get(), None);
     }
     #[test]
     fn empty() {
