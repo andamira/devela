@@ -2,17 +2,25 @@
 
 devela is a personal project that I'm slow cooking at my own pace,
 following the stars from my own curiosity and childhood dreams,
-I'm still discovering what it is, by pouring myself in it.
+and I'm still discovering what it is, by pouring myself in it.
 
 You're welcome to look around, and feel free to gather what you like.
 And if something of yours grows from it I'd love to see it.
-From my perspective, whatever we do share is a gift.
+From my perspective, whatever we do share is a gift. :)
+
+Issues are open, if you find something worth telling.
 
 ## Working with AI
 
-I do enjoy working with AI as a companion for thinking.
-But I always try to understand and stand behind everything I do.
-So I would ask exactly the same of anyone else attempting to contribute.
+devela grew slowly for years through many refactors,
+and I grew alongside it. That's how it found its way,
+how I found what works for it and what really doesn't.
+
+Now it feels solid enough to grow faster with confidence.
+So I welcome AI into the process, as a companion for thinking,
+and as more hands for making. It feels like a natural next step.
+
+I still decide what to make, when and how, and I answer for what stays.
 
 ## Licensing
 
