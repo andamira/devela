@@ -28,7 +28,7 @@
 /// The `@` syntax requires the `shell` feature.
 ///
 /// # Examples
-/// ```
+/// ```ignore-wasm32
 /// use devela::cmd;
 ///
 /// # #[cfg(not(miri))] {

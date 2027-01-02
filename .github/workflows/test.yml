@@ -168,3 +168,25 @@ jobs:
 
       - name: "cargo test --doc -F allest,std,unsafe"
         run: cargo test -p devela --doc --target i686-unknown-linux-gnu -F allest,std,unsafe
+
+  # 6.
+  # runs the doctests on wasm32-wasip1, through tools/wasi-runner.mjs (needs node)
+  wasip1:
+    name: "ubuntu / wasip1 / doctests"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "checkout"
+        uses: actions/checkout@v6
+        with:
+            submodules: true
+
+      - name: "Install stable"
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip1
+
+      - name: "cargo tdw32 -F allest"
+        run: cargo tdw32 -p devela -F allest
+
+      - name: "cargo tdw32 -F allest,std,unsafe"
+        run: cargo tdw32 -p devela -F allest,std,unsafe
