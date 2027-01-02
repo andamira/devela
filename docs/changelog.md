@@ -45,6 +45,7 @@
 - add `VersionReq`, `VersionComparator[s]` and `VersionOp`, for version requirements.
 - change `test_size_of!`: check size and alignment per platform, with a new syntax,
   and remove its `check_into`, `line_into`, `probe`, batch and named test modes.
+- name the platforms of each documented size in a tooltip, and add a reference page.
 - fix the `Sha512` example size claim on 32-bit ARM.
 - fix the `TomlError` size claim on 16-bit, and add it to the other TOML types.
 - add size claims to re-exported Rust types, like `Duration`, `String` and `NonZero*`.

@@ -20,6 +20,9 @@
 /// ```
 /// An alignment of 1 isn't shown for a single byte, but it's still checked.
 ///
+/// Hovering a line names the platforms it applies to, and the icon links to
+/// their reference page, from devela's own docs.
+///
 /// # Examples
 /// ```ignore
 /// #[doc = crate::_doc_test_size_of!(I2cAddr7 = 1 align 1; niche !Option)]
@@ -72,7 +75,7 @@ macro_rules! _doc_test_size_of· {
         concat!(
             "\n\n",
             "<sup class='_doc_meta _doc_test_size_of' title='checked by hidden doctest'>",
-            "📦 ", $head,
+            $crate::__size_badge!(icon), " ", $head,
             $crate::_doc_test_size_of!(%meta $(#[$meta])*),
             "</sup>",
             $crate::_doc_test_size_of!(%niche_doc [$($niche)*]),

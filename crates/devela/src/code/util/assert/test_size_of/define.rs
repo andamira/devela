@@ -11,6 +11,8 @@ use crate::{is, whilst};
 /// The size is [`size_of::<T>()`][core::mem::size_of]: the bytes a value occupies directly,
 /// without what it points to, like the contents of a `Box`, `Vec`, or `String`.
 ///
+/// The platforms devela checks are listed in its reference page, `_doc::reference::sizes`.
+///
 /// # Syntax
 /// ```text
 /// const Type = EXPECTED                     // checked at compile time

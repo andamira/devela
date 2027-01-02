@@ -1,7 +1,7 @@
 //
 //! Body of `__size_badge!`.
 //
-// It takes `[bits];` followed by either of:
+// It takes `icon` alone, returning the badge's icon, or `[bits];` followed by either of:
 // - `BYTES [align A]`, returning the text of a single size.
 // - `KEY: BYTES [align A], ...`, returning a line for each different size.
 
@@ -10,6 +10,21 @@ use proc_macro::{Literal, TokenStream, TokenTree};
 /// Keeps the spaces that HTML would otherwise collapse.
 const SPACE: char = '\u{a0}';
 const GAP: char = '\u{2003}';
+
+/// The platforms devela checks sizes on, as `(name, width, u64 alignment)`.
+///
+/// Keep in sync with `tools/check.rs` and `_doc/reference/sizes.md`.
+const PLATFORMS: &[(&str, &str, char)] = &[
+    ("x86_64 Linux", "64-bit", '8'),
+    ("x86_64 Windows", "64-bit", '8'),
+    ("aarch64 macOS", "64-bit", '8'),
+    ("armv7 Linux", "32-bit", '8'),
+    ("wasm32", "32-bit", '8'),
+    ("i686 Windows", "32-bit", '8'),
+    ("i686 Linux", "32-bit", '4'),
+    ("AVR", "16-bit", '1'),
+    ("MSP430", "16-bit", '2'),
+];
 
 struct Entry {
     width: &'static str,
@@ -21,6 +36,9 @@ struct Entry {
 
 pub(crate) fn body_size_badge(input: TokenStream) -> TokenStream {
     let tokens: Vec<String> = input.into_iter().map(|token| token.to_string()).collect();
+    if tokens.len() == 1 && tokens[0] == "icon" {
+        return TokenTree::Literal(Literal::string(&icon())).into();
+    }
     let start = tokens.iter().position(|t| t == ";").expect("__size_badge!: expected `;`");
     let bits = start > 0;
     let mut entries = tokens[start + 1..].split(|t| t == ",").filter(|e| !e.is_empty()).peekable();
@@ -34,6 +52,33 @@ pub(crate) fn body_size_badge(input: TokenStream) -> TokenStream {
         format!("`{}`{align}", amount(bytes, bits, (0, 0, 0)))
     };
     TokenTree::Literal(Literal::string(&text)).into()
+}
+
+/// The badge's icon, linking to the reference page from devela's own docs.
+///
+/// Other crates can't link there, as Cargo builds devela for them without it.
+fn icon() -> String {
+    match std::env::var("CARGO_PKG_NAME").as_deref() {
+        Ok("devela") => "[📦](devela::_doc::reference::sizes \"about these sizes\")".into(),
+        _ => "📦".into(),
+    }
+}
+
+/// The platforms whose size is the given one, according to the most precise key of each.
+fn platforms_of(entries: &[Entry], bytes: u64) -> Vec<&'static str> {
+    PLATFORMS
+        .iter()
+        .filter(|(_, width, align)| {
+            let find = |w: &str, a: Option<char>| {
+                entries.iter().find(|e| e.width == w && e.u64_align == a)
+            };
+            find(width, Some(*align))
+                .or_else(|| find(width, None))
+                .or_else(|| find("elsewhere", None))
+                .is_some_and(|e| e.bytes == bytes)
+        })
+        .map(|p| p.0)
+        .collect()
 }
 
 /// Parses `BYTES [align A]`, dropping an alignment that goes without saying:
@@ -106,7 +151,13 @@ fn table(entries: &[Entry], bits: bool) -> String {
                 })
                 .collect();
             let amount = amount(bytes, bits, widths);
-            format!("{GAP}{GAP}`{amount}`{GAP}{}", platforms.join(" · "))
+            let line = format!("{GAP}{GAP}`{amount}`{GAP}{}", platforms.join(" · "));
+            match platforms_of(entries, bytes) {
+                names if names.is_empty() => line,
+                names => {
+                    format!("<span title='reference platforms: {}'>{line}</span>", names.join(", "))
+                }
+            }
         })
         .collect();
     lines.join("<br>")

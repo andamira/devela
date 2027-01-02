@@ -1,6 +1,6 @@
 //
 //! Configuration, inventories, and provenance.
-#![doc = crate::_doc!(modules: crate::_doc; reference: features, nightly, vendored)]
+#![doc = crate::_doc!(modules: crate::_doc; reference: features, nightly, sizes, vendored)]
 #![doc = crate::_doc!(hr)]
 //!
 //! Some project knowledge is mostly about keeping facts straight.
@@ -17,6 +17,10 @@ pub mod features {
 /// Tracked unstable Rust features and nightly configuration.
 pub mod nightly {
     #![doc = include_str!("../../../docs/nightly.md")]
+}
+/// The documented type sizes, and the platforms they're checked on.
+pub mod sizes {
+    #![doc = include_str!("./sizes.md")]
 }
 crate::mods_in! {
     /// Provenance and modifications for vendored work.
