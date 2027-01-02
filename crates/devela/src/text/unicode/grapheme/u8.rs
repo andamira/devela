@@ -41,7 +41,7 @@ impl<const CAP: usize> GraphemeU8<CAP> {
     /// Creates a new empty `GraphemeU8` with a capacity of `CAP` bytes.
     ///
     /// # Panics
-    /// Panics if `CAP > 255.
+    /// Panics if `CAP` > 255.
     pub const fn new() -> Self {
         Self(StringU8::new())
     }

@@ -15,7 +15,6 @@ use crate::{g_double, g_float};
     location("lang/prog/ffi/glsl", struct Glsl),
     test_size_of(Glsl = 0 align 1),
 }]
-///
 /// Some of these share a name with a Rust float method, but not its meaning:
 ///
 /// | GLSL | Rust | differs for |
@@ -92,11 +91,10 @@ macro_rules! _impl_glsl_scalar_fns {
 _impl_glsl_scalar_fns![Glsl: g_float, GlslF64: g_double];
 
 #[doc = crate::_tags!(lang num)]
-/// A float-like GLSL scalar, for writing shader math once for any number representation.
+/// A float-like GLSL scalar.
 #[doc = crate::_doc_meta!{
     location("lang/prog/ffi/glsl", trait GlslFloat),
 }]
-///
 /// Its methods have GLSL semantics, like the [`Glsl`] namespace.
 /// The vectors of a `GlslFloat` scalar ([`GlslVec2`][crate::GlslVec2], etc.)
 /// implement GLSL's operators and built-in functions component-wise.

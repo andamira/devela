@@ -57,7 +57,7 @@ impl<'a> GraphemeScanner<'a, charu> {
     /// leaving it and the rest of the text unread.
     ///
     /// # Panics
-    /// Panics if `CAP > 255.
+    /// Panics if `CAP` > 255.
     ///
     /// # Examples
     /// ```

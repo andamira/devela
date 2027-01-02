@@ -41,7 +41,7 @@ impl<const CAP: usize> GraphemeNonNul<CAP> {
     /// Creates a new empty `GraphemeNonNul` with a capacity of `CAP` bytes.
     ///
     /// # Panics
-    /// Panics if `CAP > 255.
+    /// Panics if `CAP` > 255.
     pub const fn new() -> Self {
         Self(StringNonNul::new())
     }
