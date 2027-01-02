@@ -13,6 +13,9 @@ impl<'a> TextScanner<'a> {
     /// `\"`, `\\`, `\n`, `\r`, `\t`, `\0`
     ///
     /// This method validates escape syntax but does not decode escapes.
+    /// Any other byte is accepted, newlines and control characters included.
+    ///
+    /// These are the scanner's own rules, not those of a particular format.
     ///
     /// Returns `Ok(None)` if the next byte is not `"` .
     pub const fn take_quoted_basic(&mut self) -> Result<Option<TextRange>, TextParseError> {
@@ -61,7 +64,7 @@ impl<'a> TextScanner<'a> {
     ///
     /// The returned range excludes the surrounding quotes.
     ///
-    /// Backslashes have no special meaning here.
+    /// Backslashes have no special meaning here, and newlines are accepted.
     ///
     /// Returns `Ok(None)` if the next byte is not `'`.
     pub const fn take_quoted_literal(&mut self) -> Result<Option<TextRange>, TextParseError> {
