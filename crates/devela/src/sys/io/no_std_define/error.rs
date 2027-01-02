@@ -20,7 +20,7 @@ pub type IoResult<T> = Result<T, IoError>;
 /// Error type for [`IoRead`], [`IoWrite`], [`IoSeek`] operations.
 #[doc = crate::_doc_meta!{
     location("sys/io", struct IoError),
-    test_size_of2(IoError = {
+    test_size_of(IoError = {
         64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]
@@ -60,7 +60,7 @@ struct Custom {
 /// A list specifying general categories of I/O error.
 #[doc = crate::_doc_meta!{
     location("sys/io", enum IoErrorKind),
-    test_size_of2(IoErrorKind = 1 align 1; niche Option),
+    test_size_of(IoErrorKind = 1 align 1; niche Option),
 }]
 /// This list is intended to grow over time and it is not recommended to
 /// exhaustively match against it.

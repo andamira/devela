@@ -8,7 +8,7 @@ use crate::TermSize;
 /// Terminal renderer over caller-provided byte-frame storage.
 #[doc = crate::_doc_meta!{
     location("sys/os/term/backend", struct TermRenderer),
-    test_size_of2(TermRenderer<&mut[u8]> = { 64: 48 align 8, 32: 40 align 8, 32a4: 36 align 4 }),
+    test_size_of(TermRenderer<&mut[u8]> = { 64: 48 align 8, 32: 40 align 8, 32a4: 36 align 4 }),
 }]
 /// `TermRenderer<B>` treats `B` as initialized, contiguous byte storage through
 /// `AsRef<[u8]>` and `AsMut<[u8]>`. The renderer owns the active byte length,

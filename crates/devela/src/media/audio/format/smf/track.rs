@@ -6,7 +6,7 @@ use crate::{MidiMessage, OptRes, is, whilst};
 /// A timed event in one Standard MIDI File track.
 #[doc = crate::_doc_meta!{
     location("media/audio/format", struct MidiTrackEvent),
-    test_size_of2(MidiTrackEvent = {
+    test_size_of(MidiTrackEvent = {
         64: 40 align 8, 32: 24 align 8, 32a4: 24 align 4, 16a1: 18 align 1, 16a2: 18 align 2,
     }; niche Option),
 }]
@@ -24,7 +24,7 @@ pub struct MidiTrackEvent<'a> {
 /// The payload of a [`MidiTrackEvent`].
 #[doc = crate::_doc_meta!{
     location("media/audio/format", enum MidiTrackKind),
-    test_size_of2(MidiTrackKind = {
+    test_size_of(MidiTrackKind = {
         64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]
@@ -55,7 +55,7 @@ impl MidiTrackKind<'_> {
 /// An event cursor with independent tick and running status state.
 #[doc = crate::_doc_meta!{
     location("media/audio/format", struct MidiTrack),
-    test_size_of2(MidiTrack = {
+    test_size_of(MidiTrack = {
         64: 40 align 8, 32: 24 align 8, 32a4: 24 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
     }; niche Option),
 }]

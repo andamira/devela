@@ -12,7 +12,7 @@ use crate::{ImageResult, RasterFormat, is, unwrap, whilst};
 /// still or animated.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/format", struct Gif),
-    test_size_of2(Gif = 0 align 1),
+    test_size_of(Gif = 0 align 1),
 }]
 /// The methods work on caller-provided storage, without allocating,
 /// and all of them are `const`.

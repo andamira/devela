@@ -12,7 +12,7 @@
 #[doc = crate::_doc_meta!{
     location("phys/time", struct TimeDelta),
     vendor("jiff"),
-    test_size_of2(TimeDelta = {
+    test_size_of(TimeDelta = {
         64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
     }; niche !Option),
 }]

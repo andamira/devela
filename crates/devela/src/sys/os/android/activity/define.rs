@@ -10,7 +10,7 @@ use crate::{AndroidTouch, AndroidWindow, Duration, PhantomData, c_void};
 /// Borrowed access to the Android activity during a host callback.
 #[doc = crate::_doc_meta!{
     location("sys/os/android", trait AndroidActivityContext),
-    test_size_of2(AndroidActivityContext = { 64: 8 align 8, 32: 4 align 4 }; niche !Option),
+    test_size_of(AndroidActivityContext = { 64: 8 align 8, 32: 4 align 4 }; niche !Option),
 }]
 /// The context and references obtained from it cannot outlive the callback.
 pub struct AndroidActivityContext<'a> {

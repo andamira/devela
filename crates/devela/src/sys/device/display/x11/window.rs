@@ -19,7 +19,7 @@ pub(crate) struct XWindowState {
 /// X11 top-level drawable host and presentation target.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", struct XWindow),
-    test_size_of2(XWindow = { 64: 16 align 8, 32: 12 align 4 }; niche !Option),
+    test_size_of(XWindow = { 64: 16 align 8, 32: 12 align 4 }; niche !Option),
 }]
 ///
 /// Represents a top-level window backed by an X11 drawable. Holds the XCB identifiers

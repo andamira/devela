@@ -17,7 +17,7 @@ use crate::{is, whilst};
 /// An orthogonal extension in `D`-space without a coordinate position.
 #[doc = crate::_doc_meta!{
     location("geom/metric", struct Extent),
-    test_size_of2(Extent<f32, 2> = {
+    test_size_of(Extent<f32, 2> = {
         64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]
@@ -39,7 +39,7 @@ pub struct Extent<T, const D: usize> {
 /// A 1-dimensional [`Extent`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Extent1),
-    test_size_of2(Extent1<f32> = {
+    test_size_of(Extent1<f32> = {
         64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche !Option),
 }]
@@ -50,7 +50,7 @@ pub type Extent1<T> = Extent<T, 1>;
 /// A 2-dimensional [`Extent`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Extent2),
-    test_size_of2(Extent2<f32> = {
+    test_size_of(Extent2<f32> = {
         64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]
@@ -61,7 +61,7 @@ pub type Extent2<T> = Extent<T, 2>;
 /// A 3-dimensional [`Extent`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Extent3),
-    test_size_of2(Extent3<f32> = {
+    test_size_of(Extent3<f32> = {
         64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
     }; niche !Option),
 }]

@@ -9,7 +9,7 @@ crate::set! {
     /// Visual presentation flags of a UI view.
     #[doc = crate::_doc_meta! {
         location("ui/view", struct UiViewFlags),
-        test_size_of2(UiViewFlags = 1 align 1; niche !Option),
+        test_size_of(UiViewFlags = 1 align 1; niche !Option),
     }]
     #[must_use]
     #[repr(transparent)]
@@ -29,7 +29,7 @@ crate::set! {
 /// Frame-local visual record for a UI identity.
 #[doc = crate::_doc_meta! {
     location("ui/view", struct UiView),
-    test_size_of2(UiView = {
+    test_size_of(UiView = {
         64: 32 align 8, 32: 32 align 8, 32a4: 28 align 4, 16a1: 27 align 1, 16a2: 28 align 2,
     }; niche Option),
 }]

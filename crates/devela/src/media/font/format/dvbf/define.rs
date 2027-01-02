@@ -13,7 +13,7 @@ type DvbfResult<T> = crate::Result<T, DvbfError>;
 /// devela Bitmap Font format operations and constants.
 #[doc = crate::_doc_meta!{
     location("media/font", struct Dvbf),
-    test_size_of2(Dvbf = 0 align 1),
+    test_size_of(Dvbf = 0 align 1),
 }]
 /// DVBF stores one fixed-metric monochrome bitmap-font strike in a compact,
 /// directly addressable binary representation.

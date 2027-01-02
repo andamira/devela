@@ -14,7 +14,7 @@ use crate::c_int;
 /// [`Linux`][crate::Linux] File descriptor commands (for `fcntl`).
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io", struct LINUX_F_CMD),
-    test_size_of2(LINUX_F_CMD = 0 align 1),
+    test_size_of(LINUX_F_CMD = 0 align 1),
 }]
 // - /usr/include/asm-generic/fcntl.h
 // - /usr/include/bits/fcntl-linux.h

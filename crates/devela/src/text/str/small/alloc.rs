@@ -11,7 +11,7 @@ const STRING_SMALL_ALLOC_DEFAULT_CAP: usize = 2 * size_of::<usize>() - 1;
 /// A UTF-8 string with inline storage and heap spillover.
 #[doc = crate::_doc_meta!{
     location("text/str", struct StringSmallAlloc),
-    test_size_of2(StringSmallAlloc = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
+    test_size_of(StringSmallAlloc = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
 }]
 /// Stores strings of up to `CAP` bytes inline,
 /// and spills to the heap when more capacity is needed.

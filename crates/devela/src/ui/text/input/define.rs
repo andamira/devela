@@ -9,7 +9,7 @@
 /// One-line editable text state over caller-chosen storage.
 #[doc = crate::_doc_meta!{
     location("ui/text", struct TextInput),
-    test_size_of2(TextInput<&mut [u8]> = {
+    test_size_of(TextInput<&mut [u8]> = {
         64: 56 align 8, 32: 28 align 4, 16a1: 12 align 1, 16a2: 14 align 2,
     }; niche Option),
 }]
@@ -29,7 +29,7 @@ pub struct TextInput<B> {
 /// Configuration for [`TextInput`].
 #[doc = crate::_doc_meta!{
     location("ui/text", struct TextInputConfig),
-    test_size_of2(TextInputConfig = {
+    test_size_of(TextInputConfig = {
         64: 24 align 8, 32: 12 align 4, 16a1: 4 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]
@@ -52,7 +52,7 @@ impl TextInputConfig {
 /// Editing command consumed by [`TextInput`].
 #[doc = crate::_doc_meta!{
     location("ui/text", enum TextInputAction),
-    test_size_of2(TextInputAction = {
+    test_size_of(TextInputAction = {
         64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]
@@ -93,7 +93,7 @@ pub enum TextInputAction {
 /// Result of applying a [`TextInputAction`].
 #[doc = crate::_doc_meta!{
     location("ui/text", enum TextInputOutcome),
-    test_size_of2(TextInputOutcome = 1 align 1; niche Option),
+    test_size_of(TextInputOutcome = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextInputOutcome {
@@ -117,7 +117,7 @@ pub enum TextInputOutcome {
 /// Reason why an action was rejected.
 #[doc = crate::_doc_meta!{
     location("ui/text", enum TextInputReject),
-    test_size_of2(TextInputReject = 1 align 1; niche Option),
+    test_size_of(TextInputReject = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextInputReject {
@@ -135,7 +135,7 @@ pub enum TextInputReject {
 /// Borrowed view of a text input.
 #[doc = crate::_doc_meta!{
     location("ui/text", struct TextInputView),
-    test_size_of2(TextInputView = {
+    test_size_of(TextInputView = {
         64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]

@@ -9,7 +9,7 @@ crate::set! {
     /// A finite set of ASCII characters.
     #[doc = crate::_doc_meta!{
         location("text/ascii", struct AsciiSet),
-        test_size_of2(AsciiSet = {
+        test_size_of(AsciiSet = {
             64: 16 align 16, 32: 16, 32a4: 16 align 16, 16a1: 16 align 1, 16a2: 16 align 2,
         }; niche !Option),
     }]

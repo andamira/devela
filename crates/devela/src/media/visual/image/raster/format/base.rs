@@ -12,7 +12,7 @@ use crate::{_impl_init, RasterChannels, RasterSampleFormat};
 /// Sample layout and color meaning of raster memory.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster", struct RasterFormat),
-    test_size_of2(RasterFormat = 4 align 1; niche Option),
+    test_size_of(RasterFormat = 4 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct RasterFormat {

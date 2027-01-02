@@ -15,7 +15,7 @@ use crate::{ConstInit, impl_trait, is, set};
 /// Modifier key codes (when pressed by themselves)
 #[doc = crate::_doc_meta!{
     location("ui/event", enum KeyMod),
-    test_size_of2(KeyMod = 1 align 1; niche Option),
+    test_size_of(KeyMod = 1 align 1; niche Option),
 }]
 /// These keys modify the behavior of other keys when held down.
 //
@@ -62,7 +62,7 @@ set! {
     /// A bitfield of key modifiers (Shift, Control…) + extra (repeating, composing).
     #[doc = crate::_doc_meta!{
         location("ui/event", struct KeyMods),
-        test_size_of2(KeyMods = {
+        test_size_of(KeyMods = {
             64: 2 align 2, 32: 2 align 2, 16a1: 2 align 1, 16a2: 2 align 2,
         }; niche !Option),
     }]

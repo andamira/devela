@@ -10,7 +10,7 @@ use crate::{AttemptLimitReached, AvrAdcInput, RandQualities, RandTry, is};
 /// Weak entropy harvested from AVR ADC conversion noise.
 #[doc = crate::_doc_meta!{
     location("mcu/avr", struct AvrAdcNoise),
-    test_size_of(AvrAdcNoise = 12|96; niche !Option),
+    test_size_of(AvrAdcNoise = 12; niche !Option),
 }]
 /// This is intentionally *not* a cryptographic TRNG. ADC noise is board-,
 /// channel-, environment-, and circuit-dependent and can be externally influenced.

@@ -8,7 +8,7 @@ use crate::{MemReplicaError, Slice, is, unwrap, whilst};
 /// Mutable replicated view over a backing slice.
 #[doc = crate::_doc_meta!{
     location("sys/mem/view", struct MemReplicaSlice),
-    test_size_of2(MemReplicaSlice<'_, [u8; 1024], 2> = {
+    test_size_of(MemReplicaSlice<'_, [u8; 1024], 2> = {
         64: 64 align 8, 32: 32 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
     }),
 }]

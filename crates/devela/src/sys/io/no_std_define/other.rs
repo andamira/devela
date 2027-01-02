@@ -63,7 +63,7 @@ where
 /// `Empty` ignores any data written via [`IoWrite`], and will always be empty.
 #[doc = crate::_doc_meta!{
     location("sys/io", struct IoEmpty),
-    test_size_of2(IoEmpty = 0 align 1),
+    test_size_of(IoEmpty = 0 align 1),
 }]
 /// Returning zero bytes when read via [`IoRead`].
 ///
@@ -103,7 +103,7 @@ sf! {
 /// A reader which yields one byte over and over and over and over and over and...
 #[doc = crate::_doc_meta!{
     location("sys/io", struct IoRepeat),
-    test_size_of2(IoRepeat = 1 align 1; niche !Option),
+    test_size_of(IoRepeat = 1 align 1; niche !Option),
 }]
 /// See <https://doc.rust-lang.org/std/io/struct.Empty.html>.
 pub struct IoRepeat {

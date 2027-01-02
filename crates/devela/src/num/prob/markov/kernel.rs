@@ -8,7 +8,7 @@ use crate::{DistCategorical, Probability, is, unwrap, whilst};
 /// A finite-state Markov transition kernel.
 #[doc = crate::_doc_meta!{
     location("num/prob/markov", struct MarkovKernel),
-    test_size_of2(MarkovKernel = {
+    test_size_of(MarkovKernel = {
         64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]

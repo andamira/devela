@@ -67,9 +67,9 @@ impl RunBackend for XBackend {
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", struct XFrontend),
     #[cfg(ffi_xcb_shm··)]
-    test_size_of2(XDisplay = { 64: 272 align 8 }; niche Option),
+    test_size_of(XDisplay = { 64: 272 align 8 }; niche Option),
     #[cfg(not(ffi_xcb_shm··))]
-    test_size_of2(XDisplay = { 64: 264 align 8, 32: 224 align 8, 32a4: 208 align 4 }; niche Option),
+    test_size_of(XDisplay = { 64: 264 align 8, 32: 224 align 8, 32a4: 208 align 4 }; niche Option),
 }]
 /// Owns the current X11 runtime backend and its presentation finalizer,
 /// while leaving runtime control, app logic, and rendering policy external.

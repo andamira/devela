@@ -10,7 +10,7 @@ use crate::{PhantomData, UiDraw};
 /// A borrowed view over an ordered UI draw sequence.
 #[doc = crate::_doc_meta! {
     location("ui/view", type UiDrawListView),
-    test_size_of2(UiDrawListView<'_, u8, &str> = {
+    test_size_of(UiDrawListView<'_, u8, &str> = {
         64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]
@@ -22,7 +22,7 @@ pub type UiDrawListView<'a, S, T = &'a str> = UiDrawList<S, T, &'a [UiDraw<S, T>
 /// An ordered UI draw sequence over caller-chosen storage.
 #[doc = crate::_doc_meta! {
     location("ui/view", struct UiDrawList),
-    test_size_of2(UiDrawList<u8, &str, &[devela::UiDraw<u8, &str>]> = {
+    test_size_of(UiDrawList<u8, &str, &[devela::UiDraw<u8, &str>]> = {
         64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]

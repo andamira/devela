@@ -45,7 +45,7 @@ pub struct TimeSplit<Y, MO, D, H, M, S, MS, US, NS> {
 /// A time split from years to nanoseconds, normalized *(152b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitNorm),
-    test_size_of2(TimeSplitNorm = {
+    test_size_of(TimeSplitNorm = {
         64: 24 align 8, 32: 24 align 8, 32a4: 20 align 4, 16a1: 19 align 1, 16a2: 20 align 2,
     }; niche !Option),
 }]
@@ -61,7 +61,7 @@ pub type TimeSplitYearDay<Y, MO, D> = TimeSplit<Y, MO, D, (), (), (), (), (), ()
 /// A time split from years to days, normalized *(80b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitYearDayNorm),
-    test_size_of2(TimeSplitYearDayNorm = {
+    test_size_of(TimeSplitYearDayNorm = {
         64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
     }; niche !Option),
 }]
@@ -77,7 +77,7 @@ pub type TimeSplitYearSec<Y, MO, D, H, M, S> = TimeSplit<Y, MO, D, H, M, S, (), 
 /// A time split from years to seconds, normalized *(104b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitYearSecNorm),
-    test_size_of2(TimeSplitYearSecNorm = {
+    test_size_of(TimeSplitYearSecNorm = {
         64: 16 align 8, 32: 16 align 8, 32a4: 16 align 4, 16a1: 13 align 1, 16a2: 14 align 2,
     }; niche !Option),
 }]
@@ -93,7 +93,7 @@ pub type TimeSplitHourSec<H, M, S> = TimeSplit<(), (), (), H, M, S, (), (), ()>;
 /// A time split from hours to seconds, normalized *(80b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitHourSecNorm),
-    test_size_of2(TimeSplitHourSecNorm = {
+    test_size_of(TimeSplitHourSecNorm = {
         64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
     }; niche !Option),
 }]
@@ -109,7 +109,7 @@ pub type TimeSplitHourNano<H, M, S, MS, US, NS> = TimeSplit<(), (), (), H, M, S,
 /// A time split from hours to nanoseconds, normalized *(128b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitHourNano),
-    test_size_of2(TimeSplitHourNanoNorm = {
+    test_size_of(TimeSplitHourNanoNorm = {
         64: 16 align 8, 32: 16 align 8, 32a4: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
     }; niche !Option),
 }]
@@ -125,7 +125,7 @@ pub type TimeSplitMilliNano<MS, US, NS> = TimeSplit<(), (), (), (), (), (), MS, 
 /// A time split from milliseconds to nanoseconds, normalized *(48b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitMilliNanoNorm),
-    test_size_of2(TimeSplitMilliNanoNorm = {
+    test_size_of(TimeSplitMilliNanoNorm = {
         64: 6 align 2, 32: 6 align 2, 16a1: 6 align 1, 16a2: 6 align 2,
     }; niche !Option),
 }]

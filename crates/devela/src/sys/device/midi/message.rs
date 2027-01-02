@@ -6,7 +6,7 @@
 /// A complete fixed-length [MIDI 1.0 message](https://midi.org/summary-of-midi-1-0-messages).
 #[doc = crate::_doc_meta!{
     location("sys/device/midi", enum MidiMessage),
-    test_size_of2(MidiMessage = {
+    test_size_of(MidiMessage = {
         64: 4 align 2, 32: 4 align 2, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]

@@ -12,7 +12,7 @@ use crate::{ConstInit, Hasher, is, whilst};
 /// [`u64`](#impl-Crc<u64>).
 #[doc = crate::_doc_meta!{
     location("data/codec", struct Crc),
-    test_size_of2(Crc<u64> = {
+    test_size_of(Crc<u64> = {
         64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]

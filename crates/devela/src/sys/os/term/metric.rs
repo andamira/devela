@@ -6,7 +6,7 @@
 /// The size of the terminal.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct TermSize),
-    test_size_of2(TermSize = 8 align 2; niche !Option),
+    test_size_of(TermSize = 8 align 2; niche !Option),
 }]
 ///
 /// ## Used by

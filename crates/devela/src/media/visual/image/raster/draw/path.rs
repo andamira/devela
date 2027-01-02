@@ -10,7 +10,7 @@ use crate::{RasterElement, RasterGrid, is, whilst};
 /// Fills a path with anti-aliasing, computing the coverage of each raster cell.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster/draw", struct RasterPathFill),
-    test_size_of2(RasterPathFill<'_> = {
+    test_size_of(RasterPathFill<'_> = {
         64: 48 align 8, 32: 36 align 4, 16a1: 32 align 1, 16a2: 32 align 2,
     }; niche Option),
 }]
@@ -289,7 +289,7 @@ impl<'a> RasterPathFill<'a> {
 /// An iterator over the cells covered by a [`RasterPathFill`].
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster/draw", struct RasterPathIter),
-    test_size_of2(RasterPathIter<'_> = {
+    test_size_of(RasterPathIter<'_> = {
         64: 40 align 8, 32: 28 align 4, 16a1: 24 align 1, 16a2: 24 align 2,
     }; niche Option),
 }]

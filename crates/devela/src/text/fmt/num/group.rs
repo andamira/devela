@@ -8,7 +8,7 @@ use crate::{Boundary1d, Cmp, ConstInit, is};
 /// Numeric digit grouping configuration.
 #[doc = crate::_doc_meta!{
     location("text/fmt", struct FmtNumGroup),
-    test_size_of2(FmtNumGroup = {
+    test_size_of(FmtNumGroup = {
         64: 12 align 4, 32: 12 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
     }; niche Option),
 }]

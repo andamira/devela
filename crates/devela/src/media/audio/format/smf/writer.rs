@@ -6,7 +6,7 @@ use super::{file::MidiDivision, track::MidiTrackKind};
 /// Failure to encode a Standard MIDI File.
 #[doc = crate::_doc_meta!{
     location("media/audio/format", enum MidiWriteError),
-    test_size_of2(MidiWriteError = 1 align 1; niche Option),
+    test_size_of(MidiWriteError = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MidiWriteError {
@@ -24,7 +24,7 @@ pub enum MidiWriteError {
 /// Writes a Standard MIDI File into a mutable byte slice without allocation.
 #[doc = crate::_doc_meta!{
     location("media/audio/format", struct MidiFileWriter),
-    test_size_of2(MidiFileWriter<'_> = {
+    test_size_of(MidiFileWriter<'_> = {
         64: 40 align 8, 32: 20 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
     }; niche Option),
 }]

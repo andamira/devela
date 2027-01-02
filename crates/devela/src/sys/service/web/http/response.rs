@@ -9,7 +9,7 @@ use crate::{HttpError, HttpMethod, HttpStatus, HttpVersion, TextScanner};
 /// HTTP response head.
 #[doc = crate::_doc_meta!{
     location("sys/net/web/http", struct HttpResponseHead),
-    test_size_of2(HttpResponseHead = { 64: 40 align 8, 32: 20 align 4 }; niche Option),
+    test_size_of(HttpResponseHead = { 64: 40 align 8, 32: 20 align 4 }; niche Option),
 }]
 /// Represents an HTTP status line and basic representation headers.
 ///

@@ -8,7 +8,7 @@ use crate::{TomlKey, TomlStr};
 /// One piece of a TOML document, in the order it's written.
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", enum TomlEvent),
-    test_size_of2(TomlEvent = {
+    test_size_of(TomlEvent = {
         64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]
@@ -46,7 +46,7 @@ pub enum TomlEvent<'a> {
 /// A TOML value that isn't an array or a table.
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", enum TomlScalar),
-    test_size_of2(TomlScalar = {
+    test_size_of(TomlScalar = {
         64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]

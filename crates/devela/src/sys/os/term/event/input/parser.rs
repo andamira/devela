@@ -8,7 +8,7 @@ use crate::{_impl_init, EventKind, Key, KeyMods, TermInputState, TermParsed};
 /// Parses terminal input bytes into normalized events.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct TermInputParser),
-    test_size_of2(TermInputParser = 35 align 1; niche Option),
+    test_size_of(TermInputParser = 35 align 1; niche Option),
 }]
 /// `TermInputParser` is a byte-fed state machine. It accepts ordinary bytes,
 /// UTF-8 text, and terminal escape sequences, returning an [`EventKind`] when

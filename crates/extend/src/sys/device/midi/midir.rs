@@ -10,7 +10,7 @@ use devela::{Display, IoError, IoErrorKind, IoResult, MidiMessage};
 #[doc = crate::_doc_meta!{
     location("sys/device/midi", struct MidirInput),
     #[cfg(target_pointer_width = "64")]
-    test_size_of(MidirInput = 56|448; niche Option),
+    test_size_of(MidirInput = 56; niche Option),
 }]
 /// Keep the connection alive to continue receiving packets. Drop it to disconnect.
 #[must_use]
@@ -56,7 +56,7 @@ impl MidirInput {
 #[doc = crate::_doc_meta!{
     location("sys/device/midi", struct MidirOutput),
     #[cfg(target_pointer_width = "64")]
-    test_size_of(MidirOutput = 64|512; niche Option),
+    test_size_of(MidirOutput = 64; niche Option),
 }]
 pub struct MidirOutput(MidiOutputConnection);
 

@@ -10,7 +10,7 @@ use ScriptError as Error;
 /// A fixed-stack resumable scripting machine.
 #[doc = crate::_doc_meta!{
     location("lang/prog/script/machine"),
-    test_size_of2(ScriptMachine<4> = {
+    test_size_of(ScriptMachine<4> = {
         64: 48 align 8, 32: 40 align 8, 32a4: 40 align 4, 16a1: 36 align 1, 16a2: 36 align 2,
     }; niche !Option),
 }]

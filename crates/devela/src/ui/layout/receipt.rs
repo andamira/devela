@@ -11,7 +11,7 @@ use crate::{Cmp, Interval, Lunit, Ordering, UiId, UiRect};
 /// One-axis result of spatial negotiation.
 #[doc = crate::_doc_meta!{
     location("ui/layout", struct Layout1d),
-    test_size_of2(Layout1d = {
+    test_size_of(Layout1d = {
         64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]
@@ -84,7 +84,7 @@ impl Layout1d {
 /// Frame-local record of assigned layout space.
 #[doc = crate::_doc_meta!{
     location("ui/layout", struct LayoutReceipt),
-    test_size_of2(LayoutReceipt = {
+    test_size_of(LayoutReceipt = {
         64: 24 align 8, 32: 24 align 8, 32a4: 24 align 4, 16a1: 24 align 1, 16a2: 24 align 2,
     }; niche Option),
 }]

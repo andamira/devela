@@ -64,7 +64,7 @@ pub use const_bool· as const_bool;
 /// A type-level logical *true*.
 #[doc = crate::_doc_meta!{
     location("num/fin/logic", struct True),
-    test_size_of2(True = 0 align 1),
+    test_size_of(True = 0 align 1),
 }]
 /// The second state in binary and ternary logic.
 ///
@@ -76,7 +76,7 @@ pub struct True;
 /// A type-level logical *false*.
 #[doc = crate::_doc_meta!{
     location("num/fin/logic", struct False),
-    test_size_of2(False = 0 align 1),
+    test_size_of(False = 0 align 1),
 }]
 /// The first state in binary and ternary logic.
 ///

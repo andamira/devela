@@ -26,7 +26,7 @@ use crate::{IterArgsOsRef, args_os_ref_iter};
 /// A namespaced wrapper for `std::env` functions and constants.
 #[doc = crate::_doc_meta!{
     location("sys/os", struct Env),
-    test_size_of2(Env = 0 align 1),
+    test_size_of(Env = 0 align 1),
 }]
 #[derive(Debug)]
 pub struct Env;

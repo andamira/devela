@@ -8,7 +8,7 @@ use crate::{AffineMap2, Point2};
 /// One step in drawing a 2-dimensional path.
 #[doc = crate::_doc_meta!{
     location("geom/fig/curve", enum PathCommand),
-    test_size_of2(PathCommand<f32> = {
+    test_size_of(PathCommand<f32> = {
         _: 28 align 4, 16a1: 25 align 1, 16a2: 26 align 2,
     }; niche Option),
 }]

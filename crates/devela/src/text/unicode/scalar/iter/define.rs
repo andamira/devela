@@ -10,7 +10,7 @@ use crate::{IteratorFused, PhantomData, slice};
 /// Iterates Unicode scalars from UTF-8 text or byte input.
 #[doc = crate::_doc_meta!{
     location("text/unicode/scalar", struct CharIter),
-    test_size_of2(CharIter<&[u8]> = {
+    test_size_of(CharIter<&[u8]> = {
         64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]

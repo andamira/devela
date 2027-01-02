@@ -15,7 +15,7 @@ use core::{ffi::c_void, ptr::NonNull};
 /// An exclusive input queue registration. Dropping it detaches the queue.
 #[doc = crate::_doc_meta!{
     location("sys/os/android", struct AndroidInputQueue),
-    test_size_of2(AndroidInputQueue = { 64: 8 align 8, 32: 4 align 4 }; niche Option),
+    test_size_of(AndroidInputQueue = { 64: 8 align 8, 32: 4 align 4 }; niche Option),
 }]
 #[derive(Debug)]
 pub struct AndroidInputQueue {

@@ -25,7 +25,7 @@ macro_rules! _slog_guard {
 /// Fixed-capacity static logger with owned byte buffers.
 #[doc = crate::_doc_meta!{
     location("sys/log", struct LoggerStatic),
-    test_size_of2(LoggerStatic<8, 16> = {
+    test_size_of(LoggerStatic<8, 16> = {
         64: 272 align 8, 32: 200 align 4, 16a1: 163 align 1, 16a2: 164 align 2,
     }; niche !Option),
 }]

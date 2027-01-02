@@ -7,7 +7,7 @@ crate::set! {
     /// Semantic qualities of a random source.
     #[doc = crate::_doc_meta!{
         location("num/prob/rand", struct RandQualities),
-        test_size_of2(RandQualities = 1 align 1; niche !Option),
+        test_size_of(RandQualities = 1 align 1; niche !Option),
     }]
     /// These qualities describe source behavior and suitability independently
     /// of its output width, state size, and fallibility.

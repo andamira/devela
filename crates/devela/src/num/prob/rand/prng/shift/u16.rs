@@ -9,7 +9,7 @@ use crate::{Cast, ConstInit};
 /// The `XorShift16` <abbr title="Pseudo-Random Number Generator">PRNG</abbr>.
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct XorShift16),
-    test_size_of2(XorShift16 = {
+    test_size_of(XorShift16 = {
         64: 2 align 2, 32: 2 align 2, 16a1: 2 align 1, 16a2: 2 align 2,
     }; niche !Option),
 }]

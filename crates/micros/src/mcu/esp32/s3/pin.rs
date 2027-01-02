@@ -10,7 +10,7 @@ use crate::{EspReg32, McuEsp32S3};
 /// An ESP32-S3 GPIO pin identified by its GPIO number.
 #[doc = crate::_doc_meta!{
     location("mcu/esp32/s3", struct Esp32S3Pin),
-    test_size_of(Esp32S3Pin = 1|8; niche !Option),
+    test_size_of(Esp32S3Pin = 1; niche !Option),
 }]
 /// This provides low-level access to the GPIO output latch, output-enable
 /// state, and physical input level.

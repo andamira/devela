@@ -8,7 +8,7 @@ use crate::SamReg32;
 /// A SAM GPIO port backed by a Parallel I/O Controller (PIO).
 #[doc = crate::_doc_meta!{
     location("mcu/sam", struct SamPort),
-    test_size_of(SamPort = 4|32; niche !Option),
+    test_size_of(SamPort = 4; niche !Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct SamPort {

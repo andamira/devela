@@ -18,7 +18,7 @@ use crate::{_impl_init, Char, is, whilst};
 /// Basic text-domain unit.
 #[doc = crate::_doc_meta!{
     location("text/metric", type TextUnit),
-    test_size_of2(TextUnit = {
+    test_size_of(TextUnit = {
         64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche !Option),
 }]
@@ -39,7 +39,7 @@ pub type TextUnit = u32;
 /// Price of a layout choice, such as ending a line at a given place.
 #[doc = crate::_doc_meta!{
     location("text/metric", type TextCost),
-    test_size_of2(TextCost = {
+    test_size_of(TextCost = {
         64: 2 align 2, 32: 2 align 2, 16a1: 2 align 1, 16a2: 2 align 2,
     }; niche !Option),
 }]
@@ -55,7 +55,7 @@ pub type TextCost = i16;
 /// Position within a caller-defined text-oriented sequence.
 #[doc = crate::_doc_meta!{
     location("text/metric", struct TextIndex),
-    test_size_of2(TextIndex = {
+    test_size_of(TextIndex = {
         64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche !Option),
 }]
@@ -92,7 +92,7 @@ impl TextIndex {
 /// Continuation point within a caller-defined text traversal.
 #[doc = crate::_doc_meta!{
     location("text/metric", struct TextCursor),
-    test_size_of2(TextCursor = {
+    test_size_of(TextCursor = {
         64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche !Option),
 }]
@@ -123,7 +123,7 @@ impl TextCursor {
 /// A half-open range within a caller-defined text-oriented sequence.
 #[doc = crate::_doc_meta!{
     location("text/metric", struct TextRange),
-    test_size_of2(TextRange = {
+    test_size_of(TextRange = {
         64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]
@@ -179,7 +179,7 @@ impl TextRange {
 /// The line and column of a position in a text.
 #[doc = crate::_doc_meta!{
     location("text/metric", struct TextLineColumn),
-    test_size_of2(TextLineColumn = {
+    test_size_of(TextLineColumn = {
         64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]

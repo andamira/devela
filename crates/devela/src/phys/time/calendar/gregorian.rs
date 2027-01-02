@@ -8,7 +8,7 @@ use crate::is;
 /// The proleptic Gregorian calendar.
 #[doc = crate::_doc_meta!{
     location("phys/time", struct Gregorian),
-    test_size_of2(Gregorian = 0 align 1),
+    test_size_of(Gregorian = 0 align 1),
 }]
 #[must_use]
 pub struct Gregorian;

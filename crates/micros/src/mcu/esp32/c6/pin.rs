@@ -16,7 +16,7 @@ use crate::{EspReg32, McuEsp32C6};
 /// remain independent parts of ESP32-C6 pin configuration.
 #[doc = crate::_doc_meta!{
     location("mcu/esp32/c6", struct Esp32C6Pin),
-    test_size_of(Esp32C6Pin = 1|8; niche !Option),
+    test_size_of(Esp32C6Pin = 1; niche !Option),
 }]
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

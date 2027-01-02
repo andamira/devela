@@ -10,7 +10,7 @@ use crate::RatioU64; // in sync with /num/quant/ratio/define.rs
 /// An exact probability represented by a canonical rational value.
 #[doc = crate::_doc_meta!{
     location("num/prob", struct Probability),
-    test_size_of2(Probability = {
+    test_size_of(Probability = {
         64: 16 align 8, 32: 16 align 8, 32a4: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
     }; niche Option),
 }]

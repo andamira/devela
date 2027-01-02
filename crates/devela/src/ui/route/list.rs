@@ -12,7 +12,7 @@ use core::ops::Range;
 /// The focus and the scrolled position of a list of rows.
 #[doc = crate::_doc_meta! {
     location("ui/route", struct RouteList),
-    test_size_of2(RouteList = {
+    test_size_of(RouteList = {
         64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
     }; niche !Option),
 }]

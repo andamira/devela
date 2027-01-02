@@ -9,7 +9,7 @@
 /// the transfer-direction bit is not part of the address.
 #[doc = crate::_doc_meta!{
     location("sys/hw/pin", struct I2cAddr7),
-    test_size_of2(I2cAddr7 = 1 align 1; niche !Option),
+    test_size_of(I2cAddr7 = 1 align 1; niche !Option),
 }]
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

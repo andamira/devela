@@ -222,7 +222,6 @@ const SIZE_FEATURES: &[&str] = &["allest,_docs_examples", "allest,_docs_examples
 
 /// 16-bit targets, which need `core` to be built from its sources,
 /// and what rustdoc needs to be told about each one.
-// Only their `test_size_of2!` claims are checked, until the old macro is removed.
 const SIZE_ARCHES_16: &[(&str, &str)] = &[
     // the same cpu as in `.cargo/config.toml`, or rustdoc refuses to mix them
     ("avr-none", "-Ctarget-cpu=atmega328p"),
@@ -1303,9 +1302,8 @@ fn size_assertions(
     build: &[&str],
     rustdoc_16: Option<&str>,
 ) -> Result<(String, usize)> {
-    const MACROS: &[&str] = &["devela::test_size_of!(", "devela::test_size_of2!("];
+    const MACRO: &str = "devela::test_size_of!(";
     let is_16 = rustdoc_16.is_some();
-    let macros = if is_16 { &MACROS[1..] } else { MACROS };
     let rustdoc = rustdoc_16.unwrap_or("");
 
     let output = Command::new("cargo")
@@ -1327,15 +1325,12 @@ fn size_assertions(
     is! { is_16, source.push_str(NO_TEST_CRATE) }
     let mut count = 0;
     for code in doctests.iter().filter_map(|test| test["original_code"].as_str()) {
-        let Some((cfgs, name, assertion)) = macros.iter().find_map(|name| {
-            let (cfgs, assertion) = code.trim().split_once(&format!("{name}assert "))?;
-            Some((cfgs, name, assertion))
-        }) else {
+        let Some((cfgs, assertion)) = code.trim().split_once(&format!("{MACRO}assert ")) else {
             continue;
         };
         // only the generated doctests: attributes followed by a single assertion
         is! { !(cfgs.is_empty() || cfgs.starts_with("#[")) || assertion.contains('\n'), continue }
-        source.push_str(&format!("{cfgs}{name}const {assertion}\n"));
+        source.push_str(&format!("{cfgs}{MACRO}const {assertion}\n"));
         count += 1;
     }
     is! { count == 0, return Err("found no size doctests".into()) }

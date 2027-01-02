@@ -8,7 +8,7 @@ use crate::{InvalidValue, word};
 /// The response class of an HTTP status code.
 #[doc = crate::_doc_meta!{
     location("sys/net/web/http", enum HttpStatusClass),
-    test_size_of2(HttpStatusClass = 1 align 1; niche Option),
+    test_size_of(HttpStatusClass = 1 align 1; niche Option),
 }]
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -29,7 +29,7 @@ pub enum HttpStatusClass {
 /// HTTP response status code.
 #[doc = crate::_doc_meta!{
     location("sys/net/web/http", struct HttpStatus),
-    test_size_of2(HttpStatus = 2 align 2; niche !Option),
+    test_size_of(HttpStatus = 2 align 2; niche !Option),
 }]
 /// Valid HTTP status codes are in the inclusive range `100..=599`.
 #[repr(transparent)]

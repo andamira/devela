@@ -9,7 +9,7 @@ use crate::{Cmp, Lunit, RegionS2, UiNum, UiRect, UiTextCell};
 /// Cell size in logical UI layout space.
 #[doc = crate::_doc_meta! {
     location("ui/view/scale", struct UiCellMetric),
-    test_size_of2(UiCellMetric = {
+    test_size_of(UiCellMetric = {
         64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]

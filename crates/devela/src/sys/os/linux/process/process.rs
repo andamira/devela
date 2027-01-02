@@ -10,7 +10,7 @@ use crate::{
 /// A running or exited child process.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/process", struct LinuxProcess),
-    test_size_of2(LinuxProcess = 12 align 4),
+    test_size_of(LinuxProcess = 12 align 4),
 }]
 ///
 /// Once it ends, its status is read from the kernel once, and remembered.

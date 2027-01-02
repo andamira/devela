@@ -6,7 +6,7 @@ use super::track::MidiTrack;
 /// The tick timebase shared by all tracks of a [`MidiFile`].
 #[doc = crate::_doc_meta!{
     location("media/audio/format", enum MidiDivision),
-    test_size_of2(MidiDivision = {
+    test_size_of(MidiDivision = {
         64: 4 align 2, 32: 4 align 2, 16a1: 3 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]
@@ -22,7 +22,7 @@ pub enum MidiDivision {
 /// A borrowed Standard MIDI File with checked header and chunk boundaries.
 #[doc = crate::_doc_meta!{
     location("media/audio/format", struct MidiFile),
-    test_size_of2(MidiFile = {
+    test_size_of(MidiFile = {
         64: 24 align 8, 32: 16 align 4, 16a1: 11 align 1, 16a2: 12 align 2,
     }; niche Option),
 }]
@@ -112,7 +112,7 @@ const fn chunk(bytes: &[u8]) -> Option<(&[u8], &[u8], &[u8])> {
 /// A cursor over the track chunks of a [`MidiFile`].
 #[doc = crate::_doc_meta!{
     location("media/audio/format", struct MidiTracks),
-    test_size_of2(MidiTracks = {
+    test_size_of(MidiTracks = {
         64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]

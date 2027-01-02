@@ -10,12 +10,7 @@ use crate::{Canvas, CanvasRead, Extent2, Position2, RegionS2, SpectrumAttribute,
 /// A [`Canvas`] over the 32×24 attributes of a ZX Spectrum display.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum", struct SpectrumAttrCanvas),
-    #[cfg(target_pointer_width = "16")]
-    test_size_of(SpectrumAttrCanvas<'_> = 2|16; niche Option),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(SpectrumAttrCanvas<'_> = 4|32; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(SpectrumAttrCanvas<'_> = 8|64; niche Option),
+    test_size_of(SpectrumAttrCanvas<'_> = { 64: 8, 32: 4, 16: 2 }; niche Option),
 }]
 /// Each canvas cell is one 8×8 display cell, and its color is a whole
 /// [`SpectrumAttribute`]. With a blank bitmap, the cell shows its paper;

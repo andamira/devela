@@ -8,7 +8,7 @@ use crate::AvrReg8;
 /// A classic AVR 8-bit Timer/Counter2 peripheral.
 #[doc = crate::_doc_meta!{
     location("mcu/avr/timer", struct AvrTimer2),
-    test_size_of(AvrTimer2 = 16|128; niche !Option),
+    test_size_of(AvrTimer2 = 16; niche !Option),
 }]
 /// It provides an 8-bit counter, two output-compare channels,
 /// interrupts, PWM facilities, and optional asynchronous clocking.

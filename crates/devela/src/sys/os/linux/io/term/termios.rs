@@ -24,7 +24,7 @@ use crate::{
 /// Represents the [`termios`] structure from libc, used to control terminal I/O.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io", struct LinuxTermios),
-    test_size_of2(LinuxTermios = 36 align 4; niche !Option),
+    test_size_of(LinuxTermios = 36 align 4; niche !Option),
 }]
 /// It has fields for input, output, control, and local modes,
 /// as well as a line discipline and control characters.
@@ -393,7 +393,7 @@ impl LinuxTermios {
 /// A Linux termios character size.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io/term", enum LinuxTermiosCharSize),
-    test_size_of2(LinuxTermiosCharSize = 1 align 1; niche Option),
+    test_size_of(LinuxTermiosCharSize = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]

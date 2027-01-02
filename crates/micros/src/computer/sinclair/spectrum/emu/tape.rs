@@ -9,12 +9,7 @@ use devela::Duration;
 /// A malformed TAP block stream.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum/emu", struct SpectrumTapError),
-    #[cfg(target_pointer_width = "16")]
-    test_size_of(SpectrumTapError = 2),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(SpectrumTapError = 4),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(SpectrumTapError = 8),
+    test_size_of(SpectrumTapError = { 64: 8, 32: 4, 16: 2 }),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SpectrumTapError {
@@ -86,10 +81,7 @@ impl LoaderActivity {
 /// A borrowed Spectrum TAP tape with a virtual playback head.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum/emu", struct SpectrumTape),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(SpectrumTape<'_> = 56),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(SpectrumTape<'_> = 80),
+    test_size_of(SpectrumTape<'_> = { 64: 80, 32: 56 }),
 }]
 ///
 /// Each block has a little-endian 16-bit length, followed by its flag,

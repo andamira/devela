@@ -9,7 +9,7 @@ use crate::{ArrayShape, IteratorFused, is, whilst};
 /// An iterator over the coordinates of an array shape.
 #[doc = crate::_doc_meta!{
     location("data/layout/array", struct ArrayCoordIter),
-    test_size_of2(ArrayCoordIter<2> = {
+    test_size_of(ArrayCoordIter<2> = {
         64: 56 align 8, 32: 28 align 4, 16a1: 14 align 1, 16a2: 14 align 2,
     }; niche !Option),
 }]

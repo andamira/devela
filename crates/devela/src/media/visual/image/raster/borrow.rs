@@ -19,7 +19,7 @@ use crate::{RasterView, RasterViewBytes, RasterViewPacked};
 /// Borrowed dense raster view over typed samples.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster", struct RasterSlice),
-    test_size_of2(RasterSlice<u32, &[u32]> = {
+    test_size_of(RasterSlice<u32, &[u32]> = {
         64: 40 align 8, 32: 28 align 4, 16a1: 22 align 1, 16a2: 22 align 2,
     }),
 }]
@@ -196,7 +196,7 @@ impl<T: Copy, B: AsRef<[T]> + AsMut<[T]>> CanvasRaster for RasterSlice<T, B> {}
 /// Borrowed byte raster view with explicit row layout.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster", struct RasterByteSlice),
-    test_size_of2(RasterByteSlice<&[u8]> = {
+    test_size_of(RasterByteSlice<&[u8]> = {
         64: 40 align 8, 32: 28 align 4, 16a1: 22 align 1, 16a2: 22 align 2,
     }),
 }]

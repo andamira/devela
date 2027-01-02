@@ -15,7 +15,7 @@ use crate::{GraphemeMachine, GraphemeScanner, MismatchedCapacity, StringNonNul};
 /// An extended grapheme cluster backed by a [`StringNonNul`].
 #[doc = crate::_doc_meta!{
     location("text/unicode/grapheme", struct GraphemeNonul),
-    test_size_of2(GraphemeNonNul<15> = 15 align 1; niche !Option),
+    test_size_of(GraphemeNonNul<15> = 15 align 1; niche !Option),
 }]
 /// ## Methods
 ///

@@ -10,7 +10,7 @@ use crate::{InfallibleResult, RandQualities, RandSeedable, RandTry};
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct Xyza8a),
     vendor("8bit_rng"),
-    test_size_of2(Xyza8a = 4 align 1; niche !Option),
+    test_size_of(Xyza8a = 4 align 1; niche !Option),
 }]
 /// It has a 0.8% chance of falling into a poor quality short chain,
 /// a some degree of care is required to seed it. However, the quality of the
@@ -143,7 +143,7 @@ impl Xyza8a {
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct Xyza8b),
     vendor("8bit_rng"),
-    test_size_of2(Xyza8b = 4 align 1; niche !Option),
+    test_size_of(Xyza8b = 4 align 1; niche !Option),
 }]
 /// It has an almost optimal cycle so no real care is required
 /// for seeding except avoiding all zeros, but it fails many of the die hard

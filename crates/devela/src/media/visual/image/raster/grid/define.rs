@@ -10,7 +10,7 @@ use crate::{ArrayShape, Extent2, Overflow, Position2, RasterCoordIter, RegionS2}
 /// A finite logical grid of canonical raster cells.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster/grid", struct RasterGrid),
-    test_size_of2(RasterGrid = {
+    test_size_of(RasterGrid = {
         64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]

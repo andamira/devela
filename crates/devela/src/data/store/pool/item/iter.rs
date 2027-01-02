@@ -8,7 +8,7 @@ use crate::{IteratorExactSize, IteratorFused, is};
 /// An iterator over values in occupied item-pool slots.
 #[doc = crate::_doc_meta!{
     location("data/store/pool", struct PoolIter),
-    test_size_of2(PoolIter<&[Option<char>]> = {
+    test_size_of(PoolIter<&[Option<char>]> = {
         64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
     }),
 }]

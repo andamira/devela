@@ -8,7 +8,7 @@ use crate::{Extent2, RasterFormat};
 /// Basic metadata for one raster image.
 #[doc = crate::_doc_meta!{
     location("media/visual/image", struct ImageInfo),
-    test_size_of2(ImageInfo = {
+    test_size_of(ImageInfo = {
         64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
     }),
 }]
@@ -25,7 +25,7 @@ pub struct ImageInfo {
 /// Basic metadata for one image frame.
 #[doc = crate::_doc_meta!{
     location("media/visual/image", struct ImageFrameInfo),
-    test_size_of2(ImageFrameInfo = {
+    test_size_of(ImageFrameInfo = {
         64: 16 align 4, 32: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
     }),
 }]
@@ -41,7 +41,7 @@ pub struct ImageFrameInfo {
 /// Metadata and byte span for one encoded image frame.
 #[doc = crate::_doc_meta!{
     location("media/visual/image", struct ImageFrameSpan),
-    test_size_of2(ImageFrameSpan = {
+    test_size_of(ImageFrameSpan = {
         64: 32 align 8, 32: 24 align 4, 16a1: 20 align 1, 16a2: 20 align 2,
     }),
 }]

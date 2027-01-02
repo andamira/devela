@@ -18,7 +18,7 @@ macro_rules! define_event_tag {
             /// A lightweight, data-less identifier for [`EventKind`].
             #[doc = crate::_doc_meta!{
                 location("ui/event", enum EventTag),
-                test_size_of2(EventTag = 1 align 1; niche Option),
+                test_size_of(EventTag = 1 align 1; niche Option),
             }]
             /// Used when only the *category* of the event is relevant and the
             /// payload of the variant is not needed.
@@ -33,7 +33,7 @@ macro_rules! define_event_tag {
                 /// A compact set of [`EventTag`]s.
                 #[doc = crate::_doc_meta!{
                     location("ui/event", struct EventTagSet),
-                    test_size_of2(EventTagSet = 1 align 1; niche !Option),
+                    test_size_of(EventTagSet = 1 align 1; niche !Option),
                 }]
                 ///
                 /// Used to declare, filter, and query coarse event categories.
@@ -91,11 +91,11 @@ impl Default for EventTag {
 #[doc = crate::_doc_meta!{
     location("ui/event", type EventKindTimed),
     #[cfg(not(feature = "alloc"))]
-    test_size_of2(EventKindTimed = {
+    test_size_of(EventKindTimed = {
         64: 40 align 4, 32: 40 align 4, 16a1: 39 align 1, 16a2: 40 align 2,
     }; niche Option),
     #[cfg(feature = "alloc")]
-    test_size_of2(EventKindTimed = { 64: 48 align 8, 32: 40 align 4 }; niche Option),
+    test_size_of(EventKindTimed = { 64: 48 align 8, 32: 40 align 4 }; niche Option),
 }]
 pub type EventKindTimed = MaybeTimed<EventKind, EventTimestamp>;
 
@@ -104,11 +104,11 @@ pub type EventKindTimed = MaybeTimed<EventKind, EventTimestamp>;
 #[doc = crate::_doc_meta!{
     location("ui/event", enum EventKind),
     #[cfg(not(feature = "alloc"))]
-    test_size_of2(EventKind = {
+    test_size_of(EventKind = {
         64: 36 align 4, 32: 36 align 4, 16a1: 35 align 1, 16a2: 36 align 2,
     }; niche Option),
     #[cfg(feature = "alloc")]
-    test_size_of2(EventKind = { 64: 40 align 8, 32: 36 align 4 }; niche Option),
+    test_size_of(EventKind = { 64: 40 align 8, 32: 36 align 4 }; niche Option),
 }]
 /// High-level, typed grouping of input and window interactions.
 /// Backends normalize their raw events into these variants.

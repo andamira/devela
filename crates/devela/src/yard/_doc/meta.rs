@@ -24,7 +24,6 @@ macro_rules! _doc_meta_empty· {
 /// # Sections
 /// - `location(...)`: emits a module or exact-item location through [`_doc_location!`].
 /// - `test_size_of(...)`: emits checked type-size metadata through [`_doc_test_size_of!`].
-/// - `test_size_of2(...)`: its next form, through [`_doc_test_size_of2!`].
 /// - `origin(...)`: emits re-export origin metadata for Rust or dependency items.
 /// - `vendor(...)`: emits provenance for work adapted from an external source.
 ///
@@ -38,7 +37,6 @@ macro_rules! _doc_meta_empty· {
 ///
 /// [`_doc_location!`]: crate::_doc_location
 /// [`_doc_test_size_of!`]: crate::_doc_test_size_of
-/// [`_doc_test_size_of2!`]: crate::_doc_test_size_of2
 #[cfg_attr(cargo_primary_package, doc(hidden))]
 #[cfg_attr(not(feature = "__docs_internal"), doc(hidden))]
 #[cfg_attr(nightly_doc, doc(cfg(feature = "__docs_internal")))]
@@ -65,13 +63,6 @@ macro_rules! _doc_meta· {
     (%items $(#[$meta:meta])* test_size_of($($args:tt)*) $(, $($rest:tt)*)?) => {
         concat!(
             $crate::_doc_test_size_of!($(#[$meta])* $($args)*),
-            $crate::_doc_meta·!(%items $($($rest)*)?)
-        )
-    };
-    /* public section: test_size_of2 */
-    (%items $(#[$meta:meta])* test_size_of2($($args:tt)*) $(, $($rest:tt)*)?) => {
-        concat!(
-            $crate::_doc_test_size_of2!($(#[$meta])* $($args)*),
             $crate::_doc_meta·!(%items $($($rest)*)?)
         )
     };

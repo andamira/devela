@@ -8,7 +8,7 @@ use crate::{Str, charu, is, slice, unwrap, whilst, write_at};
 /// Reversibly maps 6-bit patterns to 2×3 Unicode sextant mosaics.
 #[doc = crate::_doc_meta!{
     location("data/codec/symbol", struct Sextant),
-    test_size_of2(Sextant = 0 align 1),
+    test_size_of(Sextant = 0 align 1),
 }]
 /// Bits map to filled sextants as follows:
 /// ```text

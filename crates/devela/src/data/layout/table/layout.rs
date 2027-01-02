@@ -8,7 +8,7 @@ use crate::{ArrayLayout, ConstInit, Overflow, TableCoord, TableCoordIter, TableS
 /// An affine mapping from table cells to linear storage positions.
 #[doc = crate::_doc_meta!{
     location("data/layout/table", struct TableLayout),
-    test_size_of2(TableLayout = {
+    test_size_of(TableLayout = {
         64: 40 align 8, 32: 20 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
     }; niche !Option),
 }]

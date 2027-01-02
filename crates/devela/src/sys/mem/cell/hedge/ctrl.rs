@@ -11,9 +11,9 @@ use crate::{MemHedgeError, MemHedgeState};
 #[doc = crate::_doc_meta!{
     location("sys/mem/cell", struct MemHedgeCtrl),
     #[cfg(not(target_arch = "arm"))]
-    test_size_of2(MemHedgeCtrl = { 64: 512 align 128, 32: 256 align 64 }; niche !Option),
+    test_size_of(MemHedgeCtrl = { 64: 512 align 128, 32: 256 align 64 }; niche !Option),
     #[cfg(target_arch = "arm")]
-    test_size_of2(MemHedgeCtrl = 128 align 32; niche !Option),
+    test_size_of(MemHedgeCtrl = 128 align 32; niche !Option),
 }]
 /// `MemHedgeCtrl` does not own data and does not spawn workers.
 /// It only coordinates a request lifecycle:

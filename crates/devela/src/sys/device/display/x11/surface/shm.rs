@@ -25,7 +25,7 @@ pub(crate) struct XShmCaps {
 /// MIT-SHM-backed pixel buffer for X11 image upload.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", struct XShmBuffer),
-    test_size_of2(XShmBuffer = { 64: 48 align 8 }),
+    test_size_of(XShmBuffer = { 64: 48 align 8 }),
 }]
 ///
 /// Owns one shared-memory mapping together with the X11 SHM segment attachment

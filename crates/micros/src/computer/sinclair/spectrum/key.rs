@@ -10,7 +10,7 @@ use crate::{is, whilst};
 /// A key in the classic ZX Spectrum 40-key keyboard matrix.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum", enum SpectrumKey),
-    test_size_of(SpectrumKey = 1|8; niche Option),
+    test_size_of(SpectrumKey = 1; niche Option),
 }]
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -100,7 +100,7 @@ impl SpectrumKey {
 /// A snapshot of the ZX Spectrum keyboard matrix.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum", struct SpectrumKeys),
-    test_size_of(SpectrumKeys = 8|64; niche !Option),
+    test_size_of(SpectrumKeys = 8; niche !Option),
 }]
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

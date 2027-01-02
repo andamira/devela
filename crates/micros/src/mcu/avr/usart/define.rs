@@ -8,7 +8,7 @@ use crate::AvrReg8;
 /// An AVR USART described by its control, baud-rate, and data registers.
 #[doc = crate::_doc_meta!{
     location("mcu/avr", struct AvrUsart),
-    test_size_of(AvrUsart = 12|96; niche !Option),
+    test_size_of(AvrUsart = 12; niche !Option),
 }]
 /// The operational API provides asynchronous 8N1 configuration
 /// and byte-oriented polling for reception and transmission.

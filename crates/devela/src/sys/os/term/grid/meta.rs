@@ -8,7 +8,7 @@ use TermelOccupancy::{Continuation, Origin, Reserved, Unoccupied};
 /// The cell-space occupancy represented by terminal-element metadata.
 #[doc = crate::_doc_meta!{
     location("sys/os/term/grid", enum TermelOccupancy),
-    test_size_of2(TermelOccupancy = 1 align 1; niche Option),
+    test_size_of(TermelOccupancy = 1 align 1; niche Option),
 }]
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -42,7 +42,7 @@ crate::bitfield! {
     /// Compact terminal-cell occupancy metadata for a [`Termel`][crate::Termel].
     #[doc = crate::_doc_meta!{
         location("sys/os/term/grid", struct TermelMeta),
-        test_size_of2(TermelMeta = 1 align 1; niche !Option),
+        test_size_of(TermelMeta = 1 align 1; niche !Option),
     }]
     ///
     /// An origin stores its occupied column width.

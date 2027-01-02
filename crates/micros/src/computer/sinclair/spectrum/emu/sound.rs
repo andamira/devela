@@ -59,10 +59,7 @@ static STEP: [[i16; TAPS]; PHASES + 1] = {
 /// Turns the level of the speaker over time into samples.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum/emu", struct SpectrumSound),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(SpectrumSound = 16412),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(SpectrumSound = 16424),
+    test_size_of(SpectrumSound = { 64: 16424, 32: 16412 }),
 }]
 /// The speaker only has a few levels, that can change at any T-state. Taking them as they are
 /// at each sample adds tones that weren't there. Instead, each change is drawn as smooth

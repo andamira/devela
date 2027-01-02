@@ -8,7 +8,7 @@ use crate::{Display, Error, FmtResult, Formatter};
 /// XCB/X11 error categories.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", enum XError),
-    test_size_of2(XError = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
+    test_size_of(XError = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
 }]
 ///
 /// Represents the main classes of failures that can occur when interacting with

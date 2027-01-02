@@ -14,7 +14,7 @@ use crate::{LINUX_ERRNO, LinuxError, LinuxResult as Result, c_int};
 /// Used for `Linux::sys_clock_gettime` and related time functions.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/thread", enum LinuxClock),
-    test_size_of2(LinuxClock = 4 align 4; niche Option),
+    test_size_of(LinuxClock = 4 align 4; niche Option),
 }]
 /// See [clock_gettime(2)] for detailed information about each clock type.
 ///

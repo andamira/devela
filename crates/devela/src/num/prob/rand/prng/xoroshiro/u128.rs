@@ -17,7 +17,7 @@ use crate::{InfallibleResult, RandQualities, RandSeedable, RandTry};
 /// <abbr title="Pseudo-Random Number Generator">PRNG</abbr>.
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct Xoroshiro128pp),
-    test_size_of2(Xoroshiro128pp = {
+    test_size_of(Xoroshiro128pp = {
         64: 16 align 4, 32: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
     }; niche !Option),
 }]

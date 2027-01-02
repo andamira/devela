@@ -6,7 +6,7 @@
 /// The index of a glyph within a font.
 #[doc = crate::_doc_meta!{
     location("media/font", struct FontGlyphId),
-    test_size_of2(FontGlyphId = { _: 2 align 2, 16a1: 2 align 1 }; niche !Option),
+    test_size_of(FontGlyphId = { _: 2 align 2, 16a1: 2 align 1 }; niche !Option),
 }]
 /// A glyph is a shape, not a character: a font maps characters to glyphs,
 /// and an index only means something within the font it came from.

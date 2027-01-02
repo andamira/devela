@@ -14,11 +14,11 @@ use devela::{Deref, Hash, Hasher, Ordering, Ownership};
 #[doc = crate::_doc_meta!{
     location("sys/mem", enum MaybeOwned),
     #[cfg(not(feature = "alloc"))]
-    test_size_of2(MaybeOwned<str> = {
+    test_size_of(MaybeOwned<str> = {
         64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche Option),
     #[cfg(feature = "alloc")]
-    test_size_of2(MaybeOwned<str> = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
+    test_size_of(MaybeOwned<str> = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
 }]
 /// Unlike [`Cow`], this:
 /// - Uses the [`Ownership`] trait for flexible backing types.

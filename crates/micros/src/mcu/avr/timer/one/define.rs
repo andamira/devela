@@ -8,7 +8,7 @@ use crate::AvrReg8;
 /// A classic AVR 16-bit Timer/Counter1 peripheral.
 #[doc = crate::_doc_meta!{
     location("mcu/avr/timer", struct AvrTimer1),
-    test_size_of(AvrTimer1 = 26|208; niche !Option),
+    test_size_of(AvrTimer1 = 26; niche !Option),
 }]
 /// It is described by its control, counter, capture, compare, and interrupt registers.
 ///

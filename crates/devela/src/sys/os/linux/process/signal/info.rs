@@ -9,7 +9,7 @@ use crate::{c_void, impl_trait};
 /// Additional information about a signal.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/process", struct LinuxSiginfo),
-    test_size_of2(LinuxSiginfo = {
+    test_size_of(LinuxSiginfo = {
         64: 48 align 8, 32: 48 align 8, 32a4: 40 align 4,
     }; niche !Option),
 }]
@@ -79,7 +79,7 @@ impl_trait! { fmt::Debug for LinuxSiginfo |self, f| {
 }}
 
 #[cfg(test)]
-crate::test_size_of2!(const LinuxSigval = { 64: 8 align 8, 32: 4 align 4 });
+crate::test_size_of!(const LinuxSigval = { 64: 8 align 8, 32: 4 align 4 });
 /// A union representing the signal value.
 ///
 /// [`sigval`]: https://man7.org/linux/man-pages/man7/system_data_types.7.html

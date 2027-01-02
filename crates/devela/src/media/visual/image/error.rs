@@ -16,7 +16,7 @@ pub type ImageResult<T> = crate::Result<T, ImageError>;
 /// An image-related error.
 #[doc = crate::_doc_meta!{
     location("media/visual/image", enum ImageError),
-    test_size_of2(ImageError = {
+    test_size_of(ImageError = {
         64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
     }),
 }]

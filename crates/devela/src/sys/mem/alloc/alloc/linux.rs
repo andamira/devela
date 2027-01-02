@@ -11,7 +11,7 @@ use crate::{Libc, c_void};
 /// A Linux global memory allocator backed directly by anonymous `mmap`.
 #[doc = crate::_doc_meta!{
     location("sys/mem/alloc", struct AllocLinuxMmap),
-    test_size_of2(AllocLinuxMmap = 0 align 1),
+    test_size_of(AllocLinuxMmap = 0 align 1),
 }]
 /// This allocator maps one anonymous private memory region per allocation
 /// and unmaps it on deallocation.

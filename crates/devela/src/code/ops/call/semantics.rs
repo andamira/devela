@@ -16,7 +16,7 @@ use ::core::cmp::Ordering;
 /// Structural semantics of a call edge.
 #[doc = crate::_doc_meta!{
     location("code/ops/call", struct CallSemantics),
-    test_size_of2(CallSemantics = 5 align 1; niche Option),
+    test_size_of(CallSemantics = 5 align 1; niche Option),
 }]
 /// The axes describe how a call is bound, dispatched, contextualized,
 /// and represented; not merely the callable value itself.
@@ -92,7 +92,7 @@ impl PartialOrd for CallSemantics {
 /// When the callee identity becomes fixed.
 #[doc = crate::_doc_meta!{
     location("code/ops/call", enum CallBindTime),
-    test_size_of2(CallBindTime = 1 align 1; niche Option),
+    test_size_of(CallBindTime = 1 align 1; niche Option),
 }]
 /// Ordered: `Compile < Build < Run`.
 ///
@@ -123,7 +123,7 @@ pub enum CallBindTime {
 /// Where the callable's execution environment resides.
 #[doc = crate::_doc_meta!{
     location("code/ops/call", enum CallContext),
-    test_size_of2(CallContext = 1 align 1; niche Option),
+    test_size_of(CallContext = 1 align 1; niche Option),
 }]
 /// Ordered: `None < Receiver < Captured`.
 ///
@@ -155,7 +155,7 @@ pub enum CallContext {
 /// Mechanism by which control transfers to the callee.
 #[doc = crate::_doc_meta!{
     location("code/ops/call", enum CallDispatch),
-    test_size_of2(CallDispatch = 1 align 1; niche Option),
+    test_size_of(CallDispatch = 1 align 1; niche Option),
 }]
 /// Ordered: `Direct < Branch < Indirect < Vtable`.
 ///
@@ -187,7 +187,7 @@ pub enum CallDispatch {
 /// Whether the behavior set is fixed or extensible.
 #[doc = crate::_doc_meta!{
     location("code/ops/call", enum CallOpenness),
-    test_size_of2(CallOpenness = 1 align 1; niche Option),
+    test_size_of(CallOpenness = 1 align 1; niche Option),
 }]
 /// Not ordered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -207,7 +207,7 @@ pub enum CallOpenness {
 /// Where the callable representation resides.
 #[doc = crate::_doc_meta!{
     location("code/ops/call", enum CallStorage),
-    test_size_of2(CallStorage = 1 align 1; niche Option),
+    test_size_of(CallStorage = 1 align 1; niche Option),
 }]
 /// Ordered: `Static < Inline < Arena < Heap`.
 ///

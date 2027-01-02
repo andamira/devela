@@ -11,7 +11,7 @@ use crate::{Slice, Str, TextParseErrorKind};
 /// A byte-position scanner over source text.
 #[doc = crate::_doc_meta!{
     location("text/parse", struct TextScanner),
-    test_size_of2(TextScanner = {
+    test_size_of(TextScanner = {
         64: 24 align 8, 32: 12 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }),
 }]

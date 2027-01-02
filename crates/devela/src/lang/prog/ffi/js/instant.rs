@@ -10,7 +10,7 @@ use crate::{_impl_init, Display, impl_trait, js_number, js_uint32};
 /// A high-resolution timestamp based on JavaScript's `performance.now()`.
 #[doc = crate::_doc_meta!{
     location("lang/prog/ffi/js", struct JsInstant),
-    test_size_of2(JsInstant = {
+    test_size_of(JsInstant = {
         64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]
@@ -115,7 +115,7 @@ mod impl_web {
 /// A handle to a JavaScript timeout.
 #[doc = crate::_doc_meta!{
     location("lang/prog/ffi/js", struct JsTimeout),
-    test_size_of2(JsTimeout = {
+    test_size_of(JsTimeout = {
         64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche !Option),
 }]

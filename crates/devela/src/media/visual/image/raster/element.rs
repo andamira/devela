@@ -7,7 +7,7 @@ use crate::{Coverage8, Position2};
 /// One rasterization output element for a single raster cell.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster", struct RasterElement),
-    test_size_of2(RasterElement = {
+    test_size_of(RasterElement = {
         64: 12 align 4, 32: 12 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
     }; niche !Option),
 }]

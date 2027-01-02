@@ -15,7 +15,7 @@ use crate::{EspReg32, McuEsp32C3};
 /// Those are independent parts of the ESP32-C3 pin configuration.
 #[doc = crate::_doc_meta!{
     location("mcu/esp32/c3", struct Esp32C3Pin),
-    test_size_of(Esp32C3Pin = 1|8; niche !Option),
+    test_size_of(Esp32C3Pin = 1; niche !Option),
 }]
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

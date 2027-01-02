@@ -8,7 +8,7 @@ use crate::{Pcg32, Probability, Rand, RandTry, is, unwrap, whilst};
 /// A Bernoulli distribution over two boolean outcomes.
 #[doc = crate::_doc_meta!{
     location("num/prob/dist", struct DistBernoulli),
-    test_size_of2(DistBernoulli = {
+    test_size_of(DistBernoulli = {
         64: 16 align 8, 32: 16 align 8, 32a4: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
     }; niche Option),
 }]
@@ -62,7 +62,7 @@ impl DistBernoulli {
 /// A binomial distribution counting successes across repeated Bernoulli trials.
 #[doc = crate::_doc_meta!{
     location("num/prob/dist", struct DistBinomial),
-    test_size_of2(DistBinomial = {
+    test_size_of(DistBinomial = {
         64: 24 align 8, 32: 24 align 8, 32a4: 24 align 4, 16a1: 24 align 1, 16a2: 24 align 2,
     }; niche Option),
 }]

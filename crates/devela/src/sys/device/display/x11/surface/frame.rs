@@ -14,7 +14,7 @@ use crate::{Position2, XImageFormat, XImageMode, XImageStore, XSurface, XVisualF
 /// Borrowed mutable view of the retained X11 presentation surface.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", struct XSurfaceFrame),
-    test_size_of2(XSurfaceFrame<'_> = { 64: 32 align 8, 32: 28 align 4 }; niche Option),
+    test_size_of(XSurfaceFrame<'_> = { 64: 32 align 8, 32: 28 align 4 }; niche Option),
 }]
 /// Provides direct access to the pixel storage used for one frame,
 /// backed by ordinary CPU memory or, when available, MIT-SHM.

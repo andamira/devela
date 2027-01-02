@@ -8,7 +8,7 @@ use crate::{_impl_init, impl_trait};
 /// Numeric encoding of a single PCM sample.
 #[doc = crate::_doc_meta!{
     location("media/audio", enum PcmSample),
-    test_size_of2(PcmSample = 1 align 1),
+    test_size_of(PcmSample = 1 align 1),
 }]
 #[allow(missing_docs)]
 #[must_use]

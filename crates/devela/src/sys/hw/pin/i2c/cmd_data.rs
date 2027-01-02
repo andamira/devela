@@ -8,7 +8,7 @@ use crate::{CmdDataWrite, I2cBusWrite, I2cTarget};
 /// Command/data framing over an addressed I²C target.
 #[doc = crate::_doc_meta!{
     location("sys/hw/pin", struct I2cCmdData),
-    test_size_of2(I2cCmdData<()> = {
+    test_size_of(I2cCmdData<()> = {
         64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]

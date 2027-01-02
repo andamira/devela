@@ -2,7 +2,7 @@
 /// The type of compression applied to data.
 #[doc = crate::_doc_meta!{
     location("data/codec", enum CompressionMode),
-    test_size_of2(CompressionMode = 1 align 1; niche Option),
+    test_size_of(CompressionMode = 1 align 1; niche Option),
 }]
 /// This enum is used to specify whether the compression algorithm prioritizes
 /// retaining all original data or reducing file size, potentially at the cost

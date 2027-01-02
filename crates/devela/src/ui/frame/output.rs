@@ -75,7 +75,7 @@ where
 /// A borrowed read-only view over a completed backend-neutral UI frame.
 #[doc = crate::_doc_meta! {
     location("ui/frame", struct UiOutputView),
-    test_size_of2(UiOutputView<u8, &str> = {
+    test_size_of(UiOutputView<u8, &str> = {
         64: 48 align 8, 32: 24 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
     }; niche Option),
 }]

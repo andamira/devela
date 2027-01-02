@@ -25,7 +25,7 @@ const QUARTER: u32 = S::FRAME_TSTATES / 4;
 /// The formats that have the state of a machine.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum/emu", enum SpectrumSnapshot),
-    test_size_of(SpectrumSnapshot = 1|8; niche Option),
+    test_size_of(SpectrumSnapshot = 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SpectrumSnapshot {
@@ -55,7 +55,7 @@ impl SpectrumSnapshot {
 /// Why a snapshot can't be used.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum/emu", enum SpectrumSnapshotError),
-    test_size_of(SpectrumSnapshotError = 1|8; niche Option),
+    test_size_of(SpectrumSnapshotError = 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]

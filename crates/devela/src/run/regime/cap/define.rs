@@ -8,7 +8,7 @@ use crate::{ColorDepth, Extent2, NonMaxU16, NonMaxU32, set};
 /// The capabilities supported by a `Runtime`.
 #[doc = crate::_doc_meta!{
     location("run/regime", struct RunCap),
-    test_size_of2(RunCap = {
+    test_size_of(RunCap = {
         64: 28 align 4, 32: 28 align 4, 16a1: 22 align 1, 16a2: 24 align 2,
     }; niche Option),
 }]
@@ -34,7 +34,7 @@ pub struct RunCap {
 /// Runtime audio capabilities.
 #[doc = crate::_doc_meta!{
     location("run/regime", struct RunCapAudio),
-    test_size_of2(RunCapAudio = 1 align 1; niche Option),
+    test_size_of(RunCapAudio = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RunCapAudio {
@@ -46,7 +46,7 @@ pub struct RunCapAudio {
 /// Runtime color capabilities.
 #[doc = crate::_doc_meta!{
     location("run/regime", struct RunCapColor),
-    test_size_of2(RunCapColor = {
+    test_size_of(RunCapColor = {
         64: 4 align 2, 32: 4 align 2, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]
@@ -64,7 +64,7 @@ pub struct RunCapColor {
 /// Runtime image capabilities.
 #[doc = crate::_doc_meta!{
     location("run/regime", struct RunCapImage),
-    test_size_of2(RunCapImage = {
+    test_size_of(RunCapImage = {
         64: 12 align 4, 32: 12 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
     }),
 }]
@@ -81,7 +81,7 @@ set! {
     /// Runtime input capabilities.
     #[doc = crate::_doc_meta!{
         location("run/regime", struct RunCapInput),
-        test_size_of2(RunCapInput = 1 align 1; niche !Option),
+        test_size_of(RunCapInput = 1 align 1; niche !Option),
     }]
     pub struct RunCapInput(u8) {
         /// Gamepad input capabilities.
@@ -102,7 +102,7 @@ set! {
     /// Runtime system capabilities.
     #[doc = crate::_doc_meta!{
         location("run/regime", struct RunCapSystem),
-        test_size_of2(RunCapSystem = {
+        test_size_of(RunCapSystem = {
             64: 2 align 2, 32: 2 align 2, 16a1: 2 align 1, 16a2: 2 align 2,
         }; niche !Option),
     }]
@@ -133,7 +133,7 @@ set! {
     /// Runtime text capabilities.
     #[doc = crate::_doc_meta!{
         location("run/regime", struct RunCapText),
-        test_size_of2(RunCapText = 1 align 1; niche !Option),
+        test_size_of(RunCapText = 1 align 1; niche !Option),
     }]
     pub struct RunCapText(u8) {
         /// Text output.
@@ -159,7 +159,7 @@ set! {
 /// Runtime window capabilities.
 #[doc = crate::_doc_meta!{
     location("run/regime", struct RunCapWindow),
-    test_size_of2(RunCapWindow = 1 align 1; niche Option),
+    test_size_of(RunCapWindow = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RunCapWindow {

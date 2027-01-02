@@ -16,7 +16,7 @@ const RECORD_LEN: usize = 16;
 /// An OpenType or TrueType font, borrowed from its bytes.
 #[doc = crate::_doc_meta!{
     location("media/font/format/otf", struct Otf),
-    test_size_of2(Otf<'_> = {
+    test_size_of(Otf<'_> = {
         64: 80 align 8, 32: 48 align 4, 16a1: 31 align 1, 16a2: 32 align 2,
     }; niche Option),
 }]

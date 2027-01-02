@@ -10,7 +10,7 @@ use crate::{_impl_init, impl_trait, is, set};
 /// A normalized pressable pointer/mouse button.
 #[doc = crate::_doc_meta!{
     location("ui/event", enum EventButton),
-    test_size_of2(EventButton = 2 align 1; niche Option),
+    test_size_of(EventButton = 2 align 1; niche Option),
 }]
 /// `Left`, `Middle`, and `Right` represent the three primary conventional buttons.
 /// `X1..X5` represent additional auxiliary button slots when a backend can report them.
@@ -88,7 +88,7 @@ impl EventButton {
 /// Represents the state of a button.
 #[doc = crate::_doc_meta!{
     location("ui/event", enum EventButtonState),
-    test_size_of2(EventButtonState = 1 align 1; niche Option),
+    test_size_of(EventButtonState = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum EventButtonState {
@@ -108,7 +108,7 @@ set! {
     /// A semantic bitmask of currently held pressable buttons.
     #[doc = crate::_doc_meta!{
         location("ui/event", struct EventButtons),
-        test_size_of2(EventButtons = 1 align 1; niche !Option),
+        test_size_of(EventButtons = 1 align 1; niche !Option),
     }]
     /// The bits represent normalized button roles, not raw backend button numbers.
     ///

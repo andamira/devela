@@ -41,7 +41,7 @@ pub trait WaveletTransformVec {
 /// A single unit of the wavelet decomposition at a specific level and position.
 #[doc = crate::_doc_meta!{
     location("phys/wave", struct WaveletUnitVec),
-    test_size_of2(WaveletUnitVec = { 64: 48 align 8, 32: 24 align 4 }; niche Option),
+    test_size_of(WaveletUnitVec = { 64: 48 align 8, 32: 24 align 4 }; niche Option),
 }]
 #[derive(Debug)]
 pub struct WaveletUnitVec {

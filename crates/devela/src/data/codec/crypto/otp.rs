@@ -22,7 +22,7 @@ use ::devela::{CryptoError, impl_trait, is, unwrap, whilst};
 /// A generated one-time password code.
 #[doc = _doc_meta!{
     location("data/codec/crypto", struct Otp),
-    test_size_of2(Otp = {
+    test_size_of(Otp = {
         64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]

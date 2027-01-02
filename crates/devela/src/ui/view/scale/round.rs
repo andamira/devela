@@ -6,7 +6,7 @@
 /// Rounding policy used when projecting UI layout space.
 #[doc = crate::_doc_meta! {
     location("ui/view", enum UiRound),
-    test_size_of2(UiRound = 1 align 1; niche Option),
+    test_size_of(UiRound = 1 align 1; niche Option),
 }]
 #[must_use]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

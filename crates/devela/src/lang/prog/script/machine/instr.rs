@@ -8,7 +8,7 @@ use crate::{ConstInit, ScriptCallId, Value64};
 /// An operation executed by a [`ScriptMachine`][crate::ScriptMachine].
 #[doc = crate::_doc_meta!{
     location("lang/prog/script/machine"),
-    test_size_of2(ScriptOp = {
+    test_size_of(ScriptOp = {
         64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
     }; niche Option),
 }]

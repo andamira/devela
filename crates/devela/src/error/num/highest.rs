@@ -15,7 +15,7 @@ pub type NumResult<T> = crate::Result<T, NumError>;
 /// A numeric-related error.
 #[doc = crate::_doc_meta!{
     location("num", enum NumError),
-    test_size_of2(NumError = 1 align 1; niche Option),
+    test_size_of(NumError = 1 align 1; niche Option),
 }]
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

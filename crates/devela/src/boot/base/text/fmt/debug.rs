@@ -49,7 +49,7 @@ pub trait DebugExt {
 /// A [`Debug`] adapter for formatting a value with a [`DebugExt`] context.
 #[doc = crate::_doc_meta!{
     location("text/fmt", struct DebugWith),
-    test_size_of2(DebugWith<()> = {
+    test_size_of(DebugWith<()> = {
         64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]

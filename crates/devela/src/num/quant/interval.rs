@@ -131,8 +131,8 @@ pub use interval· as interval;
 /// A range of values with `lower` and `upper` [`Bound`]s.
 #[doc = crate::_doc_meta!{
     location("num/quant", struct Interval),
-    test_size_of2(Interval<u8> = 4 align 1; niche Option),
-    test_size_of2(Interval<i32> = {
+    test_size_of(Interval<u8> = 4 align 1; niche Option),
+    test_size_of(Interval<i32> = {
         64: 16 align 4, 32: 16 align 4, 16a1: 10 align 1, 16a2: 12 align 2,
     }; niche Option),
 }]

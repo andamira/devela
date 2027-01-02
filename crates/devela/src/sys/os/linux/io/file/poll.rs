@@ -8,7 +8,7 @@ use crate::{c_int, c_short};
 /// A file descriptor to be polled, with its requested and returned events.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io", struct LinuxPollFd),
-    test_size_of2(LinuxPollFd = 8 align 4),
+    test_size_of(LinuxPollFd = 8 align 4),
 }]
 ///
 /// Represents the [`pollfd`] structure.

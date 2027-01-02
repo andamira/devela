@@ -8,13 +8,13 @@ use crate::{ArrayCoordIter, ArrayShape, ConstInit, Overflow, is, unwrap, whilst}
 /// An affine mapping from array coordinates to linear storage positions.
 #[doc = crate::_doc_meta!{
     location("data/layout/array", struct ArrayLayout),
-    test_size_of2(ArrayLayout<1> = {
+    test_size_of(ArrayLayout<1> = {
         64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
     }; niche !Option),
-    test_size_of2(ArrayLayout<2> = {
+    test_size_of(ArrayLayout<2> = {
         64: 40 align 8, 32: 20 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
     }; niche !Option),
-    test_size_of2(ArrayLayout<3> = {
+    test_size_of(ArrayLayout<3> = {
         64: 56 align 8, 32: 28 align 4, 16a1: 14 align 1, 16a2: 14 align 2,
     }; niche !Option),
 }]

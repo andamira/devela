@@ -12,7 +12,7 @@ use crate::{GraphemeProps, GraphemeScanner, Mem, charu, impl_trait};
 #[doc = crate::_doc_meta!{
     location("text/unicode/grapheme", struct GraphemeMachine),
     vendor("grapheme_machine"),
-    test_size_of2(GraphemeMachine = 3 align 1; niche Option),
+    test_size_of(GraphemeMachine = 3 align 1; niche Option),
 }]
 /// Processes Unicode scalars incrementally, retaining the state
 /// needed to decide whether each scalar starts a new grapheme cluster.
@@ -138,7 +138,7 @@ impl GraphemeMachine {
 #[doc = crate::_doc_meta!{
     location("text/unicode/grapheme", enum GraphemeBoundary),
     vendor("grapheme_machine"),
-    test_size_of2(GraphemeBoundary = 1 align 1; niche Option),
+    test_size_of(GraphemeBoundary = 1 align 1; niche Option),
 }]
 /// Returned by [`GraphemeMachine`] for each code point processed, indicating
 /// whether the code point continues the current grapheme cluster or starts a new one.

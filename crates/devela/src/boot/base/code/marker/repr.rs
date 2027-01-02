@@ -6,7 +6,7 @@
 /// Selects how a value exposes one of its representations.
 #[doc = crate::_doc_meta!{
     location("code/marker", enum ReprMode),
-    test_size_of2(ReprMode = 1 align 1; niche Option),
+    test_size_of(ReprMode = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ReprMode {

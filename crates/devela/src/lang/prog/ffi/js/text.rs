@@ -6,7 +6,7 @@ use crate::Web;
 /// Text Metrics.
 #[doc = crate::_doc_meta!{
     location("lang/prog/ffi/js"),
-    test_size_of2(JsTextRenderMetrics = {
+    test_size_of(JsTextRenderMetrics = {
         64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
     }),
 }]
@@ -29,7 +29,7 @@ pub struct JsTextRenderMetrics {
 /// Full Text Metrics.
 #[doc = crate::_doc_meta!{
     location("lang/prog/ffi/js"),
-    test_size_of2(JsTextRenderMetricsFull = {
+    test_size_of(JsTextRenderMetricsFull = {
         64: 48 align 4, 32: 48 align 4, 16a1: 48 align 1, 16a2: 48 align 2,
     }),
 }]

@@ -9,7 +9,7 @@ use crate::{Debug, Display, Error, FmtResult, Formatter, Version};
 /// An error encountered while validating or reading DVBF data.
 #[doc = crate::_doc_meta!{
     location("media/font", enum DvbfError),
-    test_size_of2(DvbfError = {
+    test_size_of(DvbfError = {
         64: 16 align 8, 32: 12 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
     }; niche Option),
 }]

@@ -26,7 +26,7 @@ crate::digest! {
     #[doc = crate::_tags!(example crypto hash)] #[doc = "Incremental Md5 state."]
     #[doc = crate::_doc_meta!{
         location("data/codec/crypto", struct Md5),
-        test_size_of2(Md5 = {
+        test_size_of(Md5 = {
             64: 96 align 8, 32: 96 align 8, 32a4: 92 align 4, 16a1: 89 align 1, 16a2: 90 align 2,
         }; niche !Option),
     }]
@@ -37,7 +37,7 @@ crate::digest! {
     #[doc = crate::_tags!(example crypto hash)] #[doc = "Incremental SHA-1 state."]
     #[doc = crate::_doc_meta!{
         location("data/codec/crypto", struct Sha1),
-        test_size_of2(Sha1 = {
+        test_size_of(Sha1 = {
             64: 96 align 8, 32: 96 align 8, 32a4: 96 align 4, 16a1: 93 align 1, 16a2: 94 align 2,
         }; niche !Option),
     }]
@@ -48,7 +48,7 @@ crate::digest! {
     #[doc = crate::_tags!(example crypto hash)] #[doc = "Incremental SHA-256 state."]
     #[doc = crate::_doc_meta!{
         location("data/codec/crypto", struct Sha256),
-        test_size_of2(Sha256 = {
+        test_size_of(Sha256 = {
             64: 112 align 8, 32: 112 align 8, 32a4: 108 align 4, 16a1: 105 align 1,
             16a2: 106 align 2,
         }; niche !Option),
@@ -61,11 +61,11 @@ crate::digest! {
     #[doc = crate::_doc_meta!{
         location("data/codec/crypto", struct Sha512),
         #[cfg(not(target_arch = "arm"))]
-        test_size_of2(Sha512 = {
+        test_size_of(Sha512 = {
             64: 224 align 16, 32: 224 align 16, 16a1: 209 align 1, 16a2: 210 align 2,
         }; niche !Option),
         #[cfg(target_arch = "arm")]
-        test_size_of2(Sha512 = 216 align 8; niche !Option),
+        test_size_of(Sha512 = 216 align 8; niche !Option),
     }]
     #[doc = _doc_example!()]
     pub struct Sha512: Sha512

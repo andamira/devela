@@ -11,7 +11,7 @@ use crate::IoErrorKind;
 /// Raw PCM encoding and decoding error.
 #[doc = crate::_doc_meta!{
     location("media/audio", enum PcmRawError),
-    test_size_of2(PcmRawError = 1 align 1),
+    test_size_of(PcmRawError = 1 align 1),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PcmRawError {

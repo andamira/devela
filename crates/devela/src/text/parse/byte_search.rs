@@ -15,7 +15,7 @@ use crate::is;
 ///
 #[doc = crate::_doc_meta!{
     location("text/parse", struct ByteSearch),
-    test_size_of2(ByteSearch = 0 align 1),
+    test_size_of(ByteSearch = 0 align 1),
 }]
 ///
 /// # Features

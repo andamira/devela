@@ -6,7 +6,7 @@
 /// Slice-related operations, most of them *const*.
 #[doc = crate::_doc_meta!{
     location("sys/mem/view", struct Slice),
-    test_size_of2(Slice<u64> = 0 align 1),
+    test_size_of(Slice<u64> = 0 align 1),
 }]
 /// It is designed as a utility namespace and does not hold or wrap data itself.
 /// Instead, it operates on slices provided directly as arguments to its static methods.

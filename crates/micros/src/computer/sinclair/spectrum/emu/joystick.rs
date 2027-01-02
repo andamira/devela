@@ -9,7 +9,7 @@ use devela::Key;
 /// The joysticks that a [`SpectrumKeyboard`][crate::SpectrumKeyboard] can act as.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum/emu", enum SpectrumJoystick),
-    test_size_of(SpectrumJoystick = 1|8; niche Option),
+    test_size_of(SpectrumJoystick = 1; niche Option),
 }]
 /// They are moved with the arrows of the host, and <kbd>Tab</kbd> is the fire button,
 /// or with a gamepad.

@@ -16,7 +16,7 @@ use crate::{InvalidValue, NonMaxU64, SplitMix64, unwrap, word};
 /// Stable author-provided UI identity seed.
 #[doc = crate::_doc_meta!{
     location("ui/frame", struct UiKey),
-    test_size_of2(UiKey = {
+    test_size_of(UiKey = {
         64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche Option),
 }]
@@ -48,7 +48,7 @@ word! {
 /// Resolved UI identity within a frame.
 #[doc = crate::_doc_meta!{
     location("ui/frame", struct UiId),
-    test_size_of2(UiId = {
+    test_size_of(UiId = {
         64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche Option),
 }]
@@ -80,7 +80,7 @@ word! {
 /// Scoped UI identity namespace.
 #[doc = crate::_doc_meta!{
     location("ui/frame", struct UiScope),
-    test_size_of2(UiScope = {
+    test_size_of(UiScope = {
         64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche Option),
 }]

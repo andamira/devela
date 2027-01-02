@@ -9,7 +9,7 @@ crate::enumset! {
     /// A linux signal
     #[doc = crate::_doc_meta!{
         location("sys/os/linux/process", enum LinuxSignal),
-        test_size_of2(LinuxSignal = 1 align 1; niche Option),
+        test_size_of(LinuxSignal = 1 align 1; niche Option),
     }]
     /// The enum discriminants are zero-based semantic indices, not raw Linux
     /// signal numbers. Use [`as_c_int`][Self::as_c_int] for the raw signal number.
@@ -28,7 +28,7 @@ crate::enumset! {
         /// A compact semantic set of standard Linux signals.
         #[doc = crate::_doc_meta!{
             location("sys/os/linux/process", struct LinuxSignalSet),
-            test_size_of2(LinuxSignalSet = 4 align 4; niche !Option),
+            test_size_of(LinuxSignalSet = 4 align 4; niche !Option),
         }]
         /// This is not the raw Linux `sigset_t` mask. Signal bits are stored
         /// compactly from zero: `SIGHUP` is bit `0`, `SIGINT` is bit `1`, …
@@ -254,7 +254,7 @@ impl From<LinuxSigset> for LinuxSignalSet {
 /// A raw Linux kernel signal mask.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/process", struct LinuxSigset),
-    test_size_of2(LinuxSigset = { 64: 8 align 8, 32: 8 align 4 }; niche !Option),
+    test_size_of(LinuxSigset = { 64: 8 align 8, 32: 8 align 4 }; niche !Option),
 }]
 /// This is the mask representation passed to raw Linux signal syscalls.
 ///

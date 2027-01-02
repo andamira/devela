@@ -8,7 +8,7 @@ use crate::{UiDensity, UiDrawKind, UiDrawListView, UiRound, Web, is};
 /// A graphic-form UI adapter for an HTML canvas.
 #[doc = crate::_doc_meta! {
     location("sys/os/browser/web", struct WebCanvasUi),
-    test_size_of2(WebCanvasUi = { 64: 24 align 8, 32: 16 align 4 }; niche Option),
+    test_size_of(WebCanvasUi = { 64: 24 align 8, 32: 16 align 4 }; niche Option),
 }]
 ///
 /// Projects backend-neutral UI draw records into browser canvas operations.

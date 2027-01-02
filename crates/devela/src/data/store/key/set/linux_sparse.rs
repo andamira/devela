@@ -11,7 +11,7 @@ use core::slice::Iter as IterSlice;
 /// A Linux mmap-backed sparse set with lazily zeroed storage.
 #[doc = crate::_doc_meta!{
     location("data/store/key/set", struct LinuxSparseSet),
-    test_size_of2(LinuxSparseSet = { 64: 56 align 8, 32: 28 align 4 }; niche Option),
+    test_size_of(LinuxSparseSet = { 64: 56 align 8, 32: 28 align 4 }; niche Option),
 }]
 /// The backing arrays are anonymous memory mappings, so Linux provides
 /// zero-initialized virtual pages without Rust clearing every element first.

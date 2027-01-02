@@ -10,7 +10,7 @@ use crate::{SpiControl, Timeout, is};
 /// An Espressif general-purpose SPI controller.
 #[doc = crate::_doc_meta!{
     location("mcu/esp32", struct EspSpi),
-    test_size_of(EspSpi = 4|32; niche !Option),
+    test_size_of(EspSpi = 4; niche !Option),
 }]
 /// Provides CPU-buffered, blocking master writes through the controller's
 /// 64-byte data window.

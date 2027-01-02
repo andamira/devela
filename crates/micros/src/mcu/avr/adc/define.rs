@@ -5,13 +5,13 @@
 use crate::AvrReg8;
 
 #[cfg(target_pointer_width = "16")]
-crate::test_size_of!(const AvrAdc = 12|96; niche !Option);
+crate::test_size_of!(const AvrAdc = 12; niche !Option);
 
 #[doc = crate::_tags!(hw)]
 /// A classic AVR 10-bit successive-approximation ADC.
 #[doc = crate::_doc_meta!{
     location("mcu/avr", struct AvrAdc),
-    test_size_of(AvrAdc = 12|96; niche !Option),
+    test_size_of(AvrAdc = 12; niche !Option),
 }]
 /// It is described by its data, control, multiplexer, and digital-input disable registers.
 ///

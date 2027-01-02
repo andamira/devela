@@ -9,7 +9,7 @@ use ::core::fmt::{Display, Formatter, Result};
 /// A precise location in the source code.
 #[doc = crate::_doc_meta!{
     location("code/source", struct CodeLocation),
-    test_size_of2(CodeLocation = {
+    test_size_of(CodeLocation = {
         64: 40 align 8, 32: 24 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
     }; niche Option),
 }]

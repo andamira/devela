@@ -11,11 +11,11 @@ use crate::{is, unwrap, whilst};
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster/draw", struct RasterTriangleIter),
     #[cfg(not(target_arch = "arm"))]
-    test_size_of2(RasterTriangleIter = {
+    test_size_of(RasterTriangleIter = {
         64: 192 align 16, 32: 192 align 16, 16a1: 136 align 1, 16a2: 140 align 2,
     }; niche Option),
     #[cfg(target_arch = "arm")]
-    test_size_of2(RasterTriangleIter = 160 align 8; niche Option),
+    test_size_of(RasterTriangleIter = 160 align 8; niche Option),
 }]
 /// `RasterTriangleIter` rasterizes the interior of a triangle
 /// whose vertices are signed raster-lattice positions.

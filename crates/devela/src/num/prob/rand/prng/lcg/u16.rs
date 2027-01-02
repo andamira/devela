@@ -9,7 +9,7 @@ use crate::{InfallibleResult, RandQualities, RandSeedable, RandTry};
 #[doc = concat!["A 16-bit ", crate::_ABBR_LCG!(), " ", crate::_ABBR_PRNG!(), "."]]
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct Lcg16),
-    test_size_of2(Lcg16 = {
+    test_size_of(Lcg16 = {
         64: 2 align 2, 32: 2 align 2, 16a1: 2 align 1, 16a2: 2 align 2,
     }; niche !Option),
 }]

@@ -8,7 +8,7 @@ use crate::{CharIter, FontBitmapWord, IteratorFused, Position2, is, unwrap};
 /// Iterator over the set pixels of text rendered with a [`FontBitmapWord`].
 #[doc = crate::_doc_meta!{
     location("media/font", struct FontBitmapPixelIter),
-    test_size_of2(FontBitmapPixelIter<u8> = {
+    test_size_of(FontBitmapPixelIter<u8> = {
         64: 72 align 8, 32: 56 align 8, 32a4: 56 align 4, 16a1: 48 align 1, 16a2: 48 align 2,
     }; niche Option),
 }]
@@ -129,7 +129,7 @@ impl<'a, 'glyphs, T> IteratorFused for FontBitmapPixelIter<'a, 'glyphs, T> where
 /// One set pixel produced while rendering monochrome bitmap text.
 #[doc = crate::_doc_meta!{
     location("media/font", struct FontBitmapPixel),
-    test_size_of2(FontBitmapPixel = {
+    test_size_of(FontBitmapPixel = {
         64: 32 align 8, 32: 32 align 8, 32a4: 28 align 4, 16a1: 28 align 1, 16a2: 28 align 2,
     }; niche Option),
 }]

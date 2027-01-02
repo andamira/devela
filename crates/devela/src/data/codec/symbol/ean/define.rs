@@ -6,7 +6,7 @@
 /// EAN barcode codecs selected by digit count.
 #[doc = crate::_doc_meta!{
     location("data/codec/symbol", struct Ean),
-    test_size_of2(Ean::<13> = 0 align 1),
+    test_size_of(Ean::<13> = 0 align 1),
 }]
 /// `N` identifies a supported standardized EAN form.
 ///

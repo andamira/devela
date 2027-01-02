@@ -9,7 +9,7 @@ use crate::{ConstInit, IteratorDoubleEnded, IteratorExactSize, IteratorFused};
 /// The row and column coordinates of a table cell.
 #[doc = crate::_doc_meta!{
     location("data/layout/table", struct TableCoord),
-    test_size_of2(TableCoord = {
+    test_size_of(TableCoord = {
         64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche !Option),
 }]
@@ -64,7 +64,7 @@ impl From<TableCoord> for [usize; 2] {
 /// An iterator over the coordinates of a table shape.
 #[doc = crate::_doc_meta!{
     location("data/layout/table", struct TableCoordIter),
-    test_size_of2(TableCoordIter = {
+    test_size_of(TableCoordIter = {
         64: 56 align 8, 32: 28 align 4, 16a1: 14 align 1, 16a2: 14 align 2,
     }; niche !Option),
 }]

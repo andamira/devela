@@ -21,7 +21,7 @@ pub struct SearchNode<S, A> {
 /// Search over caller-defined state spaces.
 #[doc = crate::_doc_meta!{
     location("data/access/search", struct Search),
-    test_size_of2(Search = 0 align 1),
+    test_size_of(Search = 0 align 1),
 }]
 #[derive(Debug)]
 pub struct Search;

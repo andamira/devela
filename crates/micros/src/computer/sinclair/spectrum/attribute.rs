@@ -8,7 +8,7 @@ use crate::{SpectrumColor, is, whilst};
 /// One ZX Spectrum display attribute byte.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum", struct SpectrumAttribute),
-    test_size_of(SpectrumAttribute = 1|8; niche !Option),
+    test_size_of(SpectrumAttribute = 1; niche !Option),
 }]
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

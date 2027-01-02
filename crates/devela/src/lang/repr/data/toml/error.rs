@@ -8,7 +8,7 @@ use crate::{_impl_init, TextCursor, TextLineColumn, impl_trait};
 /// Why a TOML document couldn't be read.
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", enum TomlErrorKind),
-    test_size_of2(TomlErrorKind = 1 align 1; niche Option),
+    test_size_of(TomlErrorKind = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -66,7 +66,7 @@ impl_trait![fmt::Display for TomlErrorKind |self, f| {
 /// A TOML reading failure and where it was detected.
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", struct TomlError),
-    test_size_of2(TomlError = {
+    test_size_of(TomlError = {
         64: 8 align 4, 32: 8 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]

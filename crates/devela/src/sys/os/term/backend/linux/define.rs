@@ -25,18 +25,18 @@ const TERM_INPUT_BUF_CAP: usize = 64;
     location("sys/os/term", struct TermLinux),
 
     #[cfg(all(not(feature = "event"), not(feature = "cap")))]
-    test_size_of2(TermLinux = 16 align 4),
+    test_size_of(TermLinux = 16 align 4),
     #[cfg(all(not(feature = "event"), feature = "cap"))]
-    test_size_of2(TermLinux = 44 align 4),
+    test_size_of(TermLinux = 44 align 4),
 
     #[cfg(all(not(feature = "time"), feature = "event", not(feature = "cap")))]
-    test_size_of2(TermLinux = { 64: 384 align 8, 32: 384 align 8, 32a4: 360 align 4 }),
+    test_size_of(TermLinux = { 64: 384 align 8, 32: 384 align 8, 32a4: 360 align 4 }),
     #[cfg(all(feature = "time", feature = "event", not(feature = "cap")))]
-    test_size_of2(TermLinux = { 64: 392 align 8, 32: 392 align 8, 32a4: 368 align 4 }),
+    test_size_of(TermLinux = { 64: 392 align 8, 32: 392 align 8, 32a4: 368 align 4 }),
     #[cfg(all(not(feature = "time"), feature = "event", feature = "cap"))]
-    test_size_of2(TermLinux = { 64: 408 align 8, 32: 408 align 8, 32a4: 388 align 4 }),
+    test_size_of(TermLinux = { 64: 408 align 8, 32: 408 align 8, 32a4: 388 align 4 }),
     #[cfg(all(feature = "time", feature = "event", feature = "cap"))]
-    test_size_of2(TermLinux = { 64: 416 align 8, 32: 416 align 8, 32a4: 396 align 4 }),
+    test_size_of(TermLinux = { 64: 416 align 8, 32: 416 align 8, 32a4: 396 align 4 }),
 
 }]
 /// Owns terminal input parsing, scoped session control, cached terminal and

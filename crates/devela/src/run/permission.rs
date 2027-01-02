@@ -8,7 +8,7 @@ use crate::AsyncPoll;
 /// An error while determining or changing a permission state.
 #[doc = crate::_doc_meta!{
     location("run/permission", enum PermissionError),
-    test_size_of2(PermissionError = 1 align 1; niche Option),
+    test_size_of(PermissionError = 1 align 1; niche Option),
 }]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum PermissionError {
@@ -27,7 +27,7 @@ crate::impl_trait![fmt::Display+Error for PermissionError |self, f| match *self 
 /// The result of polling a non-blocking permission query.
 #[doc = crate::_doc_meta!{
     location("run/permission", type PermissionQuery),
-    test_size_of2(PermissionQuery = 2 align 1; niche Option),
+    test_size_of(PermissionQuery = 2 align 1; niche Option),
 }]
 /// - [`Pending`][AsyncPoll::Pending] means that no result is available yet.
 /// - [`Ready(Ok(_))`][AsyncPoll::Ready] contains the current permission state.
@@ -38,7 +38,7 @@ pub type PermissionQuery<E = PermissionError> = AsyncPoll<Result<PermissionState
 /// The effective authorization state of a permission.
 #[doc = crate::_doc_meta!{
     location("run/permission", enum PermissionState),
-    test_size_of2(PermissionState = 1 align 1; niche Option),
+    test_size_of(PermissionState = 1 align 1; niche Option),
 }]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum PermissionState {

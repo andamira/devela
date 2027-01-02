@@ -8,7 +8,6 @@ crate::mods_in! {
     mod location; // _doc_location!
     mod meta; // _doc_meta!
     mod test_size_of; // _doc_test_size_of!
-    mod test_size_of2; // _doc_test_size_of2!
     mod vendor; // _doc_vendor!
     mod warn; // _doc_warn_miri!
 }
@@ -36,7 +35,6 @@ crate::mods_out! { // _mods, _crate_internals, _hidden
             // needed by rand_pcg!:
             meta::_doc_meta,
             test_size_of::_doc_test_size_of,
-            test_size_of2::_doc_test_size_of2,
         };
         #[doc(hidden)]
         pub use devela_macros::__size_badge;

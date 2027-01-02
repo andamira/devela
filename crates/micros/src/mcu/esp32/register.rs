@@ -8,7 +8,7 @@ use crate::Ptr;
 /// A 32-bit ESP memory-mapped hardware register.
 #[doc = crate::_doc_meta!{
     location("mcu/esp32", struct EspReg32),
-    test_size_of(EspReg32 = 4|32; niche !Option),
+    test_size_of(EspReg32 = 4; niche !Option),
 }]
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

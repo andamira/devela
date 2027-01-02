@@ -8,7 +8,7 @@ use crate::{I2cAddr7, I2cBusRead, I2cBusWrite, I2cCmdData};
 /// An I²C bus target with a bound address.
 #[doc = crate::_doc_meta!{
     location("sys/hw/pin", struct I2cTarget),
-    test_size_of2(I2cTarget<()> = {
+    test_size_of(I2cTarget<()> = {
         64: 16 align 8, 32: 8 align 4, 16a1: 3 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]

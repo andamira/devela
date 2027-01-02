@@ -9,7 +9,7 @@ use crate::{TextCursor, TextLayout, TextLayoutSpan, TextLayoutStep, TextSymbol, 
 /// Iterates fixed-width inline layout steps over a symbol stream.
 #[doc = crate::_doc_meta!{
     location("text/layout", struct TextLineIter),
-    test_size_of2(TextLineIter = {
+    test_size_of(TextLineIter = {
         64: 40 align 8, 32: 24 align 4, 16a1: 15 align 1, 16a2: 16 align 2,
     }),
 }]

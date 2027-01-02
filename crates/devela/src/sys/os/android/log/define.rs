@@ -13,7 +13,7 @@ use {
 /// Android native logger with a fixed log tag.
 #[doc = crate::_doc_meta!{
     location("sys/os/android", struct AndroidLog),
-    test_size_of2(AndroidLog = { 64: 16 align 8, 32: 8 align 4 }; niche Option),
+    test_size_of(AndroidLog = { 64: 16 align 8, 32: 8 align 4 }; niche Option),
 }]
 #[derive(Clone, Copy, Debug)]
 pub struct AndroidLog<'a> {

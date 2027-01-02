@@ -8,7 +8,7 @@ use crate::{UiId, UiKey, UiScope};
 /// Immediate UI frame context.
 #[doc = crate::_doc_meta!{
     location("ui/frame", struct UiFrame),
-    test_size_of2(UiFrame = {
+    test_size_of(UiFrame = {
         64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
     }; niche Option),
 }]
@@ -58,7 +58,7 @@ impl UiFrame {
 #[must_use]
 #[doc = crate::_doc_meta!{
     location("ui/frame", enum UiPhase),
-    test_size_of2(UiPhase = 1 align 1; niche Option),
+    test_size_of(UiPhase = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum UiPhase {

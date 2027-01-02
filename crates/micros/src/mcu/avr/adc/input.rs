@@ -6,7 +6,7 @@
 /// An input selectable by a classic AVR ADC.
 #[doc = crate::_doc_meta!{
     location("mcu/avr", struct AvrAdcInput),
-    test_size_of(AvrAdcInput = 1|8; niche !Option),
+    test_size_of(AvrAdcInput = 1; niche !Option),
 }]
 /// This identifies an ADC multiplexer selection, not a GPIO pin.
 /// Concrete MCU namespaces define the inputs available on each device.

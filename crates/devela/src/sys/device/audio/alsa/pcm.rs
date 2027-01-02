@@ -39,7 +39,7 @@ const PERIODS: c_uint = 4;
 /// the next transfer starts the stream again.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio/alsa", struct AlsaPcmHandle),
-    test_size_of2(AlsaPcmHandle = { 64: 40 align 8, 32: 32 align 4 }),
+    test_size_of(AlsaPcmHandle = { 64: 40 align 8, 32: 32 align 4 }),
 }]
 #[derive(Debug)]
 pub struct AlsaPcmHandle {

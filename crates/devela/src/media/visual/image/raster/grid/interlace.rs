@@ -7,7 +7,7 @@ crate::enumset! {
     /// A bitmap raster interlacing method.
     #[doc = crate::_doc_meta!{
         location("media/visual/image/raster/grid", enum Interlace),
-        test_size_of2(Interlace = 1 align 1; niche Option),
+        test_size_of(Interlace = 1 align 1; niche Option),
     }]
     /// Interlacing changes the spatial traversal order of one logical raster,
     /// typically allowing partial data to progressively approximate the
@@ -22,7 +22,7 @@ crate::enumset! {
         /// A compact set of bitmap [`Interlace`] methods.
         #[doc = crate::_doc_meta!{
             location("media/visual/image/raster/grid", struct InterlaceSet),
-            test_size_of2(InterlaceSet = 1 align 1; niche !Option),
+            test_size_of(InterlaceSet = 1 align 1; niche !Option),
         }]
         #[must_use]
         pub InterlaceSet: u8

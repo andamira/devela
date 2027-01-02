@@ -11,7 +11,7 @@ use crate::{AppPaths, AppPathsApple, AppPathsUnix, AppPathsXdg};
 /// Application specific metadata.
 #[doc = crate::_doc_meta!{
     location("sys/fs/app", struct AppInfo),
-    test_size_of2(AppInfo = { 64: 72 align 8, 32: 36 align 4 }; niche Option),
+    test_size_of(AppInfo = { 64: 72 align 8, 32: 36 align 4 }; niche Option),
 }]
 /// It is used together with [`AppPaths`].
 #[derive(Clone, Debug, PartialEq)]

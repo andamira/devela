@@ -10,7 +10,7 @@ use crate::{ScriptMachine, ScriptOp};
 /// The non-error outcome of running a [`ScriptMachine`].
 #[doc = crate::_doc_meta!{
     location("lang/prog/script/machine"),
-    test_size_of2(ScriptOutcome = {
+    test_size_of(ScriptOutcome = {
         64: 32 align 8, 32: 24 align 8, 32a4: 16 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
     }; niche Option),
 }]

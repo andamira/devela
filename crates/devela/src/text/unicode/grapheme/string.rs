@@ -14,7 +14,7 @@ use crate::{CharIter, String};
 /// An extended grapheme cluster backed by a [`String`].
 #[doc = crate::_doc_meta!{
     location("text/unicode/grapheme", struct GraphemeString),
-    test_size_of2(GraphemeString = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
+    test_size_of(GraphemeString = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
 }]
 #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]

@@ -8,7 +8,7 @@ use crate::{PrefixBi, PrefixSi, impl_trait, is};
 /// A quantity split for reading, as a number and a prefix.
 #[doc = crate::_doc_meta!{
     location("phys/unit", struct PrefixAmount),
-    test_size_of2(PrefixAmount = {
+    test_size_of(PrefixAmount = {
         64: 8 align 2, 32: 8 align 2, 16a1: 7 align 1, 16a2: 8 align 2,
     }; niche Option),
 }]

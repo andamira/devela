@@ -12,7 +12,7 @@ use crate::{DeflateError, NotEnoughSpace, is, slice, unwrap};
 /// A DEFLATE codec, whose encoder looks for repetitions at chosen distances.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", struct Deflate),
-    test_size_of2(Deflate = {
+    test_size_of(Deflate = {
         64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche !Option),
 }]

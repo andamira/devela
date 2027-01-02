@@ -8,7 +8,7 @@ use crate::{Str, charu, is, slice, unwrap, whilst, write_at};
 /// Reversibly maps 4-bit patterns to 2×2 Unicode quadrant characters.
 #[doc = crate::_doc_meta!{
     location("data/codec/symbol", struct Quadrant),
-    test_size_of2(Quadrant = 0 align 1),
+    test_size_of(Quadrant = 0 align 1),
 }]
 ///
 /// Bits map to filled quadrants as follows:

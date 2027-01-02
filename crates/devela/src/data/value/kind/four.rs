@@ -9,7 +9,7 @@ use crate::{InvalidValue, ValueKind, is, unwrap, word};
 /// A 4-bit compact value category.
 #[doc = crate::_doc_meta!{
     location("data/value", enum ValueKind4),
-    test_size_of2(ValueKind4 = 1 align 1; niche Option),
+    test_size_of(ValueKind4 = 1 align 1; niche Option),
 }]
 /// It mirrors the compact universal band of [`ValueKind`].
 #[must_use]

@@ -10,7 +10,7 @@ use crate::{EspReg32, is};
 /// An ESP32-C3 UART controller.
 #[doc = crate::_doc_meta!{
     location("mcu/esp32/c3", struct Esp32C3Uart),
-    test_size_of(Esp32C3Uart = 4|32; niche !Option),
+    test_size_of(Esp32C3Uart = 4; niche !Option),
 }]
 /// The ESP32-C3 provides two UART controllers with 128-byte transmit
 /// and receive FIFOs. This type models their C3-specific register layout

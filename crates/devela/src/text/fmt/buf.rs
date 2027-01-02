@@ -49,7 +49,7 @@ pub use format_buf· as format_buf;
 /// A specialized formatter with a fixed byte buffer and truncation detection.
 #[doc = crate::_doc_meta!{
     location("text/fmt", struct FmtWriter),
-    test_size_of2(FmtWriter = {
+    test_size_of(FmtWriter = {
         64: 32 align 8, 32: 16 align 4, 16a1: 7 align 1, 16a2: 8 align 2,
     }; niche Option),
 }]

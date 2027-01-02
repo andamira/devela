@@ -8,7 +8,7 @@ use crate::ConstInit;
 /// How an ALSA stream buffers its frames.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio/alsa", struct AlsaConfig),
-    test_size_of2(AlsaConfig = 8 align 4),
+    test_size_of(AlsaConfig = 8 align 4),
 }]
 /// It is given to [`Alsa::open_pcm_with`][crate::Alsa::open_pcm_with],
 /// and applied when the stream is configured.

@@ -8,7 +8,7 @@ crate::iter_strided! {
     /// Iterates over a slice using an affine index progression.
     #[doc = crate::_doc_meta!{
         location("data/access/iter", struct StridedIter),
-        test_size_of2(StridedIter<u32> = {
+        test_size_of(StridedIter<u32> = {
             64: 40 align 8, 32: 20 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
         }; niche Option),
     }]
@@ -44,7 +44,7 @@ crate::iter_strided! {
     /// Iterates mutably over a slice using an affine index progression.
     #[doc = crate::_doc_meta!{
         location("data/access/iter", struct StridedIterMut),
-        test_size_of2(StridedIterMut<u32> = {
+        test_size_of(StridedIterMut<u32> = {
             64: 40 align 8, 32: 20 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
         }; niche Option),
     }]

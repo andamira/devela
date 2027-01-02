@@ -13,7 +13,7 @@
 use crate::{AudioChannels, ConstInit, PcmSample, PcmSpec};
 use crate::{PhantomData, is, whilst};
 
-crate::test_size_of2!(const PcmBuf<i32, &[i32]> = {
+crate::test_size_of!(const PcmBuf<i32, &[i32]> = {
     64: 24 align 8, 32: 16 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
 }; niche Option);
 
@@ -21,7 +21,7 @@ crate::test_size_of2!(const PcmBuf<i32, &[i32]> = {
 /// Typed PCM sample buffer over caller-chosen storage.
 #[doc = crate::_doc_meta!{
     location("media/audio", struct PcmBuf),
-    test_size_of2(PcmBuf<i32, &[i32]> = {
+    test_size_of(PcmBuf<i32, &[i32]> = {
         64: 24 align 8, 32: 16 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
     }; niche Option),
 }]

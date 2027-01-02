@@ -8,7 +8,7 @@ use crate::{ConstInit, InfallibleResult, RandQualities, RandSeedable, RandTry};
 /// SplitMix64 pseudo-random number generator.
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct SplitMix64),
-    test_size_of2(SplitMix64 = {
+    test_size_of(SplitMix64 = {
         64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]

@@ -17,7 +17,7 @@ const MAX_FRAME: usize = CHANNELS * 4;
 /// Owned capture stream, over its own connection to the server.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio/pulse", struct PulseWireCapture),
-    test_size_of2(PulseWireCapture = { 64: 352 align 8, 32: 332 align 4 }; niche Option),
+    test_size_of(PulseWireCapture = { 64: 352 align 8, 32: 332 align 4 }; niche Option),
 }]
 /// It is opened by [`PulseWire`][crate::PulseWire], with a fixed spec.
 /// Its frames travel interleaved, so planar buffers are converted on the way.

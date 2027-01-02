@@ -11,7 +11,7 @@ map! {
     /// Example fixed-capacity map with `u8` keys and const operations.
     #[doc = crate::_doc_meta!{
         location("data/store/key/map", struct MapFixedConstU8Example),
-        test_size_of2(MapFixedConstU8Example<u8, u32, 4> = {
+        test_size_of(MapFixedConstU8Example<u8, u32, 4> = {
             64: 20 align 4, 32: 20 align 4, 16a1: 20 align 1, 16a2: 20 align 2,
         }; niche !Option),
     }]
@@ -35,7 +35,7 @@ map! {
     /// Example fixed-capacity runtime map with `u8` keys.
     #[doc = crate::_doc_meta!{
         location("data/store/key/map", struct MapFixedU8Example),
-        test_size_of2(MapFixedU8Example<u8, u32, 4> = {
+        test_size_of(MapFixedU8Example<u8, u32, 4> = {
             64: 24 align 4, 32: 24 align 4, 16a1: 22 align 1, 16a2: 22 align 2,
         }; niche !Option),
     }]
@@ -59,7 +59,7 @@ map! {
     /// Example fixed-capacity map keyed by Rust types.
     #[doc = crate::_doc_meta!{
         location("data/store/key/map", struct MapFixedTypeIdExample),
-        test_size_of2(MapFixedTypeIdExample<devela::TypeId, u32, 4> = {
+        test_size_of(MapFixedTypeIdExample<devela::TypeId, u32, 4> = {
             64: 112 align 8, 32: 112 align 4, 16a1: 112 align 1, 16a2: 112 align 2,
         }; niche !Option),
     }]

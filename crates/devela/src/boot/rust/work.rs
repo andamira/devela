@@ -121,7 +121,7 @@ pub(crate) mod exec_thread {
     }
     _reexport! { rust: std::thread,
         location: "work/exec/thread" => struct ThreadId, tag: _tags!(concurrency id),
-        test_size_of2(ThreadId = { 64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4 }; niche Option),
+        test_size_of(ThreadId = { 64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4 }; niche Option),
         doc: "A unique identifier for a running thread.",
         ThreadId
     }
@@ -186,7 +186,7 @@ pub(crate) mod future {
     }
     _reexport! { rust: core::task,
         location: "work/future" => struct AsyncRawWaker, tag: _tags!(concurrency runtime),
-        test_size_of2(AsyncRawWaker = {
+        test_size_of(AsyncRawWaker = {
             64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
         }; niche Option),
         doc: "Allows the implementor of a task executor to create a [`AsyncWaker`].",
@@ -194,7 +194,7 @@ pub(crate) mod future {
     }
     _reexport! { rust: core::task,
         location: "work/future" => struct AsyncRawWakerVTable, tag: _tags!(concurrency runtime),
-        test_size_of2(AsyncRawWakerVTable = {
+        test_size_of(AsyncRawWakerVTable = {
             64: 32 align 8, 32: 16 align 8, 16: 8 align 8,
         }; niche Option),
         doc: "A virtual fn pointer table that specifies the behavior of a [`AsyncRawWaker`].",
@@ -202,7 +202,7 @@ pub(crate) mod future {
     }
     _reexport! { rust: core::task,
         location: "work/future" => struct AsyncWaker, tag: _tags!(concurrency runtime),
-        test_size_of2(AsyncWaker = {
+        test_size_of(AsyncWaker = {
             64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
         }; niche Option),
         doc: "A handle for waking up a task by notifying its executor that it's ready to run.",
@@ -389,7 +389,7 @@ pub(crate) mod sync_atomic {
 
     _reexport! { rust: core::sync::atomic,
         location: "work/sync/atomic" => enum AtomicOrdering, tag: _tags!(concurrency atomic ord),
-        test_size_of2(AtomicOrdering = 1 align 1; niche Option),
+        test_size_of(AtomicOrdering = 1 align 1; niche Option),
         doc: "Atomic memory ordering.",
         @Ordering as AtomicOrdering
     }

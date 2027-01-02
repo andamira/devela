@@ -10,7 +10,7 @@ use crate::{AtomicOrdering, AtomicU64, TimeScale, TimeSourceCfg};
 /// A test-friendly time source that allows manual control.
 #[doc = crate::_doc_meta!{
     location("phys/time/source", struct TimeFake),
-    test_size_of2(TimeFake = 24 align 8; niche Option),
+    test_size_of(TimeFake = 24 align 8; niche Option),
 }]
 /// `TimeFake` provides a controlled, adjustable timestamp source for tests.
 /// This enables predictable behavior when testing time-dependent systems.
@@ -106,7 +106,7 @@ impl TimeFake {
 /// A borrowed configuration handle selecting a specific `TimeFake` timeline.
 #[doc = crate::_doc_meta!{
     location("phys/time/source", struct TimeFakeRef),
-    test_size_of2(TimeFakeRef = { 64: 8 align 8, 32: 4 align 4 }; niche Option),
+    test_size_of(TimeFakeRef = { 64: 8 align 8, 32: 4 align 4 }; niche Option),
 }]
 /// This type does not own time state; it exists solely to satisfy
 /// [`TimeSourceCfg`] and model timeline selection explicitly.

@@ -9,7 +9,7 @@ use crate::whilst;
 /// SI (metric) unit prefixes.
 #[doc = crate::_doc_meta!{
     location("phys/unit", enum PrefixSi),
-    test_size_of2(PrefixSi = 1 align 1; niche Option),
+    test_size_of(PrefixSi = 1 align 1; niche Option),
 }]
 /// - <https://en.wikipedia.org/wiki/Metric_prefix>
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

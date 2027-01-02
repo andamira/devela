@@ -11,7 +11,7 @@ use crate::{Process, ProcessExt, ShellWordError};
 /// An executable flow of OS process invocations.
 #[doc = crate::_doc_meta!{
     location("work/exec/process", struct CommandFlow),
-    test_size_of2(CommandFlow = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
+    test_size_of(CommandFlow = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
 }]
 /// A `CommandFlow` represents one or more [`Command`]s executed as a single unit.
 /// In the current implementation, commands are arranged linearly, connecting

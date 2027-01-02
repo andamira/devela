@@ -8,7 +8,7 @@ use crate::{_impl_init, impl_trait};
 /// Sample arrangement of a PCM buffer.
 #[doc = crate::_doc_meta!{
     location("media/audio", enum PcmLayout),
-    test_size_of2(PcmLayout = 1 align 1),
+    test_size_of(PcmLayout = 1 align 1),
 }]
 /// A PCM layout describes how channel samples are placed in memory.
 ///

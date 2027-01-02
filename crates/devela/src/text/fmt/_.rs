@@ -8,7 +8,6 @@
 crate::mods_in! {
     /* integrations */
 
-    mod _test_size_of_report; // __test_size_of_report!
     #[cfg(feature = "source")]
     mod version; // Version/VersionFull buffered encoding
 
@@ -43,7 +42,6 @@ crate::mods_out! { // _mods, _reexports, _hidden
         pub use super::{
             cat::__fmtcat,
             num::_hidden::*,
-            _test_size_of_report::__test_size_of_report,
         };
     }
 }

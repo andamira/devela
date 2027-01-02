@@ -8,7 +8,7 @@ use crate::{Point, SimplexFacetIter, SimplexFacetView, is};
 /// An ordered, possibly degenerate simplex in `D`-dimensional affine space.
 #[doc = crate::_doc_meta!{
     location("geom/affine", struct Simplex),
-    test_size_of2(Simplex<f32, 2, 4> = {
+    test_size_of(Simplex<f32, 2, 4> = {
         64: 32 align 4, 32: 32 align 4, 16a1: 32 align 1, 16a2: 32 align 2,
     }; niche !Option),
 }]

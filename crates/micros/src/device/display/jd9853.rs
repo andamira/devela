@@ -8,7 +8,7 @@ use crate::CmdDataWrite;
 /// A JD9853 color LCD display configuration.
 #[doc = crate::_doc_meta!{
     location("device/display", struct Jd9853),
-    test_size_of(Jd9853 = 8|64),
+    test_size_of(Jd9853 = 8),
 }]
 /// Describes visible panel geometry and controller RAM placement
 /// independently of the physical command/data transport.

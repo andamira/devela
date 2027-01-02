@@ -6,7 +6,7 @@
 /// An error while parsing or quoting shell words.
 #[doc = crate::_doc_meta!{
     location("lang/prog/script/form/shell", enum ShellWordError),
-    test_size_of2(ShellWordError = {
+    test_size_of(ShellWordError = {
         64: 16 align 8, 32: 8 align 4, 16a1: 3 align 1, 16a2: 4 align 2,
     }),
 }]

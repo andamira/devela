@@ -11,7 +11,7 @@ use crate::SamPort;
 /// and the output-data latch.
 #[doc = crate::_doc_meta!{
     location("mcu/sam", struct SamPin),
-    test_size_of(SamPin = 8|64; niche !Option),
+    test_size_of(SamPin = 8; niche !Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct SamPin {

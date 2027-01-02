@@ -22,9 +22,9 @@ const CALLBACK_SAMPLES: usize = 1024;
 #[doc = crate::_doc_meta!{
     location("sys/device/audio/pulse", struct PulseCallbackHandle),
     #[cfg(ffi_pulse··)]
-    test_size_of2(PulseCallbackHandle = { 64: 48 align 8, 32: 28 }; niche Option),
+    test_size_of(PulseCallbackHandle = { 64: 48 align 8, 32: 28 }; niche Option),
     #[cfg(not(ffi_pulse··))]
-    test_size_of2(PulseCallbackHandle = { 64: 8 align 4, 32: 8 align 4 }; niche Option),
+    test_size_of(PulseCallbackHandle = { 64: 8 align 4, 32: 8 align 4 }; niche Option),
 }]
 /// It is opened by [`Pulse::open_playback_callback`]. The library runs its own
 /// thread, which calls back whenever the server needs more frames,

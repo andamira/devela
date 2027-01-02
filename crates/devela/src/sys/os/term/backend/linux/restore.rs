@@ -33,7 +33,7 @@ crate::set! {
 /// Linux terminal session restore payload.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct TermLinuxRestore),
-    test_size_of2(TermLinuxRestore = { 64: 56 align 8, 32: 44 align 4 }),
+    test_size_of(TermLinuxRestore = { 64: 56 align 8, 32: 44 align 4 }),
 }]
 ///
 /// This is the synchronization point between [`TermMode`] and Linux-specific

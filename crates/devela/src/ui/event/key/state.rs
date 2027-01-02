@@ -8,7 +8,7 @@ use crate::ConstInit;
 /// Represents the state of a [`Key`][crate::Key].
 #[doc = crate::_doc_meta!{
     location("ui/event", enum KeyState),
-    test_size_of2(KeyState = 1 align 1; niche Option),
+    test_size_of(KeyState = 1 align 1; niche Option),
 }]
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

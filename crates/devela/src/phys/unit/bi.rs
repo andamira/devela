@@ -9,7 +9,7 @@ use crate::whilst;
 /// Binary unit prefixes.
 #[doc = crate::_doc_meta!{
     location("phys/unit", enum PrefixBi),
-    test_size_of2(PrefixBi = 1 align 1; niche Option),
+    test_size_of(PrefixBi = 1 align 1; niche Option),
 }]
 /// - <https://en.wikipedia.org/wiki/Binary_prefix>
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

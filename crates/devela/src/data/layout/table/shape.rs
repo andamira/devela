@@ -8,7 +8,7 @@ use crate::{ArrayShape, ConstInit, Overflow, TableCoord, TableCoordIter, unwrap}
 /// The numbers of rows and columns in a table.
 #[doc = crate::_doc_meta!{
     location("data/layout/table", struct TableShape),
-    test_size_of2(TableShape = {
+    test_size_of(TableShape = {
         64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche !Option),
 }]

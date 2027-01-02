@@ -14,7 +14,7 @@ link! {
     /// An example set of independent optional links.
     #[doc = crate::_doc_meta!{
         location("data/topol/link", struct LinkExample),
-        test_size_of2(LinkExample = {
+        test_size_of(LinkExample = {
             64: 4 align 2, 32: 4 align 2, 16a1: 4 align 1, 16a2: 4 align 2,
         }; niche !Option),
     }]

@@ -9,7 +9,7 @@ use crate::{Hasher, HasherBuild, RandQualities, RandTry, RandomState};
 /// Standard-library hash-random source.
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct StdRand),
-    test_size_of2(StdRand = 0 align 1),
+    test_size_of(StdRand = 0 align 1),
 }]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct StdRand;

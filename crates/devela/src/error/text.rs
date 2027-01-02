@@ -74,7 +74,7 @@ define_error! { composite: fmt(f)
     /// + [`MismatchedCapacity`].
     #[doc = crate::_doc_meta!{
         location("error/text", enum InvalidText),
-        test_size_of2(InvalidText = {
+        test_size_of(InvalidText = {
             64: 40 align 8, 32: 20 align 4, 16a1: 7 align 1, 16a2: 10 align 2,
         }; niche Option),
     }]
@@ -133,7 +133,7 @@ mod full_composite {
         /// A text-related composite error.
         #[doc = crate::_doc_meta!{
             location("error/text"),
-            test_size_of2(TextError = {
+            test_size_of(TextError = {
                 64: 40 align 8, 32: 20 align 4, 16a1: 7 align 1, 16a2: 10 align 2,
             }; niche Option),
         }]

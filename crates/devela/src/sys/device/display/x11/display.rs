@@ -32,9 +32,9 @@ pub(crate) struct XWindowConfigureDelta {
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", struct XDisplay),
     #[cfg(ffi_xcb_shm··)]
-    test_size_of2(XDisplay = { 64: 272 align 8 }; niche Option),
+    test_size_of(XDisplay = { 64: 272 align 8 }; niche Option),
     #[cfg(not(ffi_xcb_shm··))]
-    test_size_of2(XDisplay = { 64: 264 align 8, 32: 224 align 8, 32a4: 208 align 4 }; niche Option),
+    test_size_of(XDisplay = { 64: 264 align 8, 32: 224 align 8, 32a4: 208 align 4 }; niche Option),
 }]
 /// Wraps an `xcb_connection_t` and its associated screen information.
 /// Represents the root environment required to create windows and interact with the X server.

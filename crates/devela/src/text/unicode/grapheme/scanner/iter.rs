@@ -15,7 +15,7 @@ use crate::{
 /// Owns grapheme segmentation state while scanning a string slice.
 #[doc = crate::_doc_meta!{
     location("text/unicode/grapheme", struct GraphemeIter),
-    test_size_of2(GraphemeIter<'_, char> = {
+    test_size_of(GraphemeIter<'_, char> = {
         64: 24 align 8, 32: 12 align 4, 16a1: 7 align 1, 16a2: 8 align 2,
     }; niche Option),
 }]

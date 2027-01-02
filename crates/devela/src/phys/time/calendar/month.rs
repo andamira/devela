@@ -10,7 +10,7 @@ use Month::*;
 /// The months of the year.
 #[doc = crate::_doc_meta!{
     location("phys/time", enum Month),
-    test_size_of2(Month = 1 align 1; niche Option),
+    test_size_of(Month = 1 align 1; niche Option),
 }]
 #[repr(u8)]
 #[allow(missing_docs)]

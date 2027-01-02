@@ -8,7 +8,7 @@ use crate::{Debug, FmtResult, Formatter, impl_trait, whilst, word};
 /// The four-byte name of a table or feature in an OpenType font.
 #[doc = crate::_doc_meta!{
     location("media/font/format/otf", struct OtfTag),
-    test_size_of2(OtfTag = 4 align 1; niche !Option),
+    test_size_of(OtfTag = 4 align 1; niche !Option),
 }]
 #[must_use]
 #[repr(transparent)]

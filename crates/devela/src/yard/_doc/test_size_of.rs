@@ -1,142 +1,87 @@
 //
 //! Defines [`_doc_test_size_of!`].
 //
-
 #[doc = crate::_tags!(internal assert mem)]
-/// Emits compact rustdoc metadata for a type's checked stack size.
+/// Emits the rustdoc metadata for a type's checked size and alignment.
 #[doc = crate::_doc_meta!{
     location("yard", macro _doc_test_size_of),
 }]
-/// The visible fragment shows the expected `size_of::<T>()` value.
-/// A hidden doctest calls [`test_size_of!`][crate::test_size_of]
-/// to verify the layout during doctests.
+/// Shows the expected sizes, and checks them in a hidden doctest
+/// with [`test_size_of!`][crate::test_size_of], whose syntax it takes after:
+/// `[attributes] [abs] Type = EXPECTED [; niche [!]Option]`.
 ///
-/// It can also explicitly record whether wrapping `T` in `Option` preserves
-/// its stack size. Omitting the niche suffix leaves that relation unspecified.
+/// `Type` is searched in `devela`, unless preceded by `abs`.
 ///
-/// # Forms
-/// - `Type = N`: checks `devela::Type`.
-/// - `Type = N|B`: also documents and checks the expected bit count.
-/// - `Type = N; niche Option`: also checks `Option<Type>` has the same size.
-/// - `Type = N; niche !Option`: also checks `Option<Type>` has a different size.
-/// - `Label: Type = N`: shows `Type` but uses `Label` as the metadata label.
-/// - `abs Label: path::Type = N`: uses the type path exactly as written.
-///
-/// The niche suffixes check size preservation only:
-/// - `niche Option`: `size_of::<Option<T>>() == size_of::<T>()`.
-/// - `niche !Option`: `size_of::<Option<T>>() != size_of::<T>()`.
-///
-/// All forms accept outer attributes before the type entry. These attributes
-/// are shown in the visible metadata and re-emitted before the hidden doctest.
+/// Platforms with the same size share a line:
+/// ```text
+/// 📦 size_of::<TimeDelta>()   ⚗️Option<T> ❗🟰 T
+///     16 bytes / 128 bits   64-bit (align 8) · 32-bit (align 8)
+///     12 bytes /  96 bits   32-bit (align 4) · 16-bit (align 1 or 2)
+/// ```
+/// An alignment of 1 isn't shown for a single byte, but it's still checked.
 ///
 /// # Examples
 /// ```ignore
-/// #[doc = crate::_doc_test_size_of!(RasterFormat = 4)]
-/// #[doc = crate::_doc_test_size_of!(RasterFormat = 4|32)]
-///
-/// #[doc = crate::_doc_test_size_of!(u8 = 1|8; niche !Option)]
-/// #[doc = crate::_doc_test_size_of!(NonZeroU8 = 1|8; niche Option)]
-///
-/// #[doc = crate::_doc_test_size_of!(PcmRawBuf_Slice: PcmRawBuf<&[u8]> = 24)]
-/// #[doc = crate::_doc_test_size_of!(EventWindowCompact: EventWindow = 16|128; niche Option)]
-/// #[doc = crate::_doc_test_size_of!(abs Local: crate::Local = 8)]
+/// #[doc = crate::_doc_test_size_of!(I2cAddr7 = 1 align 1; niche !Option)]
+/// #[doc = crate::_doc_test_size_of!(Key = { _: 8, 16a1: 5, 16a2: 6 }; niche Option)]
 /// ```
-///
-/// Conditional size metadata:
-/**
-```ignore
-#[doc = crate::_doc_test_size_of!(
-    #[cfg(target_pointer_width = "64")]
-    Handle = 8|64; niche Option
-)]
-#[doc = crate::_doc_test_size_of!(
-    #[cfg(target_pointer_width = "32")]
-    Handle = 4|32; niche Option
-)]
-```
-**/
 #[cfg_attr(cargo_primary_package, doc(hidden))]
 #[cfg_attr(not(feature = "__docs_internal"), doc(hidden))]
 #[cfg_attr(nightly_doc, doc(cfg(feature = "__docs_internal")))]
 #[macro_export]
 macro_rules! _doc_test_size_of· {
-    // Unnamed public-root type:
-    //
-    // #[doc = _doc_test_size_of!(RasterFormat = 4)]
-    // #[doc = _doc_test_size_of!(EventWindow = 16|128; niche Option)]
-    // #[doc = _doc_test_size_of!(EventWindow = 16|128; niche !Option)]
-    ($(#[$meta:meta])* $ty:ty = $bytes:literal
-     $(| $bits:literal)? ; niche ! $wrap:ident $(,)?) => {
-        $crate::_doc_test_size_of!(%doc [$(#[$meta])*] [! $wrap]
-            stringify!($ty), concat!(env!("CARGO_PKG_NAME"), "::", stringify!($ty)),
-            stringify!($ty), stringify!($bytes) $(, stringify!($bits))?
-        )
+    ($(#[$meta:meta])* abs $ty:ty = $($expected:tt)+) => {
+        $crate::_doc_test_size_of!(%parse [$(#[$meta])*]
+            stringify!($ty), stringify!($ty); $($expected)+)
     };
-    ($(#[$meta:meta])* $ty:ty = $bytes:literal
-     $(| $bits:literal)? $(; niche $wrap:ident)? $(,)?) => {
-        $crate::_doc_test_size_of!(%doc [$(#[$meta])*] [$($wrap)?]
-            stringify!($ty), concat!(env!("CARGO_PKG_NAME"), "::", stringify!($ty)),
-            stringify!($ty), stringify!($bytes) $(, stringify!($bits))?
-        )
+    ($(#[$meta:meta])* $ty:ty = $($expected:tt)+) => {
+        $crate::_doc_test_size_of!(%parse [$(#[$meta])*]
+            concat!(env!("CARGO_PKG_NAME"), "::", stringify!($ty)), stringify!($ty);
+            $($expected)+)
     };
-    // Named public-root type:
-    //
-    // #[doc = _doc_test_size_of!(PcmRawBuf_Slice: PcmRawBuf<&[u8]> = 24)]
-    // #[doc = _doc_test_size_of!(PcmRawBuf_Slice: PcmRawBuf<&[u8]> = 24|192)]
-    // #[doc = _doc_test_size_of!(EventWindowCompact: EventWindow = 16|128; niche Option)]
-    // #[doc = _doc_test_size_of!(EventWindowCompact: EventWindow = 16|128; !niche Option)]
-    ($(#[$meta:meta])* $name:ident : $ty:ty = $bytes:literal
-     $(| $bits:literal)? ; niche ! $wrap:ident $(,)?) => {
-        $crate::_doc_test_size_of!(%doc [$(#[$meta])*] [! $wrap]
-            stringify!($name), concat!(env!("CARGO_PKG_NAME"), "::", stringify!($ty)),
-            stringify!($ty), stringify!($bytes) $(, stringify!($bits))?
-        )
-    };
-    ($(#[$meta:meta])* $name:ident : $ty:ty = $bytes:literal
-     $(| $bits:literal)? $(; niche $wrap:ident)? $(,)?) => {
-        $crate::_doc_test_size_of!(%doc [$(#[$meta])*] [$($wrap)?]
-            stringify!($name), concat!(env!("CARGO_PKG_NAME"), "::", stringify!($ty)),
-            stringify!($ty), stringify!($bytes) $(, stringify!($bits))?
-        )
-    };
-    // Explicit path escape hatch:
-    //
-    // #[doc = _doc_test_size_of!(abs PcmRawBuf_Slice: crate::PcmRawBuf<&[u8]> = 24)]
-    // #[doc = _doc_test_size_of!(abs PcmRawBuf_Slice: ::devela::PcmRawBuf<&[u8]> = 24)]
-    // #[doc = _doc_test_size_of!(abs EventWindow: crate::EventWindow = 16|128; niche Option)]
-    // #[doc = _doc_test_size_of!(abs EventWindow: crate::EventWindow = 16|128; !niche Option)]
-    ($(#[$meta:meta])* abs $name:ident : $ty:ty = $bytes:literal
-     $(| $bits:literal)? ; niche ! $wrap:ident $(,)?) => {
-        $crate::_doc_test_size_of!(%doc [$(#[$meta])*] [! $wrap]
-            stringify!($name), stringify!($ty), stringify!($ty),
-            stringify!($bytes) $(, stringify!($bits))?
-        )
-    };
-    ($(#[$meta:meta])* abs $name:ident : $ty:ty = $bytes:literal
-     $(| $bits:literal)? $(; niche $wrap:ident)? $(,)?) => {
-        $crate::_doc_test_size_of!(%doc [$(#[$meta])*] [$($wrap)?]
-            stringify!($name), stringify!($ty), stringify!($ty),
-            stringify!($bytes) $(, stringify!($bits))?
-        )
-    };
-    // Core doc emitter.
-    (%doc [$(#[$meta:meta])*] [$($niche:tt)*]
-        $label:expr, $test_ty:expr, $shown_ty:expr, $bytes:expr $(, $bits:expr)?
+    // per platform
+    (%parse [$(#[$meta:meta])*] $path:expr, $shown:expr;
+        { $($key:tt : $bytes:tt $(align $align:tt)?),+ $(,)? } $(; niche $($niche:tt)+)?
     ) => {
+        $crate::_doc_test_size_of!(%emit [$(#[$meta])*] [$($($niche)+)?] $path,
+            concat!("`size_of::<", $shown, ">()`"),
+            // below the niche badge
+            concat!(
+                "<br><sup class='_doc_meta _doc_test_size_of'>",
+                $crate::_doc_test_size_of!(%sizes $($key: $bytes $(align $align)?),+),
+                "</sup>"
+            ),
+            concat!("{ ", $(
+                stringify!($key), ": ", stringify!($bytes), $(" align ", stringify!($align),)? ", ",
+            )+ "}")
+        )
+    };
+    // the same on every platform
+    (%parse [$(#[$meta:meta])*] $path:expr, $shown:expr;
+        $bytes:tt $(align $align:tt)? $(; niche $($niche:tt)+)?
+    ) => {
+        $crate::_doc_test_size_of!(%emit [$(#[$meta])*] [$($($niche)+)?] $path,
+            concat!("`size_of::<", $shown, ">()` = ",
+                $crate::_doc_test_size_of!(%sizes $bytes $(align $align)?)),
+            "",
+            concat!(stringify!($bytes) $(, " align ", stringify!($align))?)
+        )
+    };
+    (%emit [$(#[$meta:meta])*] [$($niche:tt)*] $path:expr, $head:expr, $below:expr,
+        $tested:expr) => {
         concat!(
             "\n\n",
-            "<sup class='_doc_meta _doc_test_size_of' title='stack size, checked by hidden doctest'>",
-            "📦 `size_of::<", $shown_ty, ">() == ", $bytes, "` bytes",
-            $(" / ", $bits, " bits",)?
+            "<sup class='_doc_meta _doc_test_size_of' title='checked by hidden doctest'>",
+            "📦 ", $head,
             $crate::_doc_test_size_of!(%meta $(#[$meta])*),
             "</sup>",
             $crate::_doc_test_size_of!(%niche_doc [$($niche)*]),
+            $below,
             "\n\n",
             "<div hidden class='devela-hide-next'></div>\n\n",
             "```rust\n",
             $( "# ", stringify!(#[$meta]), "\n", )*
-            "# devela::test_size_of!(assert ", $test_ty, " = ", $bytes,
-            $("|", $bits,)?
+            "# devela::test_size_of!(assert ", $path, " = ", $tested,
             $crate::_doc_test_size_of!(%niche_test [$($niche)*]),
             ");\n",
             "```\n",
@@ -165,6 +110,8 @@ macro_rules! _doc_test_size_of· {
     (%meta $(#[$meta:meta])+) => {
         concat!("  &#35;&#xfe0f;&#x20e3; ", $(stringify!(#[$meta]), " ",)+) // [#] emoji
     };
+    // Remove `bits` to hide the bit counts.
+    (%sizes $($sizes:tt)+) => { $crate::__size_badge!(bits; $($sizes)+) };
 }
 #[doc(inline)]
 pub use _doc_test_size_of· as _doc_test_size_of;

@@ -10,7 +10,7 @@ use crate::{LINUX_SEEK, c_int};
 /// A Linux file-positioning directive.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io", enum LinuxSeekFrom),
-    test_size_of2(LinuxSeekFrom = {
+    test_size_of(LinuxSeekFrom = {
         64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4,
     }; niche Option),
 }]

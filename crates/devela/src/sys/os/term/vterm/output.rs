@@ -8,7 +8,7 @@ use crate::is;
 /// An item of the output of a terminal program.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", enum TermOutput),
-    test_size_of2(TermOutput<'_> = { 64: 32 align 8, 32: 20 align 4 }; niche Option),
+    test_size_of(TermOutput<'_> = { 64: 32 align 8, 32: 20 align 4 }; niche Option),
 }]
 /// Parsed by [`TermOutputParser`][crate::TermOutputParser],
 /// and applied to a [`TermScreen`][crate::TermScreen].
@@ -39,7 +39,7 @@ pub enum TermOutput<'a> {
 /// A control sequence in the output of a terminal program.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct TermOutputCsi),
-    test_size_of2(TermOutputCsi<'_> = { 64: 24 align 8, 32: 16 align 4 }; niche Option),
+    test_size_of(TermOutputCsi<'_> = { 64: 24 align 8, 32: 16 align 4 }; niche Option),
 }]
 /// It has the form `ESC [ marker params intermediate action`.
 #[must_use]

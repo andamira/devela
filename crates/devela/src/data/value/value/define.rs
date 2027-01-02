@@ -26,7 +26,7 @@ macro_rules! define_value {
             stringify!($payload), "-bit payload.")]
         #[doc = crate::_doc_meta!{
             location("data/value", struct $Name),
-            test_size_of2($Name = $($size)+; niche !Option),
+            test_size_of($Name = $($size)+; niche !Option),
         }]
         #[must_use]
         #[repr(transparent)]

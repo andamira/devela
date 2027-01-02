@@ -11,7 +11,7 @@ use devela::{JsInstant, JsTimeout, js_bool, js_int32, js_uint32};
 /// Handle to the browser's global [Window] and [Screen] associated APIs.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", struct WebWindow),
-    test_size_of2(WebWindow = 0 align 1),
+    test_size_of(WebWindow = 0 align 1),
 }]
 /// [Window]: https://developer.mozilla.org/en-US/docs/Web/API/Window
 /// [Screen]: https://developer.mozilla.org/en-US/docs/Web/API/Window/screen
@@ -142,7 +142,7 @@ _js_extern! {
 /// Aggregates the live state of a [`WebWindow`], including geometry and screen context.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", struct WebWindowState),
-    test_size_of2(WebWindowState = 48 align 4; niche !Option),
+    test_size_of(WebWindowState = 48 align 4; niche !Option),
 }]
 /// ### Performance
 /// All fields are fetched in a single JS→Rust call.

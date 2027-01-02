@@ -77,7 +77,7 @@ const fn mul_units(count: i64, unit: Lunit) -> Lunit {
 /// The logical box of a measured text run.
 #[doc = crate::_doc_meta!{
     location("ui/layout", struct UiTextBox),
-    test_size_of2(UiTextBox = {
+    test_size_of(UiTextBox = {
         64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
     }; niche !Option),
 }]
@@ -135,7 +135,7 @@ impl UiTextBox {
 /// A monospace text face: every Unicode scalar takes one logical cell.
 #[doc = crate::_doc_meta!{
     location("ui/layout", struct UiTextCell),
-    test_size_of2(UiTextCell = {
+    test_size_of(UiTextCell = {
         64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
     }; niche !Option),
 }]
@@ -281,7 +281,7 @@ impl UiTextMeasure for UiTextCell {
 /// A text face measured by a bitmap font at a logical scale.
 #[doc = crate::_doc_meta!{
     location("ui/layout", struct UiTextFont),
-    test_size_of2(UiTextFont<'_> = {
+    test_size_of(UiTextFont<'_> = {
         64: 24 align 8, 32: 16 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
     }; niche Option),
 }]

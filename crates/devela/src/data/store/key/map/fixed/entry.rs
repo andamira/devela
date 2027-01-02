@@ -7,7 +7,7 @@
 /// allowing in-place mutation or insertion.
 #[doc = crate::_doc_meta!{
     location("data/store/key/map", enum MapFixedEntry),
-    test_size_of2(MapFixedEntry<char> = {
+    test_size_of(MapFixedEntry<char> = {
         64: 16 align 8, 32: 8 align 4, 16a1: 3 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]

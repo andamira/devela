@@ -10,7 +10,7 @@ use crate::{I2cAddr7, I2cControl, I2cError, is};
 /// An Espressif I²C controller.
 #[doc = crate::_doc_meta!{
     location("mcu/esp32", struct EspI2c),
-    test_size_of(EspI2c = 4|32; niche !Option),
+    test_size_of(EspI2c = 4; niche !Option),
 }]
 /// Provides low-level master configuration and blocking transfers
 /// through the controller's command and FIFO engine.

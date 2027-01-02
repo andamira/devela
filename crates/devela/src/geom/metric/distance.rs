@@ -9,7 +9,7 @@ use crate::{Extent, Orientation, Position};
 /// A component-wise separation between locations in `D`-dimensional space.
 #[doc = crate::_doc_meta!{
     location("geom/metric", struct Distance),
-    test_size_of2(Distance<f32, 2> = {
+    test_size_of(Distance<f32, 2> = {
         64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]
@@ -39,7 +39,7 @@ pub struct Distance<T, const D: usize> {
 /// A 1-dimensional [`Distance`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Distance1),
-    test_size_of2(Distance1<f32> = {
+    test_size_of(Distance1<f32> = {
         64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche !Option),
 }]
@@ -49,7 +49,7 @@ pub type Distance1<T> = Distance<T, 1>;
 /// A 2-dimensional [`Distance`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Distance3),
-    test_size_of2(Distance2<f32> = {
+    test_size_of(Distance2<f32> = {
         64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]
@@ -59,7 +59,7 @@ pub type Distance2<T> = Distance<T, 2>;
 /// A 3-dimensional [`Distance`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Distance3),
-    test_size_of2(Distance3<f32> = {
+    test_size_of(Distance3<f32> = {
         64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
     }; niche !Option),
 }]

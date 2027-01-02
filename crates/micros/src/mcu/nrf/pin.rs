@@ -8,7 +8,7 @@ use crate::NrfPort;
 /// nRF52840 GPIO pin identified by its port and bit position.
 #[doc = crate::_doc_meta!{
     location("mcu/nrf", struct NrfPin),
-    test_size_of(NrfPin = 2|16; niche Option),
+    test_size_of(NrfPin = 2; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct NrfPin {

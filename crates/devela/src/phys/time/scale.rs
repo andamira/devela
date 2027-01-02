@@ -8,7 +8,7 @@ use crate::{NonZeroU32, Ratio, niche, unwrap};
 /// Describes the conceptual scale at which time is expressed or interpreted.
 #[doc = crate::_doc_meta!{
     location("phys/time", enum TimeScale),
-    test_size_of2(TimeScale = {
+    test_size_of(TimeScale = {
         64: 12 align 4, 32: 12 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
     }; niche Option),
 }]

@@ -10,7 +10,7 @@ use crate::{Ascii, is, unwrap};
 /// A simple Unicode-Art font for rendering fixed-size glyphs.
 #[doc = crate::_doc_meta!{
     location("media/font", struct FontArt),
-    test_size_of2(FontArt = { 64: 32 align 8, 32: 24 align 4, 16a1: 17 align 1, 16a2: 18 align 2 }),
+    test_size_of(FontArt = { 64: 32 align 8, 32: 24 align 4, 16a1: 17 align 1, 16a2: 18 align 2 }),
 }]
 /// The glyphs are arranged sequentially starting from `first_glyph`.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)] //, Debug,

@@ -8,7 +8,7 @@ use crate::Point2;
 /// An affine map: a linear map followed by a translation.
 #[doc = crate::_doc_meta!{
     location("geom/affine", struct AffineMap),
-    test_size_of2(AffineMap<[[f32; 2]; 2], [f32; 2]> = {
+    test_size_of(AffineMap<[[f32; 2]; 2], [f32; 2]> = {
         _: 24 align 4, 16a1: 24 align 1, 16a2: 24 align 2,
     }; niche !Option),
 }]
@@ -50,7 +50,7 @@ impl<L, V> AffineMap<L, V> {
 /// A 2-dimensional [`AffineMap`], its linear part in row-major order.
 #[doc = crate::_doc_meta!{
     location("geom/affine", type AffineMap2),
-    test_size_of2(AffineMap2<f32> = {
+    test_size_of(AffineMap2<f32> = {
         _: 24 align 4, 16a1: 24 align 1, 16a2: 24 align 2,
     }; niche !Option),
 }]

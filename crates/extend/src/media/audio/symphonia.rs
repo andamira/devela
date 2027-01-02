@@ -14,10 +14,7 @@ use devela::{File, IoError, IoErrorKind, IoResult, Path};
 /// An interleaved f32 source for the default audio track of a file.
 #[doc = crate::_doc_meta!{
     location("media/audio", struct PcmSymphonia),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(PcmSymphonia = 44|352; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(PcmSymphonia = 80|640; niche Option),
+    test_size_of(PcmSymphonia = { 64: 80, 32: 44 }; niche Option),
 }]
 /// Enable one or more of `symphonia_mp3`, `symphonia_flac`, `symphonia_ogg`
 /// (Vorbis), `symphonia_m4a` (AAC or ALAC) and `symphonia_opus` (Ogg Opus).

@@ -6,7 +6,7 @@
 /// Advances simulation time in fixed steps, apart from presentation.
 #[doc = crate::_doc_meta!{
     location("run/time", struct RunClock),
-    test_size_of2(RunClock = {
+    test_size_of(RunClock = {
         64: 48 align 8, 32: 48 align 8, 32a4: 48 align 4, 16a1: 45 align 1, 16a2: 46 align 2,
     }; niche Option),
 }]

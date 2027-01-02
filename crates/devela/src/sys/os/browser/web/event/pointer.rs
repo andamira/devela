@@ -19,7 +19,7 @@ use crate::{impl_trait, is};
 /// A web API Pointer Event.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", struct WebEventPointer),
-    test_size_of2(WebEventPointer = {
+    test_size_of(WebEventPointer = {
         64: 48 align 8, 32: 48 align 8, 32a4: 48 align 4,
     }; niche Option),
 }]

@@ -11,7 +11,7 @@ use crate::{Cmp, Str, UiAction, UiEntry, UiId, UiKey, UiRole, UiText, is, whilst
 /// A control to choose one of some options, like in a settings menu.
 #[doc = crate::_doc_meta! {
     location("ui/widget", struct UiChoice),
-    test_size_of2(UiChoice = {
+    test_size_of(UiChoice = {
         64: 56 align 8, 32: 32 align 8, 32a4: 32 align 4, 16a1: 22 align 1, 16a2: 22 align 2,
     }; niche Option),
 }]

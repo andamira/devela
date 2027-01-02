@@ -6,7 +6,7 @@
 /// Unified namespace for multi-dimensional ordering schemes.
 #[doc = crate::_doc_meta!{
     location("num/fin/ord", struct Order),
-    test_size_of2(Order = 0 align 1),
+    test_size_of(Order = 0 align 1),
 }]
 /// `Order` provides a set of static functions that map discrete coordinates
 /// from higher-dimensional integer spaces to a single linear index, and back,

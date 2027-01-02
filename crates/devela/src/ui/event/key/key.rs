@@ -8,7 +8,7 @@ use crate::{ConstInit, KeyDead, KeyMedia, KeyMod, KeyPad};
 /// Keyboard codes, used in [`EventKey`][crate::EventKey].
 #[doc = crate::_doc_meta!{
     location("ui/event", struct Key),
-    test_size_of2(Key = { _: 8 align 4, 16a1: 5 align 1, 16a2: 6 align 2 }; niche Option),
+    test_size_of(Key = { _: 8 align 4, 16a1: 5 align 1, 16a2: 6 align 2 }; niche Option),
 }]
 ///
 #[doc = "See also [`KeyFfi`][super::KeyFfi]."]

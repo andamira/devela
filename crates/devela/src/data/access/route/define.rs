@@ -6,7 +6,7 @@
 /// A borrowed sequence of route segments.
 #[doc = crate::_doc_meta! {
     location("data/access/route", struct Route),
-    test_size_of2(Route = {
+    test_size_of(Route = {
         64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]
@@ -65,7 +65,7 @@ impl<'a> Route<'a> {
 /// The starting relation of a [`Route`].
 #[doc = crate::_doc_meta! {
     location("data/access/route", enum RouteAnchor),
-    test_size_of2(RouteAnchor = 1 align 1; niche Option),
+    test_size_of(RouteAnchor = 1 align 1; niche Option),
 }]
 /// This is not a filesystem root, URL origin, process directory, or storage
 /// location. It only describes how the first segment relates to a resolver
@@ -89,7 +89,7 @@ pub enum RouteAnchor {
 /// A borrowed route segment name.
 #[doc = crate::_doc_meta! {
     location("data/access/route", enum RouteName),
-    test_size_of2(RouteName = {
+    test_size_of(RouteName = {
         64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]
@@ -131,7 +131,7 @@ impl<'a> RouteName<'a> {
 /// One segment in a [`Route`].
 #[doc = crate::_doc_meta! {
     location("data/access/route", enum RouteSeg),
-    test_size_of2(RouteSeg = {
+    test_size_of(RouteSeg = {
         64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]

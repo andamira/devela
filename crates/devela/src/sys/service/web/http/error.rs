@@ -6,7 +6,7 @@
 /// HTTP parsing and formatting error.
 #[doc = crate::_doc_meta!{
     location("sys/net/web/http", enum HttpError),
-    test_size_of2(HttpError = { 64: 16 align 8, 32: 8 align 4 }; niche Option),
+    test_size_of(HttpError = { 64: 16 align 8, 32: 8 align 4 }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum HttpError {

@@ -6,10 +6,7 @@ use cosmic_text::{FontSystem, SwashCache, fontdb::Database};
 /// with a shared glyph rasterization cache.
 #[doc = crate::_doc_meta!{
     location("media/font", struct FontCosmic),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(FontCosmic = 768|6144; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(FontCosmic = 1384|11072; niche Option),
+    test_size_of(FontCosmic = { 64: 1384, 32: 768 }; niche Option),
 }]
 pub struct FontCosmic {
     pub(super) fonts: FontSystem,

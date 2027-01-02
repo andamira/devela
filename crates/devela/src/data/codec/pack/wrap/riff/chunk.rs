@@ -8,7 +8,7 @@ use crate::{BinTag4, OptRes, Riff, RiffError, is, slice};
 /// A borrowed RIFF chunk.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", struct RiffChunk),
-    test_size_of2(RiffChunk = {
+    test_size_of(RiffChunk = {
         64: 32 align 8, 32: 20 align 4, 16a1: 14 align 1, 16a2: 14 align 2,
     }; niche Option),
 }]
@@ -85,7 +85,7 @@ impl<'a> RiffChunk<'a> {
 /// An iterator over borrowed RIFF chunks.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", struct RiffChunkIter),
-    test_size_of2(RiffChunkIter = {
+    test_size_of(RiffChunkIter = {
         64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]

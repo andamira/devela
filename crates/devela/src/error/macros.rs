@@ -123,7 +123,7 @@ macro_rules! define_error· {
         #[doc = $DOC_NAME!()]
         #[doc = $crate::_doc_meta! {
             $(location($location, struct $struct_name),)?
-            $( test_size_of2($struct_name = $($size)+), )*
+            $( test_size_of($struct_name = $($size)+), )*
         }]
         $($(#[$last_attributes])*)?
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -194,7 +194,7 @@ macro_rules! define_error· {
         $(#[$enum_attr])*
         #[doc = $crate::_doc_meta! {
             $(location($location, enum $composite_error_name),)?
-            $( test_size_of2($composite_error_name = $($size)+), )*
+            $( test_size_of($composite_error_name = $($size)+), )*
         }]
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
         $vis enum $composite_error_name { $(

@@ -8,7 +8,7 @@ use crate::{_impl_init, impl_trait};
 /// An error from decoding a [`Deflate`][crate::Deflate] stream.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", enum DeflateError),
-    test_size_of2(DeflateError = 1 align 1; niche Option),
+    test_size_of(DeflateError = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]

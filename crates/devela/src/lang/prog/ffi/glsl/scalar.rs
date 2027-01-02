@@ -13,7 +13,7 @@ use crate::{g_double, g_float};
 /// GLSL scalar built-in functions with exact GLSL semantics, for [`g_float`].
 #[doc = crate::_doc_meta!{
     location("lang/prog/ffi/glsl", struct Glsl),
-    test_size_of2(Glsl = 0 align 1),
+    test_size_of(Glsl = 0 align 1),
 }]
 ///
 /// Some of these share a name with a Rust float method, but not its meaning:

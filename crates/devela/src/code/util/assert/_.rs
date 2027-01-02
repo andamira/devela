@@ -8,7 +8,7 @@
 crate::mods_in! {
     mod dynamic; // assert_eq_all, assert_approx_eq_all
     mod_ r#static; // const_assert!
-    mod_ test_size_of; // test_size_of! (__test_size_of_report)
+    mod_ test_size_of; // test_size_of!
 }
 crate::mods_out! { // _mods, _reexports, _hidden
     _mods {
@@ -16,7 +16,7 @@ crate::mods_out! { // _mods, _reexports, _hidden
         pub use super::{
             dynamic::{assert_approx_eq_all, assert_eq_all},
             r#static::_all::*,
-            test_size_of::_all::{test_size_of, test_size_of2},
+            test_size_of::_all::test_size_of,
         };
     }
     _reexports {

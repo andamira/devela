@@ -9,7 +9,7 @@ use crate::{InfallibleResult, RandQualities, RandSeedable, RandTry};
 /// The `XorShift128+` <abbr title="Pseudo-Random Number Generator">PRNG</abbr>.
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct XorShift128p),
-    test_size_of2(XorShift128p = {
+    test_size_of(XorShift128p = {
         64: 16 align 8, 32: 16 align 8, 32a4: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
     }; niche !Option),
 }]

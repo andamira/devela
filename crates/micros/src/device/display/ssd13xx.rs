@@ -5,18 +5,15 @@
 use crate::CmdDataWrite;
 
 #[cfg(target_pointer_width = "16")]
-crate::test_size_of!(const Ssd13xx = 8|64; niche Option);
+crate::test_size_of!(const Ssd13xx = 8; niche Option);
 
 #[doc = crate::_tags!(hw io)]
 /// An SSD13xx monochrome OLED display configuration.
 #[doc = crate::_doc_meta!{
     location("device/display", struct Ssd13xx),
     #[cfg(target_pointer_width = "16")] // real TEST above
-    test_size_of(Ssd13xx = 8|64; niche Option),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(Ssd13xx = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(Ssd13xx = 24|192; niche Option),
+    test_size_of(Ssd13xx = 8; niche Option),
+    test_size_of(Ssd13xx = { 64: 24, 32: 12 }; niche Option),
 }]
 /// Describes the panel geometry, GDDRAM placement, and initialization
 /// sequence independently of its physical communication interface.

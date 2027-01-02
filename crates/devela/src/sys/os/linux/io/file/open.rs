@@ -8,7 +8,7 @@ use crate::{LINUX_O_FLAGS as O, c_int, c_mode_t};
 /// Options used to open a Linux file descriptor.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io", struct LinuxOpenOptions),
-    test_size_of2(LinuxOpenOptions = 8 align 4; niche !Option),
+    test_size_of(LinuxOpenOptions = 8 align 4; niche !Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LinuxOpenOptions {

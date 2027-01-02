@@ -14,12 +14,12 @@ buffer_linear!(
     /// A static linear buffer over contiguous storage, made with [`buffer_linear!`].
     #[doc = crate::_doc_meta!{
         location("data/layout/buffer", struct BufferLinearStaticExample),
-        test_size_of2(BufferLinearStaticExample<(), [(); 8]> = 1 align 1; niche Option),
-        test_size_of2(BufferLinearStaticExample<u8, [u8; 8]> = 9 align 1; niche Option),
-        test_size_of2(BufferLinearStaticExample<i32, [i32; 8]> = {
+        test_size_of(BufferLinearStaticExample<(), [(); 8]> = 1 align 1; niche Option),
+        test_size_of(BufferLinearStaticExample<u8, [u8; 8]> = 9 align 1; niche Option),
+        test_size_of(BufferLinearStaticExample<i32, [i32; 8]> = {
             64: 36 align 4, 32: 36 align 4, 16a1: 33 align 1, 16a2: 34 align 2,
         }; niche Option),
-        test_size_of2(BufferLinearStaticExample<char, &[i32]> = {
+        test_size_of(BufferLinearStaticExample<char, &[i32]> = {
             64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
         }; niche Option),
     }]
@@ -260,7 +260,7 @@ buffer_linear!(
     /// An owned linear buffer over a [`Vec`], made with [`buffer_linear!`].
     #[doc = crate::_doc_meta!{
         location("data/layout/buffer", struct BufferLinearAllocExample),
-        test_size_of2(BufferLinearAllocExample<char, &[i32]> = {
+        test_size_of(BufferLinearAllocExample<char, &[i32]> = {
             64: 16 align 8, 32: 8 align 4,
         }; niche Option),
     }]

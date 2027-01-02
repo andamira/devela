@@ -14,10 +14,7 @@ const COLUMN: usize = 22;
 /// An option of the command line, that describes itself in the help.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum/emu", struct Spectrum48Option),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(Spectrum48Option = 28|224; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(Spectrum48Option = 56|448; niche Option),
+    test_size_of(Spectrum48Option = { 64: 56, 32: 28 }; niche Option),
 }]
 /// See [`Spectrum48Frontend::OPTIONS`][crate::Spectrum48Frontend::OPTIONS].
 #[derive(Clone, Copy, Debug)]

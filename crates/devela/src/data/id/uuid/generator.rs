@@ -11,7 +11,7 @@ use crate::{Uuid, UuidNonNil, UuidVersion};
 /// A stateful monotonic UUID version 7 generator.
 #[doc = crate::_doc_meta!{
     location("data/id/uuid", struct UuidV7Generator),
-    test_size_of2(UuidV7Generator = {
+    test_size_of(UuidV7Generator = {
         64: 16 align 16, 32: 16, 32a4: 16 align 16, 16a1: 16 align 1, 16a2: 16 align 2,
     }; niche !Option),
 }]

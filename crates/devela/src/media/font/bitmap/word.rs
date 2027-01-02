@@ -11,7 +11,7 @@ use crate::{Debug, FmtResult, Formatter, format_buf, is, unwrap, whilst};
 /// A fixed-size bitmap font packed into glyph words.
 #[doc = crate::_doc_meta!{
     location("media/font", struct FontBitmapWord),
-    test_size_of2(FontBitmapWord<()> = {
+    test_size_of(FontBitmapWord<()> = {
         64: 48 align 8, 32: 28 align 4, 16a1: 17 align 1, 16a2: 18 align 2,
     }),
 }]

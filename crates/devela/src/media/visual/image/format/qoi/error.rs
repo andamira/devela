@@ -8,7 +8,7 @@ use crate::{_impl_init, impl_trait};
 /// What is wrong with a [`Qoi`][crate::Qoi] image.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/format", enum QoiError),
-    test_size_of2(QoiError = 1 align 1; niche Option),
+    test_size_of(QoiError = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]

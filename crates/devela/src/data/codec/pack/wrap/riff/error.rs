@@ -9,7 +9,7 @@ use crate::PcmWavError;
 /// RIFF parsing error.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", enum RiffError),
-    test_size_of2(RiffError = 1 align 1; niche Option),
+    test_size_of(RiffError = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum RiffError {

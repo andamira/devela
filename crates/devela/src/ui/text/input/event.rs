@@ -12,7 +12,7 @@ use KeyState::{Press, Release, Repeat};
 /// Preset key mapping for [`TextInputAction`].
 #[doc = crate::_doc_meta!{
     location("ui/text", enum TextInputKeymapPreset),
-    test_size_of2(TextInputKeymapPreset = 1 align 1; niche Option),
+    test_size_of(TextInputKeymapPreset = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum TextInputKeymapPreset {
@@ -62,7 +62,7 @@ pub enum TextInputKeymapPreset {
 /// Maps platform-agnostic keyboard events to text input actions.
 #[doc = crate::_doc_meta!{
     location("ui/text", struct TextInputKeymap),
-    test_size_of2(TextInputKeymap = 1 align 1; niche Option),
+    test_size_of(TextInputKeymap = 1 align 1; niche Option),
 }]
 /// Backends should translate native keyboard events into [`EventKey`] first.
 /// This keeps text editing independent of terminal, desktop, web, or mobile event APIs.

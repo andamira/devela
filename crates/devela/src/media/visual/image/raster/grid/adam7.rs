@@ -12,7 +12,7 @@ use crate::{Extent2, IteratorFused, StridedBlocks, is, unwrap, whilst};
 /// One of the seven canonical passes of Adam7 interlacing.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster/grid", struct Adam7Pass),
-    test_size_of2(Adam7Pass = 5 align 1; niche !Option),
+    test_size_of(Adam7Pass = 5 align 1; niche !Option),
 }]
 /// A pass describes a sparse rectangular sampling grid over an image.
 /// Its cells begin at [`x_start`][Self::x_start], [`y_start`][Self::y_start]
@@ -71,7 +71,7 @@ impl Adam7Pass {
 /// One non-empty scanline of an Adam7 pass mapped into image space.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster/grid", struct Adam7Row),
-    test_size_of2(Adam7Row = {
+    test_size_of(Adam7Row = {
         64: 16 align 4, 32: 16 align 4, 16a1: 13 align 1, 16a2: 14 align 2,
     }),
 }]
@@ -129,7 +129,7 @@ impl Adam7Row {
 /// Iterator over the non-empty scanlines of an Adam7-interlaced image.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster/grid", struct Adam7Rows),
-    test_size_of2(Adam7Rows = {
+    test_size_of(Adam7Rows = {
         64: 16 align 4, 32: 16 align 4, 16a1: 13 align 1, 16a2: 14 align 2,
     }),
 }]

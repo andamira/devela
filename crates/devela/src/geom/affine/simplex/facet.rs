@@ -8,7 +8,7 @@ use crate::{Point, Sign, Simplex, is};
 /// A borrowed facet of a [`Simplex`], represented by one omitted vertex.
 #[doc = crate::_doc_meta!{
     location("geom/affine", struct SimplexFacetView),
-    test_size_of2(SimplexFacetView<f32, 2, 4> = {
+    test_size_of(SimplexFacetView<f32, 2, 4> = {
         64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]
@@ -76,7 +76,7 @@ impl<'a, T, const D: usize, const V: usize> SimplexFacetView<'a, T, D, V> {
 /// An iterator over the facets of a [`Simplex`].
 #[doc = crate::_doc_meta!{
     location("geom/affine", struct SimplexFacetIter),
-    test_size_of2(SimplexFacetIter<f32, 2, 4> = {
+    test_size_of(SimplexFacetIter<f32, 2, 4> = {
         64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]

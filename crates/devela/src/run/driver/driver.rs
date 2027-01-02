@@ -14,7 +14,7 @@ use crate::{
 /// Orchestrates stepwise runtime progression over a backend and an app.
 #[doc = crate::_doc_meta!{
     location("run", struct RunDriver),
-    test_size_of2(RunDriver<()> = {
+    test_size_of(RunDriver<()> = {
         64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
     }; niche Option),
 }]

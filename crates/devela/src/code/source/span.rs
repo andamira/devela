@@ -9,7 +9,7 @@ use ::core::fmt::{Display, Formatter, Result};
 /// A contiguous span between two code locations.
 #[doc = crate::_doc_meta!{
     location("code/source", struct CodeSpan),
-    test_size_of2(CodeSpan = {
+    test_size_of(CodeSpan = {
         64: 80 align 8, 32: 48 align 4, 16a1: 32 align 1, 16a2: 32 align 2,
     }; niche Option),
 }]

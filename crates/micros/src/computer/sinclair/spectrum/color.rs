@@ -9,7 +9,7 @@ use crate::{is, whilst};
 /// The 3-bit base colors used by the Sinclair ZX Spectrum.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum", enum SpectrumColor),
-    test_size_of(SpectrumColor = 1|8; niche Option),
+    test_size_of(SpectrumColor = 1; niche Option),
 }]
 /// These values encode ink, paper, and border colors.
 /// Display brightness is controlled separately by the `BRIGHT` attribute bit.

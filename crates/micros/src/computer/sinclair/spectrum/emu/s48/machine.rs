@@ -10,10 +10,7 @@ use crate::{SpectrumKeys, SpectrumUlaOut, Z80Bus, Z80Cpu, Z80Unsupported};
 /// CPU and borrowed bus, paced entirely in guest T-states.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum/emu", struct Spectrum48Machine),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(Spectrum48Machine<'_> = 112),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(Spectrum48Machine<'_> = 152),
+    test_size_of(Spectrum48Machine<'_> = { 64: 152, 32: 112 }),
 }]
 /// A frame starts with a 32-T-state INT pulse.
 ///

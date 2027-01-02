@@ -11,12 +11,7 @@ use crate::{SpectrumAttrCanvas, SpectrumAttribute};
 /// A [`Canvas`] over the 256×192 pixels of a ZX Spectrum display, and its attributes.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum", struct SpectrumPixelCanvas),
-    #[cfg(target_pointer_width = "16")]
-    test_size_of(SpectrumPixelCanvas<'_> = 4|32; niche Option),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(SpectrumPixelCanvas<'_> = 8|64; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(SpectrumPixelCanvas<'_> = 16|128; niche Option),
+    test_size_of(SpectrumPixelCanvas<'_> = { 64: 16, 32: 8, 16: 4 }; niche Option),
 }]
 /// The display has two resolutions: a pixel only chooses between ink and paper,
 /// and an attribute gives both colors to the 8×8 pixels of its cell.

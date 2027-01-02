@@ -8,7 +8,7 @@ use crate::{KeyState, is};
 /// A typed selector for web event names used by the web API browser bridge.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", enum WebEventKind),
-    test_size_of2(WebEventKind = 4 align 4; niche Option),
+    test_size_of(WebEventKind = 4 align 4; niche Option),
 }]
 /// # Role
 /// - Selects the exact web event name passed to `addEventListener`.

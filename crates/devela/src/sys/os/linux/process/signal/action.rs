@@ -17,9 +17,9 @@ use crate::{LinuxSigactionFlags, LinuxSigactionHandler, LinuxSiginfo, LinuxSigse
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/process", struct LinuxSigaction),
     #[cfg(not(any_target_arch_riscv))]
-    test_size_of2(LinuxSigaction = { 64: 32 align 8, 32: 20 align 4 }; niche !Option),
+    test_size_of(LinuxSigaction = { 64: 32 align 8, 32: 20 align 4 }; niche !Option),
     #[cfg(any_target_arch_riscv)]
-    test_size_of2(LinuxSigaction = { 64: 24, 32: 16 }; niche !Option),
+    test_size_of(LinuxSigaction = { 64: 24, 32: 16 }; niche !Option),
 }]
 ///
 /// Represents the kernel's [`sigaction`] structure, as passed to `rt_sigaction`.

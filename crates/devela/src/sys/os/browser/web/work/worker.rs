@@ -15,7 +15,7 @@ use crate::{AsyncPoll, Web, js_uint32};
 /// A handle to a JavaScript Web Worker.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", struct WebWorker),
-    test_size_of2(WebWorker = 4 align 4; niche !Option),
+    test_size_of(WebWorker = 4 align 4; niche !Option),
 }]
 /// - <https://developer.mozilla.org/en-US/docs/Web/API/Worker>.
 #[repr(transparent)]
@@ -55,7 +55,7 @@ impl WebWorker {
 /// Errors that can occur when working with JavaScript Web Workers.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", enum WebWorkerError),
-    test_size_of2(WebWorkerError = 1 align 1; niche Option),
+    test_size_of(WebWorkerError = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WebWorkerError {
@@ -71,7 +71,7 @@ pub enum WebWorkerError {
 /// Represents a job running inside a [`WebWorker`].
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", struct WebWorkerJob),
-    test_size_of2(WebWorkerJob = 8 align 4; niche !Option),
+    test_size_of(WebWorkerJob = 8 align 4; niche !Option),
 }]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct WebWorkerJob {

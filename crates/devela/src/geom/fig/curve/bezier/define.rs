@@ -8,7 +8,7 @@ use crate::{AffineMap2, Point, is, whilst};
 /// A Bézier curve, given by its `N` control points in `D` dimensions.
 #[doc = crate::_doc_meta!{
     location("geom/fig/curve", struct Bezier),
-    test_size_of2(Bezier<f32, 2, 3> = {
+    test_size_of(Bezier<f32, 2, 3> = {
         _: 24 align 4, 16a1: 24 align 1, 16a2: 24 align 2,
     }; niche !Option),
 }]
@@ -31,7 +31,7 @@ pub struct Bezier<T, const D: usize, const N: usize> {
 /// A quadratic [`Bezier`] curve.
 #[doc = crate::_doc_meta!{
     location("geom/fig/curve", type BezierQuad),
-    test_size_of2(BezierQuad<f32, 2> = {
+    test_size_of(BezierQuad<f32, 2> = {
         _: 24 align 4, 16a1: 24 align 1, 16a2: 24 align 2,
     }; niche !Option),
 }]
@@ -41,7 +41,7 @@ pub type BezierQuad<T, const D: usize> = Bezier<T, D, 3>;
 /// A cubic [`Bezier`] curve.
 #[doc = crate::_doc_meta!{
     location("geom/fig/curve", type BezierCubic),
-    test_size_of2(BezierCubic<f32, 2> = {
+    test_size_of(BezierCubic<f32, 2> = {
         _: 32 align 4, 16a1: 32 align 1, 16a2: 32 align 2,
     }; niche !Option),
 }]

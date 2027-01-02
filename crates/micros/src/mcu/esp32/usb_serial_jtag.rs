@@ -13,7 +13,7 @@ use crate::EspReg32;
 /// bytes are exchanged as USB packets through the controller's endpoint FIFO.
 #[doc = crate::_doc_meta!{
     location("mcu/esp32", struct EspUsbSerialJtag),
-    test_size_of(EspUsbSerialJtag = 4|32; niche !Option),
+    test_size_of(EspUsbSerialJtag = 4; niche !Option),
 }]
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

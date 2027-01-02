@@ -9,7 +9,7 @@ use crate::{AtomicPtr, LinuxSignal, Ptr};
 use crate::{LinuxSiginfo, c_void};
 
 #[cfg(test)]
-crate::test_size_of2!(const LinuxSigactionHandler = { 64: 8 align 8, 32: 4 align 4 });
+crate::test_size_of!(const LinuxSigactionHandler = { 64: 8 align 8, 32: 4 align 4 });
 
 /// A union representing either a simple handler or a `SA_SIGINFO` handler.
 #[repr(C)]

@@ -8,7 +8,7 @@ use core::{ffi::c_void, marker::PhantomData, mem::MaybeUninit, ptr::NonNull, sli
 /// A failure while configuring or presenting an Android window.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/android", enum AndroidWindowError),
-    test_size_of2(AndroidWindowError = 8 align 4; niche Option),
+    test_size_of(AndroidWindowError = 8 align 4; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AndroidWindowError {
@@ -28,7 +28,7 @@ pub enum AndroidWindowError {
 /// Exclusive, non-owning access to a live ANativeWindow.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/android", struct AndroidWindow),
-    test_size_of2(AndroidWindow<'_> = { 64: 8 align 8, 32: 4 align 4 }; niche Option),
+    test_size_of(AndroidWindow<'_> = { 64: 8 align 8, 32: 4 align 4 }; niche Option),
 }]
 #[derive(Debug)]
 pub struct AndroidWindow<'a> {
@@ -109,7 +109,7 @@ impl Drop for Locked {
 /// A locked Android software frame with top-down rows of RGBA or RGBX bytes.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/android", struct AndroidSurfaceFrame),
-    test_size_of2(AndroidSurfaceFrame<'_> = { 64: 40 align 8, 32: 20 align 4 }; niche Option),
+    test_size_of(AndroidSurfaceFrame<'_> = { 64: 40 align 8, 32: 20 align 4 }; niche Option),
 }]
 pub struct AndroidSurfaceFrame<'a> {
     pixels: &'a mut [MaybeUninit<[u8; 4]>],

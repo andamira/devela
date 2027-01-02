@@ -6,7 +6,7 @@
 /// Terminal capability flag.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", enum TermCap),
-    test_size_of2(TermCap = 1 align 1; niche Option),
+    test_size_of(TermCap = 1 align 1; niche Option),
 }]
 /// These flags describe independent terminal features.
 /// Ordered or exclusive properties, such as color depth,

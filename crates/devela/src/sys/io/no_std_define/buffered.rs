@@ -13,7 +13,7 @@ use ::core::{cmp, fmt};
 /// The `IoBufReader<R, S>` struct adds buffering to any reader.
 #[doc = crate::_doc_meta!{
     location("sys/io", struct IoBufReader),
-    test_size_of2(IoBufReader<devela::IoEmpty, 16> = {
+    test_size_of(IoBufReader<devela::IoEmpty, 16> = {
         64: 32 align 8, 32: 24 align 4, 16a1: 20 align 1, 16a2: 20 align 2,
     }; niche !Option),
 }]
@@ -143,7 +143,7 @@ impl<R: IoSeek, const S: usize> IoSeek for IoBufReader<R, S> {
 /// Wraps a writer and buffers its output.
 #[doc = crate::_doc_meta!{
     location("sys/io", struct IoBufWriter),
-    test_size_of2(IoBufWriter<devela::IoEmpty, 16> = {
+    test_size_of(IoBufWriter<devela::IoEmpty, 16> = {
         64: 32 align 8, 32: 24 align 4, 16a1: 20 align 1, 16a2: 20 align 2,
     }; niche Option),
 }]
@@ -162,7 +162,7 @@ pub struct IoBufWriter<W: IoWrite, const S: usize> {
 /// An error returned by [`IoBufWriter::into_inner`]
 #[doc = crate::_doc_meta!{
     location("sys/io", struct IoIntoInnerError),
-    test_size_of2(IoIntoInnerError<devela::IoEmpty> = {
+    test_size_of(IoIntoInnerError<devela::IoEmpty> = {
         64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]
@@ -575,7 +575,7 @@ impl<W: IoWrite, const S: usize> IoWrite for LineWriterShim<'_, W, S> {
 /// Wraps a writer and buffers output to it, flushing whenever a newline is detected.
 #[doc = crate::_doc_meta!{
     location("sys/io", struct IoLineWriter),
-    test_size_of2(IoLineWriter<devela::IoEmpty, 16> = {
+    test_size_of(IoLineWriter<devela::IoEmpty, 16> = {
         64: 32 align 8, 32: 24 align 4, 16a1: 20 align 1, 16a2: 20 align 2,
     }; niche Option),
 }]

@@ -8,7 +8,7 @@ use crate::{ConstInit, EventButton, EventButtonState, EventButtons, GamepadButto
 /// Digital presses and releases observed during one interval.
 #[doc = crate::_doc_meta!{
     location("ui/event", struct ButtonChanges),
-    test_size_of2(ButtonChanges = {
+    test_size_of(ButtonChanges = {
         64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]

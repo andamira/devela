@@ -11,7 +11,7 @@ use crate::{UiAction, UiEntry, UiKey, UiRole, UiText};
 /// Activatable command control.
 #[doc = crate::_doc_meta! {
     location("ui/widget", struct UiButton),
-    test_size_of2(UiButton = {
+    test_size_of(UiButton = {
         64: 40 align 8, 32: 24 align 8, 32a4: 24 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
     }; niche Option),
 }]

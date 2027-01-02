@@ -9,7 +9,7 @@ use crate::{_impl_init, impl_trait, whilst, word};
 /// A fixed four-byte binary tag.
 #[doc = crate::_doc_meta!{
     location("data/codec/bin", struct BinTag4),
-    test_size_of2(BinTag4 = 4 align 1; niche !Option),
+    test_size_of(BinTag4 = 4 align 1; niche !Option),
 }]
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialOrd, Ord)]

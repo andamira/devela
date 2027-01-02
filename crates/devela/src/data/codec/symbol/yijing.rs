@@ -8,7 +8,7 @@ use crate::{Str, charu, is, slice, unwrap, whilst, write_at};
 /// Reversibly maps 6-bit patterns to Yijing hexagram characters.
 #[doc = crate::_doc_meta!{
     location("data/codec", struct YijingHexagram),
-    test_size_of2(YijingHexagram = 0 align 1),
+    test_size_of(YijingHexagram = 0 align 1),
 }]
 /// Bits represent the six lines from top to bottom:
 /// ```text

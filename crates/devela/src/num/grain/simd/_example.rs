@@ -9,7 +9,7 @@ lane! {
     /// Example fixed-width pack of 4 × `i32` lanes.
     #[doc = crate::_doc_meta!{
         location("num/grain/simd", struct Lane4_i32Example),
-        test_size_of2(Lane4_i32Example<i32> = {
+        test_size_of(Lane4_i32Example<i32> = {
             64: 16 align 4, 32: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
         }; niche !Option),
     }]

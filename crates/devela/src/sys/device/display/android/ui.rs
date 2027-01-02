@@ -9,7 +9,7 @@ use crate::{UiDensity, UiDrawListView, UiRows, UiTextMeasure};
 /// Draws logical UI records on an opaque Android software frame.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/android", struct AndroidSurfaceUi),
-    test_size_of2(AndroidSurfaceUi = 16 align 4),
+    test_size_of(AndroidSurfaceUi = 16 align 4),
 }]
 #[must_use]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -8,7 +8,7 @@ use crate::{BrailleByte, Extent2, Octant, Quadrant, Sextant, is, unwrap};
 /// A way of dividing a terminal cell into pixels.
 #[doc = crate::_doc_meta!{
     location("sys/os/term/grid", enum TermTile),
-    test_size_of2(TermTile = 1 align 1; niche Option),
+    test_size_of(TermTile = 1 align 1; niche Option),
 }]
 /// The pixels of a cell can only have two colors: its foreground and its background.
 ///

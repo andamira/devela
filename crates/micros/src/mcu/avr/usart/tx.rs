@@ -8,7 +8,7 @@ use crate::{AvrUsart, DiagLevel, DiagOut, TextOut};
 /// An exclusively used blocking AVR USART transmitter.
 #[doc = crate::_doc_meta!{
     location("mcu/avr", struct AvrUsartTx),
-    test_size_of(AvrUsartTx = 12|96; niche !Option),
+    test_size_of(AvrUsartTx = 12; niche !Option),
 }]
 /// This wraps an [`AvrUsart`] after configuring its transmitter,
 /// allowing subsequent writes through a safe interface.

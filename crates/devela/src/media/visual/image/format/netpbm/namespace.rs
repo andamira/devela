@@ -12,7 +12,7 @@ use PnmFormat::{P1, P2, P3, P4, P5, P6};
 /// Encoding and decoding for <abbr title="Portable anymap format">PNM</abbr> images.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/format", struct Pnm),
-    test_size_of2(Pnm = 0 align 1),
+    test_size_of(Pnm = 0 align 1),
 }]
 /// PNM is the classic Netpbm family of simple bitmap formats:
 /// - PBM: portable bitmap, monochrome.

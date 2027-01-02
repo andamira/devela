@@ -8,7 +8,7 @@ use crate::{Slice, Str, is, whilst};
 /// A TOML string as written, with its kind.
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", struct TomlStr),
-    test_size_of2(TomlStr = {
+    test_size_of(TomlStr = {
         64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]
@@ -176,7 +176,7 @@ pub(super) const fn unescape(bytes: &[u8], at: usize) -> Option<(char, usize)> {
 /// How a [`TomlStr`] is quoted, named as in the TOML specification.
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", enum TomlStrKind),
-    test_size_of2(TomlStrKind = 1 align 1; niche Option),
+    test_size_of(TomlStrKind = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TomlStrKind {

@@ -10,7 +10,7 @@ use crate::{
 /// A zlib codec: a [`Deflate`] stream with a header and an [`Adler32`] checksum.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", struct Zlib),
-    test_size_of2(Zlib = {
+    test_size_of(Zlib = {
         64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche !Option),
 }]

@@ -10,10 +10,10 @@
 /// Maps backend/native identifiers into stable, compact internal IDs.
 #[doc = crate::_doc_meta!{
     location("data/id/local", struct IdRegistry),
-    test_size_of2(IdRegistry<i32, 16> = {
+    test_size_of(IdRegistry<i32, 16> = {
         64: 132 align 4, 32: 132 align 4, 16a1: 132 align 1, 16a2: 132 align 2,
     }; niche !Option),
-    test_size_of2(IdRegistry<char, 16> = {
+    test_size_of(IdRegistry<char, 16> = {
         64: 132 align 4, 32: 132 align 4, 16a1: 132 align 1, 16a2: 132 align 2,
     }; niche Option),
 }]

@@ -14,7 +14,7 @@ use crate::{IteratorFused, PhantomData, StringNonNul, StringU8, is, slice, unwra
 /// Borrows grapheme segmentation state while traversing a string.
 #[doc = crate::_doc_meta!{
     location("text/unicode/grapheme", struct GraphemeScanner),
-    test_size_of2(GraphemeScanner<'_, char> = {
+    test_size_of(GraphemeScanner<'_, char> = {
         64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]

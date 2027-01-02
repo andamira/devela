@@ -8,7 +8,7 @@ use crate::{RasterViewBytes, RunFrame, RunRender, XError, XPresent};
 /// Projects a byte-backed raster scene into an X11 presentation artifact.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", struct XRasterRenderer),
-    test_size_of2(XRasterRenderer = 1 align 1; niche Option),
+    test_size_of(XRasterRenderer = 1 align 1; niche Option),
 }]
 /// The source storage is borrowed and packaged as an [`XPresent`] for the
 /// X11 presenter. No color-model or channel-encoding conversion is performed;

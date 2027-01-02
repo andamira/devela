@@ -10,11 +10,11 @@ use crate::{PcmRawBuf, PcmSpec, PcmWavError, PcmWavFmt, Riff, RiffChunkIter};
 /// Parsed WAVE byte buffer over borrowed or owned storage.
 #[doc = crate::_doc_meta!{
     location("media/audio", struct PcmWavBuf),
-    test_size_of2(PcmWavBuf<&[u8]> = {
+    test_size_of(PcmWavBuf<&[u8]> = {
         64: 64 align 8, 32: 44 align 4, 16a1: 34 align 1, 16a2: 34 align 2,
     }),
     #[cfg(feature = "alloc")]
-    test_size_of2(PcmWavBuf<Vec<u8>> = { 64: 72 align 8, 32: 48 align 4 }),
+    test_size_of(PcmWavBuf<Vec<u8>> = { 64: 72 align 8, 32: 48 align 4 }),
 }]
 /// This stores the full WAVE byte region together with the parsed `fmt ` metadata
 /// and the byte span of the `data` payload.

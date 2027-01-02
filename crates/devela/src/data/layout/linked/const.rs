@@ -6,7 +6,7 @@
 //
 
 #[cfg(test)]
-crate::test_size_of2!(const ConstListItem<i32> = {
+crate::test_size_of!(const ConstListItem<i32> = {
     64: 16 align 8, 32: 8 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
 }; niche Option);
 
@@ -28,7 +28,7 @@ struct ConstListItem<'a, T: 'a> {
 #[doc = crate::_doc_meta!{
     location("data/layout/linked", struct ConstList),
     vendor("const_list"),
-    test_size_of2(ConstList<i32> = {
+    test_size_of(ConstList<i32> = {
         64: 16 align 8, 32: 8 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
     }; niche !Option),
 }]
@@ -113,7 +113,7 @@ impl<'a, T> IntoIterator for &'a ConstList<'a, T> {
 /// Iterates over the contents of a [`ConstList`].
 #[doc = crate::_doc_meta!{
     location("data/layout/linked", struct ConstListIter),
-    test_size_of2(ConstListIter<i32> = {
+    test_size_of(ConstListIter<i32> = {
         64: 8 align 8, 32: 4 align 4, 16a1: 2 align 1, 16a2: 2 align 2,
     }; niche Option),
 }]

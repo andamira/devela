@@ -9,7 +9,7 @@ use crate::{IteratorFused, Position2, RasterElement, RasterGrid, is, lets, unwra
 /// An iterator over the covered cells of an aliased raster line.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster/draw", struct RasterLineIter),
-    test_size_of2(RasterLineIter = {
+    test_size_of(RasterLineIter = {
         64: 72 align 8, 32: 72 align 8, 32a4: 68 align 4, 16a1: 68 align 1, 16a2: 68 align 2,
     }; niche Option),
 }]

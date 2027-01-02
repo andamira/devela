@@ -7,7 +7,7 @@ crate::enumset! {
     /// External control notice directed at an application.
     #[doc = crate::_doc_meta!{
         location("run/app", enum AppControl),
-        test_size_of2(AppControl = 1 align 1; niche Option),
+        test_size_of(AppControl = 1 align 1; niche Option),
 
     }]
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -16,7 +16,7 @@ crate::enumset! {
         /// A set of application control notices.
         #[doc = crate::_doc_meta!{
             location("run/app", struct AppControlSet),
-            test_size_of2(AppControlSet = {
+            test_size_of(AppControlSet = {
                 64: 2 align 2, 32: 2 align 2, 16a1: 2 align 1, 16a2: 2 align 2,
             }; niche !Option),
         }]

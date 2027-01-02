@@ -8,7 +8,7 @@ use crate::{_impl_init, TextCursor, TextUnit};
 /// Result of testing whether text fits within an inline extent.
 #[doc = crate::_doc_meta!{
     location("text/layout", enum TextFit),
-    test_size_of2(TextFit = 1 align 1; niche Option),
+    test_size_of(TextFit = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum TextFit {
@@ -29,7 +29,7 @@ _impl_init![Self::None => TextFit];
 /// Result of a single text layout step.
 #[doc = crate::_doc_meta!{
     location("text/layout", struct TextLayoutStep),
-    test_size_of2(TextLayoutStep = {
+    test_size_of(TextLayoutStep = {
         64: 24 align 8, 32: 20 align 4, 16a1: 12 align 1, 16a2: 14 align 2,
     }; niche Option),
 }]

@@ -11,9 +11,9 @@ use super::info::AppInfo;
 #[doc = crate::_doc_meta!{
     location("sys/fs/app", struct AppPathsWindows),
     #[cfg(not(windows))]
-    test_size_of2(AppPathsWindows = { 64: 48 align 8, 32: 24 align 4 }; niche Option),
+    test_size_of(AppPathsWindows = { 64: 48 align 8, 32: 24 align 4 }; niche Option),
     #[cfg(windows)]
-    test_size_of2(AppPathsWindows = { 64: 64 align 8, 32: 32 align 4 }; niche Option),
+    test_size_of(AppPathsWindows = { 64: 64 align 8, 32: 32 align 4 }; niche Option),
 }]
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct AppPathsWindows {

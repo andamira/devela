@@ -9,7 +9,7 @@ use crate::{_impl_init, impl_trait};
 /// Individual spatial audio channel positions.
 #[doc = crate::_doc_meta!{
     location("media/audio", enum AudioChannel),
-    test_size_of2(AudioChannel = 1 align 1; niche Option),
+    test_size_of(AudioChannel = 1 align 1; niche Option),
 }]
 /// These labels represent the canonical channel roles used in
 /// multichannel layouts (L, R, C, LFE, surrounds, back channels).
@@ -76,7 +76,7 @@ impl AudioChannel {
 /// Fixed, discrete multichannel audio layouts (1.0, 2.0, 5.1, 7.1, …).
 #[doc = crate::_doc_meta!{
     location("media/audio", enum AudioChannels),
-    test_size_of2(AudioChannels = 1 align 1; niche Option),
+    test_size_of(AudioChannels = 1 align 1; niche Option),
 }]
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum AudioChannels {

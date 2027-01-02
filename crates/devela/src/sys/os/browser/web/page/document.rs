@@ -13,7 +13,7 @@ use devela::{_js_doc, _js_method_str_alloc, js_bool, js_int32, js_uint32};
 /// Handle to the brower's global [Document] associated APIs.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", struct WebDocument),
-    test_size_of2(WebDocument = 0 align 1),
+    test_size_of(WebDocument = 0 align 1),
 }]
 /// [Document]: https://developer.mozilla.org/en-US/docs/Web/API/Document
 #[repr(C)]

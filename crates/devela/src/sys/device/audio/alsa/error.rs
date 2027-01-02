@@ -11,7 +11,7 @@ use crate::{PcmLayout, PcmSample, PcmSpec};
 /// ALSA PCM error.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio/alsa", enum AlsaError),
-    test_size_of2(AlsaError = { 64: 24 align 8, 32: 16 align 4 }),
+    test_size_of(AlsaError = { 64: 24 align 8, 32: 16 align 4 }),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[allow(missing_docs)]

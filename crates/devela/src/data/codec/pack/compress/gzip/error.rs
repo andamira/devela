@@ -8,7 +8,7 @@ use crate::{_impl_init, DeflateError, impl_trait};
 /// An error from decoding a [`Gzip`][crate::Gzip] stream.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", enum GzipError),
-    test_size_of2(GzipError = 1 align 1; niche Option),
+    test_size_of(GzipError = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]

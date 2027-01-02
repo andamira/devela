@@ -64,7 +64,7 @@ impl<'a> Otf<'a> {
 /// The path of a TrueType glyph, decoded as it's read.
 #[doc = crate::_doc_meta!{
     location("media/font/format/otf", struct OtfOutline),
-    test_size_of2(OtfOutline<'_> = {
+    test_size_of(OtfOutline<'_> = {
         64: 128 align 8, 32: 96 align 4, 16a1: 70 align 1, 16a2: 74 align 2,
     }; niche Option),
 }]

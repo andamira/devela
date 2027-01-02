@@ -6,7 +6,7 @@
 /// Aligns and pads a value to the length of a cache line.
 #[doc = crate::_doc_meta!{
     location("sys/mem/bound", struct CacheAlign),
-    // test_size_of2(CacheAlign), // TODO
+    // test_size_of(CacheAlign), // TODO
     vendor("crossbeam-utils"),
 }]
 /// In concurrent programming, sometimes it is desirable to make sure commonly accessed pieces of

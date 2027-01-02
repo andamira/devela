@@ -37,7 +37,7 @@ macro_rules! _reexport· {
       $( extra_flags:($($extra_flag:ident),+) $(,)? )?
       $( location: $location:literal $(=> $location_kind:ident $location_item:ident)? ,)?
       $( tag: $($tag:expr)+ ,)?
-      $( test_size_of2($($size:tt)+), )*
+      $( test_size_of($($size:tt)+), )*
       doc: $doc_line:literal,
       $( +doc: $($doc_more:literal),+, )?
       $( $item:ident ),*
@@ -53,7 +53,7 @@ macro_rules! _reexport· {
             ; [$( $location $(=> $location_kind $location_item)? )?]
             ; [$($item_to_rename as $item_renamed),*]
         )]
-        $( #[doc = $crate::_doc_meta! { test_size_of2($($size)+) }] )*
+        $( #[doc = $crate::_doc_meta! { test_size_of($($size)+) }] )*
         #[doc = $crate::_reexport!(%doc_local_tail $($($doc_more)+)?)]
 
         #[cfg_attr(nightly_doc, doc(cfg(all(
@@ -75,7 +75,7 @@ macro_rules! _reexport· {
       $( local_module: $module_feature:literal, )?
       $( location: $location:literal $(=> $location_kind:ident $location_item:ident)? ,)?
       $( tag: $($tag:expr)+ ,)?
-      $( test_size_of2($($size:tt)+), )*
+      $( test_size_of($($size:tt)+), )*
       doc: $doc_line:literal,
       $( +doc: $($doc_more:literal),+, )?
       $( $item:ident ),*
@@ -91,7 +91,7 @@ macro_rules! _reexport· {
             ; [$( $location $(=> $location_kind $location_item)? )?]
             ; [$($item_to_rename as $item_renamed),*]
         )]
-        $( #[doc = $crate::_doc_meta! { test_size_of2($($size)+) }] )*
+        $( #[doc = $crate::_doc_meta! { test_size_of($($size)+) }] )*
         #[doc = $crate::_reexport!(%doc_local_tail $($($doc_more)+)?)]
 
         #[cfg_attr(
@@ -112,7 +112,7 @@ macro_rules! _reexport· {
       $( local_module: $module_feature:literal, )?
       $( location: $location:literal $(=> $location_kind:ident $location_item:ident)? ,)?
       $( tag: $($tag:expr)+ ,)?
-      $( test_size_of2($($size:tt)+), )*
+      $( test_size_of($($size:tt)+), )*
       doc: $doc_line:literal,
       $( +doc: $($doc_more:literal),+, )?
       $( $item:ident ),*
@@ -128,7 +128,7 @@ macro_rules! _reexport· {
             ; [$( $location $(=> $location_kind $location_item)? )?]
             ; [$($item_to_rename as $item_renamed),*]
         )]
-        $( #[doc = $crate::_doc_meta! { test_size_of2($($size)+) }] )*
+        $( #[doc = $crate::_doc_meta! { test_size_of($($size)+) }] )*
         #[doc = $crate::_reexport!(%doc_local_tail $($($doc_more)+)?)]
 
         #[cfg_attr(

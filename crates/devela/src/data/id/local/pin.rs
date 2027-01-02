@@ -10,7 +10,7 @@ use crate::Pin;
 #[doc = crate::_doc_meta!{
     location("data/id/local", struct IdPin),
     vendor("object-id"),
-    test_size_of2(IdPin = {
+    test_size_of(IdPin = {
         64: 8 align 8, 32: 4 align 4, 16a1: 2 align 1, 16a2: 2 align 2,
     }; niche Option),
 }]

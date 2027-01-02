@@ -9,7 +9,7 @@ use crate::{is, whilst};
 /// HTTP protocol operations.
 #[doc = crate::_doc_meta!{
     location("sys/net/web/http", struct Http),
-    test_size_of2(Http = 0 align 1),
+    test_size_of(Http = 0 align 1),
 }]
 #[derive(Debug)]
 pub struct Http;
@@ -28,7 +28,7 @@ impl Http {
 /// HTTP request method.
 #[doc = crate::_doc_meta!{
     location("sys/net/http", enum HttpMethod),
-    test_size_of2(HttpMethod = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
+    test_size_of(HttpMethod = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum HttpMethod<'a> {

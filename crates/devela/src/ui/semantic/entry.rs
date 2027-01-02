@@ -11,7 +11,7 @@ use crate::{UiAction, UiActions, UiFlags, UiId, UiRole};
 /// Compact semantic record for a UI identity.
 #[doc = crate::_doc_meta! {
     location("ui/semantic", struct UiEntry),
-    test_size_of2(UiEntry = {
+    test_size_of(UiEntry = {
         64: 16 align 8, 32: 16 align 8, 32a4: 16 align 4, 16a1: 13 align 1, 16a2: 14 align 2,
     }; niche Option),
 }]

@@ -14,7 +14,7 @@ use crate::{Thread, ThreadExt};
 /// A spinlock providing mutual exclusion without blocking.
 #[doc = crate::_doc_meta!{
     location("work/sync", struct SpinLock),
-    test_size_of2(SpinLock<u8> = 2 align 1; niche !Option),
+    test_size_of(SpinLock<u8> = 2 align 1; niche !Option),
 }]
 /// Uses an atomic flag for synchronization, with a configurable backoff strategy.
 ///

@@ -60,7 +60,7 @@ type CommitParts = (&'static str, Option<StampParts>, Option<bool>);
 /// What was built, from which source, and when.
 #[doc = crate::_doc_meta!{
     location("code/build", struct BuildInfo),
-    test_size_of2(BuildInfo = {
+    test_size_of(BuildInfo = {
         64: 136 align 8, 32: 80 align 8, 32a4: 76 align 4, 16a1: 45 align 1, 16a2: 46 align 2,
     }; niche Option),
 }]
@@ -151,7 +151,7 @@ impl Display for BuildInfo {
 /// The source commit of a build.
 #[doc = crate::_doc_meta!{
     location("code/build", struct BuildCommit),
-    test_size_of2(BuildCommit = {
+    test_size_of(BuildCommit = {
         64: 48 align 8, 32: 32 align 8, 32a4: 28 align 4, 16a1: 17 align 1, 16a2: 18 align 2,
     }; niche Option),
 }]
@@ -193,7 +193,7 @@ impl Display for BuildCommit {
 /// A moment recorded during compilation.
 #[doc = crate::_doc_meta!{
     location("code/build", struct BuildStamp),
-    test_size_of2(BuildStamp = {
+    test_size_of(BuildStamp = {
         64: 24 align 8, 32: 16 align 8, 32a4: 16 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
     }; niche Option),
 }]

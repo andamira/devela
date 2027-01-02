@@ -7,7 +7,7 @@ use crate::{CharIter, Debug, FmtResult, Formatter, Region2, Slice, is, read_at, 
 /// A validated, borrowed view over fixed-metric monochrome bitmap-font data.
 #[doc = crate::_doc_meta!{
     location("media/font", struct FontBitmapView),
-    test_size_of2(FontBitmapView = {
+    test_size_of(FontBitmapView = {
         64: 64 align 8, 32: 44 align 4, 16a1: 34 align 1, 16a2: 34 align 2,
     }),
 }]
@@ -215,7 +215,7 @@ impl<'a> FontBitmapView<'a> {
 /// A borrowed view over one fixed-size monochrome glyph bitmap.
 #[doc = crate::_doc_meta!{
     location("media/font", struct GlyphBitmapView),
-    test_size_of2(GlyphBitmapView = {
+    test_size_of(GlyphBitmapView = {
         64: 32 align 8, 32: 20 align 4, 16a1: 14 align 1, 16a2: 14 align 2,
     }),
 }]

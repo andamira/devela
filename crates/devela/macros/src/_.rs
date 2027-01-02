@@ -94,7 +94,7 @@ pub fn __build_parts(input: TS) -> TS { body_build_parts(input) }
 /* size badge */
 
 #[doc(hidden)]
-/// The sizes shown by `devela::_doc_test_size_of2!`, its intended caller.
+/// The sizes shown by `devela::_doc_test_size_of!`, its intended caller.
 #[proc_macro] #[rustfmt::skip]
 pub fn __size_badge(input: TS) -> TS { body_size_badge(input) }
 

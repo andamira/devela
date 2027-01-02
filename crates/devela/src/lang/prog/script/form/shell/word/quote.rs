@@ -8,7 +8,7 @@ use crate::{ShellWordError, is, whilst, write_at};
 /// Quotes shell words for command strings.
 #[doc = crate::_doc_meta!{
     location("lang/prog/script/form/shell", struct ShellQuote),
-    test_size_of2(ShellQuote = 1 align 1; niche Option),
+    test_size_of(ShellQuote = 1 align 1; niche Option),
 }]
 #[must_use]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

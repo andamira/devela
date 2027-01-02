@@ -32,7 +32,7 @@ impl<S: IoSeek + ?Sized> IoSeek for &mut S {
 /// A cursor position used by [`IoSeek`].
 #[doc = crate::_doc_meta!{
     location("sys/io", enum IoSeekFrom),
-    test_size_of2(IoSeekFrom = {
+    test_size_of(IoSeekFrom = {
         64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
     }; niche Option),
 }]
@@ -60,7 +60,7 @@ pub enum IoSeekFrom {
 /// Wraps an in-memory buffer and provides it with an [`IoSeek`] implementation.
 #[doc = crate::_doc_meta!{
     location("sys/io", struct IoCursor),
-    test_size_of2(IoCursor<[u8; 8]> = {
+    test_size_of(IoCursor<[u8; 8]> = {
         64: 16 align 8, 32: 16 align 8, 32a4: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
     }; niche !Option),
 }]

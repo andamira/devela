@@ -9,7 +9,7 @@ use crate::{Box, Pin};
 #[doc = crate::_doc_meta!{
     location("data/id/local", struct IdPinBox),
     vendor("object-id"),
-    test_size_of2(IdPinBox = { 64: 8 align 8, 32: 4 align 4 }; niche Option),
+    test_size_of(IdPinBox = { 64: 8 align 8, 32: 4 align 4 }; niche Option),
 }]
 /// `IdPinBox` generates a unique ID by pinning a value in heap memory,
 /// ensuring that the ID remains stable and unique based on the memory address.

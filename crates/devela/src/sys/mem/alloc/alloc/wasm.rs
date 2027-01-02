@@ -11,7 +11,7 @@ use crate::{Mem, NonZeroUsize, Wasm};
 #[doc = crate::_doc_meta!{
     location("sys/mem/alloc", struct AllocWasm),
     vendor("mini-alloc"),
-    test_size_of2(AllocWasm = 0 align 1),
+    test_size_of(AllocWasm = 0 align 1),
 }]
 /// This allocator manages memory starting from `__heap_base` (the WASM heap start)
 /// and grows memory as needed using `memory.grow`. It's designed for single-threaded

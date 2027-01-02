@@ -24,7 +24,7 @@ use crate::{AsyncWaker, Box, VecDeque};
 #[doc = crate::_doc_meta!{
     location("work/task/coro", struct CoroWorker),
     // #[cfg(target_pointer_width = "64")] // TODO
-    test_size_of2(CoroWorker<u32, ()> = {
+    test_size_of(CoroWorker<u32, ()> = {
         64: 12 align 4, 32: 12 align 4, 16a1: 6 align 1, 16a2: 8 align 2,
     }; niche Option),
 }]
@@ -69,7 +69,7 @@ impl<T, E> CoroWorker<T, E> {
 /// [`Pending`][AsyncPoll::Pending] status each time it's polled.
 #[doc = crate::_doc_meta!{
     location("work/task/coro", struct CoroWork),
-    test_size_of2(CoroWork<u32, ()> = {
+    test_size_of(CoroWork<u32, ()> = {
         64: 8 align 8, 32: 4 align 4, 16a1: 2 align 1, 16a2: 2 align 2,
     }; niche Option),
 }]
@@ -109,7 +109,7 @@ impl<T, E> Future for CoroWork<'_, T, E> {
 /// A managed dynamic collection of single-thread [`CoroWorker`] coroutines.
 #[doc = crate::_doc_meta!{
     location("work/task/coro", struct CoroManager),
-    test_size_of2(CoroManager<u32, ()> = { 64: 32 align 8, 32: 16 align 4 }; niche Option),
+    test_size_of(CoroManager<u32, ()> = { 64: 32 align 8, 32: 16 align 4 }; niche Option),
 }]
 /// It maintains a queue of coroutines in the stack,
 /// and runs them in a loop until they are all complete.

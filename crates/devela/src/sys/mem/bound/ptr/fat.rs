@@ -15,7 +15,7 @@
 #[doc = crate::_doc_meta!{
     location("sys/mem/bound", struct FatPtr),
     vendor("unsized-stack"),
-    test_size_of2(FatPtr = { 64: 16 align 8, 32: 8 align 4 }; niche !Option),
+    test_size_of(FatPtr = { 64: 16 align 8, 32: 8 align 4 }; niche !Option),
 }]
 #[derive(Debug, Clone, Copy)]
 #[repr(C)]

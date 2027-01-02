@@ -50,10 +50,7 @@ impl Spectrum48BorderFrame {
 /// Optional allocation-free capture of the current and last completed border frames.
 #[doc = crate::_doc_meta!{
     location("computer/sinclair/spectrum/emu", struct Spectrum48Border),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(Spectrum48Border = 34948),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(Spectrum48Border = 34952),
+    test_size_of(Spectrum48Border = { 64: 34952, 32: 34948 }),
 }]
 ///
 /// Use with `Spectrum48Machine::step_with_border` or `frame_with_border`.

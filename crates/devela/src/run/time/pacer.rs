@@ -8,7 +8,7 @@ use crate::TimeSpan;
 /// Controls presentation cadence independently of simulation.
 #[doc = crate::_doc_meta!{
     location("run/time", struct RunPacer),
-    test_size_of2(RunPacer<u32> = {
+    test_size_of(RunPacer<u32> = {
         64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche !Option),
 }]

@@ -12,7 +12,7 @@ crate::set! {
     /// Interaction response flags produced by a UI item.
     #[doc = crate::_doc_meta! {
         location("ui/widget", struct UiResponseFlags),
-        test_size_of2(UiResponseFlags = 1 align 1; niche !Option),
+        test_size_of(UiResponseFlags = 1 align 1; niche !Option),
     }]
     #[must_use]
     #[repr(transparent)]
@@ -38,7 +38,7 @@ crate::set! {
 /// Interaction result for a UI item.
 #[doc = crate::_doc_meta! {
     location("ui/widget", struct UiResponse),
-    test_size_of2(UiResponse = {
+    test_size_of(UiResponse = {
         64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
     }; niche Option),
 }]

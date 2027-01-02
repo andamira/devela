@@ -10,7 +10,7 @@ use crate::{
 /// A lending iterator over a shared slice.
 #[doc = crate::_doc_meta!{
     location("sys/mem/view", struct SliceIter),
-    test_size_of2(SliceIter<'_, char> = {
+    test_size_of(SliceIter<'_, char> = {
         64: 32 align 8, 32: 16 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }; niche Option),
 }]
@@ -71,7 +71,7 @@ impl<'s, T> IteratorLendingPeek for SliceIter<'s, T> {
 /// A lending iterator over an exclusive slice.
 #[doc = crate::_doc_meta!{
     location("sys/mem/view", struct SliceIterMut),
-    test_size_of2(SliceIterMut<'_, char> = {
+    test_size_of(SliceIterMut<'_, char> = {
         64: 32 align 8, 32: 16 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
     }),
 }]

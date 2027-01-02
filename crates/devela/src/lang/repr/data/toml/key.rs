@@ -8,7 +8,7 @@ use crate::{Iterator, Str, TomlStr, TomlStrKind, is};
 /// A TOML key as written, like `a`, `"a b"` or `a . 'b'.c`.
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", struct TomlKey),
-    test_size_of2(TomlKey = {
+    test_size_of(TomlKey = {
         64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]
@@ -65,7 +65,7 @@ impl<'a> TomlKey<'a> {
 /// One part of a dotted [`TomlKey`].
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", enum TomlKeyPart),
-    test_size_of2(TomlKeyPart = {
+    test_size_of(TomlKeyPart = {
         64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]
@@ -115,7 +115,7 @@ impl<'a> TomlKeyPart<'a> {
 /// The parts of a [`TomlKey`], from [`TomlKey::parts`].
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", struct TomlKeyParts),
-    test_size_of2(TomlKeyParts = {
+    test_size_of(TomlKeyParts = {
         64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
     }; niche Option),
 }]

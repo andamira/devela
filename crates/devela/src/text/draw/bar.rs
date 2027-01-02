@@ -13,7 +13,7 @@ use crate::{Slice, Str, is, unwrap};
 /// A run of text cells filled in proportion to `done / total`.
 #[doc = crate::_doc_meta!{
     location("text/draw", struct TextBar),
-    test_size_of2(TextBar = {
+    test_size_of(TextBar = {
         64: 24 align 8, 32: 16 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
     }; niche Option),
 }]

@@ -8,7 +8,7 @@ use crate::Ptr;
 /// A 32-bit Nordic memory-mapped register address.
 #[doc = crate::_doc_meta!{
     location("mcu/nrf", struct NrfReg32),
-    test_size_of(NrfReg32 = 4|32; niche !Option),
+    test_size_of(NrfReg32 = 4; niche !Option),
 }]
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

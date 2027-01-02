@@ -8,7 +8,7 @@ use crate::is;
 /// Describes the structural shape of a formatted number.
 #[doc = crate::_doc_meta!{
     location("text/fmt", struct FmtNumShape),
-    test_size_of2(FmtNumShape = {
+    test_size_of(FmtNumShape = {
         64: 6 align 2, 32: 6 align 2, 16a1: 6 align 1, 16a2: 6 align 2,
     }; niche !Option),
 }]

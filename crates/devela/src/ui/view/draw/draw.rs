@@ -11,7 +11,7 @@ use crate::{Lunit, UiPos, UiRect, UiTextMeasure};
 /// A resolved backend-neutral draw record in logical UI space.
 #[doc = crate::_doc_meta! {
     location("ui/view", struct UiDraw),
-    test_size_of2(UiDraw<u8, &str> = {
+    test_size_of(UiDraw<u8, &str> = {
         64: 40 align 8, 32: 28 align 4, 16a1: 22 align 1, 16a2: 22 align 2,
     }; niche Option),
 }]
@@ -116,7 +116,7 @@ impl<S, T> UiDraw<S, T> {
 /// Operation and payload of a [`UiDraw`].
 #[doc = crate::_doc_meta! {
     location("ui/view", enum UiDrawKind),
-    test_size_of2(UiDrawKind<u8, &str> = {
+    test_size_of(UiDrawKind<u8, &str> = {
         64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
     }; niche Option),
 }]

@@ -16,10 +16,7 @@ pub use ::arboard::Error as ClipboardArboardError;
 /// A persistent [desktop clipboard](https://docs.rs/arboard/3/arboard/struct.Clipboard.html).
 #[doc = crate::_doc_meta!{
     location("sys/os/clipboard", struct ClipboardArboard),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(ClipboardArboard = 4|32; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(ClipboardArboard = 8|64; niche Option),
+    test_size_of(ClipboardArboard = { 64: 8, 32: 4 }; niche Option),
 }]
 /// Keep the handle alive while other applications may request the copied data.
 /// On Linux, dropping the last handle can release ownership of the selection.

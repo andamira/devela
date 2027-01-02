@@ -12,7 +12,7 @@ use crate::{
 /// Borrowed byte-backed presentation artifact for X11.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", struct XPresent),
-    test_size_of2(XPresent<'_> = { 64: 40 align 8, 32: 24 align 4 }),
+    test_size_of(XPresent<'_> = { 64: 40 align 8, 32: 24 align 4 }),
 }]
 /// This carries an already encoded pixel raster together with the storage
 /// metadata needed to adapt its scanlines to the active X11 image layout.

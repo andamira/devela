@@ -12,10 +12,7 @@ use devela::{RasterByteSlice, RasterFormat};
 /// with a software display surface and event pump.
 #[doc = crate::_doc_meta!{
     location("sys/device/display", struct Sdl3Backend),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(Sdl3Backend = 36|288; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(Sdl3Backend = 72|576; niche Option),
+    test_size_of(Sdl3Backend = { 64: 72, 32: 36 }; niche Option),
 }]
 /// Use on the main thread. This host owns the single SDL event pump.
 /// Mouse coordinates and resize events use window units, independent of raster size.

@@ -13,11 +13,11 @@ use crate::String;
 #[doc = crate::_doc_meta!{
     location("ui/event", enum EventWindow),
     #[cfg(not(feature = "alloc"))]
-    test_size_of2(EventWindow = {
+    test_size_of(EventWindow = {
         64: 16 align 4, 32: 16 align 4, 16a1: 10 align 1, 16a2: 12 align 2,
     }; niche Option),
     #[cfg(feature = "alloc")]
-    test_size_of2(EventWindow = { 64: 24 align 8, 32: 16 align 4 }; niche Option),
+    test_size_of(EventWindow = { 64: 24 align 8, 32: 16 align 4 }; niche Option),
 }]
 /// Names and payloads are backend-agnostic and focus on
 /// stable cross-platform surface semantics.

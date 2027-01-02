@@ -10,7 +10,7 @@ use crate::is;
 /// A shared dictionary for small byte streams with a reserved upper alphabet.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", struct BytePair),
-    test_size_of2(BytePair = 0 align 1),
+    test_size_of(BytePair = 0 align 1),
 }]
 /// Bytes below `first` are literals. Code `first + i` expands to pair `i`,
 /// whose two symbols must be literals or earlier codes. The dictionary and

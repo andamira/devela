@@ -10,9 +10,9 @@ use devela::RangeFull;
 #[doc = crate::_doc_meta!{
     location("sys/mem/view", enum Backing),
     #[cfg(feature = "alloc")]
-    test_size_of2(Backing<'_> = { 64: 16 align 8, 32: 8 align 4 }; niche !Option),
+    test_size_of(Backing<'_> = { 64: 16 align 8, 32: 8 align 4 }; niche !Option),
     #[cfg(not(feature = "alloc"))]
-    test_size_of2(Backing<'_> = { 64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2 };
+    test_size_of(Backing<'_> = { 64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2 };
         niche Option),
 }]
 /// Complements [`MaybeOwned`][super::MaybeOwned] by specifying whether to:

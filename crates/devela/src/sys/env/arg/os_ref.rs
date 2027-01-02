@@ -17,9 +17,9 @@ pub(crate) fn args_os_ref_iter() -> IterArgsOsRef {
     location("sys/env"),
     vendor("argv"),
     #[cfg(args_os_argv)]
-    test_size_of2(IterArgsOsRef = { 64: 16 align 8, 32: 8 align 4 }; niche !Option),
+    test_size_of(IterArgsOsRef = { 64: 16 align 8, 32: 8 align 4 }; niche !Option),
     #[cfg(not(args_os_argv))]
-    test_size_of2(IterArgsOsRef = { 64: 16 align 8, 32: 8 align 4 }; niche Option),
+    test_size_of(IterArgsOsRef = { 64: 16 align 8, 32: 8 align 4 }; niche Option),
 }]
 /// See [`Env::args_os_ref()`][crate::Env#method.args_os_ref].
 #[derive(Debug)]

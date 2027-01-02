@@ -8,7 +8,7 @@ use crate::{_BittenSpec, _impl_init, enumint, is, unwrap};
 /// An unsigned byte representation with `B` high capacity bits removed.
 #[doc = crate::_doc_meta!{
     location("num/grain/niche", struct BittenU8),
-    test_size_of2(BittenU8<2> = 1 align 1; niche Option),
+    test_size_of(BittenU8<2> = 1 align 1; niche Option),
 }]
 /// `BittenU8<B>` represents the contiguous integer range
 /// `0..=2^(8 - B) - 1`, for `B` from `0` through `8`.
