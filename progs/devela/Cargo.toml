@@ -1,0 +1,24 @@
+# devela_tool manifest
+# ==============================================================================
+
+[package]
+name = "devela_tool"
+description = "Knows what a project needs from the machine."
+repository = "https://github.com/andamira/devela/tree/main/progs/devela"
+rust-version.workspace = true
+edition.workspace = true
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "devela"
+path = "src/main.rs"
+doc = false # its docs would overwrite the ones of the library
+
+[dependencies]
+devela = { workspace = true, features = ["std", "build"] }
+
+[lints]
+workspace = true

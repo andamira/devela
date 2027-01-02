@@ -297,6 +297,10 @@ fn main() -> Result<()> {
             run.phases();
             result?;
         }
+        if matches!(group, "all" | "std") {
+            headline(1, "Tests · devela_tool");
+            run_cargo(&msrv, "test", &["-p", "devela_tool"])?;
+        }
         println!("Tests ({group}) · {:.3}s elapsed", start.elapsed().as_secs_f64());
     }
 
@@ -943,6 +947,11 @@ fn run_cargo_inner(
     mut times: Option<&mut TestTimes>,
     log: Option<&Mutex<Log>>,
 ) -> Result<()> {
+    // The programs need `std`, which would reach the other members through their shared devela.
+    let mut arguments = arguments.to_vec();
+    if let Some(i) = arguments.iter().position(|a| *a == "--workspace") {
+        arguments.splice(i + 1..i + 1, ["--exclude", "devela_tool"]);
+    }
     // prints a line to its own stream, or keeps it for later
     let emit = |is_error: bool, line: String| match log {
         Some(log) => log.lock().unwrap().push((is_error, line)),
@@ -952,7 +961,7 @@ fn run_cargo_inner(
         println!("$ cargo {command} {}", arguments.join(" "));
 
         let mut c = Command::new("cargo");
-        c.arg(command).args(["--color", "always"]).args(arguments);
+        c.arg(command).args(["--color", "always"]).args(&arguments);
         c
     } else {
         println!("$ cargo +{msrv} {command} {}", arguments.join(" "));
@@ -960,9 +969,9 @@ fn run_cargo_inner(
 
         let mut c = Command::new("cargo");
         if command == "miri" {
-            c.arg(&format!("+{msrv}")).arg(command).args(arguments);
+            c.arg(&format!("+{msrv}")).arg(command).args(&arguments);
         } else {
-            c.arg(&format!("+{msrv}")).arg(command).args(["--color", "always"]).args(arguments);
+            c.arg(&format!("+{msrv}")).arg(command).args(["--color", "always"]).args(&arguments);
         }
         // c.arg(command).args(arguments).args(["--color", "always"]).env("RUSTUP_TOOLCHAIN", msrv);
         c

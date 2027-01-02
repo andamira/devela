@@ -1,0 +1,7 @@
+Knows what a project needs from the machine, and where each thing stands.
+
+Usage: devela [OPTION]
+
+Options:
+  -h, --help     Show this help
+  -V, --version  Show the version and the build

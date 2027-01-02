@@ -34,6 +34,9 @@ members = [ # In sync with crates/devela/build/environment.rs
 
 	# "build/post",          # post-build processing
 
+	# programs
+	"progs/devela",          # the `devela` binary
+
 	# incubators: opt-in individually
 	# "progs/…",
 	# "games/…",
