@@ -5,7 +5,7 @@ use crate::{PermissionError, PermissionQuery, PermissionState};
 /// A point-in-time classification of cached browser permission queries.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", struct WebPermissionSnapshot),
-    test_size_of(WebPermissionSnapshot = 24|192),
+    test_size_of2(WebPermissionSnapshot = 24 align 4),
 }]
 /// The contained sets form a partial partition of the queried permission kinds:
 /// each represented permission belongs to exactly one query-result class, while

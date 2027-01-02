@@ -10,10 +10,7 @@ crate::items! {
     /// Runtime system identity metadata.
     #[doc = crate::_doc_meta!{
         location("run/regime", struct RunSystemInfo),
-        #[cfg(target_pointer_width = "32")]
-        test_size_of(RunSystemInfo = 36|288; niche Option),
-        #[cfg(target_pointer_width = "64")]
-        test_size_of(RunSystemInfo = 72|576; niche Option),
+        test_size_of2(RunSystemInfo = { 64: 72 align 8, 32: 36 align 4 }; niche Option),
     }]
     #[derive(Clone, Debug, Default, PartialEq, Eq)]
     #[crate::macro_apply(crate::__doc_show(feature = "alloc"))]

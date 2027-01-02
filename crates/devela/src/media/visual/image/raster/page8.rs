@@ -12,7 +12,7 @@ use crate::{Cmp, Extent2, is, unwrap, whilst};
 /// A 1-bit bitmap packed into horizontal 8-pixel pages.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster", struct BitmapPage8),
-    test_size_of(BitmapPage8<40, 40, 200> = 200; niche !Option),
+    test_size_of2(BitmapPage8<40, 40, 200> = 200 align 1; niche !Option),
 }]
 /// Storage proceeds left-to-right within each page, then top-to-bottom
 /// across pages. Each byte represents eight vertically adjacent pixels,

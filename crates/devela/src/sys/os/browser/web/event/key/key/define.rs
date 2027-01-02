@@ -11,12 +11,7 @@ crate::_use! { basic::from_utf8 }
 /// A web API keyboard event.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", struct WebEventKey),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(WebEventKey = 32|256; niche Option),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(WebEventKey = 28|224; niche Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(WebEventKey = 32|256; niche Option),
+    test_size_of2(WebEventKey = { 64: 32 align 8, 32: 32 align 8, 32a4: 28 align 4 }; niche Option),
 }]
 /// Represents a JavaScript `KeyboardEvent` in a callback-friendly form.
 #[repr(C)]

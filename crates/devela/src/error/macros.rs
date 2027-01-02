@@ -109,7 +109,7 @@ macro_rules! define_error· {
         $({ $($(#[$f_attr:meta])* $f_vis:vis $f_name:ident: $f_ty:ty),+ $(,)? })? // field-struct↑
         $($(#[$last_attributes:meta])*,)?
         $(+location: $location:literal ,)?
-        $(+test_size_of($(#[$size_attr:meta])* $size:literal $($size_rest:tt)*),)*
+        $(+test_size_of($($size:tt)+),)*
         $(+tag: $tag:expr ,)?
         $DOC_NAME:ident = $doc_str:literal,
         $self:ident + $fmt:ident => $display_expr:expr
@@ -123,10 +123,7 @@ macro_rules! define_error· {
         #[doc = $DOC_NAME!()]
         #[doc = $crate::_doc_meta! {
             $(location($location, struct $struct_name),)?
-            $(
-                $(#[$size_attr])*
-                test_size_of($struct_name = $size $($size_rest)*),
-            )*
+            $( test_size_of2($struct_name = $($size)+), )*
         }]
         $($(#[$last_attributes])*)?
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -177,7 +174,7 @@ macro_rules! define_error· {
     // - Optional const conversion methods for variants marked with +const
     composite: fmt($fmt:ident)
         $(+location: $location:literal ,)?
-        $(+test_size_of($(#[$size_attr:meta])* $size:literal $($size_rest:tt)*),)*
+        $(+test_size_of($($size:tt)+),)*
         $(+tag: $tag:expr ,)?
         $(#[$enum_attr:meta])*
         $vis:vis enum $composite_error_name:ident { $(
@@ -197,10 +194,7 @@ macro_rules! define_error· {
         $(#[$enum_attr])*
         #[doc = $crate::_doc_meta! {
             $(location($location, enum $composite_error_name),)?
-            $(
-                $(#[$size_attr])*
-                test_size_of($composite_error_name = $size $($size_rest)*),
-            )*
+            $( test_size_of2($composite_error_name = $($size)+), )*
         }]
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
         $vis enum $composite_error_name { $(

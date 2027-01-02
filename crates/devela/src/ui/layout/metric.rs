@@ -11,7 +11,9 @@ use crate::{Extent2, Lunit, Position2, RegionS2, Stride2};
 /// A 2-dimensional layout extent.
 #[doc = crate::_doc_meta!{
     location("ui/layout", type UiExt),
-    test_size_of(UiExt = 8|64; niche !Option),
+    test_size_of2(UiExt = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 pub type UiExt = Extent2<Lunit>;
 
@@ -19,7 +21,9 @@ pub type UiExt = Extent2<Lunit>;
 /// A 2-dimensional layout position.
 #[doc = crate::_doc_meta!{
     location("ui/layout", type UiPos),
-    test_size_of(UiPos = 8|64; niche !Option),
+    test_size_of2(UiPos = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 pub type UiPos = Position2<Lunit>;
 
@@ -27,7 +31,9 @@ pub type UiPos = Position2<Lunit>;
 /// A 2-dimensional layout stride.
 #[doc = crate::_doc_meta!{
     location("ui/layout", type UiStride),
-    test_size_of(UiStride = 8|64; niche !Option),
+    test_size_of2(UiStride = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 pub type UiStride = Stride2<Lunit>;
 
@@ -35,7 +41,9 @@ pub type UiStride = Stride2<Lunit>;
 /// A 2-dimensional layout region.
 #[doc = crate::_doc_meta!{
     location("ui/layout", type UiRect),
-    test_size_of(UiRect = 16|128; niche !Option),
+    test_size_of2(UiRect = {
+        64: 16 align 4, 32: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }; niche !Option),
 }]
 pub type UiRect = RegionS2<Lunit>;
 

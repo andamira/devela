@@ -11,10 +11,9 @@ use crate::{Slice, Str, TextParseErrorKind};
 /// A byte-position scanner over source text.
 #[doc = crate::_doc_meta!{
     location("text/parse", struct TextScanner),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(TextScanner = 12|96),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TextScanner = 24|192),
+    test_size_of2(TextScanner = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }),
 }]
 /// `TextScanner` provides incremental, allocation-free traversal over a borrowed
 /// text source, exposing byte-oriented operations suitable for building parsers.

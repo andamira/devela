@@ -10,10 +10,7 @@ use crate::{Extent2, GifDisposal, GifFrame, ImageResult, is, unwrap, whilst};
 /// The frames of a GIF, composed one after the other on a canvas.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/format", struct GifFrames),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(GifFrames<'_> = 56|448; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(GifFrames<'_> = 96|768; niche Option),
+    test_size_of2(GifFrames<'_> = { 64: 96 align 8, 32: 56 align 4 }; niche Option),
 }]
 /// It's made by [`Gif::frames`][crate::Gif::frames].
 ///

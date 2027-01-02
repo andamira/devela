@@ -17,6 +17,9 @@ pub(crate) mod any {
     }
     _reexport! { rust: core::any,
         location: "code/any" => struct TypeId, tag: _tags!(code id),
+        test_size_of2(TypeId = {
+            64: 16 align 8, 32: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+        }; niche !Option),
         doc: "Represents a globally unique identifier for a type.",
         TypeId
     }
@@ -143,6 +146,7 @@ pub(crate) mod marker {
     }
     _reexport! { rust: core::marker,
         location: "code/marker" => struct PhantomPinned, tag: _tags!(code),
+        test_size_of2(PhantomPinned = 0 align 1; niche !Option),
         doc: "A marker type which does not implement `Unpin`.",
         PhantomPinned
     }
@@ -383,6 +387,7 @@ pub(crate) mod ops_range {
     }
     _reexport! { rust: core::ops,
         location: "code/ops/range" => struct RangeFull, tag: _tags!(quant),
+        test_size_of2(RangeFull = 0 align 1; niche !Option),
         doc: "An unbounded range (`..`).",
         RangeFull // WAIT:new-range-api
     }

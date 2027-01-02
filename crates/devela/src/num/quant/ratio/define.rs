@@ -26,9 +26,13 @@ It stores the numerator and denominator as separate terms.";
 /// A proportional relation `n / d`.
 #[doc = crate::_doc_meta!{
     location("num/quant", struct Ratio),
-    test_size_of(Ratio<i32, devela::NonZeroI32> = 8; niche Option),
+    test_size_of2(Ratio<i32, devela::NonZeroI32> = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche Option),
     #[cfg(feature = "ratio")]
-    test_size_of(RatioI32 = 8; niche Option),
+    test_size_of2(RatioI32 = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche Option),
 }]
 #[doc = _DOC_RATIO!()]
 ///

@@ -6,7 +6,9 @@
 /// An angle represents a fraction of a full rotation.
 #[doc = crate::_doc_meta!{
     location("geom/dir", struct Angle),
-    test_size_of(Angle<f32> = 4|32; niche !Option),
+    test_size_of2(Angle<f32> = {
+        64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche !Option),
 }]
 /// It's unit-agnostic over radians or degrees, and respects directionality.
 ///
@@ -77,7 +79,7 @@ impl<T> Angle<T> {
 /// The direction of rotation of an angle.
 #[doc = crate::_doc_meta!{
     location("geom/dir", enum AngleDirection),
-    test_size_of(AngleDirection = 1|8; niche Option),
+    test_size_of2(AngleDirection = 1 align 1; niche Option),
 }]
 /// In mathematics and most graphics programming contexts, the default direction
 /// for angle measurements is counterclockwise from a defined zero point (usually

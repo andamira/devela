@@ -10,7 +10,7 @@ use crate::{PcmRawError, RiffError};
 /// WAVE encoding and decoding error.
 #[doc = crate::_doc_meta!{
     location("media/audio", enum PcmWavError),
-    test_size_of(PcmWavError = 4|32),
+    test_size_of2(PcmWavError = { 64: 4 align 2, 32: 4 align 2, 16a1: 3 align 1, 16a2: 4 align 2 }),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PcmWavError {

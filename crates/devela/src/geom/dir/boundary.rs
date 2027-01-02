@@ -56,7 +56,7 @@ impl Boundary1d {
 /// Orientation relative to a two-dimensional rectangular boundary.
 #[doc = crate::_doc_meta!{
     location("geom/dir", enum Boundary2d),
-    test_size_of(Boundary2d = 1|8; niche Option),
+    test_size_of2(Boundary2d = 1 align 1; niche Option),
 }]
 /// Identifies a side of a bounded [`Extent<T, 2>`], or other two-dimensional bounded domains.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -97,7 +97,7 @@ impl Boundary2d {
 /// Orientation relative to a three-dimensional bounding volume.
 #[doc = crate::_doc_meta!{
     location("geom/dir", enum Boundary3d),
-    test_size_of(Boundary3d = 1|8; niche Option),
+    test_size_of2(Boundary3d = 1 align 1; niche Option),
 }]
 /// Identifies a face of a bounded [`Extent<T, 3>`], or other three-dimensional bounded domains.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -9,10 +9,9 @@ use crate::{Boundary1d, Extent2, Position2, is, unwrap};
 /// Describes the extent and memory stepping of raster storage.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster", struct RasterLayout),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(RasterLayout = 16|128),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(RasterLayout = 16|128),
+    test_size_of2(RasterLayout = {
+        64: 16 align 4, 32: 16 align 4, 16a1: 14 align 1, 16a2: 14 align 2,
+    }),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RasterLayout {

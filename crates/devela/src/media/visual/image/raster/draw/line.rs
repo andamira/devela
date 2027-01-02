@@ -9,12 +9,9 @@ use crate::{IteratorFused, Position2, RasterElement, RasterGrid, is, lets, unwra
 /// An iterator over the covered cells of an aliased raster line.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster/draw", struct RasterLineIter),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(RasterLineIter = 68|544; niche Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(RasterLineIter = 72|576; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(RasterLineIter = 72|576; niche Option),
+    test_size_of2(RasterLineIter = {
+        64: 72 align 8, 32: 72 align 8, 32a4: 68 align 4, 16a1: 68 align 1, 16a2: 68 align 2,
+    }; niche Option),
 }]
 /// `RasterLineIter` rasterizes a one-cell-wide line
 /// between two signed raster-lattice positions.

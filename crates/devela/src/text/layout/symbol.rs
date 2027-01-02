@@ -11,7 +11,7 @@ use crate::{_impl_init, Interval, TextIndex, TextRange, TextUnit, TextelWidthMod
 /// Boundary policy for deriving layout symbols from text.
 #[doc = crate::_doc_meta!{
     location("text/layout", enum TextBreakMode),
-    test_size_of(TextBreakMode = 1|8; niche Option)
+    test_size_of2(TextBreakMode = 1 align 1; niche Option),
 }]
 /// This controls where text may become separate layout symbols before
 /// inline layout negotiation happens.
@@ -38,7 +38,7 @@ _impl_init![Self::Whitespace => TextBreakMode];
 /// Elision policy for derived layout symbols.
 #[doc = crate::_doc_meta!{
     location("text/layout", enum TextElideMode),
-    test_size_of(TextElideMode = 1|8; niche Option)
+    test_size_of2(TextElideMode = 1 align 1; niche Option),
 }]
 /// This controls which derived symbols may disappear during layout negotiation.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -57,7 +57,7 @@ _impl_init![Self::None => TextElideMode];
 /// Spatial cohesion rules for a text symbol during layout.
 #[doc = crate::_doc_meta!{
     location("text/layout", enum TextCohesion),
-    test_size_of(TextCohesion = 1|8; niche Option),
+    test_size_of2(TextCohesion = 1 align 1; niche Option),
 }]
 /// This enum defines what a layout engine is allowed to do with a symbol
 /// when negotiating limited inline space. It expresses layout permissions only;
@@ -88,7 +88,9 @@ _impl_init![Self::Atomic => TextCohesion];
 /// Mapping between a contiguous text range and its consumed inline space.
 #[doc = crate::_doc_meta!{
     location("text/layout", struct TextLayoutSpan),
-    test_size_of(TextLayoutSpan = 12|96; niche !Option),
+    test_size_of2(TextLayoutSpan = {
+        64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }; niche !Option),
 }]
 /// A `TextLayoutSpan` records that a contiguous range of symbols contributed
 /// a given amount of inline space during a layout step.
@@ -135,7 +137,9 @@ impl TextLayoutSpan {
 /// Layout participation record for a single text symbol.
 #[doc = crate::_doc_meta!{
     location("text/layout", struct TextSymbol),
-    test_size_of(TextSymbol = 8|64; niche Option),
+    test_size_of2(TextSymbol = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 /// A `TextSymbol` describes how a unit of text participates in layout:
 /// how much inline space it consumes and what spatial constraints apply under limited space.
@@ -161,7 +165,7 @@ impl TextSymbol {
 /// Policy bundle for deriving layout symbols from text.
 #[doc = crate::_doc_meta!{
     location("text/layout", struct TextSymbolConfig),
-    test_size_of(TextSymbolConfig = 3|24; niche Option),
+    test_size_of2(TextSymbolConfig = 3 align 1; niche Option),
 }]
 /// `TextSymbolConfig` describes how text is converted into layout symbols:
 /// where boundaries may occur, how widths are measured, and which symbols

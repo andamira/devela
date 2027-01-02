@@ -7,10 +7,9 @@ use crate::{CharIter, Debug, FmtResult, Formatter, Region2, Slice, is, read_at, 
 /// A validated, borrowed view over fixed-metric monochrome bitmap-font data.
 #[doc = crate::_doc_meta!{
     location("media/font", struct FontBitmapView),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(FontBitmapView = 44|352),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(FontBitmapView = 64|512),
+    test_size_of2(FontBitmapView = {
+        64: 64 align 8, 32: 44 align 4, 16a1: 34 align 1, 16a2: 34 align 2,
+    }),
 }]
 /// Every glyph shares the same dimensions and metrics. Unicode scalar values
 /// are stored in sorted order and map one-to-one to glyph bitmap records.
@@ -216,10 +215,9 @@ impl<'a> FontBitmapView<'a> {
 /// A borrowed view over one fixed-size monochrome glyph bitmap.
 #[doc = crate::_doc_meta!{
     location("media/font", struct GlyphBitmapView),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(GlyphBitmapView = 20|160),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(GlyphBitmapView = 32|256),
+    test_size_of2(GlyphBitmapView = {
+        64: 32 align 8, 32: 20 align 4, 16a1: 14 align 1, 16a2: 14 align 2,
+    }),
 }]
 /// Rows run from top to bottom. Pixels within each row run from left to right,
 /// beginning at the most-significant bit of each byte.

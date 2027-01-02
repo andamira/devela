@@ -8,7 +8,7 @@ use crate::{AnsiColor, AnsiColor3, AnsiColor8};
 /// The stored representation of a terminal color.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", enum TermColorKind),
-    test_size_of(TermColorMode = 1|8; niche Option),
+    test_size_of2(TermColorMode = 1 align 1; niche Option),
 }]
 #[repr(u8)]
 #[must_use]
@@ -41,7 +41,7 @@ impl TermColorKind {
 /// The composition mode of one terminal color.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", enum TermColorMode),
-    test_size_of(TermColorMode = 1|8; niche Option),
+    test_size_of2(TermColorMode = 1 align 1; niche Option),
 }]
 #[repr(u8)]
 #[must_use]
@@ -75,7 +75,7 @@ crate::bitfield! {
     /// A packed terminal color and its composition mode.
     #[doc = crate::_doc_meta!{
         location("sys/os/term", struct TermColor),
-        test_size_of(TermColor = 4|32; niche !Option),
+        test_size_of2(TermColor = 4 align 4; niche !Option),
     }]
     /// The low 24 bits store either an RGB value or an indexed palette value.
     /// The remaining defined bits select the representation and composition mode.
@@ -221,7 +221,7 @@ crate::bitfield! {
 /// Packed foreground and background terminal colors.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct TermColors),
-    test_size_of(TermColors = 8|64; niche !Option),
+    test_size_of2(TermColors = { 64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4 }; niche !Option),
 }]
 /// The foreground occupies the low 32 bits and the background the high 32 bits.
 #[must_use]

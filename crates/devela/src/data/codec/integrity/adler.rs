@@ -13,7 +13,9 @@ lane! {
 /// Adler-32 checksum.
 #[doc = crate::_doc_meta!{
     location("data/codec", struct Adler32),
-    test_size_of(Adler32 = 4|32; niche !Option),
+    test_size_of2(Adler32 = {
+        64: 4 align 2, 32: 4 align 2, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche !Option),
 }]
 /// A lightweight checksum consisting of two 16-bit accumulators (`a` and `b`)
 /// updated modulo 65521, the largest prime below 2^16.

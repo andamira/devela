@@ -19,7 +19,7 @@ const IDENTIFIER: AsciiSet = unwrap![some AsciiSet::ALNUM.with_byte(b'-')];
 /// Why a version couldn't be parsed.
 #[doc = crate::_doc_meta!{
     location("code/source", enum VersionParseErrorKind),
-    test_size_of(VersionParseErrorKind = 1|8; niche Option),
+    test_size_of2(VersionParseErrorKind = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum VersionParseErrorKind {
@@ -41,7 +41,9 @@ pub enum VersionParseErrorKind {
 /// A version parsing failure paired with its cursor location.
 #[doc = crate::_doc_meta!{
     location("code/source", struct VersionParseError),
-    test_size_of(VersionParseError = 8|64; niche Option),
+    test_size_of2(VersionParseError = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct VersionParseError {
@@ -131,7 +133,7 @@ impl<'a> VersionFull<'a> {
 /// How to read the suffix of a [`VersionSpelled`] when comparing.
 #[doc = crate::_doc_meta!{
     location("code/source", enum VersionSuffix),
-    test_size_of(VersionSuffix = 1|8; niche Option),
+    test_size_of2(VersionSuffix = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum VersionSuffix {
@@ -145,10 +147,9 @@ pub enum VersionSuffix {
 /// A version as a project writes it, following Semantic Versioning or not.
 #[doc = crate::_doc_meta!{
     location("code/source", struct VersionSpelled),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(VersionSpelled = 36|288; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(VersionSpelled = 64|512; niche Option),
+    test_size_of2(VersionSpelled = {
+        64: 64 align 8, 32: 36 align 4, 16a1: 21 align 1, 16a2: 22 align 2,
+    }; niche Option),
 }]
 /// It's an optional `v`, one to four numbers, an optional suffix after `-` or `_`,
 /// and optional build metadata after `+`.

@@ -9,7 +9,9 @@ use crate::{InfallibleResult, RandQualities, RandSeedable, RandTry};
 #[doc = concat!["A 16-bit ", crate::_ABBR_LCG!(), " ", crate::_ABBR_PRNG!(), "."]]
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct Lcg16),
-    test_size_of(Lcg16 = 2|16; niche !Option),
+    test_size_of2(Lcg16 = {
+        64: 2 align 2, 32: 2 align 2, 16a1: 2 align 1, 16a2: 2 align 2,
+    }; niche !Option),
 }]
 /// Based on original code from Ken Musgrave, 1985, in Graphics Gems II.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

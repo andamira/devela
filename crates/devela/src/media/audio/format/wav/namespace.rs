@@ -14,7 +14,7 @@ use crate::{
 /// RIFF/WAVE operations for PCM-family audio.
 #[doc = crate::_doc_meta!{
     location("media/audio", struct PcmWav),
-    test_size_of(PcmWav = 0),
+    test_size_of2(PcmWav = 0 align 1),
 }]
 /// `PcmWav` is a namespace for working with WAVE containers whose payload is
 /// raw interleaved PCM-family audio.

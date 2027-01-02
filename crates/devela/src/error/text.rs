@@ -29,7 +29,7 @@ define_error! { individual: pub struct InteriorNul(pub usize);
 
 define_error! { individual: pub struct InvalidChar(char);
     +location: "error/text",
-    +test_size_of(4|32; niche Option),
+    +test_size_of({ 64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2 }; niche Option),
     +tag: _tags!(text error),
 
     DOC_INVALID_CHAR = "An invalid given character was found.",
@@ -44,8 +44,9 @@ define_error! { individual:
         pub error_len: Option<usize>,
     }
     +location: "error/text",
-    +test_size_of(#[cfg(target_pointer_width = "32")] 12|96; niche Option),
-    +test_size_of(#[cfg(target_pointer_width = "64")] 24|192; niche Option),
+    +test_size_of({
+        64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
+    }; niche Option),
     +tag: _tags!(string error),
 
     DOC_INVALID_UTF8 = "Invalid UTF-8 found while interpreting a byte sequence.\n\n
@@ -73,10 +74,9 @@ define_error! { composite: fmt(f)
     /// + [`MismatchedCapacity`].
     #[doc = crate::_doc_meta!{
         location("error/text", enum InvalidText),
-        #[cfg(target_pointer_width = "32")]
-        test_size_of(InvalidText = 20|160; niche Option),
-        #[cfg(target_pointer_width = "64")]
-        test_size_of(InvalidText = 40|320; niche Option),
+        test_size_of2(InvalidText = {
+            64: 40 align 8, 32: 20 align 4, 16a1: 7 align 1, 16a2: 10 align 2,
+        }; niche Option),
     }]
     /// Used in methods of:
     /// [`StringNonNul`][crate::StringNonNul], and `StringU*`.

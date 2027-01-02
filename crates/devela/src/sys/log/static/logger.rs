@@ -25,10 +25,9 @@ macro_rules! _slog_guard {
 /// Fixed-capacity static logger with owned byte buffers.
 #[doc = crate::_doc_meta!{
     location("sys/log", struct LoggerStatic),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(LoggerStatic<8, 16> = 200|1600; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(LoggerStatic<8, 16> = 272|2176; niche !Option),
+    test_size_of2(LoggerStatic<8, 16> = {
+        64: 272 align 8, 32: 200 align 4, 16a1: 163 align 1, 16a2: 164 align 2,
+    }; niche !Option),
 }]
 /// Each logger is identified by its capacity (`CAP`) as the number of stored messages,
 /// and each message's maximum length (`MSG_LEN`).

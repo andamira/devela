@@ -21,6 +21,7 @@
 
 ## tools
 - `check.rs --sizes`: add the i686 Linux, AVR and MSP430 targets.
+- `check.rs --sizes`: also check the example types, with `_docs_examples`.
 
 ## programs
 - add `progs/devela`, the start of the `devela` binary (package `devela_tool`),
@@ -43,7 +44,11 @@
 - add `VersionSpelled`, for versions as projects write them, and `VersionSuffix`.
 - add `VersionReq`, `VersionComparator[s]` and `VersionOp`, for version requirements.
 - add `test_size_of2!`, checking size and alignment per platform; replaces `test_size_of!` later.
-- migrate a first batch of size claims to it, fixing `TextError` on MSP430.
+- migrate all the `devela` size claims to it, adding size and alignment on 16-bit.
+- fix the `Sha512` example size claim on 32-bit ARM.
+- fix the `TomlError` size claim on 16-bit, and add it to the other TOML types.
+- add size claims to re-exported Rust types, like `Duration`, `String` and `NonZero*`.
+- change `define_error!`: `+test_size_of(..)` now takes `test_size_of2!` syntax, without the name.
 
 ### geom
 - add `Bezier`, with `BezierQuad` and `BezierCubic`.

@@ -30,7 +30,9 @@ enum State {
 /// Reads a TOML document as a sequence of [`TomlEvent`]s.
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", struct TomlEvents),
-    test_size_of2(TomlEvents = { 64: 48 align 8, 32: 32 align 4 }; niche Option),
+    test_size_of2(TomlEvents = {
+        64: 48 align 8, 32: 32 align 4, 16a1: 23 align 1, 16a2: 24 align 2,
+    }; niche Option),
 }]
 /// It borrows from the text, doesn't allocate, and doesn't recurse.
 ///

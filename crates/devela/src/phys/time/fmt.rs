@@ -14,7 +14,7 @@ use crate::{String, format};
 /// Timecode splitting and formatting.
 #[doc = crate::_doc_meta!{
     location("phys/time", struct Timecode),
-    test_size_of(Timecode = 0),
+    test_size_of2(Timecode = 0 align 1),
 }]
 /// # Examples
 /// ```

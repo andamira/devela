@@ -13,7 +13,7 @@ use crate::{LINUX_F_CMD, LINUX_SIGNAL, LINUX_SYS, LinuxArgs, LinuxProcess, c_cha
 /// A pseudoterminal, for running programs that expect a terminal.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io", struct LinuxPty),
-    test_size_of(LinuxPty = 4|32; niche !Option),
+    test_size_of2(LinuxPty = 4 align 4; niche !Option),
 }]
 /// This is the side of the terminal emulator (the *master*): it reads what the program
 /// prints, and writes what the user types. The program runs on the other side.

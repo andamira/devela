@@ -6,10 +6,9 @@
 /// A borrowed sequence of route segments.
 #[doc = crate::_doc_meta! {
     location("data/access/route", struct Route),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(Route = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(Route = 24|192; niche Option),
+    test_size_of2(Route = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 /// A route is structural reachability. It does not resolve, canonicalize,
 /// access storage, perform I/O, or encode platform-specific path rules.
@@ -66,7 +65,7 @@ impl<'a> Route<'a> {
 /// The starting relation of a [`Route`].
 #[doc = crate::_doc_meta! {
     location("data/access/route", enum RouteAnchor),
-    test_size_of(RouteAnchor = 1|8; niche Option),
+    test_size_of2(RouteAnchor = 1 align 1; niche Option),
 }]
 /// This is not a filesystem root, URL origin, process directory, or storage
 /// location. It only describes how the first segment relates to a resolver
@@ -90,10 +89,9 @@ pub enum RouteAnchor {
 /// A borrowed route segment name.
 #[doc = crate::_doc_meta! {
     location("data/access/route", enum RouteName),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(RouteName = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(RouteName = 24|192; niche Option),
+    test_size_of2(RouteName = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 /// UTF-8 names are the ergonomic path for commands, URLs, assets, and most
 /// user-facing routes. Byte names preserve non-UTF-8 segment data for adapters
@@ -133,10 +131,9 @@ impl<'a> RouteName<'a> {
 /// One segment in a [`Route`].
 #[doc = crate::_doc_meta! {
     location("data/access/route", enum RouteSeg),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(RouteSeg = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(RouteSeg = 24|192; niche Option),
+    test_size_of2(RouteSeg = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 /// Special segments are preserved structurally. Normalization policy belongs
 /// above this type, because filesystems, URLs, commands, and virtual routes do

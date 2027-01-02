@@ -31,10 +31,10 @@ pub(crate) struct XWindowConfigureDelta {
 /// A connection to an X11 display server.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", struct XDisplay),
-    #[cfg(all(target_pointer_width = "64", ffi_xcb_shm··))]
-    test_size_of(XDisplay = 272|2176; niche Option),
-    #[cfg(all(target_pointer_width = "64", not(ffi_xcb_shm··)))]
-    test_size_of(XDisplay = 264|2112; niche Option),
+    #[cfg(ffi_xcb_shm··)]
+    test_size_of2(XDisplay = { 64: 272 align 8 }; niche Option),
+    #[cfg(not(ffi_xcb_shm··))]
+    test_size_of2(XDisplay = { 64: 264 align 8, 32: 224 align 8, 32a4: 208 align 4 }; niche Option),
 }]
 /// Wraps an `xcb_connection_t` and its associated screen information.
 /// Represents the root environment required to create windows and interact with the X server.

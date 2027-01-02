@@ -8,10 +8,9 @@ use crate::{Array, TableCoordIter, TableLayout, TableShape};
 /// A logical table over backing storage.
 #[doc = crate::_doc_meta!{
     location("data/layout/table", struct Table),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(Table<[u8; 6]> = 28|224; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(Table<[u8; 6]> = 48|384; niche !Option),
+    test_size_of2(Table<[u8; 6]> = {
+        64: 48 align 8, 32: 28 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }; niche !Option),
 }]
 /// A table interprets a two-dimensional [`Array`] with axes `[row, column]`.
 ///

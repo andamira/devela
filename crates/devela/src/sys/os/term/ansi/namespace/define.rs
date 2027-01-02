@@ -8,7 +8,7 @@ use crate::__ansi_consts;
 /// ANSI escape codes.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct Ansi),
-    test_size_of(Ansi = 0),
+    test_size_of2(Ansi = 0 align 1),
 }]
 /// # Return types
 /// Constants ending with `_B` contain a byte array.

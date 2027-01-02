@@ -10,10 +10,9 @@ use crate::{_impl_init, ConstInit, impl_trait};
 /// Borrowed description of an audio endpoint.
 #[doc = crate::_doc_meta!{
     location("media/audio", struct AudioDevice),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(AudioDevice = 28|224; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(AudioDevice = 56|448; niche Option),
+    test_size_of2(AudioDevice = {
+        64: 56 align 8, 32: 28 align 4, 16a1: 13 align 1, 16a2: 14 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct AudioDevice<'a> {
@@ -59,10 +58,7 @@ impl<'a> AudioDevice<'a> {
 /// Owned or borrowed description of an audio endpoint.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio", struct AudioDeviceCow),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(AudioDeviceCow = 40|320; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(AudioDeviceCow = 80|640; niche Option),
+    test_size_of2(AudioDeviceCow = { 64: 80 align 8, 32: 40 align 4 }; niche Option),
 }]
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AudioDeviceCow<'a> {
@@ -80,7 +76,7 @@ pub struct AudioDeviceCow<'a> {
 /// Direction capability of an audio endpoint.
 #[doc = crate::_doc_meta!{
     location("media/audio", enum AudioDeviceDir),
-    test_size_of(AudioDeviceDir = 1|8; niche Option),
+    test_size_of2(AudioDeviceDir = 1 align 1; niche Option),
 }]
 /// An endpoint may support output as [`Playback`](Self::Playback),
 /// input as [`Capture`](Self::Capture), both directions as
@@ -132,7 +128,7 @@ impl AudioDeviceDir {
 /// Direction of an audio stream.
 #[doc = crate::_doc_meta!{
     location("media/audio", enum AudioStreamDir),
-    test_size_of(AudioStreamDir = 1|8; niche Option),
+    test_size_of2(AudioStreamDir = 1 align 1; niche Option),
 }]
 /// A stream can move audio toward an output endpoint as [`Playback`](Self::Playback),
 /// or from an input endpoint as [`Capture`](Self::Capture).

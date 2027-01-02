@@ -416,26 +416,33 @@ pub(crate) mod mem_alloc {
 
     _reexport! { rust: core::alloc,
         location: "sys/mem/alloc" => struct AllocError, tag: _tags!(allocation error),
+        test_size_of2(AllocError = 0 align 1; niche !Option),
         doc: "An allocation failure.",
         AllocError
     }
     _reexport! { rust: alloc::alloc,
         location: "sys/mem/alloc" => struct AllocGlobal, tag: _tags!(allocation),
+        test_size_of2(AllocGlobal = 0 align 1; niche !Option),
         doc: "An allocator that forwards to the configured global allocator.",
         @Global as AllocGlobal
     }
     _reexport! { rust: std::alloc,
         location: "sys/mem/alloc" => struct AllocSystem, tag: _tags!(platform allocation),
+        test_size_of2(AllocSystem = 0 align 1; niche !Option),
         doc: "The default memory allocator provided by the operating system.",
         @System as AllocSystem
     }
     _reexport! { rust: core::alloc,
         location: "sys/mem/alloc" => struct MemLayout, tag: _tags!(allocation),
+        test_size_of2(MemLayout = {
+            64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+        }; niche Option),
         doc: "Layout of a block of memory.",
         @Layout as MemLayout
     }
     _reexport! { rust: core::alloc,
         location: "sys/mem/alloc" => struct MemLayoutError, tag: _tags!(allocation error),
+        test_size_of2(MemLayoutError = 0 align 1; niche !Option),
         doc: "The [`MemLayout`] parameters violated constraints.",
         @LayoutError as MemLayoutError
     }
@@ -504,11 +511,13 @@ pub(crate) mod mem_cell {
 
     _reexport! { rust: core::cell,
         location: "sys/mem/cell" => struct RefCellBorrowError, tag: _tags!(lifetime error),
+        test_size_of2(RefCellBorrowError = 0 align 1; niche !Option),
         doc: "An error returned by [`RefCell::try_borrow`].",
         @BorrowError as RefCellBorrowError
     }
     _reexport! { rust: core::cell,
         location: "sys/mem/cell" => struct RefCellBorrowMutError, tag: _tags!(lifetime error),
+        test_size_of2(RefCellBorrowMutError = 0 align 1; niche !Option),
         doc: "An error returned by [`RefCell::try_borrow_mut`].",
         @BorrowMutError as RefCellBorrowMutError
     }
@@ -580,6 +589,7 @@ pub(crate) mod net {
 
     _reexport! { rust: core::net,
         location: "sys/net" => struct AddrParseError, tag: _tags!(network error),
+        test_size_of2(NetAddrParseError = 1 align 1; niche Option),
         doc: "An error which can be returned when parsing an IP or socket address.",
         @AddrParseError as NetAddrParseError
     }
@@ -591,21 +601,29 @@ pub(crate) mod net_inet_ip {
 
     _reexport! { rust: core::net,
         location: "sys/net/inet" => struct Ipv4Addr, tag: _tags!(network),
+        test_size_of2(Ipv4Addr = 4 align 1; niche !Option),
         doc: "An IPv4 address.",
         Ipv4Addr
     }
     _reexport! { rust: core::net,
         location: "sys/net/inet" => struct Ipv6Addr, tag: _tags!(network),
+        test_size_of2(Ipv6Addr = 16 align 1; niche !Option),
         doc: "An IPv6 address.",
         Ipv6Addr
     }
     _reexport! { rust: core::net,
         location: "sys/net/inet" => struct SocketAddrV4, tag: _tags!(network),
+        test_size_of2(SocketAddrV4 = {
+            64: 6 align 2, 32: 6 align 2, 16a1: 6 align 1, 16a2: 6 align 2,
+        }; niche !Option),
         doc: "An IPv4 socket address.",
         SocketAddrV4
     }
     _reexport! { rust: core::net,
         location: "sys/net/inet" => struct SocketAddrV6, tag: _tags!(network),
+        test_size_of2(SocketAddrV6 = {
+            64: 28 align 4, 32: 28 align 4, 16a1: 26 align 1, 16a2: 26 align 2,
+        }; niche !Option),
         doc: "An IPv6 socket address.",
         SocketAddrV6
     }
@@ -614,11 +632,15 @@ pub(crate) mod net_inet_ip {
 
     _reexport! { rust: core::net,
         location: "sys/net/inet" => enum IpAddr, tag: _tags!(network),
+        test_size_of2(IpAddr = 17 align 1; niche Option),
         doc: "An IP address, either IPv4 or IPv6.",
         IpAddr
     }
     _reexport! { rust: core::net,
         location: "sys/net/inet" => enum SocketAddr, tag: _tags!(network id),
+        test_size_of2(SocketAddr = {
+            64: 32 align 4, 32: 32 align 4, 16a1: 27 align 1, 16a2: 28 align 2,
+        }; niche Option),
         doc: "An internet socket address, either IPv4 or IPv6.",
         SocketAddr
     }

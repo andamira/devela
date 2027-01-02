@@ -8,12 +8,9 @@ use crate::{ConstInit, ScriptCallId, Value64};
 /// An operation executed by a [`ScriptMachine`][crate::ScriptMachine].
 #[doc = crate::_doc_meta!{
     location("lang/prog/script/machine"),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(ScriptOp = 12|96; niche Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(ScriptOp = 16|128; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(ScriptOp = 16|128; niche Option),
+    test_size_of2(ScriptOp = {
+        64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
+    }; niche Option),
 }]
 /// Operations form the machine-level executable representation.
 /// They are intentionally independent of any

@@ -9,8 +9,7 @@ use crate::{UiDensity, UiDrawListView, UiRows, UiTextMeasure};
 /// A graphic-form UI adapter for X11 pixel surfaces.
 #[doc = crate::_doc_meta! {
     location("sys/device/display/x11", struct XSurfaceUi),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(XSurfaceUi = 8|64),
+    test_size_of2(XSurfaceUi = { 64: 8 align 4, 32: 8 align 4 }),
 }]
 /// Projects backend-neutral UI drawing records directly into an
 /// [`XSurfaceFrame`].

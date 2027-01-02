@@ -96,6 +96,7 @@ pub(crate) mod fmt {
 
     _reexport! { rust: core::fmt,
         location: "text/fmt" => trait FmtAlignment, tag: _tags!(fmt),
+        test_size_of2(FmtAlignment = 1 align 1; niche Option),
         doc: "Possible alignments returned by `Formatter::align`.",
         @Alignment as FmtAlignment
     }
@@ -134,6 +135,7 @@ pub(crate) mod fmt {
     }
     _reexport! { rust: core::fmt,
         location: "text/fmt" => struct FmtError, tag: _tags!(fmt error),
+        test_size_of2(FmtError = 0 align 1; niche !Option),
         doc: "The error type which is returned from formatting a message into a stream.",
         @Error as FmtError
     }
@@ -154,11 +156,13 @@ pub(crate) mod parse {
 
     _reexport! { rust: core::num,
         location: "text/parse" => struct ParseIntError, tag: _tags!(text parser num error),
+        test_size_of2(ParseIntError = 1 align 1; niche Option),
         doc: "An error which can be returned when parsing an integer.",
         ParseIntError
     }
     _reexport! { rust: core::num,
         location: "text/parse" => struct ParseFloatError, tag: _tags!(text parser num error),
+        test_size_of2(ParseFloatError = 1 align 1; niche Option),
         doc: "An error which can be returned when parsing an float.",
         ParseFloatError
     }
@@ -174,6 +178,7 @@ pub(crate) mod parse {
 
     _reexport! { rust: core::num,
         location: "text/parse" => enum ParseIntErrorKind, tag: _tags!(text parser num error),
+        test_size_of2(ParseIntErrorKind = 1 align 1; niche Option),
         doc: "Kinds of errors that can cause parsing an integer to fail.",
         @IntErrorKind as ParseIntErrorKind
     }
@@ -185,7 +190,9 @@ pub(crate) mod scalar {
     /// A 32-bit [Unicode scalar][scalar].
     #[doc = crate::_doc_meta!{
         location("text/unicode/scalar", type char),
-        test_size_of(char = 4; niche Option),
+        test_size_of2(char = {
+            64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+        }; niche Option),
     }]
     /// It can represent each and every scalar.
     ///
@@ -216,6 +223,7 @@ pub(crate) mod str {
 
     _reexport! { rust: alloc::string,
         location: "text/str" => struct FromUtf8Error, tag: _tags!(text error),
+        test_size_of2(FromUtf8Error = { 64: 40 align 8, 32: 20 align 4 }; niche Option),
         doc: "A possible error value when converting a String from a UTF-8 byte vector.",
         FromUtf8Error
     }
@@ -231,6 +239,7 @@ pub(crate) mod str {
     }
     _reexport! { rust: alloc::string,
         location: "text/str" => struct String, tag: _tags!(text),
+        test_size_of2(String = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
         doc: "A UTF-8–encoded, growable string.",
         String
     }

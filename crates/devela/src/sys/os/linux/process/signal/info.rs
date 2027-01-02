@@ -9,12 +9,9 @@ use crate::{c_void, impl_trait};
 /// Additional information about a signal.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/process", struct LinuxSiginfo),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(LinuxSiginfo = 40|320; niche !Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(LinuxSiginfo = 48|384; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(LinuxSiginfo = 48|384; niche !Option),
+    test_size_of2(LinuxSiginfo = {
+        64: 48 align 8, 32: 48 align 8, 32a4: 40 align 4,
+    }; niche !Option),
 }]
 /// Represents the [`siginfo_t`] structure from libc.
 ///
@@ -81,10 +78,8 @@ impl_trait! { fmt::Debug for LinuxSiginfo |self, f| {
     fmt.finish()
 }}
 
-#[cfg(target_pointer_width = "32")]
-crate::test_size_of!(LinuxSigval = 4 | 32);
-#[cfg(target_pointer_width = "64")]
-crate::test_size_of!(LinuxSigval = 8 | 64);
+#[cfg(test)]
+crate::test_size_of2!(const LinuxSigval = { 64: 8 align 8, 32: 4 align 4 });
 /// A union representing the signal value.
 ///
 /// [`sigval`]: https://man7.org/linux/man-pages/man7/system_data_types.7.html

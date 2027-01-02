@@ -9,7 +9,7 @@ use crate::{UiCellMetric, UiDrawKind, UiDrawListView, UiRound};
 /// A cell-form UI adapter for terminal grids.
 #[doc = crate::_doc_meta! {
     location("sys/os/term", struct TermCellUi),
-    test_size_of(TermCellUi = 8|64; niche !Option),
+    test_size_of2(TermCellUi = 8 align 4; niche !Option),
 }]
 /// Projects backend-neutral UI drawing records into a [`TermGrid`] of
 /// [`Termel<char>`] values.

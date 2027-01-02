@@ -28,10 +28,7 @@ pub type LinuxResult<T> = crate::Result<T, LinuxError>;
 /// Represents a Linux-related error.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux", enum LinuxError),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(LinuxError = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(LinuxError = 24|192; niche Option),
+    test_size_of2(LinuxError = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
 }]
 /// Encapsulates errors that can occur when interacting with Linux syscalls or
 /// performing Linux-specific operations.

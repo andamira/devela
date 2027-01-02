@@ -11,7 +11,9 @@ use crate::c_int;
 /// Raw file descriptors.
 #[doc = crate::_doc_meta!{
     location("sys/os/fd", type FdRaw),
-    test_size_of(FdRaw = 4|32; niche !Option),
+    test_size_of2(FdRaw = {
+        64: 4 align 4, 32: 4 align 4, 16a1: 2 align 1, 16a2: 2 align 2,
+    }; niche !Option),
 }]
 pub type FdRaw = c_int;
 

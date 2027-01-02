@@ -14,10 +14,7 @@ use {
 /// A touchscreen sample or cancellation of the current gesture.
 #[doc = crate::_doc_meta!{
     location("sys/os/android", enum AndroidTouch),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(AndroidTouch = 40|320; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(AndroidTouch = 48|384; niche Option),
+    test_size_of2(AndroidTouch = { 64: 48 align 8, 32: 40 align 4 }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AndroidTouch {

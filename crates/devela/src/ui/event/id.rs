@@ -11,7 +11,7 @@ crate::_impl_init![Self(0) => WindowId, DeviceId];
 /// A backend-agnostic identifier for a UI window.
 #[doc = crate::_doc_meta!{
     location("ui/event", struct WindowId),
-    test_size_of(WindowId = 4|32),
+    test_size_of2(WindowId = { 64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2 }),
 }]
 ///
 /// Backends (X11, Wayland, Win32, macOS, terminal, web…) map their native
@@ -36,7 +36,7 @@ impl From<u32> for WindowId {
 /// A backend-agnostic identifier for an input device.
 #[doc = crate::_doc_meta!{
     location("ui/event", struct DeviceId),
-    test_size_of(DeviceId = 4|32),
+    test_size_of2(DeviceId = { 64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2 }),
 }]
 /// Backends map native device handles (libinput device, MIDI port, gamepad,
 /// tablet, virtual input stream…) into a stable `DeviceId`.

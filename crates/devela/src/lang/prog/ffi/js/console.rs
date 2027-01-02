@@ -15,7 +15,7 @@ use devela::{_js_doc, _js_extern, _js_unsafe_ffi_doc, DiagLevel, DiagOut, TextOu
 /// Javascript Console.
 #[doc = crate::_doc_meta!{
     location("lang/prog/ffi/js", struct JsConsole),
-    test_size_of(JsConsole = 0),
+    test_size_of2(JsConsole = 0 align 1),
 }]
 #[macro_apply(crate::__doc_show(feature = "unsafe_ffi"))]
 #[derive(Debug)]

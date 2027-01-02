@@ -8,7 +8,7 @@ use crate::LINUX_TERMIOS_CC as CC;
 /// A symbolic index into [`LinuxTermios::c_cc`][crate::LinuxTermios::c_cc].
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io/term", struct LinuxTermiosCc),
-    test_size_of(LinuxTermiosCc = 1|8; niche !Option),
+    test_size_of2(LinuxTermiosCc = 1 align 1; niche !Option),
 }]
 /// These constants identify slots in the terminal control-character array.
 /// They are indices, not character values.

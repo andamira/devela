@@ -12,7 +12,7 @@ use crate::{
 /// Selects how an [`EventTimestamp`] should be formatted.
 #[doc = crate::_doc_meta!{
     location("ui/event", enum EventTimestampMode),
-    test_size_of(EventTimestampMode = 1|8; niche Option),
+    test_size_of2(EventTimestampMode = 1 align 1; niche Option),
 }]
 /// This controls whether the timestamp is shown as integer milliseconds,
 /// floating-point milliseconds, both representations, or chosen automatically
@@ -47,7 +47,9 @@ impl DebugExt for EventTimestamp {
 /// The time at which the event occurs, stored as single-precision milliseconds.
 #[doc = crate::_doc_meta!{
     location("ui/event", struct EventTimestamp),
-    test_size_of(EventTimestamp = 4|32; niche Option),
+    test_size_of2(EventTimestamp = {
+        64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche Option),
 }]
 /// Backend dependent and relative to an arbitrary origin.
 ///

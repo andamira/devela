@@ -11,7 +11,9 @@ use crate::{Distance, Orientation};
 /// A location in `D`-dimensional space.
 #[doc = crate::_doc_meta!{
     location("geom/metric", struct Position),
-    test_size_of(Position<f32, 2> = 8|64; niche !Option),
+    test_size_of2(Position<f32, 2> = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 /// Represents an absolute position in a coordinate system.
 ///
@@ -31,7 +33,9 @@ pub struct Position<T, const D: usize> {
 /// A 1-dimensional [`Position`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Position1),
-    test_size_of(Position1<f32> = 4|32; niche !Option),
+    test_size_of2(Position1<f32> = {
+        64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche !Option),
 }]
 pub type Position1<T> = Position<T, 1>;
 
@@ -39,7 +43,9 @@ pub type Position1<T> = Position<T, 1>;
 /// A 2-dimensional [`Position`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Position2),
-    test_size_of(Position2<f32> = 8|64; niche !Option),
+    test_size_of2(Position2<f32> = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 pub type Position2<T> = Position<T, 2>;
 
@@ -47,7 +53,9 @@ pub type Position2<T> = Position<T, 2>;
 /// A 3-dimensional [`Position`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Position3),
-    test_size_of(Position3<f32> = 12|96; niche !Option),
+    test_size_of2(Position3<f32> = {
+        64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }; niche !Option),
 }]
 pub type Position3<T> = Position<T, 3>;
 

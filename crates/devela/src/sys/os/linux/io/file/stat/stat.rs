@@ -16,7 +16,7 @@ use crate::c_uint;
 /// A Linux file type.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io", enum LinuxFileType),
-    test_size_of(LinuxFileType = 8|64; niche Option),
+    test_size_of2(LinuxFileType = 8 align 4; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum LinuxFileType {
@@ -51,13 +51,13 @@ pub enum LinuxFileType {
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io", struct LinuxStat),
     #[cfg(target_arch = "x86_64")]
-    test_size_of(LinuxStat = 144|1152),
-    #[cfg(all(target_arch = "x86", target_u64_align4))]
-    test_size_of(LinuxStat = 96|768),
+    test_size_of2(LinuxStat = 144 align 8),
+    #[cfg(target_arch = "x86")]
+    test_size_of2(LinuxStat = { 32: 104 align 8, 32a4: 96 align 4 }),
     #[cfg(any(target_arch = "arm", all(target_arch = "x86", not(target_u64_align4))))]
-    test_size_of(LinuxStat = 104|832),
+    test_size_of2(LinuxStat = 104 align 8),
     #[cfg(not(any(target_arch = "x86_64", target_arch = "x86", target_arch = "arm")))]
-    test_size_of(LinuxStat = 128|1024),
+    test_size_of2(LinuxStat = 128 align 8),
 }]
 ///
 /// It has the kernel's layout for each architecture:

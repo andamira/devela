@@ -9,10 +9,9 @@ use ::core::fmt::{Display, Formatter, Result};
 /// A contiguous span between two code locations.
 #[doc = crate::_doc_meta!{
     location("code/source", struct CodeSpan),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(CodeSpan = 48|384; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(CodeSpan = 80|640; niche Option),
+    test_size_of2(CodeSpan = {
+        64: 80 align 8, 32: 48 align 4, 16a1: 32 align 1, 16a2: 32 align 2,
+    }; niche Option),
 }]
 /// Represents a range in the source code, typically describing where a construct,
 /// operation, or effect originates. The span is inclusive of both endpoints

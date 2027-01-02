@@ -6,7 +6,7 @@
 /// Linux-related operations.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux", struct Linux),
-    test_size_of(Linux = 0),
+    test_size_of2(Linux = 0 align 1),
 }]
 /// # Features
 /// All the methods depend on the features `linux` and `unsafe_syscall`.

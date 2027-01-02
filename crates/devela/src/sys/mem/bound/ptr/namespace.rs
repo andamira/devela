@@ -21,7 +21,7 @@ use ::core::ptr::{
 /// Pointer-related operations.
 #[doc = crate::_doc_meta!{
     location("sys/mem/bound", struct Ptr),
-    test_size_of(Ptr = 0),
+    test_size_of2(Ptr = 0 align 1),
 }]
 /// See also [`Mem`][crate::Mem], [`Slice`][crate::Slice].
 #[derive(Debug)]

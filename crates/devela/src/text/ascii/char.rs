@@ -13,7 +13,7 @@ use ::core::fmt;
 /// One of 128 Unicode characters (`U+0000` to `U+007F`), the ASCII subset.
 #[doc = crate::_doc_meta!{
     location("text/ascii", struct CharAscii),
-    test_size_of(CharAscii = 1|8; niche Option),
+    test_size_of2(CharAscii = 1 align 1; niche Option),
 }]
 /// Officially, this is the first [block] in Unicode, _Basic Latin_.
 /// For details, see the [*C0 Controls and Basic Latin*][chart] code chart.

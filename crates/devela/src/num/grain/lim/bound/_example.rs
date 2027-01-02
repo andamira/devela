@@ -9,7 +9,7 @@ bound_int! {
     /// Example bounded integer with embedded boundary metadata.
     #[doc = crate::_doc_meta!{
         location("num/grain", struct BoundI8Example),
-        test_size_of(BoundI8Example = 1|8; niche Option),
+        test_size_of2(BoundI8Example = 1 align 1; niche Option),
     }]
     /// Generated with [`bound_int!`].
     ///

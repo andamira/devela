@@ -16,7 +16,9 @@ use crate::{Extent, Position, Stride};
 /// A [`Position`]ed [`Extent`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", struct Region),
-    test_size_of(Region<i32, u32, 2> = 16|128; niche !Option),
+    test_size_of2(Region<i32, u32, 2> = {
+        64: 16 align 4, 32: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }; niche !Option),
 }]
 /// See also: [`Region1`], [`Region2`], [`Region3`],
 /// [`RegionS`], [`RegionS1`], [`RegionS2`], [`RegionS3`].
@@ -33,7 +35,9 @@ pub struct Region<P, E, const D: usize> {
 /// A 1-dimensional [`Region`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Region1),
-    test_size_of(Region1<i32, u32> = 8|64; niche !Option),
+    test_size_of2(Region1<i32, u32> = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 pub type Region1<P, E> = Region<P, E, 1>;
 
@@ -41,7 +45,9 @@ pub type Region1<P, E> = Region<P, E, 1>;
 /// A 2-dimensional [`Region`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Region2),
-    test_size_of(Region2<i32, u32> = 16|128; niche !Option),
+    test_size_of2(Region2<i32, u32> = {
+        64: 16 align 4, 32: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }; niche !Option),
 }]
 pub type Region2<P, E> = Region<P, E, 2>;
 
@@ -49,7 +55,9 @@ pub type Region2<P, E> = Region<P, E, 2>;
 /// A 3-dimensional [`Region`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Region3),
-    test_size_of(Region3<i32, u32> = 24|192; niche !Option),
+    test_size_of2(Region3<i32, u32> = {
+        64: 24 align 4, 32: 24 align 4, 16a1: 24 align 1, 16a2: 24 align 2,
+    }; niche !Option),
 }]
 pub type Region3<P, E> = Region<P, E, 3>;
 
@@ -57,7 +65,9 @@ pub type Region3<P, E> = Region<P, E, 3>;
 /// A [`Position`]ed [`Extent`] sharing the **S**ame type.
 #[doc = crate::_doc_meta!{
     location("geom/metric", type RegionS),
-    test_size_of(RegionS<f32, 2> = 16|128; niche !Option),
+    test_size_of2(RegionS<f32, 2> = {
+        64: 16 align 4, 32: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }; niche !Option),
 }]
 pub type RegionS<T, const D: usize> = Region<T, T, D>;
 
@@ -65,7 +75,9 @@ pub type RegionS<T, const D: usize> = Region<T, T, D>;
 /// A 1-dimensional [`RegionS`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type RegionS1),
-    test_size_of(RegionS1<f32> = 8|64; niche !Option),
+    test_size_of2(RegionS1<f32> = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 pub type RegionS1<T> = RegionS<T, 1>;
 
@@ -73,7 +85,9 @@ pub type RegionS1<T> = RegionS<T, 1>;
 /// A 2-dimensional [`RegionS`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type RegionS2),
-    test_size_of(RegionS2<f32> = 16|128; niche !Option),
+    test_size_of2(RegionS2<f32> = {
+        64: 16 align 4, 32: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }; niche !Option),
 }]
 pub type RegionS2<T> = RegionS<T, 2>;
 
@@ -81,7 +95,9 @@ pub type RegionS2<T> = RegionS<T, 2>;
 /// A 3-dimensional [`RegionS`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type RegionS3),
-    test_size_of(RegionS3<f32> = 24|192; niche !Option),
+    test_size_of2(RegionS3<f32> = {
+        64: 24 align 4, 32: 24 align 4, 16a1: 24 align 1, 16a2: 24 align 2,
+    }; niche !Option),
 }]
 pub type RegionS3<T> = RegionS<T, 3>;
 
@@ -89,7 +105,9 @@ pub type RegionS3<T> = RegionS<T, 3>;
 /// A [`Stride`]d [`Region`] defining structured traversal.
 #[doc = crate::_doc_meta!{
     location("geom/metric", struct RegionStrided),
-    test_size_of(RegionStrided<u32, i32, 2> = 24|192; niche !Option),
+    test_size_of2(RegionStrided<u32, i32, 2> = {
+        64: 24 align 4, 32: 24 align 4, 16a1: 24 align 1, 16a2: 24 align 2,
+    }; niche !Option),
 }]
 /// `RegionStrided` extends `Region` by adding a stride, allowing
 /// structured access to subregions or non-contiguous patterns.

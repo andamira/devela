@@ -10,10 +10,9 @@ use crate::{ConstInit, Debug, Display, Error, FmtResult, Formatter, ValueKind};
 /// An error encountered while executing a [`ScriptMachine`].
 #[doc = crate::_doc_meta!{
     location("lang/prog/script/machine"),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(ScriptError = 16|128),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(ScriptError = 32|256),
+    test_size_of2(ScriptError = {
+        64: 32 align 8, 32: 16 align 4, 16a1: 7 align 1, 16a2: 8 align 2,
+    }),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ScriptError<E = !> {

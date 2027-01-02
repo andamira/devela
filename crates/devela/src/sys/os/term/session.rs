@@ -38,14 +38,12 @@ impl<R> TermSession<R> {
 /// Terminal event polling policy.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", enum TermPollPolicy),
-    #[cfg(all(target_pointer_width = "32", feature = "time", target_u64_align4))]
-    test_size_of(TermPollPolicy = 12|96; niche Option),
-    #[cfg(all(target_pointer_width = "32", feature = "time", not(target_u64_align4)))]
-    test_size_of(TermPollPolicy = 16|128; niche Option),
-    #[cfg(all(target_pointer_width = "64", feature = "time"))]
-    test_size_of(TermPollPolicy = 16|128; niche Option),
+    #[cfg(feature = "time")]
+    test_size_of2(TermPollPolicy = {
+        64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4,
+    }; niche Option),
     #[cfg(not(feature = "time"))]
-    test_size_of(TermPollPolicy = 1|8; niche Option),
+    test_size_of2(TermPollPolicy = 1 align 1; niche Option),
 }]
 ///
 /// # Features
@@ -81,7 +79,7 @@ crate::set! {
     /// Terminal session mode request.
     #[doc = crate::_doc_meta!{
         location("sys/os/term", struct TermMode),
-        test_size_of(TermMode = 4|32; niche !Option),
+        test_size_of2(TermMode = 4 align 4; niche !Option),
     }]
     /// This compact set describes the state changes requested for a scoped [`TermSession`].
     ///

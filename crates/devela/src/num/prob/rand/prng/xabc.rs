@@ -10,7 +10,7 @@ use crate::{InfallibleResult, RandQualities, RandSeedable, RandTry};
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct Xabc),
     vendor("Xabc"),
-    test_size_of(Xabc = 4|32; niche !Option)
+    test_size_of2(Xabc = 4 align 1; niche !Option),
 }]
 /// It has a 32-bit state and generates 8-bit numbers.
 ///

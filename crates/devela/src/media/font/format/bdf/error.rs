@@ -8,7 +8,9 @@ use crate::{Debug, Display, Error, FmtResult, Formatter, Version, write};
 /// An error encountered while parsing BDF data.
 #[doc = crate::_doc_meta!{
     location("media/font", enum BdfError),
-    test_size_of(BdfError = 8|64; niche Option),
+    test_size_of2(BdfError = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 7 align 1, 16a2: 8 align 2,
+    }; niche Option),
 }]
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

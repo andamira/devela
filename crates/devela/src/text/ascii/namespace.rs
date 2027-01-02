@@ -8,7 +8,7 @@ use crate::is;
 /// ASCII code-space constants, digit conversions, and lookup data.
 #[doc = crate::_doc_meta!{
     location("text/ascii", struct Ascii),
-    test_size_of(Ascii = 0),
+    test_size_of2(Ascii = 0 align 1),
 }]
 #[derive(Debug)]
 pub struct Ascii;

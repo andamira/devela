@@ -5,10 +5,10 @@
 // [`const_list`](https://crates.io/crates/const_list/0.1.0)
 //
 
-#[cfg(all(test, target_pointer_width = "32"))]
-crate::test_size_of!(test_size_of_ConstListItem: ConstListItem<i32> = 8|64; niche Option);
-#[cfg(all(test, target_pointer_width = "64"))]
-crate::test_size_of!(test_size_of_ConstListItem: ConstListItem<i32> = 16|128; niche Option);
+#[cfg(test)]
+crate::test_size_of2!(const ConstListItem<i32> = {
+    64: 16 align 8, 32: 8 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
+}; niche Option);
 
 #[doc = crate::_tags!(data lifetime)]
 /// A linked list node in a `ConstList`.
@@ -28,10 +28,9 @@ struct ConstListItem<'a, T: 'a> {
 #[doc = crate::_doc_meta!{
     location("data/layout/linked", struct ConstList),
     vendor("const_list"),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(ConstList<i32> = 8|64; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(ConstList<i32> = 16|128; niche !Option),
+    test_size_of2(ConstList<i32> = {
+        64: 16 align 8, 32: 8 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
+    }; niche !Option),
 }]
 /// A safe, predictable, and lightweight structure, suitable where immutability
 /// is an asset and compile-time guarantees matter more than list manipulation.
@@ -114,10 +113,9 @@ impl<'a, T> IntoIterator for &'a ConstList<'a, T> {
 /// Iterates over the contents of a [`ConstList`].
 #[doc = crate::_doc_meta!{
     location("data/layout/linked", struct ConstListIter),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(ConstListIter<i32> = 4|32; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(ConstListIter<i32> = 8|64; niche Option),
+    test_size_of2(ConstListIter<i32> = {
+        64: 8 align 8, 32: 4 align 4, 16a1: 2 align 1, 16a2: 2 align 2,
+    }; niche Option),
 }]
 #[must_use]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

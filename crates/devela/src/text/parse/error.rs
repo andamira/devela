@@ -8,10 +8,9 @@ use crate::{_impl_init, InvalidUtf8, TextCursor, impl_trait};
 /// The category of a text parsing failure.
 #[doc = crate::_doc_meta!{
     location("text/parse", enum TextParseErrorKind),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(TextParseErrorKind = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TextParseErrorKind = 24|192; niche Option),
+    test_size_of2(TextParseErrorKind = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -77,10 +76,9 @@ impl_trait![fmt::Display for TextParseErrorKind |self, f| {
 /// A text parsing failure paired with its cursor location.
 #[doc = crate::_doc_meta!{
     location("text/parse", enum TextParseError),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(TextParseError = 16|128; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TextParseError = 32|256; niche Option),
+    test_size_of2(TextParseError = {
+        64: 32 align 8, 32: 16 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TextParseError {

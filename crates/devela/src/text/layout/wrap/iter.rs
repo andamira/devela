@@ -11,7 +11,7 @@ use {TextBreakKind as Break, TextSegmentKind as Kind};
 /// Reason why a wrapped text line ended.
 #[doc = crate::_doc_meta!{
     location("text/layout", enum TextBreakKind),
-    test_size_of(TextBreakKind = 1|8; niche Option),
+    test_size_of2(TextBreakKind = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TextBreakKind {
@@ -32,7 +32,9 @@ _impl_init![Self::Between => TextBreakKind];
 /// A wrapped visual text line.
 #[doc = crate::_doc_meta!{
     location("text/layout", struct TextLine),
-    test_size_of(TextLine = 24|192; niche Option),
+    test_size_of2(TextLine = {
+        64: 24 align 4, 32: 24 align 4, 16a1: 18 align 1, 16a2: 20 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TextLine {
@@ -69,10 +71,9 @@ impl TextLine {
 /// Iterates wrapped visual lines over text segments.
 #[doc = crate::_doc_meta!{
     location("text/layout", struct TextWrapIter),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(TextWrapIter = 24|192; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TextWrapIter = 40|320; niche Option),
+    test_size_of2(TextWrapIter = {
+        64: 40 align 8, 32: 24 align 4, 16a1: 15 align 1, 16a2: 16 align 2,
+    }; niche Option),
 }]
 ///
 /// `TextWrapIter` applies simple prose wrapping over semantic segments,

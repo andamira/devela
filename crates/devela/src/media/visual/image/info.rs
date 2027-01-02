@@ -8,7 +8,9 @@ use crate::{Extent2, RasterFormat};
 /// Basic metadata for one raster image.
 #[doc = crate::_doc_meta!{
     location("media/visual/image", struct ImageInfo),
-    test_size_of(ImageInfo = 12|96),
+    test_size_of2(ImageInfo = {
+        64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ImageInfo {
@@ -23,7 +25,9 @@ pub struct ImageInfo {
 /// Basic metadata for one image frame.
 #[doc = crate::_doc_meta!{
     location("media/visual/image", struct ImageFrameInfo),
-    test_size_of(ImageFrameInfo = 16|128),
+    test_size_of2(ImageFrameInfo = {
+        64: 16 align 4, 32: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ImageFrameInfo {
@@ -37,10 +41,9 @@ pub struct ImageFrameInfo {
 /// Metadata and byte span for one encoded image frame.
 #[doc = crate::_doc_meta!{
     location("media/visual/image", struct ImageFrameSpan),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(ImageFrameSpan = 24|192),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(ImageFrameSpan = 32|256),
+    test_size_of2(ImageFrameSpan = {
+        64: 32 align 8, 32: 24 align 4, 16a1: 20 align 1, 16a2: 20 align 2,
+    }),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ImageFrameSpan {

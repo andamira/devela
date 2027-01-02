@@ -7,7 +7,7 @@
 /// The semantic category of a value word.
 #[doc = crate::_doc_meta!{
     location("data/value", enum ValueKind),
-    test_size_of(ValueKind = 1|8; niche Option),
+    test_size_of2(ValueKind = 1 align 1; niche Option),
 }]
 #[must_use]
 #[repr(u8)]

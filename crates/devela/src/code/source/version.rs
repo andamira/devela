@@ -12,7 +12,9 @@ use ::core::{
 /// A compact three-part semantic version core.
 #[doc = crate::_doc_meta!{
     location("code/source", struct Version),
-    test_size_of(Version = 6|48; niche !Option),
+    test_size_of2(Version = {
+        64: 6 align 2, 32: 6 align 2, 16a1: 6 align 1, 16a2: 6 align 2,
+    }; niche !Option),
 }]
 /// Stores the numeric `major.minor.patch` part of a semantic version.
 ///
@@ -100,10 +102,9 @@ impl Version {
 /// A semantic version with optional borrowed metadata.
 #[doc = crate::_doc_meta!{
     location("code/source", struct VersionFull),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(VersionFull = 24|192; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(VersionFull = 40|320; niche !Option),
+    test_size_of2(VersionFull = {
+        64: 40 align 8, 32: 24 align 4, 16a1: 14 align 1, 16a2: 14 align 2,
+    }; niche !Option),
 }]
 /// Extends [`Version`] with optional pre-release and build metadata.
 ///

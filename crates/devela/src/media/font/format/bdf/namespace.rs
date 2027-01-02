@@ -9,7 +9,7 @@ use crate::{BdfError, Debug, Region2, Version, unwrap};
 /// Glyph Bitmap Distribution Format operations.
 #[doc = crate::_doc_meta!{
     location("media/font", struct Bdf),
-    test_size_of(Bdf = 0),
+    test_size_of2(Bdf = 0 align 1),
 }]
 /// BDF is a line-oriented textual format for one bitmap-font strike.
 ///

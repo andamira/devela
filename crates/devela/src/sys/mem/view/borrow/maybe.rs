@@ -13,14 +13,12 @@ use devela::{Deref, Hash, Hasher, Ordering, Ownership};
 /// A container that may hold either a borrowed or owned value.
 #[doc = crate::_doc_meta!{
     location("sys/mem", enum MaybeOwned),
-    #[cfg(all(not(feature = "alloc"), target_pointer_width = "32"))]
-    test_size_of(MaybeOwned<str> = 8|64; niche Option),
-    #[cfg(all(not(feature = "alloc"), target_pointer_width = "64"))]
-    test_size_of(MaybeOwned<str> = 16|128; niche Option),
-    #[cfg(all(feature = "alloc", target_pointer_width = "32"))]
-    test_size_of(MaybeOwned<str> = 12|96; niche Option),
-    #[cfg(all(feature = "alloc", target_pointer_width = "64"))]
-    test_size_of(MaybeOwned<str> = 24|192; niche Option),
+    #[cfg(not(feature = "alloc"))]
+    test_size_of2(MaybeOwned<str> = {
+        64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche Option),
+    #[cfg(feature = "alloc")]
+    test_size_of2(MaybeOwned<str> = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
 }]
 /// Unlike [`Cow`], this:
 /// - Uses the [`Ownership`] trait for flexible backing types.

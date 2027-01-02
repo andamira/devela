@@ -10,10 +10,9 @@ use crate::{
 /// A lending iterator over a shared slice.
 #[doc = crate::_doc_meta!{
     location("sys/mem/view", struct SliceIter),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(SliceIter<'_, char> = 16|128; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(SliceIter<'_, char> = 32|256; niche Option),
+    test_size_of2(SliceIter<'_, char> = {
+        64: 32 align 8, 32: 16 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche Option),
 }]
 /// Yields elements by reference in index order. Produces `&T` without copying.
 #[derive(Debug)]
@@ -72,10 +71,9 @@ impl<'s, T> IteratorLendingPeek for SliceIter<'s, T> {
 /// A lending iterator over an exclusive slice.
 #[doc = crate::_doc_meta!{
     location("sys/mem/view", struct SliceIterMut),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(SliceIterMut<'_, char> = 16|128),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(SliceIterMut<'_, char> = 32|256),
+    test_size_of2(SliceIterMut<'_, char> = {
+        64: 32 align 8, 32: 16 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }),
 }]
 /// Yields `&mut T` references in index order.
 ///

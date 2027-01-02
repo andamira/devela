@@ -4,7 +4,7 @@ use crate::{_impl_init, Turn};
 /// The relation of a point to a directed planar segment.
 #[doc = crate::_doc_meta!{
     location("geom/space",  enum PointSegmentRelation),
-    test_size_of(PointSegmentRelation = 1|8; niche Option)
+    test_size_of2(PointSegmentRelation = 1 align 1; niche Option),
 }]
 /// The reference segment is directed from its **origin** to its
 /// **destination**.

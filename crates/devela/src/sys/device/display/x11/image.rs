@@ -8,7 +8,7 @@ use crate::{XDisplay, XError, is, slice};
 /// Presentation backing policy for X11 image upload.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", enum XImageMode),
-    test_size_of(XImageMode = 1|8; niche Option),
+    test_size_of2(XImageMode = 1 align 1; niche Option),
 }]
 /// This selects whether image presentation should prefer plain CPU upload,
 /// MIT-SHM upload, or automatically choose the best available path.
@@ -45,7 +45,8 @@ pub(crate) trait XImageStore {
     ) -> Result<(), XError>;
 }
 
-crate::test_size_of!(XImageFormat = 4|32; niche !Option);
+#[cfg(test)]
+crate::test_size_of2!(const XImageFormat = 4 align 1; niche !Option);
 #[doc = crate::_tags!(unix runtime)]
 /// X11 image layout selected for byte-backed pixel upload.
 #[doc = crate::_doc_meta!{
@@ -116,7 +117,8 @@ impl XImageFormat {
     }
 }
 
-crate::test_size_of!(XVisualFormat = 20|160; niche !Option);
+#[cfg(test)]
+crate::test_size_of2!(const XVisualFormat = 20 align 4; niche !Option);
 #[doc = crate::_tags!(unix runtime)]
 /// X11 visual format.
 #[doc = crate::_doc_meta!{

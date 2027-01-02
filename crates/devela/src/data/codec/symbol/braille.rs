@@ -8,7 +8,7 @@ use crate::{Str, charu, is, slice, unwrap, whilst, write_at};
 /// Reversibly maps bytes to Unicode Braille-pattern characters.
 #[doc = crate::_doc_meta!{
     location("data/codec", struct BrailleByte),
-    test_size_of(BrailleByte = 0),
+    test_size_of2(BrailleByte = 0 align 1),
 }]
 ///
 /// Each Braille cell uses 3 UTF-8 bytes.

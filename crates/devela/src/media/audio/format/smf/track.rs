@@ -6,10 +6,9 @@ use crate::{MidiMessage, OptRes, is, whilst};
 /// A timed event in one Standard MIDI File track.
 #[doc = crate::_doc_meta!{
     location("media/audio/format", struct MidiTrackEvent),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(MidiTrackEvent = 24|192; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(MidiTrackEvent = 40|320; niche Option),
+    test_size_of2(MidiTrackEvent = {
+        64: 40 align 8, 32: 24 align 8, 32a4: 24 align 4, 16a1: 18 align 1, 16a2: 18 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct MidiTrackEvent<'a> {
@@ -25,10 +24,9 @@ pub struct MidiTrackEvent<'a> {
 /// The payload of a [`MidiTrackEvent`].
 #[doc = crate::_doc_meta!{
     location("media/audio/format", enum MidiTrackKind),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(MidiTrackKind = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(MidiTrackKind = 24|192; niche Option),
+    test_size_of2(MidiTrackKind = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -57,10 +55,9 @@ impl MidiTrackKind<'_> {
 /// An event cursor with independent tick and running status state.
 #[doc = crate::_doc_meta!{
     location("media/audio/format", struct MidiTrack),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(MidiTrack = 24|192; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(MidiTrack = 40|320; niche Option),
+    test_size_of2(MidiTrack = {
+        64: 40 align 8, 32: 24 align 8, 32a4: 24 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }; niche Option),
 }]
 /// A malformed track yields one error containing the byte offset of the
 /// offending event within the track data. Other tracks remain readable.

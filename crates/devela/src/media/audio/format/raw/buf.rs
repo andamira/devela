@@ -10,14 +10,11 @@ use crate::{AudioChannels, PcmRaw, PcmRawError, PcmSample, PcmSpec};
 /// Raw PCM byte buffer over borrowed or owned storage.
 #[doc = crate::_doc_meta!{
     location("media/audio", struct PcmRawBuf),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(PcmRawBuf_Slice_x32: PcmRawBuf<&[u8]> = 16|128),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(PcmRawBuf_Slice_x64: PcmRawBuf<&[u8]> = 24|192),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(PcmRawBuf_Vec_x32: PcmRawBuf<Vec<u8>> = 20|160),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(PcmRawBuf_Vec_x64: PcmRawBuf<Vec<u8>> = 32|256),
+    test_size_of2(PcmRawBuf<&[u8]> = {
+        64: 24 align 8, 32: 16 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
+    }),
+    #[cfg(feature = "alloc")]
+    test_size_of2(PcmRawBuf<Vec<u8>> = { 64: 32 align 8, 32: 20 align 4 }),
 }]
 /// Raw PCM contains no header and no embedded metadata. The caller must provide
 /// the [`PcmSpec`] that describes the byte stream.

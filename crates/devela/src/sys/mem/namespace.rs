@@ -17,7 +17,7 @@ use ::core::{
 /// Memory-related operations.
 #[doc = crate::_doc_meta!{
     location("sys/mem", struct Mem),
-    test_size_of(Mem = 0),
+    test_size_of2(Mem = 0 align 1),
 }]
 /// See also: [`MemExt`][crate::MemExt], [`MemAligned`][crate::MemAligned]
 /// [`Ptr`][crate::Ptr], [`Slice`][crate::Slice].

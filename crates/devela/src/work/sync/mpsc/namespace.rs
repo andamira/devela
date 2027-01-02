@@ -11,7 +11,7 @@ use std::sync::mpsc::{channel, sync_channel};
 /// Multi-producer, single-consumer channel operations.
 #[doc = crate::_doc_meta!{
     location("work/sync/mpsc", struct Mpsc),
-    test_size_of(Mpsc = 0),
+    test_size_of2(Mpsc = 0 align 1),
 }]
 #[derive(Debug)]
 pub struct Mpsc;

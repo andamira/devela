@@ -75,10 +75,9 @@ where
 /// A borrowed read-only view over a completed backend-neutral UI frame.
 #[doc = crate::_doc_meta! {
     location("ui/frame", struct UiOutputView),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(UiOutputView<u8, &str> = 24|192; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(UiOutputView<u8, &str> = 48|384; niche Option),
+    test_size_of2(UiOutputView<u8, &str> = {
+        64: 48 align 8, 32: 24 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }; niche Option),
 }]
 /// Borrows the frame record streams without taking ownership of their storage.
 ///

@@ -9,7 +9,7 @@ use crate::ConstInit;
 /// The severity of a diagnostic emission.
 #[doc = crate::_doc_meta!{
     location("sys/log", enum DiagLevel),
-    test_size_of(DiagLevel = 1|8; niche Option),
+    test_size_of2(DiagLevel = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Ord, PartialOrd)]
 #[allow(missing_docs)]

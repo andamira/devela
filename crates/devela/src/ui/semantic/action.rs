@@ -8,7 +8,7 @@ crate::enumset! {
     /// Human-facing action exposed by a UI identity.
     #[doc = crate::_doc_meta! {
         location("ui/semantic", enum UiAction),
-        test_size_of(UiAction = 1|8; niche Option),
+        test_size_of2(UiAction = 1 align 1; niche Option),
     }]
     #[must_use]
     pub enum UiAction(
@@ -17,7 +17,9 @@ crate::enumset! {
         /// Set of semantic actions exposed by a UI identity.
         #[doc = crate::_doc_meta! {
             location("ui/semantic", struct UiActions),
-            test_size_of(UiActions = 2|16; niche !Option),
+            test_size_of2(UiActions = {
+                64: 2 align 2, 32: 2 align 2, 16a1: 2 align 1, 16a2: 2 align 2,
+            }; niche !Option),
         }]
         #[must_use]
         #[repr(transparent)]

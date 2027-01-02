@@ -9,16 +9,17 @@
 use crate::{Cmp, ConstInit, FmtNumShape, Sign, is};
 
 // #[cfg(all(target_pointer_width = "16", target_arch = "z80"))]
-// crate::test_size_of!(const FmtNumConf = 7|56; niche Option);
+// crate::test_size_of2!(const FmtNumConf = 7; niche Option);
 
 #[doc = crate::_tags!(fmt num)]
 /// Configuration for numeric formatting.
 #[doc = crate::_doc_meta!{
     location("text/fmt", struct FmtNumConf),
-    #[cfg(all(target_pointer_width = "16", target_arch = "z80"))]
-    test_size_of(FmtNumConf = 7|56; niche Option),
-    #[cfg(any(target_pointer_width = "32", target_pointer_width = "64"))]
-    test_size_of(FmtNumConf = 8|64; niche Option),
+    #[cfg(target_arch = "z80")]
+    test_size_of2(FmtNumConf = { 16: 7 }; niche Option),
+    test_size_of2(FmtNumConf = {
+        64: 8 align 2, 32: 8 align 2, 16a1: 7 align 1, 16a2: 8 align 2,
+    }; niche Option),
 }]
 /// This configuration applies uniformly to integers and floating-point numbers.
 /// Fields that do not apply to a given number type are ignored.
@@ -136,7 +137,7 @@ impl FmtNumConf {
 /// Controls how the sign of a number is formatted.
 #[doc = crate::_doc_meta!{
     location("text/fmt", struct FmtNumSign),
-    test_size_of(FmtNumSign = 1|8; niche Option),
+    test_size_of2(FmtNumSign = 1 align 1; niche Option),
 }]
 ///
 /// This enum specifies whether a sign glyph (`'-'` or `'+'`) is emitted,
@@ -194,7 +195,7 @@ impl FmtNumSign {
 /// Controls how the remaining fractional digits of a number are left out.
 #[doc = crate::_doc_meta!{
     location("text/fmt", enum FmtNumRound),
-    test_size_of(FmtNumRound = 1|8; niche Option),
+    test_size_of2(FmtNumRound = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FmtNumRound {

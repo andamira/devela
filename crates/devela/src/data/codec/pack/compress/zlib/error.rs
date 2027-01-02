@@ -8,7 +8,7 @@ use crate::{_impl_init, DeflateError, impl_trait};
 /// An error from decoding a [`Zlib`][crate::Zlib] stream.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", enum ZlibError),
-    test_size_of(ZlibError = 1|8; niche Option),
+    test_size_of2(ZlibError = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]

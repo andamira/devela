@@ -11,7 +11,7 @@ set! {
     /// [`LinuxTermios`] input flags.
     #[doc = crate::_doc_meta!{
         location("sys/os/linux/io/term", struct LinuxTermiosInputFlags),
-        test_size_of(LinuxTermiosInputFlags = 2|16; niche !Option),
+        test_size_of2(LinuxTermiosInputFlags = 2 align 2; niche !Option),
     }]
     pub struct LinuxTermiosInputFlags(u16) {
         /// Ignore BREAK condition on input.
@@ -80,7 +80,7 @@ set! {
     /// [`LinuxTermios`] output flags.
     #[doc = crate::_doc_meta!{
         location("sys/os/linux/io/term", struct LinuxTermiosOutputFlags),
-        test_size_of(LinuxTermiosOutputFlags = 4|32; niche !Option),
+        test_size_of2(LinuxTermiosOutputFlags = 4 align 4; niche !Option),
     }]
     ///
     /// NOTE: Some constants in this group are masked delay fields,
@@ -215,7 +215,7 @@ set! {
     /// [`LinuxTermios`] control flags.
     #[doc = crate::_doc_meta!{
         location("sys/os/linux/io/term", struct LinuxTermiosControlFlags),
-        test_size_of(LinuxTermiosControlFlags = 2|16; niche !Option),
+        test_size_of2(LinuxTermiosControlFlags = 2 align 2; niche !Option),
     }]
     /// NOTE: `CSIZE`/`CS5`/`CS6`/`CS7`/`CS8` are a masked character-size field,
     /// not independent flags. Prefer [`LinuxTermios::set_char_size`] when changing it.
@@ -276,7 +276,7 @@ set! {
     /// [`LinuxTermios`] local flags.
     #[doc = crate::_doc_meta!{
         location("sys/os/linux/io/term", struct LinuxTermiosLocalFlags),
-        test_size_of(LinuxTermiosLocalFlags = 4|32),
+        test_size_of2(LinuxTermiosLocalFlags = 4 align 4),
     }]
     pub struct LinuxTermiosLocalFlags(u32) {
         /// Enable signals.

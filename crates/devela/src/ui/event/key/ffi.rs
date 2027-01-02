@@ -9,7 +9,9 @@ use crate::{ConstInit, impl_trait, unwrap};
 /// An FFI-safe, versioned representation of [`Key`].
 #[doc = crate::_doc_meta!{
     location("ui/event", struct KeyFfi),
-    test_size_of(KeyFfi = 8|64; niche Option),
+    test_size_of2(KeyFfi = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 ///
 /// Used in [`EventKeyFfi`][crate::EventKeyFfi] and [`WebEventKey`][crate::WebEventKey].

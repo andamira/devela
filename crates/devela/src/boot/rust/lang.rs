@@ -14,6 +14,7 @@ pub(crate) mod prog_ffi_c {
     }
     _reexport! { rust: alloc::ffi,
         location: "lang/prog/ffi/c" => struct CString, tag: _tags!(text),
+        test_size_of2(CString = { 64: 16 align 8, 32: 8 align 4 }; niche Option),
         doc: "An owned, C-compatible, nul-terminated string with no nul bytes in the middle.",
         CString
     }

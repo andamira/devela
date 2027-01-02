@@ -8,8 +8,12 @@ use crate::{MismatchedBounds, MismatchedCapacity, bitwise, is};
 /// A contiguous span of bits in an integer carrier.
 #[doc = crate::_doc_meta!{
     location("num/fin", struct BitSpan),
-    test_size_of(BitSpan<u8> = 16|128; niche !Option),
-    test_size_of(BitSpan<u32> = 20|160; niche !Option),
+    test_size_of2(BitSpan<u8> = {
+        64: 16 align 4, 32: 16 align 4, 16a1: 14 align 1, 16a2: 14 align 2,
+    }; niche !Option),
+    test_size_of2(BitSpan<u32> = {
+        64: 20 align 4, 32: 20 align 4, 16a1: 20 align 1, 16a2: 20 align 2,
+    }; niche !Option),
 }]
 /// Stores the bounds and derived masks for a packed field.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

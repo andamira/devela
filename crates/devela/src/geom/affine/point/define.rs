@@ -8,7 +8,9 @@
 /// A coordinate point in `D`-dimensional affine space.
 #[doc = crate::_doc_meta!{
     location("geom/affine", struct Point),
-    test_size_of(Point<f32, 2> = 8|64; niche !Option),
+    test_size_of2(Point<f32, 2> = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 /// A point represents a position, not a displacement.
 ///
@@ -30,7 +32,9 @@ pub struct Point<T, const D: usize> {
 /// A 2-dimensional affine point.
 #[doc = crate::_doc_meta!{
     location("geom/affine", type Point2),
-    test_size_of(Point2<f32> = 8|64; niche !Option),
+    test_size_of2(Point2<f32> = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 pub type Point2<T> = Point<T, 2>;
 
@@ -38,7 +42,9 @@ pub type Point2<T> = Point<T, 2>;
 /// A 3-dimensional affine point.
 #[doc = crate::_doc_meta!{
     location("geom/affine", type Point3),
-    test_size_of(Point3<f32> = 12|96; niche !Option),
+    test_size_of2(Point3<f32> = {
+        64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }; niche !Option),
 }]
 pub type Point3<T> = Point<T, 3>;
 

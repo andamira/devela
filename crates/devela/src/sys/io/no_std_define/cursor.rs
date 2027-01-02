@@ -32,12 +32,9 @@ impl<S: IoSeek + ?Sized> IoSeek for &mut S {
 /// A cursor position used by [`IoSeek`].
 #[doc = crate::_doc_meta!{
     location("sys/io", enum IoSeekFrom),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(IoSeekFrom = 12|96; niche Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(IoSeekFrom = 16|128; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(IoSeekFrom = 16|128; niche Option),
+    test_size_of2(IoSeekFrom = {
+        64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
+    }; niche Option),
 }]
 #[derive(Copy, PartialEq, Eq, Clone, Debug)]
 pub enum IoSeekFrom {
@@ -63,7 +60,9 @@ pub enum IoSeekFrom {
 /// Wraps an in-memory buffer and provides it with an [`IoSeek`] implementation.
 #[doc = crate::_doc_meta!{
     location("sys/io", struct IoCursor),
-    test_size_of(IoCursor<[u8; 8]> = 16|128; niche !Option),
+    test_size_of2(IoCursor<[u8; 8]> = {
+        64: 16 align 8, 32: 16 align 8, 32a4: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }; niche !Option),
 }]
 /// See <https://doc.rust-lang.org/std/io/struct.Cursor.html>.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]

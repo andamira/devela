@@ -6,7 +6,7 @@
 /// Arch-related functionality.
 #[doc = crate::_doc_meta!{
     location("sys/arch", struct Arch),
-    test_size_of(Arch = 0),
+    test_size_of2(Arch = 0 align 1),
 }]
 /// > If you are on this architecture, here is what the CPU itself can do.
 ///

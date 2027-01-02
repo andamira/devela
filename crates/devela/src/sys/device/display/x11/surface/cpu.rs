@@ -8,8 +8,7 @@ use crate::{Vec, XDisplay, XError, XImageStore, vec_ as vec};
 /// Cpu-backed pixel buffer for X11 image upload.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", struct XCpuBuffer),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(XCpuBuffer = 32|256; niche Option),
+    test_size_of2(XCpuBuffer = { 64: 32 align 8, 32: 20 align 4 }; niche Option),
 }]
 ///
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

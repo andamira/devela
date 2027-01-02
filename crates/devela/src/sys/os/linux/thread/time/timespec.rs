@@ -15,7 +15,9 @@ use crate::TimeDelta;
 /// Represents the kernel's 64-bit [`timespec`]. Time in seconds and nanoseconds.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/thread", struct LinuxTimespec),
-    test_size_of(LinuxTimespec = 16|128; niche !Option),
+    test_size_of2(LinuxTimespec = {
+        64: 16 align 8, 32: 16 align 8, 32a4: 16 align 4,
+    }; niche !Option),
 }]
 ///
 /// It has 64-bit fields on every target, like the kernel's `__kernel_timespec`.

@@ -5,7 +5,7 @@ crate::enumset! {
     /// A browser permission kind.
     #[doc = crate::_doc_meta!{
         location("sys/os/browser/web", enum WebPermission),
-        test_size_of(WebPermission = 1|8; niche Option),
+        test_size_of2(WebPermission = 1 align 1; niche Option),
     }]
     /// - <https://developer.mozilla.org/en-US/docs/Web/API/Permissions_API>
     /// - <https://developer.mozilla.org/en-US/docs/Web/API/Permissions#browser_compatibility>
@@ -17,7 +17,7 @@ crate::enumset! {
         /// A set of browser permission kinds.
         #[doc = crate::_doc_meta!{
             location("sys/os/browser/web", struct WebPermissionSet),
-            test_size_of(WebPermissionSet = 4|32; niche !Option),
+            test_size_of2(WebPermissionSet = 4 align 4; niche !Option),
         }]
         #[must_use]
         pub WebPermissionSet: u32

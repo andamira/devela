@@ -72,10 +72,7 @@ impl Ansi {
 /// An OSC sequence with semicolon-separated fields.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct AnsiOsc),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(AnsiOsc1: AnsiOsc<'_, 1> = 16|128),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(AnsiOsc1: AnsiOsc<'_, 1> = 32|256),
+    test_size_of2(AnsiOsc<'_, 1> = { 64: 32 align 8, 32: 16 align 4 }),
 }]
 #[must_use]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -148,10 +145,7 @@ impl<'a> AnsiOsc<'a, 1> {
 /// A terminal hyperlink using the OSC 8 escape sequence.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct AnsiLink),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(AnsiLink: AnsiLink<'_> = 24|192),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(AnsiLink: AnsiLink<'_> = 48|384),
+    test_size_of2(AnsiLink<'_> = { 64: 48 align 8, 32: 24 align 4 }),
 }]
 ///
 /// Formatting this value emits:

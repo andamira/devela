@@ -11,7 +11,9 @@ use crate::{LayoutReceipt, UiId, UiRect};
 /// Frame-local region that can receive routed interaction.
 #[doc = crate::_doc_meta! {
     location("ui/route", struct HitRegion),
-    test_size_of(HitRegion = 24|192; niche Option),
+    test_size_of2(HitRegion = {
+        64: 24 align 8, 32: 24 align 8, 32a4: 24 align 4, 16a1: 24 align 1, 16a2: 24 align 2,
+    }; niche Option),
 }]
 /// Connects a resolved UI identity with the layout region used for hit testing
 /// and interaction routing.

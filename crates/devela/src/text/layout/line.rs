@@ -9,10 +9,9 @@ use crate::{TextCursor, TextLayout, TextLayoutSpan, TextLayoutStep, TextSymbol, 
 /// Iterates fixed-width inline layout steps over a symbol stream.
 #[doc = crate::_doc_meta!{
     location("text/layout", struct TextLineIter),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(TextLineIter = 24|192),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TextLineIter = 40|320),
+    test_size_of2(TextLineIter = {
+        64: 40 align 8, 32: 24 align 4, 16a1: 15 align 1, 16a2: 16 align 2,
+    }),
 }]
 ///
 /// `TextLineIter` repeatedly applies [`TextLayout::step`] with the same inline

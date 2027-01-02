@@ -23,10 +23,7 @@ const QUERY_ALL: &[u8] = b"\x1b[?1000$p\x1b[?1002$p\x1b[?1003$p\x1b[?1006$p\x1b[
 /// Probes the capabilities of a terminal, without doing any I/O.
 #[doc = crate::_doc_meta!{
     location("sys/os/term", struct TermProbe),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(TermProbe = 144|1152; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TermProbe = 152|1216; niche Option),
+    test_size_of2(TermProbe = { 64: 152 align 8, 32: 144 align 4 }; niche Option),
 }]
 /// The host does the transport, over any backend or byte stream:
 /// 1. write the [`query`][Self::query] bytes to the terminal,

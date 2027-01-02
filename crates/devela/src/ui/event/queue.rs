@@ -11,18 +11,12 @@ use crate::{BufferRingU8, ConstInit, Event, MismatchedCapacity};
 /// A fixed-capacity FIFO queue for [`Event`].
 #[doc = crate::_doc_meta!{
     location("ui/event", struct EventQueue),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(EventQueue<1> = 64|512; niche Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(EventQueue<1> = 72|576; niche Option),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(EventQueue<4> = 244|1952; niche Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(EventQueue<4> = 264|2112; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(EventQueue<1> = 72|576; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(EventQueue<4> = 264|2112; niche Option),
+    test_size_of2(EventQueue<1> = {
+        64: 72 align 8, 32: 72 align 8, 32a4: 64 align 4, 16a1: 58 align 1, 16a2: 60 align 2,
+    }; niche Option),
+    test_size_of2(EventQueue<4> = {
+        64: 264 align 8, 32: 264 align 8, 32a4: 244 align 4, 16a1: 226 align 1, 16a2: 234 align 2,
+    }; niche Option),
 }]
 /// Stores normalized events produced by a backend before they are consumed
 /// by an application, UI, terminal, or runtime loop.

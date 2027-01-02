@@ -8,7 +8,7 @@ use crate::c_int;
 /// How a child process ended, stopped or continued.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/process", struct LinuxProcessStatus),
-    test_size_of(LinuxProcessStatus = 4|32; niche !Option),
+    test_size_of2(LinuxProcessStatus = 4 align 4; niche !Option),
 }]
 ///
 /// It decodes the status written by [`wait4`].

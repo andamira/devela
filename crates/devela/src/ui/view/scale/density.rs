@@ -11,7 +11,9 @@ use crate::{Cmp, Lunit, RegionS2, UiNum, UiRect, unwrap};
 /// Physical output pixels per logical UI pixel.
 #[doc = crate::_doc_meta! {
     location("ui/view/scale", struct UiDensity),
-    test_size_of(UiDensity = 8; niche Option),
+    test_size_of2(UiDensity = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche Option),
 }]
 #[must_use]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -12,7 +12,7 @@ use crate::{Linux, LinuxFd, LinuxResult};
 /// An owned Linux anonymous pipe.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io", struct LinuxPipe),
-    test_size_of(LinuxPipe = 8|64; niche !Option),
+    test_size_of2(LinuxPipe = 8 align 4; niche !Option),
 }]
 #[must_use]
 #[derive(Debug)]
@@ -52,7 +52,7 @@ impl LinuxPipe {
 /// Flags used when creating a Linux pipe.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io", struct LinuxPipeFlags),
-    test_size_of(LinuxPipeFlags = 4|32; niche !Option),
+    test_size_of2(LinuxPipeFlags = 4 align 4; niche !Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct LinuxPipeFlags {

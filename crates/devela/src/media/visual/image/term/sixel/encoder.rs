@@ -12,14 +12,8 @@ use crate::{SixelChar, SixelColor, SixelPalette};
 /// Encoder for Sixel graphics with fixed buffer output
 #[doc = crate::_doc_meta!{
     location("media/visual/image/term", struct SixelEncoder),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(SixelEncoder<0> = 4|32; niche !Option),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(SixelEncoder<255> = 1024|8192; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(SixelEncoder<0> = 8|64; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(SixelEncoder<255> = 1032|8256; niche Option),
+    test_size_of2(SixelEncoder<0> = { 64: 8 align 8, 32: 4 align 4 }; niche !Option),
+    test_size_of2(SixelEncoder<255> = { 64: 1032 align 8, 32: 1024 align 4 }; niche Option),
 }]
 /// # Features
 /// Enabling the `unsafe_sync` and `__dbg` features defines

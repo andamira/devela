@@ -8,7 +8,9 @@ use crate::{TomlKey, TomlStr};
 /// One piece of a TOML document, in the order it's written.
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", enum TomlEvent),
-    test_size_of2(TomlEvent = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
+    test_size_of2(TomlEvent = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 /// A key is followed by its value: a [`Value`][Self::Value],
 /// an array, or an inline table.
@@ -44,7 +46,9 @@ pub enum TomlEvent<'a> {
 /// A TOML value that isn't an array or a table.
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", enum TomlScalar),
-    test_size_of2(TomlScalar = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
+    test_size_of2(TomlScalar = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 /// Except for booleans, it holds the text as written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

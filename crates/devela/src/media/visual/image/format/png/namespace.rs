@@ -12,7 +12,7 @@ use crate::{Extent2, ImageFrameInfo, ImageInfo, ImageResult, RasterFormat, is, u
 /// Encoding and decoding for <abbr title="Portable Network Graphics">PNG</abbr> images.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/format", struct Png),
-    test_size_of(Png = 0),
+    test_size_of2(Png = 0 align 1),
 }]
 /// The methods work on caller-provided storage, without allocating,
 /// and all of them are `const`.

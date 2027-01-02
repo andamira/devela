@@ -43,7 +43,7 @@ pub use ch· as ch;
 /// A 7-bit [Unicode scalar][scalar], limited to [basic latin][0w] subset (ASCII).
 #[doc = crate::_doc_meta!{
     location("text/unicode/scalar", struct char7),
-    test_size_of(char7 = 1|8; niche Option)
+    test_size_of2(char7 = 1 align 1; niche Option),
 }]
 /// `Option<char7>` is the same size as `char7` or `char8` (1 byte).
 ///
@@ -61,7 +61,7 @@ pub struct char7(pub(super) NonMaxU8);
 /// and [latin-1][1w] subsets.
 #[doc = crate::_doc_meta!{
     location("text/unicode/scalar", struct char8),
-    test_size_of(char8 = 1|8; niche !Option)
+    test_size_of2(char8 = 1 align 1; niche !Option),
 }]
 /// `Option<char8>` is the same size as `char16` or `Option<char16>` (2 bytes),
 /// because each possible value is a valid Unicode scalar.
@@ -81,7 +81,9 @@ pub struct char8(pub(crate) u8);
 /// [Basic Multilingual Plane][0w] subset.
 #[doc = crate::_doc_meta!{
     location("text/unicode/scalar", struct char16),
-    test_size_of(char16 = 2|16; niche Option)
+    test_size_of2(char16 = {
+        64: 2 align 2, 32: 2 align 2, 16a1: 2 align 1, 16a2: 2 align 2,
+    }; niche Option),
 }]
 /// It can represent every scalar from the [Basic Multilingual Plane][0w] (BMP),
 /// the first and most important plane in the Unicode standard (also known as
@@ -102,7 +104,9 @@ pub struct char16(pub(super) NonSurrogateU16);
 /// A 32-bit [Unicode scalar][scalar], with UTF-8 representation.
 #[doc = crate::_doc_meta!{
     location("text/unicode/scalar", struct charu),
-    test_size_of(charu = 4|32; niche !Option),
+    test_size_of2(charu = {
+        64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche !Option),
 }]
 /// It stores the UTF-8 bytes in big-endian order, similarly as a [`str`].
 ///
@@ -120,7 +124,9 @@ pub struct charu(pub(super) NonNiche<u32>);
 /// and niche-memory optimization.
 #[doc = crate::_doc_meta!{
     location("text/unicode/scalar", struct charu_niche),
-    test_size_of(charu_niche = 4; niche Option),
+    test_size_of2(charu_niche = {
+        64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche Option),
 }]
 /// It stores the UTF-8 bytes in big-endian order, similarly as a [`str`].
 ///

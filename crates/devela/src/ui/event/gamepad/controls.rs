@@ -9,7 +9,7 @@ use crate::{DeviceId, Event, EventKind, EventTarget, EventTimestamp};
 /// A physical control on a mapped gamepad.
 #[doc = crate::_doc_meta!{
     location("ui/event", enum GamepadButton),
-    test_size_of(GamepadButton = 1|8; niche Option),
+    test_size_of2(GamepadButton = 1 align 1; niche Option),
 }]
 /// Face buttons use positions so printed labels and confirm/cancel bindings
 /// can vary independently. Stick buttons represent clicks.
@@ -31,7 +31,7 @@ pub enum GamepadButton {
 /// A centered stick axis. Positive motion is rightward or downward.
 #[doc = crate::_doc_meta!{
     location("ui/event", enum GamepadAxis),
-    test_size_of(GamepadAxis = 1|8; niche Option),
+    test_size_of2(GamepadAxis = 1 align 1; niche Option),
 }]
 #[repr(u8)]
 #[non_exhaustive]
@@ -45,7 +45,9 @@ pub enum GamepadAxis {
 /// A mapped gamepad change, routed through [`EventTarget::Device`].
 #[doc = crate::_doc_meta!{
     location("ui/event", enum EventGamepad),
-    test_size_of(EventGamepad = 4|32; niche Option),
+    test_size_of2(EventGamepad = {
+        64: 4 align 2, 32: 4 align 2, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche Option),
 }]
 /// Pressure and digital edges are independent. A trigger can produce pressure
 /// alone. Apply thresholds, dead zones and action bindings at the consumer.

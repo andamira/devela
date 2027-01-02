@@ -9,9 +9,9 @@ use crate::{ExitStatus, impl_trait};
 #[doc = crate::_doc_meta!{
     location("work/exec/process", struct ExitStatusError),
     #[cfg(not(target_arch = "wasm32"))]
-    test_size_of(ExitStatusError = 4|32; niche !Option),
+    test_size_of2(ExitStatusError = 4 align 4; niche !Option),
     #[cfg(target_arch = "wasm32")]
-    test_size_of(ExitStatusError = 0; niche !Option),
+    test_size_of2(ExitStatusError = 0 align 1; niche !Option),
 }]
 /// This type is a stable placeholder for the unstable standard library's
 /// [`ExitStatusError`](https://doc.rust-lang.org/std/process/struct.ExitStatusError.html)

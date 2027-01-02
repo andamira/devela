@@ -8,10 +8,9 @@ use crate::{BinTag4, OptRes, Riff, RiffError, is, slice};
 /// A borrowed RIFF chunk.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", struct RiffChunk),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(RiffChunk = 20|160; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(RiffChunk = 32|256; niche Option),
+    test_size_of2(RiffChunk = {
+        64: 32 align 8, 32: 20 align 4, 16a1: 14 align 1, 16a2: 14 align 2,
+    }; niche Option),
 }]
 /// This is a view into an existing byte slice. The chunk owns no data and does
 /// not interpret its payload unless asked for container-specific information
@@ -86,10 +85,9 @@ impl<'a> RiffChunk<'a> {
 /// An iterator over borrowed RIFF chunks.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", struct RiffChunkIter),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(RiffChunkIter = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(RiffChunkIter = 24|192; niche Option),
+    test_size_of2(RiffChunkIter = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RiffChunkIter<'a> {

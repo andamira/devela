@@ -8,7 +8,7 @@ use crate::{ConstInit, MidiMessage, is};
 /// One step of a MIDI 1.0 System Exclusive transfer.
 #[doc = crate::_doc_meta!{
     location("sys/device/midi", enum MidiSysEx),
-    test_size_of(MidiSysEx = 2|16; niche Option),
+    test_size_of2(MidiSysEx = 2 align 1; niche Option),
 }]
 /// Process payload bytes as they arrive. Only [`End`][Self::End] confirms
 /// an explicit end of exclusive. Discard unfinished data on a decoder reset.
@@ -28,7 +28,7 @@ pub enum MidiSysEx {
 /// Decodes messages from a MIDI 1.0 byte stream.
 #[doc = crate::_doc_meta!{
     location("sys/device/midi", struct MidiDecoder),
-    test_size_of(MidiDecoder = 2|16; niche !Option),
+    test_size_of2(MidiDecoder = 2 align 1; niche !Option),
 }]
 /// Keep one decoder per independent stream, including across reads.
 /// Channel messages may omit a repeated status. Real-time messages are

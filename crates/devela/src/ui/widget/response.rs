@@ -12,7 +12,7 @@ crate::set! {
     /// Interaction response flags produced by a UI item.
     #[doc = crate::_doc_meta! {
         location("ui/widget", struct UiResponseFlags),
-        test_size_of(UiResponseFlags = 1|8; niche !Option),
+        test_size_of2(UiResponseFlags = 1 align 1; niche !Option),
     }]
     #[must_use]
     #[repr(transparent)]
@@ -38,12 +38,9 @@ crate::set! {
 /// Interaction result for a UI item.
 #[doc = crate::_doc_meta! {
     location("ui/widget", struct UiResponse),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(UiResponse = 12|96; niche Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(UiResponse = 16|128; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(UiResponse = 16|128; niche Option),
+    test_size_of2(UiResponse = {
+        64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
+    }; niche Option),
 }]
 /// Captures what happened to one UI identity during the current frame,
 /// such as focus, activation, or value changes.

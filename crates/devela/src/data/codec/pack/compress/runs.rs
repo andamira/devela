@@ -8,10 +8,9 @@ use crate::is;
 /// Consecutive runs as (nonzero length, byte), split at 255.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", struct ByteRuns),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(ByteRuns = 8|64; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(ByteRuns = 16|128; niche Option),
+    test_size_of2(ByteRuns = {
+        64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche Option),
 }]
 /// Iteration is allocation-free. The caller chooses how to store each run.
 #[derive(Clone, Debug)]

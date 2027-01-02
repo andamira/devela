@@ -6,7 +6,7 @@ use crate::{Mem, charu, impl_trait};
 #[doc = crate::_doc_meta!{
     location("text/unicode/grapheme", enum GraphemePropCb),
     vendor("grapheme_machine"),
-    test_size_of(GraphemePropCb = 1|8; niche Option),
+    test_size_of2(GraphemePropCb = 1 align 1; niche Option),
 }]
 /// Used by the grapheme boundary detection algorithm to determine where
 /// grapheme cluster boundaries occur in text.
@@ -85,7 +85,7 @@ impl GraphemePropCb {
 #[doc = crate::_doc_meta!{
     location("text/unicode/grapheme", enum GraphemePropInCb),
     vendor("grapheme_machine"),
-    test_size_of(GraphemePropInCb = 1|8; niche Option),
+    test_size_of2(GraphemePropInCb = 1 align 1; niche Option),
 }]
 /// Used by grapheme boundary rule [GB9c](https://www.unicode.org/reports/tr29/#GB9c)
 /// to avoid inappropriate breaks in conjunct sequences.
@@ -126,7 +126,7 @@ impl GraphemePropInCb {
 #[doc = crate::_doc_meta!{
     location("text/unicode/grapheme", struct GraphemeProps),
     vendor("grapheme_machine"),
-    test_size_of(GraphemeProps = 1|8; niche !Option),
+    test_size_of2(GraphemeProps = 1 align 1; niche !Option),
 }]
 /// Packed representation of both [`GraphemePropCb`] and [`GraphemePropInCb`]
 /// properties used by Unicode grapheme cluster [boundary rules].

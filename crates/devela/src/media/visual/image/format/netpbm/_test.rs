@@ -224,7 +224,7 @@ fn decode_rejects_u16_samples_for_u8_output() {
 fn longer_buffers() {
     for pnm in [&b"P2 2 1 255 7 9"[..], b"P5 2 1 255 \x07\x09"] {
         let mut out = [1; 4];
-        Pnm::decode_u8(pnm, &mut out).expect("PNM decoded");
+        let _ = Pnm::decode_u8(pnm, &mut out).expect("PNM decoded");
         assert_eq![out, [7, 9, 1, 1]];
     }
 }

@@ -10,7 +10,9 @@ _impl_init![Self::Global => EventTarget];
 /// Identifies what an [`Event`][crate::Event] is conceptually directed to.
 #[doc = crate::_doc_meta!{
     location("ui/event", enum EventTarget),
-    test_size_of(EventTarget = 8|64; niche Option),
+    test_size_of2(EventTarget = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 /// - Some backends (X11, Wayland, Win32, macOS) generate window–scoped events.
 ///   These are represented as [`EventTarget::Window`], carrying a window

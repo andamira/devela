@@ -9,10 +9,9 @@
 /// One-line editable text state over caller-chosen storage.
 #[doc = crate::_doc_meta!{
     location("ui/text", struct TextInput),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(TextInput<&mut [u8]> = 28|224; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TextInput<&mut [u8]> = 56|448; niche Option),
+    test_size_of2(TextInput<&mut [u8]> = {
+        64: 56 align 8, 32: 28 align 4, 16a1: 12 align 1, 16a2: 14 align 2,
+    }; niche Option),
 }]
 /// The storage type determines ownership:
 /// - `TextInput<[u8; N]>` owns inline storage.
@@ -30,10 +29,9 @@ pub struct TextInput<B> {
 /// Configuration for [`TextInput`].
 #[doc = crate::_doc_meta!{
     location("ui/text", struct TextInputConfig),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(TextInputConfig = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TextInputConfig = 24|192; niche Option),
+    test_size_of2(TextInputConfig = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 4 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TextInputConfig {
@@ -54,7 +52,9 @@ impl TextInputConfig {
 /// Editing command consumed by [`TextInput`].
 #[doc = crate::_doc_meta!{
     location("ui/text", enum TextInputAction),
-    test_size_of(TextInputAction = 4|32; niche Option),
+    test_size_of2(TextInputAction = {
+        64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextInputAction {
@@ -93,7 +93,7 @@ pub enum TextInputAction {
 /// Result of applying a [`TextInputAction`].
 #[doc = crate::_doc_meta!{
     location("ui/text", enum TextInputOutcome),
-    test_size_of(TextInputOutcome = 1|8; niche Option),
+    test_size_of2(TextInputOutcome = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextInputOutcome {
@@ -117,7 +117,7 @@ pub enum TextInputOutcome {
 /// Reason why an action was rejected.
 #[doc = crate::_doc_meta!{
     location("ui/text", enum TextInputReject),
-    test_size_of(TextInputReject = 1|8; niche Option),
+    test_size_of2(TextInputReject = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextInputReject {
@@ -135,10 +135,9 @@ pub enum TextInputReject {
 /// Borrowed view of a text input.
 #[doc = crate::_doc_meta!{
     location("ui/text", struct TextInputView),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(TextInputView = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TextInputView = 24|192; niche Option),
+    test_size_of2(TextInputView = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TextInputView<'a> {

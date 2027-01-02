@@ -8,14 +8,8 @@ use crate::{NotEnoughSpace, SixelColor};
 /// Palette of Sixel colors with fixed capacity.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/term", struct SixelPalette),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(SixelPalette<0> = 4|32; niche !Option),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(SixelPalette<255> = 1024|8192; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(SixelPalette<0> = 8|64; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(SixelPalette<255> = 1032|8256; niche Option),
+    test_size_of2(SixelPalette<0> = { 64: 8 align 8, 32: 4 align 4 }; niche !Option),
+    test_size_of2(SixelPalette<255> = { 64: 1032 align 8, 32: 1024 align 4 }; niche Option),
 }]
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct SixelPalette<const CAP: usize> {
@@ -182,10 +176,7 @@ impl<const CAP: usize> SixelPalette<CAP> {
 /// An iterator over [`SixelPalette`] colors.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/term"),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(SixelPaletteIter<'_, 255> = 8|64; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(SixelPaletteIter<'_, 255> = 16|128; niche Option),
+    test_size_of2(SixelPaletteIter<'_, 255> = { 64: 16 align 8, 32: 8 align 4 }; niche Option),
 }]
 #[derive(Debug)]
 pub struct SixelPaletteIter<'a, const CAP: usize> {

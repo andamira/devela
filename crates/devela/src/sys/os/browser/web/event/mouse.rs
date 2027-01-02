@@ -11,7 +11,9 @@ use crate::{impl_trait, is};
 /// A web API Mouse Event.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", struct WebEventMouse),
-    test_size_of(WebEventMouse = 32|256; niche Option),
+    test_size_of2(WebEventMouse = {
+        64: 32 align 8, 32: 32 align 8, 32a4: 32 align 4,
+    }; niche Option),
 }]
 ///
 /// Represents a JavaScript mouse event containing relevant properties.

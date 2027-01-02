@@ -6,7 +6,7 @@
 /// Control returned by a runtime step.
 #[doc = crate::_doc_meta!{
     location("run/cycle", enum RunControl),
-    test_size_of(RunControl = 1|8; niche Option),
+    test_size_of2(RunControl = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum RunControl {
@@ -20,7 +20,7 @@ pub enum RunControl {
 /// High-level phases of a running system.
 #[doc = crate::_doc_meta!{
     location("run/cycle", enum RunPhase),
-    test_size_of(RunPhase = 1|8; niche Option),
+    test_size_of2(RunPhase = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum RunPhase {
@@ -47,7 +47,7 @@ impl RunPhase {
 /// Manages run phases and guards phase transitions.
 #[doc = crate::_doc_meta!{
     location("run/cycle", struct RunCycle),
-    test_size_of(RunCycle = 1|8; niche Option),
+    test_size_of2(RunCycle = 1 align 1; niche Option),
 }]
 /// `RunCycle` tracks the high-level lifecycle of a running system.
 ///

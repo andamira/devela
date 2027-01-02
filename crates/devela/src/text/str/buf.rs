@@ -10,10 +10,9 @@ use crate::{InvalidText, MismatchedCapacity, NotEnoughSpace};
 /// A borrowed UTF-8 string buffer over caller-provided bytes.
 #[doc = crate::_doc_meta!{
     location("text/str", struct StrBuf),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(StrBuf = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(StrBuf = 24|192; niche Option),
+    test_size_of2(StrBuf = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 /// It stores a valid UTF-8 prefix inside a mutable byte slice,
 /// leaving the remaining bytes as spare capacity.

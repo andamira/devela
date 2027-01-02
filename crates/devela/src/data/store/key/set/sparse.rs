@@ -12,7 +12,7 @@ pub(crate) type SparseSetResult<T> = Result<T, SparseSetError>;
 /// Sparse-set operation error.
 #[doc = crate::_doc_meta!{
     location("data/store/key/set", enum SparseSetError),
-    test_size_of(SparseSetError = 1|8; niche Option),
+    test_size_of2(SparseSetError = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SparseSetError {
@@ -33,10 +33,9 @@ pub enum SparseSetError {
 /// A sparse integer set with constant-time insertion, removal, lookup and clearing.
 #[doc = crate::_doc_meta!{
     location("data/store/key/set", struct SparseSetArray),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(SparseSetArray<8, 8> = 68|544; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(SparseSetArray<8, 8> = 136|1088; niche !Option),
+    test_size_of2(SparseSetArray<8, 8> = {
+        64: 136 align 8, 32: 68 align 4, 16a1: 34 align 1, 16a2: 34 align 2,
+    }; niche !Option),
 }]
 /// Values are `usize`s in the range `0..SPARSE`.
 ///

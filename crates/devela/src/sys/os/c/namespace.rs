@@ -12,7 +12,7 @@ use {
 /// Raw C/POSIX system interfaces exposed through the platform's libc.
 #[doc = crate::_doc_meta!{
     location("sys/os", struct Libc),
-    test_size_of(Libc = 0),
+    test_size_of2(Libc = 0 align 1),
 }]
 /// Thin, unsafe bindings that provide direct access to C ABI functions
 /// for memory mapping, shared memory, file descriptors, and other

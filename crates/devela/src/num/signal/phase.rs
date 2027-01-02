@@ -9,7 +9,9 @@ use crate::SignalNext;
 #[repr(transparent)]
 #[doc = crate::_doc_meta!{
     location("num/signal", struct Phase),
-    test_size_of(Phase = 4|32; niche !Option),
+    test_size_of2(Phase = {
+        64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche !Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Phase(pub u32);
@@ -46,7 +48,9 @@ impl Phase {
 /// A wrapping phase increment.
 #[doc = crate::_doc_meta!{
     location("num/signal", struct PhaseStep),
-    test_size_of(PhaseStep = 4|32; niche !Option),
+    test_size_of2(PhaseStep = {
+        64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche !Option),
 }]
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -70,7 +74,9 @@ impl PhaseStep {
 /// A stateful phase accumulator.
 #[doc = crate::_doc_meta!{
     location("num/signal", struct PhaseAccum),
-    test_size_of(PhaseAccum = 8|64; niche !Option),
+    test_size_of2(PhaseAccum = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PhaseAccum {

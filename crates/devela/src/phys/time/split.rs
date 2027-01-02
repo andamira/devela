@@ -45,12 +45,9 @@ pub struct TimeSplit<Y, MO, D, H, M, S, MS, US, NS> {
 /// A time split from years to nanoseconds, normalized *(152b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitNorm),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(TimeSplitNorm = 20|160; niche !Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(TimeSplitNorm = 24|192; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TimeSplitNorm = 24|192; niche !Option),
+    test_size_of2(TimeSplitNorm = {
+        64: 24 align 8, 32: 24 align 8, 32a4: 20 align 4, 16a1: 19 align 1, 16a2: 20 align 2,
+    }; niche !Option),
 }]
 pub type TimeSplitNorm = TimeSplit<u64, u8, u8, u8, u8, u8, u16, u16, u16>;
 
@@ -64,12 +61,9 @@ pub type TimeSplitYearDay<Y, MO, D> = TimeSplit<Y, MO, D, (), (), (), (), (), ()
 /// A time split from years to days, normalized *(80b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitYearDayNorm),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(TimeSplitYearDayNorm = 12|96; niche !Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(TimeSplitYearDayNorm = 16|128; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TimeSplitYearDayNorm = 16|128; niche !Option),
+    test_size_of2(TimeSplitYearDayNorm = {
+        64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
+    }; niche !Option),
 }]
 pub type TimeSplitYearDayNorm = TimeSplit<u64, u8, u8, (), (), (), (), (), ()>;
 
@@ -83,10 +77,9 @@ pub type TimeSplitYearSec<Y, MO, D, H, M, S> = TimeSplit<Y, MO, D, H, M, S, (), 
 /// A time split from years to seconds, normalized *(104b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitYearSecNorm),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(TimeSplitYearSecNorm = 16|128; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TimeSplitYearSecNorm = 16|128; niche !Option),
+    test_size_of2(TimeSplitYearSecNorm = {
+        64: 16 align 8, 32: 16 align 8, 32a4: 16 align 4, 16a1: 13 align 1, 16a2: 14 align 2,
+    }; niche !Option),
 }]
 pub type TimeSplitYearSecNorm = TimeSplit<u64, u8, u8, u8, u8, u8, (), (), ()>;
 
@@ -100,12 +93,9 @@ pub type TimeSplitHourSec<H, M, S> = TimeSplit<(), (), (), H, M, S, (), (), ()>;
 /// A time split from hours to seconds, normalized *(80b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitHourSecNorm),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(TimeSplitHourSecNorm = 12|96; niche !Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(TimeSplitHourSecNorm = 16|128; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TimeSplitHourSecNorm = 16|128; niche !Option),
+    test_size_of2(TimeSplitHourSecNorm = {
+        64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
+    }; niche !Option),
 }]
 pub type TimeSplitHourSecNorm = TimeSplit<(), (), (), u64, u8, u8, (), (), ()>;
 
@@ -119,7 +109,9 @@ pub type TimeSplitHourNano<H, M, S, MS, US, NS> = TimeSplit<(), (), (), H, M, S,
 /// A time split from hours to nanoseconds, normalized *(128b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitHourNano),
-    test_size_of(TimeSplitHourNanoNorm = 16|128; niche !Option),
+    test_size_of2(TimeSplitHourNanoNorm = {
+        64: 16 align 8, 32: 16 align 8, 32a4: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }; niche !Option),
 }]
 pub type TimeSplitHourNanoNorm = TimeSplit<(), (), (), u64, u8, u8, u16, u16, u16>;
 
@@ -133,7 +125,9 @@ pub type TimeSplitMilliNano<MS, US, NS> = TimeSplit<(), (), (), (), (), (), MS, 
 /// A time split from milliseconds to nanoseconds, normalized *(48b payload)*.
 #[doc = crate::_doc_meta!{
     location("phys/time", type TimeSplitMilliNanoNorm),
-    test_size_of(TimeSplitMilliNanoNorm = 6|48; niche !Option),
+    test_size_of2(TimeSplitMilliNanoNorm = {
+        64: 6 align 2, 32: 6 align 2, 16a1: 6 align 1, 16a2: 6 align 2,
+    }; niche !Option),
 }]
 pub type TimeSplitMilliNanoNorm = TimeSplit<(), (), (), (), (), (), u16, u16, u16>;
 

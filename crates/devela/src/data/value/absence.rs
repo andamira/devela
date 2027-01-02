@@ -6,6 +6,6 @@
 /// Represents the absence of some data.
 #[doc = crate::_doc_meta!{
     location("data/value", type NoData),
-    test_size_of(NoData = 0),
+    test_size_of2(NoData = 0 align 1),
 }]
 pub type NoData = ();

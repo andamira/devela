@@ -8,10 +8,9 @@ use crate::{Boundary1d, Cmp, ConstInit, is};
 /// Numeric digit grouping configuration.
 #[doc = crate::_doc_meta!{
     location("text/fmt", struct FmtNumGroup),
-    #[cfg(target_pointer_width = "16")]
-    test_size_of(FmtNumGroup = 10|80; niche Option),
-    #[cfg(any(target_pointer_width = "32", target_pointer_width = "64"))]
-    test_size_of(FmtNumGroup = 12|96; niche Option),
+    test_size_of2(FmtNumGroup = {
+        64: 12 align 4, 32: 12 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
+    }; niche Option),
 }]
 /// This type controls structural digit grouping for formatted numbers,
 /// such as thousands separators, without performing layout or localization.

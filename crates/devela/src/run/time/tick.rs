@@ -8,7 +8,9 @@ use crate::Ordering;
 /// A deterministic logical execution-time counter.
 #[doc = crate::_doc_meta!{
     location("run/time", struct RuntimeTick),
-    test_size_of(RuntimeTick = 8|64; niche !Option),
+    test_size_of2(RuntimeTick = {
+        64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 /// `RuntimeTick` represents execution time as an explicitly advanced,
 /// monotonically increasing tick count.

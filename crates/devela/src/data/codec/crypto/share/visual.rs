@@ -8,7 +8,7 @@ use crate::{Pcg32, Rand, RandTry, is, unwrap, whilst};
 /// Naor–Shamir visual secret sharing, selected by threshold `K` and share count `N`.
 #[doc = crate::_doc_meta!{
     location("data/codec/crypto", struct ShareVisual),
-    test_size_of(ShareVisual<2, 2> = 0),
+    test_size_of2(ShareVisual<2, 2> = 0 align 1),
 }]
 /// A `(K, N)` scheme splits each pixel of a black-and-white secret into `N` shares.
 /// Stacking any `K` of them reveals the pixel,

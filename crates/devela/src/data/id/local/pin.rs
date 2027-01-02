@@ -10,10 +10,9 @@ use crate::Pin;
 #[doc = crate::_doc_meta!{
     location("data/id/local", struct IdPin),
     vendor("object-id"),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(IdPin = 4|32; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(IdPin = 8|64; niche Option),
+    test_size_of2(IdPin = {
+        64: 8 align 8, 32: 4 align 4, 16a1: 2 align 1, 16a2: 2 align 2,
+    }; niche Option),
 }]
 /// `IdPin` generates a unique ID by pinning a value on the stack,
 /// ensuring that the ID is based on the stack memory address

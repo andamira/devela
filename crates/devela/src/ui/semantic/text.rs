@@ -8,10 +8,9 @@ use crate::UiId;
 /// Human-readable text associated with a UI identity.
 #[doc = crate::_doc_meta! {
     location("ui/semantic", struct UiText),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(UiText = 24|192; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(UiText = 40|320; niche Option),
+    test_size_of2(UiText = {
+        64: 40 align 8, 32: 24 align 8, 32a4: 24 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }; niche Option),
 }]
 #[must_use]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

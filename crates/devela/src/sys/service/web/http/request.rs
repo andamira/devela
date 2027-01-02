@@ -9,10 +9,7 @@ use crate::{HttpError, HttpMethod, HttpStatus, HttpVersion, TextScanner};
 /// Borrowed HTTP request line.
 #[doc = crate::_doc_meta!{
     location("sys/net/web/http", struct HttpRequestLine),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(HttpRequestLine = 24|192; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(HttpRequestLine = 48|384; niche Option),
+    test_size_of2(HttpRequestLine = { 64: 48 align 8, 32: 24 align 4 }; niche Option),
 }]
 /// Represents `METHOD SP request-target SP HTTP-version`.
 ///

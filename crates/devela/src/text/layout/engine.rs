@@ -10,7 +10,7 @@ use crate::{TextLineIter, TextSymbol, TextUnit};
 /// Text layout engine configuration.
 #[doc = crate::_doc_meta!{
     location("text/layout", struct TextLayout),
-    test_size_of(TextLayout = 0),
+    test_size_of2(TextLayout = 0 align 1),
 }]
 /// `TextLayout` performs one-dimensional layout negotiation between a
 /// symbol stream and an available inline extent. It holds layout policies

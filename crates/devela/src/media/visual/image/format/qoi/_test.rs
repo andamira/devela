@@ -126,6 +126,6 @@ fn decode_to_rgba8() {
     let (mut image, mut out) = ([0; 64], [0; 8]);
     let len = Qoi::encode_rgb8(&[1, 2, 3, 4, 5, 6], 2, 1, &mut image).unwrap();
     assert_eq![Qoi::decode_rgba8_buffer_len(&image[..len]), Ok(8)];
-    Qoi::decode_rgba8(&image[..len], &mut out).unwrap();
+    let _ = Qoi::decode_rgba8(&image[..len], &mut out).unwrap();
     assert_eq![out, [1, 2, 3, 255, 4, 5, 6, 255]];
 }

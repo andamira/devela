@@ -8,7 +8,7 @@ use crate::{CStr, PcmSpec, PulseConfig, PulseWireCapture, PulseWireError, PulseW
 /// PulseAudio playback and capture without its library, also served by PipeWire.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio/pulse", struct PulseWire),
-    test_size_of(PulseWire = 0),
+    test_size_of2(PulseWire = 0 align 1),
 }]
 /// It connects to the Unix socket of the server: the one of `PULSE_SERVER`,
 /// or else the one of the user session. It reads the environment that the process

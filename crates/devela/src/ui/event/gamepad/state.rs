@@ -13,7 +13,9 @@ const _: () = assert!(BUTTONS <= u32::BITS as usize);
 /// The latest known controls of one mapped gamepad.
 #[doc = crate::_doc_meta!{
     location("ui/event", struct GamepadState),
-    test_size_of(GamepadState = 48|384; niche !Option),
+    test_size_of2(GamepadState = {
+        64: 48 align 4, 32: 48 align 4, 16a1: 46 align 1, 16a2: 46 align 2,
+    }; niche !Option),
 }]
 /// Route each device's [changes][EventGamepad] to its own state in order.
 /// Unobserved controls start at rest. Connection status and device identity

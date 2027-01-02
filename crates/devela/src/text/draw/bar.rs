@@ -13,10 +13,9 @@ use crate::{Slice, Str, is, unwrap};
 /// A run of text cells filled in proportion to `done / total`.
 #[doc = crate::_doc_meta!{
     location("text/draw", struct TextBar),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(TextBar = 16|128; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(TextBar = 24|192; niche Option),
+    test_size_of2(TextBar = {
+        64: 24 align 8, 32: 16 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }; niche Option),
 }]
 /// Its glyphs play three roles:
 /// - `fill`: a completely filled cell.

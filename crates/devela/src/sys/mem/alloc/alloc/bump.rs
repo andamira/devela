@@ -11,10 +11,7 @@ use crate::{
 /// A simple, single-threaded bump allocator.
 #[doc = crate::_doc_meta!{
     location("sys/mem/alloc", struct AllocBump),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(AllocBump = 8|64),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(AllocBump = 16|128),
+    test_size_of2(AllocBump = { 64: 16 align 8, 32: 8 align 4 }),
 }]
 /// - Allocates memory linearly from a fixed memory region.
 /// - Does not support deallocation.

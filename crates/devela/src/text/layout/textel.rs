@@ -17,7 +17,7 @@ use crate::{_impl_init, Char, CharIter, TextUnit, enumint, is};
 /// A discrete textual element for cell-like lines, grids, or canvases.
 #[doc = crate::_doc_meta!{
     location("text/layout", struct Textel),
-    test_size_of(Textel<u8, ()> = 1|8; niche !Option),
+    test_size_of2(Textel<u8, ()> = 1 align 1; niche !Option),
 }]
 /// `T` is the textual value. `M` is optional representation metadata, such as
 /// width, occupancy, continuation state, or backend-specific placement information.
@@ -104,7 +104,7 @@ enumint! {
     /// Cell-like inline extent occupied by a textel.
     #[doc = crate::_doc_meta!{
         location("text/layout", struct TextelWidth),
-        test_size_of(TextelWidth = 1|8; niche Option),
+        test_size_of2(TextelWidth = 1 align 1; niche Option),
     }]
     /// This is a compact bounded measure, suitable for terminal-like grids,
     /// fixed-cell text canvases, and layout policies that need to distinguish
@@ -152,7 +152,7 @@ crate::word! {
 /// Width policy for deriving textel inline extent.
 #[doc = crate::_doc_meta!{
     location("text/layout", enum TextelWidthMode),
-    test_size_of(TextelWidthMode = 1|8; niche Option),
+    test_size_of2(TextelWidthMode = 1 align 1; niche Option),
 }]
 /// This controls how much cell-like inline space a textual unit occupies.
 /// The result can be used when producing layout symbols, textels,

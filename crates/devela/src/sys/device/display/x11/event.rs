@@ -11,8 +11,7 @@ use crate::{Libc, bitwise, c_void, unwrap};
 /// Wrapper for an XCB event.
 #[doc = crate::_doc_meta!{
     location("sys/device/display/x11", struct XEvent),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(XEvent = 8|64),
+    test_size_of2(XEvent = { 64: 8 align 8, 32: 4 align 4 }),
 }]
 #[derive(Debug)]
 pub struct XEvent {

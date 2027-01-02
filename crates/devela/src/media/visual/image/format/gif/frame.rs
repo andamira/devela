@@ -6,7 +6,7 @@
 /// What happens to the area of a frame before drawing the next one.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/format", enum GifDisposal),
-    test_size_of(GifDisposal = 1|8),
+    test_size_of2(GifDisposal = 1 align 1),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum GifDisposal {
@@ -23,7 +23,7 @@ pub enum GifDisposal {
 /// The placement and timing of a GIF frame.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/format", struct GifFrame),
-    test_size_of(GifFrame = 14|112),
+    test_size_of2(GifFrame = 14 align 2),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct GifFrame {

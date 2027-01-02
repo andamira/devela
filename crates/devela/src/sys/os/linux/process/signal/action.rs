@@ -16,14 +16,10 @@ use crate::{LinuxSigactionFlags, LinuxSigactionHandler, LinuxSiginfo, LinuxSigse
 /// Examine and change a signal action.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/process", struct LinuxSigaction),
-    #[cfg(all(target_pointer_width = "32", not(any_target_arch_riscv)))]
-    test_size_of(LinuxSigaction = 20|160; niche !Option),
-    #[cfg(all(target_pointer_width = "32", any_target_arch_riscv))]
-    test_size_of(LinuxSigaction = 16|128; niche !Option),
-    #[cfg(all(target_pointer_width = "64", not(any_target_arch_riscv)))]
-    test_size_of(LinuxSigaction = 32|256; niche !Option),
-    #[cfg(all(target_pointer_width = "64", any_target_arch_riscv))]
-    test_size_of(LinuxSigaction = 24|192; niche !Option),
+    #[cfg(not(any_target_arch_riscv))]
+    test_size_of2(LinuxSigaction = { 64: 32 align 8, 32: 20 align 4 }; niche !Option),
+    #[cfg(any_target_arch_riscv)]
+    test_size_of2(LinuxSigaction = { 64: 24, 32: 16 }; niche !Option),
 }]
 ///
 /// Represents the kernel's [`sigaction`] structure, as passed to `rt_sigaction`.

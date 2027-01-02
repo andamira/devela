@@ -9,7 +9,9 @@ crate::bound_int! {
     /// Fixed-point scalar used for UI layout negotiation.
     #[doc = crate::_doc_meta!{
         location("ui/layout", struct Lunit),
-        test_size_of(Lunit = 4|32; niche !Option),
+        test_size_of2(Lunit = {
+            64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+        }; niche !Option),
     }]
     /// `Lunit` is expressed in logical layout space. It is not a device pixel,
     /// physical pixel, terminal cell, typographic point, or real-world length.

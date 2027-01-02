@@ -9,7 +9,7 @@ use crate::Uuid;
 /// The layout variant of a [`Uuid`].
 #[doc = crate::_doc_meta!{
     location("data/id/uuid", enum UuidVariant),
-    test_size_of(UuidVariant = 1|8; niche Option),
+    test_size_of2(UuidVariant = 1 align 1; niche Option),
 }]
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -31,7 +31,7 @@ pub enum UuidVariant {
 /// A recognized IETF UUID version.
 #[doc = crate::_doc_meta!{
     location("data/id/uuid", enum UuidVersion),
-    test_size_of(UuidVersion = 1|8; niche Option),
+    test_size_of2(UuidVersion = 1 align 1; niche Option),
 }]
 #[non_exhaustive]
 #[repr(u8)]

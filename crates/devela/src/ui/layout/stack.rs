@@ -11,7 +11,9 @@ use crate::{Boundary2d, Lunit, UiRect};
 /// Cursor-like helper for sequentially taking rectangles from a region.
 #[doc = crate::_doc_meta!{
     location("ui/layout", struct UiStack),
-    test_size_of(UiStack = 24|192; niche Option),
+    test_size_of2(UiStack = {
+        64: 24 align 4, 32: 24 align 4, 16a1: 21 align 1, 16a2: 22 align 2,
+    }; niche Option),
 }]
 #[must_use]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

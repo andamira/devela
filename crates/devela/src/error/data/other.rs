@@ -30,7 +30,7 @@ use crate::{
 define_error! { individual: pub struct ElementNotFound;
     #[derive(Default)],
     +location: "error/data",
-    +test_size_of(0),
+    +test_size_of(0 align 1),
     +tag: _tags!(data error),
 
     DOC_ELEMENT_NOT_FOUND = "The requested element has not been found.",
@@ -40,8 +40,9 @@ define_error! { individual: pub struct IndexOutOfBounds(pub Option<usize>);
     /// Optionally contains the given index.
     #[derive(Default)],
     +location: "error/data",
-    +test_size_of(#[cfg(target_pointer_width = "32")] 8|64; niche Option),
-    +test_size_of(#[cfg(target_pointer_width = "64")] 16|128; niche Option),
+    +test_size_of({
+        64: 16 align 8, 32: 8 align 4, 16a1: 3 align 1, 16a2: 4 align 2,
+    }; niche Option),
     +tag: _tags!(data error),
 
     DOC_INDEX_OUT_OF_BOUNDS = "The given index is out of bounds.",
@@ -52,8 +53,9 @@ define_error! { individual: pub struct InvalidAxisLength(pub Option<usize>);
     /// Optionally contains the given axis number.
     #[derive(Default)],
     +location: "error/data",
-    +test_size_of(#[cfg(target_pointer_width = "32")] 8|64; niche Option),
-    +test_size_of(#[cfg(target_pointer_width = "64")] 16|128; niche Option),
+    +test_size_of({
+        64: 16 align 8, 32: 8 align 4, 16a1: 3 align 1, 16a2: 4 align 2,
+    }; niche Option),
     +tag: _tags!(data error),
 
     DOC_INVALID_AXIS_LENGTH = "The given axis has an invalid length.",
@@ -64,7 +66,7 @@ define_error! { individual: pub struct InvalidAxisLength(pub Option<usize>);
 define_error! { individual: pub struct KeyAlreadyExists;
     #[derive(Default)],
     +location: "error/data",
-    +test_size_of(0),
+    +test_size_of(0 align 1),
     +tag: _tags!(data error),
 
     DOC_KEY_ALREADY_EXISTS = "The key already exists.",
@@ -73,8 +75,9 @@ define_error! { individual: pub struct KeyAlreadyExists;
 define_error! { individual: pub struct MismatchedDimensions(pub Mismatch<usize, usize>);
     #[derive(Default)],
     +location: "error/data",
-    +test_size_of(#[cfg(target_pointer_width = "32")] 16|128; niche Option),
-    +test_size_of(#[cfg(target_pointer_width = "64")] 32|256; niche Option),
+    +test_size_of({
+        64: 32 align 8, 32: 16 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche Option),
     +tag: _tags!(data error),
 
     DOC_MISMATCHED_DIMENSIONS = "The dimensions given did not match the elements provided.",
@@ -83,7 +86,7 @@ define_error! { individual: pub struct MismatchedDimensions(pub Mismatch<usize, 
 define_error! { individual: pub struct MismatchedIndices;
     #[derive(Default)],
     +location: "error/data",
-    +test_size_of(0),
+    +test_size_of(0 align 1),
     +tag: _tags!(data error),
     DOC_MISMATCHED_INDICES = "The given indices does not match the expected order.",
     self+f => f.write_str(DOC_MISMATCHED_INDICES!())
@@ -91,8 +94,9 @@ define_error! { individual: pub struct MismatchedIndices;
 define_error! { individual: pub struct NodeEmpty(pub Option<usize>);
     #[derive(Default)],
     +location: "error/data",
-    +test_size_of(#[cfg(target_pointer_width = "32")] 8|64; niche Option),
-    +test_size_of(#[cfg(target_pointer_width = "64")] 16|128; niche Option),
+    +test_size_of({
+        64: 16 align 8, 32: 8 align 4, 16a1: 3 align 1, 16a2: 4 align 2,
+    }; niche Option),
     +tag: _tags!(data ord error),
 
     DOC_NODE_EMPTY = "The node is empty.",
@@ -102,8 +106,9 @@ define_error! { individual: pub struct NodeEmpty(pub Option<usize>);
 define_error! { individual: pub struct NodeLinkNotSet(pub Option<usize>);
     #[derive(Default)],
     +location: "error/data",
-    +test_size_of(#[cfg(target_pointer_width = "32")] 8|64; niche Option),
-    +test_size_of(#[cfg(target_pointer_width = "64")] 16|128; niche Option),
+    +test_size_of({
+        64: 16 align 8, 32: 8 align 4, 16a1: 3 align 1, 16a2: 4 align 2,
+    }; niche Option),
     +tag: _tags!(data error),
 
     DOC_NODE_LINK_NOT_SET = "The node link is not set.",
@@ -113,8 +118,9 @@ define_error! { individual: pub struct NodeLinkNotSet(pub Option<usize>);
 define_error! { individual: pub struct NodeLinkNotUnique(pub Option<usize>);
     #[derive(Default)],
     +location: "error/data",
-    +test_size_of(#[cfg(target_pointer_width = "32")] 8|64; niche Option),
-    +test_size_of(#[cfg(target_pointer_width = "64")] 16|128; niche Option),
+    +test_size_of({
+        64: 16 align 8, 32: 8 align 4, 16a1: 3 align 1, 16a2: 4 align 2,
+    }; niche Option),
     +tag: _tags!(data error),
 
     DOC_NODE_LINK_NOT_UNIQUE = "The node link is not unique.",
@@ -126,8 +132,9 @@ define_error! { individual: pub struct NotEnoughElements(pub Option<usize>);
 
     #[derive(Default)],
     +location: "error/data",
-    +test_size_of(#[cfg(target_pointer_width = "32")] 8|64; niche Option),
-    +test_size_of(#[cfg(target_pointer_width = "64")] 16|128; niche Option),
+    +test_size_of({
+        64: 16 align 8, 32: 8 align 4, 16a1: 3 align 1, 16a2: 4 align 2,
+    }; niche Option),
     +tag: _tags!(data error),
 
     DOC_NOT_ENOUGH_ELEMENTS = "There are not enough elements for the operation.",
@@ -142,8 +149,9 @@ define_error! { individual: pub struct NotEnoughSpace(pub Option<usize>);
     /// after a change of state that frees or increases available space.
     #[derive(Default)],
     +location: "error/data",
-    +test_size_of(#[cfg(target_pointer_width = "32")] 8|64; niche Option),
-    +test_size_of(#[cfg(target_pointer_width = "64")] 16|128; niche Option),
+    +test_size_of({
+        64: 16 align 8, 32: 8 align 4, 16a1: 3 align 1, 16a2: 4 align 2,
+    }; niche Option),
     +tag: _tags!(data error),
 
     DOC_NOT_ENOUGH_SPACE = "There is not enough free space for the operation.",
@@ -155,8 +163,9 @@ define_error! { individual: pub struct PartiallyAdded(pub Option<usize>);
     /// Optionally contains the number of elements that were added.
     #[derive(Default)],
     +location: "error/data",
-    +test_size_of(#[cfg(target_pointer_width = "32")] 8|64; niche Option),
-    +test_size_of(#[cfg(target_pointer_width = "64")] 16|128; niche Option),
+    +test_size_of({
+        64: 16 align 8, 32: 8 align 4, 16a1: 3 align 1, 16a2: 4 align 2,
+    }; niche Option),
     +tag: _tags!(data error),
 
     DOC_PARTIALLY_ADDED = "The operation could only add a subset of the elements.",
@@ -167,8 +176,9 @@ define_error! { individual: pub struct UnexpectedEof(pub Option<usize>);
     /// Optionally contains the minimum required number of readable bytes.
     #[derive(Default)],
     +location: "error/data",
-    +test_size_of(#[cfg(target_pointer_width = "32")] 8|64; niche Option),
-    +test_size_of(#[cfg(target_pointer_width = "64")] 16|128; niche Option),
+    +test_size_of({
+        64: 16 align 8, 32: 8 align 4, 16a1: 3 align 1, 16a2: 4 align 2,
+    }; niche Option),
     +tag: _tags!(data error),
 
     DOC_UNEXPECTED_EOF = "The input ended before the operation could complete.",

@@ -10,7 +10,9 @@ use crate::{_impl_init, EventButton, EventButtonState, EventButtons, KeyMods, f3
 /// Represents a basic mouse event.
 #[doc = crate::_doc_meta!{
     location("ui/event", struct EventMouse),
-    test_size_of(EventMouse = 16|128; niche Option),
+    test_size_of2(EventMouse = {
+        64: 16 align 4, 32: 16 align 4, 16a1: 14 align 1, 16a2: 14 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct EventMouse {
@@ -46,7 +48,9 @@ impl EventMouse {
 /// Represents a pointer event (mouse, touch, or pen).
 #[doc = crate::_doc_meta!{
     location("ui/event", struct EventPointer),
-    test_size_of(EventPointer = 36|288; niche Option),
+    test_size_of2(EventPointer = {
+        64: 36 align 4, 32: 36 align 4, 16a1: 35 align 1, 16a2: 36 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct EventPointer {
@@ -113,7 +117,7 @@ impl EventPointer {
 /// Enum representing the type of pointer.
 #[doc = crate::_doc_meta!{
     location("ui/event", enum EventPointerKind),
-    test_size_of(EventPointerKind = 1|8),
+    test_size_of2(EventPointerKind = 1 align 1),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EventPointerKind {
@@ -129,7 +133,7 @@ _impl_init! { Self::Mouse => EventPointerKind }
 // /// Represents the phase of a pointer (useful for touch events).
 // #[doc = crate::_doc_meta!{
 //     location("ui/event", enum EventPointerPhase),
-//     test_size_of(EventPointerPhase = 1|8; niche Option),
+//     test_size_of2(EventPointerPhase = 1 align 1; niche Option),
 // }]
 // #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 // pub enum EventPointerPhase {

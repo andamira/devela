@@ -9,7 +9,9 @@ use crate::{ConstInit, Hasher};
 #[doc = crate::_doc_meta!{
     location("data/codec/hash", struct HasherPengy),
     vendor("pengyhash"),
-    test_size_of(HasherPengy = 40|320; niche !Option),
+    test_size_of2(HasherPengy = {
+        64: 40 align 8, 32: 40 align 8, 32a4: 40 align 4, 16a1: 40 align 1, 16a2: 40 align 2,
+    }; niche !Option),
 }]
 #[derive(Debug)]
 pub struct HasherPengy {

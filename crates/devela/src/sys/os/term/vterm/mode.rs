@@ -9,7 +9,7 @@ crate::set! {
     /// The modes a program has set in its [`TermScreen`][crate::TermScreen].
     #[doc = crate::_doc_meta!{
         location("sys/os/term", struct TermScreenMode),
-        test_size_of(TermScreenMode = 4|32; niche !Option),
+        test_size_of2(TermScreenMode = 4 align 4; niche !Option),
     }]
     /// The screen follows the ones about drawing by itself. The [`INPUT`][Self::INPUT] ones
     /// change what the program expects to receive, which is up to who sends it the input.

@@ -11,10 +11,9 @@ use crate::{Cmp, Str, UiAction, UiEntry, UiId, UiKey, UiRole, UiText, is, whilst
 /// A control to choose one of some options, like in a settings menu.
 #[doc = crate::_doc_meta! {
     location("ui/widget", struct UiChoice),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(UiChoice = 32|256; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(UiChoice = 56|448; niche Option),
+    test_size_of2(UiChoice = {
+        64: 56 align 8, 32: 32 align 8, 32a4: 32 align 4, 16a1: 22 align 1, 16a2: 22 align 2,
+    }; niche Option),
 }]
 /// The options are known by their position, so it can be made each time from the value
 /// that it represents, like an `enum` or a `bool`, and give the new one back.

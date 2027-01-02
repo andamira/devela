@@ -12,7 +12,7 @@ use crate::{Box, ConstInit, Storage};
 /// A zero-sized marker for a [`Storage`] type that wraps its data in a [`Box`].
 #[doc = crate::_doc_meta!{
     location("sys/mem/alloc", struct Boxed),
-    test_size_of(Boxed = 0),
+    test_size_of2(Boxed = 0 align 1),
 }]
 /// Equivalent to the [`Bare`] marker struct which uses a [`BareBox`] for the underlying storage.
 // #[cfg_attr(feature = "dep_rkyv", derive(Archive, Serialize, Deserialize))]

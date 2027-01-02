@@ -8,10 +8,9 @@ use crate::{DistCategorical, Probability, is, unwrap, whilst};
 /// A finite-state Markov transition kernel.
 #[doc = crate::_doc_meta!{
     location("num/prob/markov", struct MarkovKernel),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(MarkovKernel = 8|64; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(MarkovKernel = 16|128; niche Option),
+    test_size_of2(MarkovKernel = {
+        64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche Option),
 }]
 /// Each state has one categorical distribution over the possible next
 /// states. All rows therefore contain the same number of categories as

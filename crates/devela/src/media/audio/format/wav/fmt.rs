@@ -8,7 +8,9 @@ use crate::{AudioChannels, PcmSample, PcmSpec, PcmWav, PcmWavError, is};
 /// Parsed WAVE `fmt` chunk.
 #[doc = crate::_doc_meta!{
     location("media/audio", struct PcmWavFmt),
-    test_size_of(PcmWavFmt = 28|224),
+    test_size_of2(PcmWavFmt = {
+        64: 28 align 4, 32: 28 align 4, 16a1: 26 align 1, 16a2: 26 align 2,
+    }),
 }]
 #[must_use]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

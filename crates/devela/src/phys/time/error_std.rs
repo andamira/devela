@@ -16,9 +16,7 @@ use crate::{_tags, Duration, StdSystemTimeError, define_error};
 define_error! { individual:
     pub struct SystemTimeError(Duration);
     +location: "phys/time",
-    +test_size_of(#[cfg(all(target_pointer_width = "32", target_u64_align4))] 12|96; niche Option),
-    +test_size_of(#[cfg(all(target_pointer_width = "32", not(target_u64_align4)))] 16|128; niche Option),
-    +test_size_of(#[cfg(target_pointer_width = "64")] 16|128; niche Option),
+    +test_size_of({ 64: 16 align 8, 32: 16 align 8, 32a4: 12 align 4 }; niche Option),
     +tag: _tags!(time error),
     DOC_SYSTEM_TIME_ERROR =
     "Returned from `duration_since` and `elapsed` on `SystemTime`.\n\n
@@ -52,9 +50,7 @@ mod full_composite {
 
     define_error! { composite: fmt(f)
         +location: "phys/time",
-        +test_size_of(#[cfg(all(target_pointer_width = "32", target_u64_align4))] 20|160; niche Option),
-        +test_size_of(#[cfg(all(target_pointer_width = "32", not(target_u64_align4)))] 24|192; niche Option),
-        +test_size_of(#[cfg(target_pointer_width = "64")] 40|320; niche Option),
+        +test_size_of({ 64: 40 align 8, 32: 24 align 8, 32a4: 20 align 4 }; niche Option),
         +tag: _tags!(time error_composite),
 
         /// A time-related composite error.

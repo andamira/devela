@@ -77,7 +77,9 @@ const fn mul_units(count: i64, unit: Lunit) -> Lunit {
 /// The logical box of a measured text run.
 #[doc = crate::_doc_meta!{
     location("ui/layout", struct UiTextBox),
-    test_size_of(UiTextBox = 12|96; niche !Option),
+    test_size_of2(UiTextBox = {
+        64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }; niche !Option),
 }]
 /// The box spans the run's advance horizontally and its face's line box
 /// vertically. Its top-left corner is the line top at the run's first pen
@@ -133,7 +135,9 @@ impl UiTextBox {
 /// A monospace text face: every Unicode scalar takes one logical cell.
 #[doc = crate::_doc_meta!{
     location("ui/layout", struct UiTextCell),
-    test_size_of(UiTextCell = 12|96; niche !Option),
+    test_size_of2(UiTextCell = {
+        64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }; niche !Option),
 }]
 /// The cell is the logical size of one character. Its width is the advance of
 /// every scalar, and its height is the line box, which the baseline divides
@@ -277,10 +281,9 @@ impl UiTextMeasure for UiTextCell {
 /// A text face measured by a bitmap font at a logical scale.
 #[doc = crate::_doc_meta!{
     location("ui/layout", struct UiTextFont),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(UiTextFont<'_> = 16|128; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(UiTextFont<'_> = 24|192; niche Option),
+    test_size_of2(UiTextFont<'_> = {
+        64: 24 align 8, 32: 16 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }; niche Option),
 }]
 /// Each font pixel takes `unit` in logical space, horizontally and vertically.
 /// Each glyph advances by its own font advance, so text set in a proportional

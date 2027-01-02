@@ -11,7 +11,7 @@ use ::core::fmt::{from_fn, write};
 /// A string formatting namespace.
 #[doc = crate::_doc_meta!{
     location("text/fmt", struct Fmt),
-    test_size_of(Fmt = 0),
+    test_size_of2(Fmt = 0 align 1),
 }]
 ///
 /// See also the [`std::fmt`] module.

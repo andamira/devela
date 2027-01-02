@@ -6,7 +6,7 @@
 /// Human-facing role of a UI identity.
 #[doc = crate::_doc_meta! {
     location("ui/semantic", enum UiRole),
-    test_size_of(UiRole = 1|8; niche Option),
+    test_size_of2(UiRole = 1 align 1; niche Option),
 }]
 #[must_use]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]

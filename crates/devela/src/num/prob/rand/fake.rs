@@ -8,12 +8,9 @@ use crate::{InfallibleResult, NotEnoughElements, RandQualities, RandTry};
 /// A test-friendly random source backed by a fixed sequence.
 #[doc = crate::_doc_meta!{
     location("num/prob/rand", struct RandFake),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(RandFake<4> = 36; niche !Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(RandFake<4> = 40; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(RandFake<4> = 40; niche !Option),
+    test_size_of2(RandFake<4> = {
+        64: 40 align 8, 32: 40 align 8, 32a4: 36 align 4, 16a1: 34 align 1, 16a2: 34 align 2,
+    }; niche !Option),
 }]
 /// `RandFake` replays caller-provided `u64` values so
 /// random-dependent code can be tested with a known stream.

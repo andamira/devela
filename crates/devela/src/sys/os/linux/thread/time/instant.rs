@@ -8,7 +8,7 @@ use crate::{Linux, LinuxClock, LinuxTimespec, TimeScale, TimeSource, TimeSourceC
 /// A fast monotonic Linux time source.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/thread", struct LinuxInstant),
-    test_size_of(LinuxInstant = 0),
+    test_size_of2(LinuxInstant = 0 align 1),
 }]
 /// This is the canonical fixed Linux numeric source.
 /// It uses `CLOCK_MONOTONIC` and projects time as `u64` nanoseconds.
@@ -70,7 +70,7 @@ impl TimeSource<u32> for LinuxInstant {
 /// A configurable family of Linux clocks.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/thread", struct LinuxTime),
-    test_size_of(LinuxTime = 0),
+    test_size_of2(LinuxTime = 0 align 1),
 }]
 /// Each [`LinuxClock`] selects a concrete Linux timeline and exposes it
 /// through the common `TimeSourceCfg<u64>` interface using nanosecond values.

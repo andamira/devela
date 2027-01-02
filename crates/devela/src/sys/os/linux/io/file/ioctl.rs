@@ -14,7 +14,7 @@ use crate::{c_int, c_ulong};
 /// Linux `ioctl` constants.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io", struct LINUX_IOCTL),
-    test_size_of(LINUX_IOCTL = 0),
+    test_size_of2(LINUX_IOCTL = 0 align 1),
 }]
 #[allow(non_camel_case_types)]
 #[derive(Debug)]

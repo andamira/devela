@@ -13,7 +13,7 @@ const INVALID_FD: FdRaw = -1;
 /// An owned Linux file descriptor.
 #[doc = crate::_doc_meta!{
     location("sys/os/linux/io", struct LinuxFd),
-    test_size_of(LinuxFd = 4|32; niche !Option),
+    test_size_of2(LinuxFd = 4 align 4; niche !Option),
 }]
 #[must_use]
 #[derive(Debug)]

@@ -14,7 +14,7 @@ use crate::{GraphemeMachine, GraphemeScanner, StringU8};
 /// An extended grapheme cluster backed by a [`StringU8`].
 #[doc = crate::_doc_meta!{
     location("text/unicode/grapheme", struct GraphemeU8),
-    test_size_of(GraphemeU8<15> = 16|128; niche Option),
+    test_size_of2(GraphemeU8<15> = 16 align 1; niche Option),
 }]
 /// ## Methods
 ///

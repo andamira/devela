@@ -174,7 +174,7 @@ fn at_compile_time() {
 fn decode_to_rgba8() {
     // the palette and its transparency, from an interlaced image
     let mut indices = [0; 64];
-    Png::decode_u8(&INTERLACED, &mut indices).unwrap();
+    let _ = Png::decode_u8(&INTERLACED, &mut indices).unwrap();
     let palette = Png::palette(&INTERLACED).unwrap();
     let mut out = [0; 100];
     assert_eq![Png::decode_rgba8(&INTERLACED, &mut out).map(|e| e.dim), Ok([5, 5])];
@@ -185,8 +185,8 @@ fn decode_to_rgba8() {
     }
     // 16-bit gray is rounded
     let (mut samples, mut out) = ([0; 10], [0; 16]);
-    Png::decode_u8(&GRAY16, &mut samples).unwrap();
-    Png::decode_rgba8(&GRAY16, &mut out).unwrap();
+    let _ = Png::decode_u8(&GRAY16, &mut samples).unwrap();
+    let _ = Png::decode_rgba8(&GRAY16, &mut out).unwrap();
     for (pixel, sample) in out.chunks(4).zip(samples.chunks(2)) {
         let v = (u16::from_ne_bytes([sample[0], sample[1]]) as u32 * 255 + 32_767) / 65_535;
         assert_eq![pixel, [v as u8, v as u8, v as u8, 255]];
@@ -195,6 +195,6 @@ fn decode_to_rgba8() {
     let (colors, mut work, mut png) = ([[7, 200, 9], [0, 0, 9]], [0; 16], [0; 100]);
     let len = Png::encode_indexed8(&[0, 1], 2, 1, &colors, &[0], &mut work, &mut png).unwrap();
     let mut out = [0; 8];
-    Png::decode_rgba8(&png[..len], &mut out).unwrap();
+    let _ = Png::decode_rgba8(&png[..len], &mut out).unwrap();
     assert_eq![out, [7, 200, 9, 0, 0, 0, 9, 255]];
 }

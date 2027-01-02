@@ -15,7 +15,7 @@ use crate::{IoEmpty, IoRead, IoRepeat, IoResult, IoWrite};
 /// I/O-related operations.
 #[doc = crate::_doc_meta!{
     location("sys/io", struct Io),
-    test_size_of(Io = 0),
+    test_size_of2(Io = 0 align 1),
 }]
 #[derive(Debug)]
 pub struct Io;

@@ -8,7 +8,7 @@ use crate::{_impl_init, ZlibError, impl_trait};
 /// What is wrong with a [`Png`][crate::Png] image.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/format", enum PngError),
-    test_size_of(PngError = 1|8; niche Option),
+    test_size_of2(PngError = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]

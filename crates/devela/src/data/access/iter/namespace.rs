@@ -11,7 +11,7 @@ use core::iter::{empty, from_fn, once, once_with, repeat, repeat_n, repeat_with,
 /// Iterator-related namespaced operations.
 #[doc = crate::_doc_meta!{
     location("data/access/iter", struct Iter),
-    test_size_of(Iter = 0),
+    test_size_of2(Iter = 0 align 1),
 }]
 #[derive(Debug)]
 pub struct Iter;

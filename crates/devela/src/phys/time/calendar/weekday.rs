@@ -10,7 +10,7 @@ use Weekday::*;
 /// The days of the week.
 #[doc = crate::_doc_meta!{
     location("phys/time", enum Weekday),
-    test_size_of(Weekday = 1|8; niche Option),
+    test_size_of2(Weekday = 1 align 1; niche Option),
 }]
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

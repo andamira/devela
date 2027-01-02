@@ -6,7 +6,7 @@
 /// The kinds of supported graphemes.
 #[doc = crate::_doc_meta!{
     location("text/unicode/grapheme", struct GraphemeKind),
-    test_size_of(GraphemeKind = 1|8; niche Option),
+    test_size_of2(GraphemeKind = 1 align 1; niche Option),
 }]
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[allow(non_camel_case_types, missing_docs)]

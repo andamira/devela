@@ -8,7 +8,9 @@ use crate::{_impl_init, EventButtons, KeyMods, Position2};
 /// Represents a normalized wheel-scroll event.
 #[doc = crate::_doc_meta!{
     location("ui/event", struct EventWheel),
-    test_size_of(EventWheel = 20|160; niche Option),
+    test_size_of2(EventWheel = {
+        64: 20 align 4, 32: 20 align 4, 16a1: 20 align 1, 16a2: 20 align 2,
+    }; niche Option),
 }]
 /// Carries signed horizontal and vertical scroll deltas at a cursor position,
 /// expressed in the semantic [`unit`][Self::unit].
@@ -107,7 +109,7 @@ impl EventWheel {
 /// The semantic unit carried by an [`EventWheel`].
 #[doc = crate::_doc_meta!{
     location("ui/event", enum EventWheelUnit),
-    test_size_of(EventWheelUnit = 1|8; niche Option),
+    test_size_of2(EventWheelUnit = 1 align 1; niche Option),
 }]
 /// This describes the meaning of `delta_x` and `delta_y` after backend normalization.
 ///

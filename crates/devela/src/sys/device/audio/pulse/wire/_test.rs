@@ -1,10 +1,10 @@
 use super::{codec::*, list::list, places::unix_server, stream::*};
 use crate::{AudioChannels, AudioDeviceDir, ConstInit, LinuxFd, PcmSample, PcmSpec, PulseConfig};
 use crate::{PcmBuf, PulseWire, PulseWireCapture, PulseWireError, PulseWireStream, is};
+use crate::{String, Vec};
 extern crate std;
 use std::io::{Read, Write};
 use std::os::{fd::IntoRawFd, unix::net::UnixStream};
-use std::{string::String, vec, vec::Vec};
 
 const SPEC: PcmSpec = PcmSpec::new(PcmSample::I16, AudioChannels::Stereo, 48_000);
 

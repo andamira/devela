@@ -8,7 +8,7 @@ use crate::{HttpError, HttpRequestLine, HttpStatus, Version};
 /// HTTP protocol version.
 #[doc = crate::_doc_meta!{
     location("sys/net/web/http", enum HttpVersion),
-    test_size_of(HttpVersion = 1|8; niche Option),
+    test_size_of2(HttpVersion = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum HttpVersion {

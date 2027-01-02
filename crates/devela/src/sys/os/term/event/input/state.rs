@@ -5,7 +5,8 @@
 
 use crate::{_impl_init, EventKey, EventKind, EventMouse, EventWheel, EventWindow, Position2};
 
-crate::test_size_of!(TermInputState = 34 | 272);
+#[cfg(test)]
+crate::test_size_of2!(const TermInputState = 34 align 1);
 /// Internal parser state.
 #[derive(Clone, Debug, Default)]
 pub(crate) enum TermInputState {
@@ -32,10 +33,10 @@ impl TermInputState {
 }
 _impl_init! { Self::Ground => TermInputState }
 
-#[cfg(not(feature = "alloc"))]
-crate::test_size_of!(TermParsed = 36 | 288);
-#[cfg(feature = "alloc")]
-crate::test_size_of!(TermParsed = 40 | 320);
+#[cfg(all(test, not(feature = "alloc")))]
+crate::test_size_of2!(const TermParsed = 36 align 4);
+#[cfg(all(test, feature = "alloc"))]
+crate::test_size_of2!(const TermParsed = { 64: 40 align 8, 32: 36 align 4 });
 /// Internal parser result.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum TermParsed {
@@ -49,7 +50,8 @@ pub(crate) enum TermParsed {
     Unknown,
 }
 
-crate::test_size_of!(TermParsedCsi = 24 | 192);
+#[cfg(test)]
+crate::test_size_of2!(const TermParsedCsi = 24 align 4);
 /// Const-safe CSI parser result.
 ///
 /// Keeps CSI dispatch free of drop-bearing event types
@@ -99,7 +101,8 @@ impl TermParsedCsi {
     }
 }
 
-crate::test_size_of!(TermReply = 6 | 48);
+#[cfg(test)]
+crate::test_size_of2!(const TermReply = 6 align 2);
 /// Terminal reply parsed from the input stream.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum TermReply {

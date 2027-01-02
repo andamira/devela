@@ -6,7 +6,7 @@
 /// Lossy text transliteration utilities.
 #[doc = crate::_doc_meta!{
     location("text", struct Translit),
-    test_size_of(Translit = 0),
+    test_size_of2(Translit = 0 align 1),
 }]
 /// Provides small, mostly `const` mappings
 /// from Unicode scalars to simpler textual approximations.

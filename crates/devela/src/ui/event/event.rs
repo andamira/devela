@@ -15,12 +15,9 @@ use crate::{
 /// A fully-typed event with optional timing and metadata.
 #[doc = crate::_doc_meta!{
     location("ui/event", struct Event),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(Event = 60|480; niche Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(Event = 64|512; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(Event = 64|512; niche Option),
+    test_size_of2(Event = {
+        64: 64 align 8, 32: 64 align 8, 32a4: 60 align 4, 16a1: 56 align 1, 16a2: 58 align 2,
+    }; niche Option),
 }]
 ///
 /// `Event` separates three notions of time/state:

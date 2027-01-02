@@ -12,7 +12,7 @@ use crate::{impl_trait, is, slice, unwrap, whilst, word};
 /// A standardized portable 128-bit identifier.
 #[doc = crate::_doc_meta!{
     location("data/id/uuid", struct Uuid),
-    test_size_of(Uuid = 16|128; niche !Option),
+    test_size_of2(Uuid = 16 align 1; niche !Option),
 }]
 #[must_use]
 #[repr(transparent)]

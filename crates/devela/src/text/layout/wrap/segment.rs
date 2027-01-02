@@ -9,7 +9,7 @@ use TextSegmentKind as Kind;
 /// Segment behavior during text wrapping.
 #[doc = crate::_doc_meta!{
     location("text/layout", enum TextSegmentKind),
-    test_size_of(TextSegmentKind = 1|8; niche Option),
+    test_size_of2(TextSegmentKind = 1 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TextSegmentKind {
@@ -58,7 +58,9 @@ impl TextSegmentKind {
 /// A semantic text segment used for wrapping.
 #[doc = crate::_doc_meta!{
     location("text/layout", struct TextSegment),
-    test_size_of(TextSegment = 16|128; niche Option),
+    test_size_of2(TextSegment = {
+        64: 16 align 4, 32: 16 align 4, 16a1: 15 align 1, 16a2: 16 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TextSegment {

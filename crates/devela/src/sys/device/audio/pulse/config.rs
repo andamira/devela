@@ -8,8 +8,7 @@ use crate::{CStr, ConstInit};
 /// How a PulseAudio stream presents itself and buffers its frames.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio/pulse", struct PulseConfig),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(PulseConfig = 40|320),
+    test_size_of2(PulseConfig = { 64: 40 align 8, 32: 24 align 4 }),
 }]
 /// The names are what mixer programs show.
 ///

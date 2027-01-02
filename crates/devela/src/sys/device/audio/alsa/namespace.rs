@@ -14,7 +14,7 @@ use crate::{CStr, ConstInit, Ptr};
 /// ALSA operations.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio/alsa", struct Alsa),
-    test_size_of(Alsa = 0),
+    test_size_of2(Alsa = 0 align 1),
 }]
 /// # Availability
 /// Methods that call ALSA are available

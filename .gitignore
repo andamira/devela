@@ -36,6 +36,10 @@ Cargo.lock
 **/examples/**/public_html/*.wasm
 **/examples/**/public_html/devela/
 
+# Temporary test of `tools/check.rs --sizes`
+
+/crates/devela/tests/_size_assertions.rs
+
 # Local tool overrides
 
 /tools/x-env-local.sh

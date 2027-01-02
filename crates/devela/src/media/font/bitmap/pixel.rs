@@ -8,10 +8,9 @@ use crate::{CharIter, FontBitmapWord, IteratorFused, Position2, is, unwrap};
 /// Iterator over the set pixels of text rendered with a [`FontBitmapWord`].
 #[doc = crate::_doc_meta!{
     location("media/font", struct FontBitmapPixelIter),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(FontBitmapPixelIter<u8> = 56|448; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(FontBitmapPixelIter<u8> = 72|576; niche Option),
+    test_size_of2(FontBitmapPixelIter<u8> = {
+        64: 72 align 8, 32: 56 align 8, 32a4: 56 align 4, 16a1: 48 align 1, 16a2: 48 align 2,
+    }; niche Option),
 }]
 /// Pixels are emitted in glyph order and, within each glyph, in row-major
 /// order from top-left to bottom-right.
@@ -130,12 +129,9 @@ impl<'a, 'glyphs, T> IteratorFused for FontBitmapPixelIter<'a, 'glyphs, T> where
 /// One set pixel produced while rendering monochrome bitmap text.
 #[doc = crate::_doc_meta!{
     location("media/font", struct FontBitmapPixel),
-    #[cfg(all(target_pointer_width = "32", target_u64_align4))]
-    test_size_of(FontBitmapPixel = 28|224; niche Option),
-    #[cfg(all(target_pointer_width = "32", not(target_u64_align4)))]
-    test_size_of(FontBitmapPixel = 32|256; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(FontBitmapPixel = 32|256; niche Option),
+    test_size_of2(FontBitmapPixel = {
+        64: 32 align 8, 32: 32 align 8, 32a4: 28 align 4, 16a1: 28 align 1, 16a2: 28 align 2,
+    }; niche Option),
 }]
 /// This describes a font-rendering result independently of any destination
 /// raster, pixel storage, color, or compositing model.

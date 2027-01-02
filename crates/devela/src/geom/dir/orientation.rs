@@ -12,7 +12,9 @@ use crate::{Distance, Position};
 /// A unitless directional vector in `D`-dimensional space.
 #[doc = crate::_doc_meta!{
     location("geom/dir", struct Orientation),
-    test_size_of(Orientation<f32, 2> = 8|64; niche !Option),
+    test_size_of2(Orientation<f32, 2> = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 /// Represents **only the direction of movement**, without an absolute
 /// reference point or inherent magnitude. It is **typically normalized**
@@ -36,7 +38,9 @@ pub struct Orientation<T, const D: usize> {
 /// A 1-dimensional [`Orientation`].
 #[doc = crate::_doc_meta!{
     location("geom/dir", type Orientation1),
-    test_size_of(Orientation1<f32> = 4|32; niche !Option),
+    test_size_of2(Orientation1<f32> = {
+        64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche !Option),
 }]
 pub type Orientation1<T> = Orientation<T, 1>;
 
@@ -44,7 +48,9 @@ pub type Orientation1<T> = Orientation<T, 1>;
 /// A 2-dimensional [`Orientation`].
 #[doc = crate::_doc_meta!{
     location("geom/dir", type Orientation2),
-    test_size_of(Orientation2<f32> = 8|64; niche !Option),
+    test_size_of2(Orientation2<f32> = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 pub type Orientation2<T> = Orientation<T, 2>;
 
@@ -52,7 +58,9 @@ pub type Orientation2<T> = Orientation<T, 2>;
 /// A 3-dimensional [`Orientation`].
 #[doc = crate::_doc_meta!{
     location("geom/dir", type Orientation3),
-    test_size_of(Orientation3<f32> = 12|96; niche !Option),
+    test_size_of2(Orientation3<f32> = {
+        64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }; niche !Option),
 }]
 pub type Orientation3<T> = Orientation<T, 3>;
 

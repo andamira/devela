@@ -8,7 +8,9 @@ use crate::{Slice, Str, is, whilst};
 /// A TOML string as written, with its kind.
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", struct TomlStr),
-    test_size_of2(TomlStr = { 64: 24 align 8, 32: 12 align 4 }; niche Option),
+    test_size_of2(TomlStr = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 /// [`as_written`][Self::as_written] gives the text of the document,
 /// and the other methods give its value, with the escapes decoded.

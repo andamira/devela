@@ -8,18 +8,15 @@ use crate::{ArrayCoordIter, ArrayLayout, ArrayShape};
 /// A logical array over backing storage.
 #[doc = crate::_doc_meta!{
     location("data/layout/array", struct Array),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(Array<[u8; 6], 1> = 20|160; niche !Option),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(Array<[u8; 6], 2> = 28|224; niche !Option),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(Array<[u8; 6], 3> = 36|288; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(Array<[u8; 6], 1> = 32|256; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(Array<[u8; 6], 2> = 48|384; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(Array<[u8; 6], 3> = 64|512; niche !Option),
+    test_size_of2(Array<[u8; 6], 1> = {
+        64: 32 align 8, 32: 20 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }; niche !Option),
+    test_size_of2(Array<[u8; 6], 2> = {
+        64: 48 align 8, 32: 28 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }; niche !Option),
+    test_size_of2(Array<[u8; 6], 3> = {
+        64: 64 align 8, 32: 36 align 4, 16a1: 20 align 1, 16a2: 20 align 2,
+    }; niche !Option),
 }]
 /// An array joins:
 /// - backing data of type `D`;

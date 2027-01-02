@@ -10,7 +10,7 @@ use crate::{_impl_init, AudioChannels, PcmSample, impl_trait, is, unwrap};
 /// Essential metadata describing a PCM audio stream.
 #[doc = crate::_doc_meta!{
     location("media/audio", struct PcmSpec),
-    test_size_of(PcmSpec = 8|64),
+    test_size_of2(PcmSpec = { 64: 8 align 4, 32: 8 align 4, 16a1: 6 align 1, 16a2: 6 align 2 }),
 }]
 /// # Example
 /// ```

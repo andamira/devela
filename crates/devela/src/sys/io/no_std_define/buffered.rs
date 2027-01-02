@@ -13,10 +13,9 @@ use ::core::{cmp, fmt};
 /// The `IoBufReader<R, S>` struct adds buffering to any reader.
 #[doc = crate::_doc_meta!{
     location("sys/io", struct IoBufReader),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(IoBufReader<devela::IoEmpty, 16> = 24|192; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(IoBufReader<devela::IoEmpty, 16> = 32|256; niche !Option),
+    test_size_of2(IoBufReader<devela::IoEmpty, 16> = {
+        64: 32 align 8, 32: 24 align 4, 16a1: 20 align 1, 16a2: 20 align 2,
+    }; niche !Option),
 }]
 /// See <https://doc.rust-lang.org/std/io/struct.BufReader.html>.
 pub struct IoBufReader<R, const S: usize> {
@@ -144,10 +143,9 @@ impl<R: IoSeek, const S: usize> IoSeek for IoBufReader<R, S> {
 /// Wraps a writer and buffers its output.
 #[doc = crate::_doc_meta!{
     location("sys/io", struct IoBufWriter),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(IoBufWriter<devela::IoEmpty, 16> = 24|192; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(IoBufWriter<devela::IoEmpty, 16> = 32|256; niche Option),
+    test_size_of2(IoBufWriter<devela::IoEmpty, 16> = {
+        64: 32 align 8, 32: 24 align 4, 16a1: 20 align 1, 16a2: 20 align 2,
+    }; niche Option),
 }]
 /// See <https://doc.rust-lang.org/std/io/struct.BufWriter.html>.
 pub struct IoBufWriter<W: IoWrite, const S: usize> {
@@ -164,10 +162,9 @@ pub struct IoBufWriter<W: IoWrite, const S: usize> {
 /// An error returned by [`IoBufWriter::into_inner`]
 #[doc = crate::_doc_meta!{
     location("sys/io", struct IoIntoInnerError),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(IoIntoInnerError<devela::IoEmpty> = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(IoIntoInnerError<devela::IoEmpty> = 24|192; niche Option),
+    test_size_of2(IoIntoInnerError<devela::IoEmpty> = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 /// It combines an error that happened while writing out the buffer,
 /// and the buffered writer object which may be used to recover from the condition.
@@ -578,10 +575,9 @@ impl<W: IoWrite, const S: usize> IoWrite for LineWriterShim<'_, W, S> {
 /// Wraps a writer and buffers output to it, flushing whenever a newline is detected.
 #[doc = crate::_doc_meta!{
     location("sys/io", struct IoLineWriter),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(IoLineWriter<devela::IoEmpty, 16> = 24|192; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(IoLineWriter<devela::IoEmpty, 16> = 32|256; niche Option),
+    test_size_of2(IoLineWriter<devela::IoEmpty, 16> = {
+        64: 32 align 8, 32: 24 align 4, 16a1: 20 align 1, 16a2: 20 align 2,
+    }; niche Option),
 }]
 /// See <https://doc.rust-lang.org/std/io/struct.LineWriter.html>.
 pub struct IoLineWriter<W: IoWrite, const S: usize> {

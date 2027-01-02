@@ -8,7 +8,7 @@ use crate::{_impl_init, word};
 /// Normalized 8-bit raster-sample coverage.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster", struct Coverage8),
-    test_size_of(Coverage8 = 1|8; niche !Option),
+    test_size_of2(Coverage8 = 1 align 1; niche !Option),
 }]
 /// `Coverage8` represents how much of one raster sampling footprint
 /// is covered by rasterized geometry.

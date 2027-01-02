@@ -12,7 +12,7 @@ use crate::{Extent2, ImageFrameInfo, ImageInfo, ImageResult, RasterFormat, unwra
 /// Encoding and decoding for <abbr title="Quite OK Image">QOI</abbr> images.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/format", struct Qoi),
-    test_size_of(Qoi = 0),
+    test_size_of2(Qoi = 0 align 1),
 }]
 /// A lossless format for RGB and RGBA images with 8-bit samples, much simpler
 /// and usually faster than PNG.

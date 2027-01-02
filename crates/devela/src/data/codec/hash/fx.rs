@@ -22,7 +22,9 @@ pub type HasherBuildFx = HasherBuildDefault<HasherFx<DefaultSize>>;
 #[doc = crate::_doc_meta!{
     location("data/codec/hash", struct HasherFx),
     vendor("rustc-hash"),
-    test_size_of(HasherFx<u64> = 8|64; niche !Option),
+    test_size_of2(HasherFx<u64> = {
+        64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 /// `usize` provides the native state on 32- and 64-bit targets.
 /// On 16-bit targets the default hasher uses a 32-bit state.

@@ -8,10 +8,9 @@ use crate::{ShellWordError, TextScanner, is, unwrap};
 /// Splits shell-like input into command words.
 #[doc = crate::_doc_meta!{
     location("lang/prog/script/form/shell", struct ShellLex),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(ShellLex<'_> = 16|128; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(ShellLex<'_> = 32|256; niche Option),
+    test_size_of2(ShellLex<'_> = {
+        64: 32 align 8, 32: 16 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ShellLex<'a> {

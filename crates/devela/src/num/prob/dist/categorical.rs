@@ -8,10 +8,9 @@ use crate::{DistError, NonZeroU64, Pcg32, Probability, Rand, RandTry, Sign, is, 
 /// A finite categorical distribution represented by integer weights.
 #[doc = crate::_doc_meta!{
     location("num/prob/dist", struct DistCategorical),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(DistCategorical = 16|128; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(DistCategorical = 24|192; niche Option),
+    test_size_of2(DistCategorical = {
+        64: 24 align 8, 32: 16 align 8, 32a4: 16 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }; niche Option),
 }]
 /// Each category is identified by its index in the weight slice and has probability
 /// `weights[index] / total_weight`.

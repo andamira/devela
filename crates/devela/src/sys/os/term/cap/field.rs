@@ -10,7 +10,7 @@ crate::bitfield! {
     /// Terminal capability bits.
     #[doc = crate::_doc_meta!{
         location("sys/os/term", struct TermCaps),
-        test_size_of(TermCaps = 4|32; niche !Option),
+        test_size_of2(TermCaps = 4 align 4; niche !Option),
     }]
     /// Stores independent terminal feature flags plus the maximum known color depth.
     ///

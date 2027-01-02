@@ -6,7 +6,9 @@
 /// Visual ordering layer for a UI view.
 #[doc = crate::_doc_meta! {
     location("ui/view", struct UiLayer),
-    test_size_of(UiLayer = 2|16; niche !Option),
+    test_size_of2(UiLayer = {
+        64: 2 align 2, 32: 2 align 2, 16a1: 2 align 1, 16a2: 2 align 2,
+    }; niche !Option),
 }]
 #[must_use]
 #[repr(transparent)]

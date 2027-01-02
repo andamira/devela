@@ -11,8 +11,9 @@ use devela::{js_bool, js_number, js_uint32};
 /// A JavaScript value for FFI communication.
 #[doc = crate::_doc_meta!{
     location("lang/prog/ffi/js"),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(JsValue = 24|192; niche Option),
+    test_size_of2(JsValue = {
+        64: 24 align 8, 32: 16 align 8, 32a4: 12 align 4, 16a1: 9 align 1, 16a2: 10 align 2,
+    }; niche Option),
 }]
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq)]

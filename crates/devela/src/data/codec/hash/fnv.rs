@@ -20,7 +20,9 @@ pub type HasherBuildFnv = HasherBuildDefault<HasherFnv<DefaultSize>>;
 /// [usize](#impl-HasherFnv<usize>).
 #[doc = crate::_doc_meta!{
     location("data/codec/hash", struct HasherFnv),
-    test_size_of(HasherFnv<u64> = 8|64; niche !Option),
+    test_size_of2(HasherFnv<u64> = {
+        64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 /// `usize` provides the native state on 32- and 64-bit targets.
 /// On 16-bit targets the default hasher uses a 32-bit state.

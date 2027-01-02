@@ -7,24 +7,26 @@ use crate::{InvalidValue, ValueKind4, cast, is, unwrap, word};
 macro_rules! define_value {
     () => {
         define_value!(
-            Value8, u8, i8, 1|8, 4;
-            Value16, u16, i16, 2|16, 12;
-            Value32, u32, i32, 4|32, 28;
-            Value64, u64, i64, 8|64, 60;
-            Value128, u128, i128, 16|128, 124;
+            Value8, u8, i8, 8, 4, [1 align 1];
+            Value16, u16, i16, 16, 12, [{ 64: 2 align 2, 32: 2 align 2, 16a1: 2 align 1, 16a2: 2 align 2 }];
+            Value32, u32, i32, 32, 28, [{ 64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2 }];
+            Value64, u64, i64, 64, 60, [{
+                64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+            }];
+            Value128, u128, i128, 128, 124, [{ 64: 16 align 16, 32: 16, 16a1: 16 align 1, 16a2: 16 align 2 }];
         );
     };
-    ($($Name:ident, $Unsigned:ty, $Signed:ty, $bytes:literal|$bits:literal, $payload:literal);+
+    ($($Name:ident, $Unsigned:ty, $Signed:ty, $bits:literal, $payload:literal, [$($size:tt)+]);+
      $(;)?) => {
-        $( define_value!(% $Name, $Unsigned, $Signed, $bytes|$bits, $payload); )+
+        $( define_value!(% $Name, $Unsigned, $Signed, $bits, $payload, [$($size)+]); )+
     };
-    (% $Name:ident, $Unsigned:ty, $Signed:ty, $bytes:literal|$bits:literal, $payload:literal) => {
+    (% $Name:ident, $Unsigned:ty, $Signed:ty, $bits:literal, $payload:literal, [$($size:tt)+]) => {
         #[doc = crate::_tags!(data value)]
         #[doc = concat!("A compact ", stringify!($bits), "-bit value with a 4-bit kind and ",
             stringify!($payload), "-bit payload.")]
         #[doc = crate::_doc_meta!{
             location("data/value", struct $Name),
-            test_size_of($Name = $bytes|$bits; niche !Option),
+            test_size_of2($Name = $($size)+; niche !Option),
         }]
         #[must_use]
         #[repr(transparent)]

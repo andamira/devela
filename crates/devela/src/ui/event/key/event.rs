@@ -11,7 +11,9 @@ use crate::{ConstInit, Key, KeyMods, KeyState};
 /// Represents a keyboard event.
 #[doc = crate::_doc_meta!{
     location("ui/event", struct EventKey),
-    test_size_of(EventKey = 20|160; niche Option),
+    test_size_of2(EventKey = {
+        64: 20 align 4, 32: 20 align 4, 16a1: 13 align 1, 16a2: 16 align 2,
+    }; niche Option),
 }]
 ///
 #[doc = "See also [`EventKeyFfi`]."]
@@ -88,7 +90,9 @@ mod ffi {
     /// An FFI-safe version of [`EventKey`].
     #[doc = crate::_doc_meta!{
         location("ui/event", struct EventKeyFfi),
-        test_size_of(EventKeyFfi = 20|160; niche Option),
+        test_size_of2(EventKeyFfi = {
+            64: 20 align 4, 32: 20 align 4, 16a1: 15 align 1, 16a2: 16 align 2,
+        }; niche Option),
     }]
     #[repr(C)]
     #[allow(missing_docs)]

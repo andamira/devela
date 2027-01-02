@@ -8,7 +8,9 @@ use crate::{InvalidValue, NonZeroU128, Uuid, UuidVariant, UuidVersion, impl_trai
 /// A UUID excluding [`Uuid::NIL`] to provide a memory niche.
 #[doc = crate::_doc_meta!{
     location("data/id/uuid", struct UuidNonNil),
-    test_size_of(UuidNonNil = 16|128; niche Option),
+    test_size_of2(UuidNonNil = {
+        64: 16 align 16, 32: 16, 32a4: 16 align 16, 16a1: 16 align 1, 16a2: 16 align 2,
+    }; niche Option),
 }]
 #[must_use]
 #[repr(transparent)]

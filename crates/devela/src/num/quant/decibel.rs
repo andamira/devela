@@ -12,7 +12,7 @@ use crate::{Add, AddAssign, ConstInit, Neg, Sub, SubAssign, impl_trait, is};
 /// A ratio in decibels, between two amplitudes or between two powers.
 #[doc = crate::_doc_meta! {
     location("num/quant", struct Decibel),
-    test_size_of(Decibel = 2|16),
+    test_size_of2(Decibel = { 64: 2 align 2, 32: 2 align 2, 16a1: 2 align 1, 16a2: 2 align 2 }),
 }]
 /// Multiplying ratios is adding decibels, so equal steps are equal proportions.
 /// That's close to how loudness is perceived, and the reason to use them for volumes.

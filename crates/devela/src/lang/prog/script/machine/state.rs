@@ -10,10 +10,9 @@ use ScriptError as Error;
 /// A fixed-stack resumable scripting machine.
 #[doc = crate::_doc_meta!{
     location("lang/prog/script/machine"),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(ScriptMachine<4> = 40|320; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(ScriptMachine<4> = 48|384; niche !Option),
+    test_size_of2(ScriptMachine<4> = {
+        64: 48 align 8, 32: 40 align 8, 32a4: 40 align 4, 16a1: 36 align 1, 16a2: 36 align 2,
+    }; niche !Option),
 }]
 /// The machine stores suspended execution state independently of the
 /// program being executed. A host may therefore retain a machine between

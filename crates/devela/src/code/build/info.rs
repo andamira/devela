@@ -60,12 +60,9 @@ type CommitParts = (&'static str, Option<StampParts>, Option<bool>);
 /// What was built, from which source, and when.
 #[doc = crate::_doc_meta!{
     location("code/build", struct BuildInfo),
-    #[cfg(all(target_arch = "x86", not(target_os = "windows")))] // 4-byte aligned u64
-    test_size_of(BuildInfo = 76|608; niche Option),
-    #[cfg(all(target_pointer_width = "32", not(all(target_arch = "x86", not(target_os = "windows")))))]
-    test_size_of(BuildInfo = 80|640; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(BuildInfo = 136|1088; niche Option),
+    test_size_of2(BuildInfo = {
+        64: 136 align 8, 32: 80 align 8, 32a4: 76 align 4, 16a1: 45 align 1, 16a2: 46 align 2,
+    }; niche Option),
 }]
 /// Constructed by [`build_info!`].
 ///
@@ -154,12 +151,9 @@ impl Display for BuildInfo {
 /// The source commit of a build.
 #[doc = crate::_doc_meta!{
     location("code/build", struct BuildCommit),
-    #[cfg(all(target_arch = "x86", not(target_os = "windows")))] // 4-byte aligned u64
-    test_size_of(BuildCommit = 28|224; niche Option),
-    #[cfg(all(target_pointer_width = "32", not(all(target_arch = "x86", not(target_os = "windows")))))]
-    test_size_of(BuildCommit = 32|256; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(BuildCommit = 48|384; niche Option),
+    test_size_of2(BuildCommit = {
+        64: 48 align 8, 32: 32 align 8, 32a4: 28 align 4, 16a1: 17 align 1, 16a2: 18 align 2,
+    }; niche Option),
 }]
 /// Its [`Display`] writes the short hash, the date if known,
 /// and `(modified)` when there were uncommitted changes.
@@ -199,10 +193,9 @@ impl Display for BuildCommit {
 /// A moment recorded during compilation.
 #[doc = crate::_doc_meta!{
     location("code/build", struct BuildStamp),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(BuildStamp = 16|128; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(BuildStamp = 24|192; niche Option),
+    test_size_of2(BuildStamp = {
+        64: 24 align 8, 32: 16 align 8, 32a4: 16 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }; niche Option),
 }]
 #[must_use]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

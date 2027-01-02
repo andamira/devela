@@ -11,7 +11,9 @@ use crate::{JsNumFmt, js_number};
 /// A web API Wheel Event.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", struct WebEventWheel),
-    test_size_of(WebEventWheel = 48|384; niche Option),
+    test_size_of2(WebEventWheel = {
+        64: 48 align 8, 32: 48 align 8, 32a4: 48 align 4,
+    }; niche Option),
 }]
 /// Represents a JavaScript wheel event with browser-native deltas and unit.
 ///

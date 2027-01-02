@@ -11,7 +11,7 @@ use crate::{is, slice, unwrap, write_at};
 /// An image shown in a terminal with the [Kitty graphics protocol].
 #[doc = crate::_doc_meta!{
     location("media/visual/image/term", struct KittyImage),
-    test_size_of(KittyImage = 4|32; niche !Option),
+    test_size_of2(KittyImage = 4 align 4; niche !Option),
 }]
 /// It's just the number that identifies the image in the terminal. The methods write
 /// the escape sequences to work with it, returning how many bytes they take.

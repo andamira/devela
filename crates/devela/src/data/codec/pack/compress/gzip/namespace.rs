@@ -8,10 +8,9 @@ use crate::{Crc, Deflate, DeflateError, GzipError, NotEnoughSpace, is, slice, un
 /// A gzip codec: a [`Deflate`] stream with a header and a [`Crc<u32>`][Crc] checksum.
 #[doc = crate::_doc_meta!{
     location("data/codec/pack", struct Gzip),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(Gzip = 8|64; niche !Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(Gzip = 16|128; niche !Option),
+    test_size_of2(Gzip = {
+        64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche !Option),
 }]
 /// This is the form of `.gz` files and of the `gzip` content encoding.
 ///

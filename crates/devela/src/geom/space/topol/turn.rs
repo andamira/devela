@@ -2,7 +2,7 @@
 /// The planar turn determined by three ordered points.
 #[doc = crate::_doc_meta!{
     location("geom/space", enum Turn),
-    test_size_of(Turn = 1|8; niche Option)
+    test_size_of2(Turn = 1 align 1; niche Option),
 }]
 /// Given the ordered points `a`, `b`, and `c`, this classifies the sign of:
 ///

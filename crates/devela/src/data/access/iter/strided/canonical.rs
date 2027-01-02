@@ -8,10 +8,9 @@ crate::iter_strided! {
     /// Iterates over a slice using an affine index progression.
     #[doc = crate::_doc_meta!{
         location("data/access/iter", struct StridedIter),
-        #[cfg(target_pointer_width = "32")]
-        test_size_of(StridedIter<u32> = 20|160; niche Option),
-        #[cfg(target_pointer_width = "64")]
-        test_size_of(StridedIter<u32> = 40|320; niche Option),
+        test_size_of2(StridedIter<u32> = {
+            64: 40 align 8, 32: 20 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
+        }; niche Option),
     }]
     /// This is the immutable counterpart of [`StridedIterMut`].
     ///
@@ -45,10 +44,9 @@ crate::iter_strided! {
     /// Iterates mutably over a slice using an affine index progression.
     #[doc = crate::_doc_meta!{
         location("data/access/iter", struct StridedIterMut),
-        #[cfg(target_pointer_width = "32")]
-        test_size_of(StridedIterMut<u32> = 20|160; niche Option),
-        #[cfg(target_pointer_width = "64")]
-        test_size_of(StridedIterMut<u32> = 40|320; niche Option),
+        test_size_of2(StridedIterMut<u32> = {
+            64: 40 align 8, 32: 20 align 4, 16a1: 10 align 1, 16a2: 10 align 2,
+        }; niche Option),
     }]
     /// This is the mutable counterpart of [`StridedIter`].
     ///

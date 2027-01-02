@@ -6,7 +6,9 @@ use super::track::MidiTrack;
 /// The tick timebase shared by all tracks of a [`MidiFile`].
 #[doc = crate::_doc_meta!{
     location("media/audio/format", enum MidiDivision),
-    test_size_of(MidiDivision = 4|32; niche Option),
+    test_size_of2(MidiDivision = {
+        64: 4 align 2, 32: 4 align 2, 16a1: 3 align 1, 16a2: 4 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MidiDivision {
@@ -20,10 +22,9 @@ pub enum MidiDivision {
 /// A borrowed Standard MIDI File with checked header and chunk boundaries.
 #[doc = crate::_doc_meta!{
     location("media/audio/format", struct MidiFile),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(MidiFile = 16|128; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(MidiFile = 24|192; niche Option),
+    test_size_of2(MidiFile = {
+        64: 24 align 8, 32: 16 align 4, 16a1: 11 align 1, 16a2: 12 align 2,
+    }; niche Option),
 }]
 /// Iterate [`Self::tracks`] in file order. Each track starts at tick zero.
 /// Format 1 tracks share a timeline. Format 2 tracks are independent sequences.
@@ -111,10 +112,9 @@ const fn chunk(bytes: &[u8]) -> Option<(&[u8], &[u8], &[u8])> {
 /// A cursor over the track chunks of a [`MidiFile`].
 #[doc = crate::_doc_meta!{
     location("media/audio/format", struct MidiTracks),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(MidiTracks = 8|64; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(MidiTracks = 16|128; niche Option),
+    test_size_of2(MidiTracks = {
+        64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche Option),
 }]
 #[derive(Clone, Debug)]
 pub struct MidiTracks<'a> {

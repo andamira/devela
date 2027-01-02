@@ -8,7 +8,9 @@ use crate::{IteratorFused, Position2, RasterGrid, is};
 /// An iterator over the coordinates of a raster grid.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/raster/grid", struct RasterCoordIter),
-    test_size_of(RasterCoordIter = 32|256; niche !Option),
+    test_size_of2(RasterCoordIter = {
+        64: 32 align 8, 32: 32 align 8, 32a4: 32 align 4, 16a1: 32 align 1, 16a2: 32 align 2,
+    }; niche !Option),
 }]
 /// Coordinates are yielded in canonical raster order, with `x` changing fastest.
 ///

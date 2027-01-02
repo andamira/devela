@@ -18,8 +18,7 @@ const PLANAR_SAMPLES: usize = 1024;
 /// Owned PulseAudio PCM stream.
 #[doc = crate::_doc_meta!{
     location("sys/device/audio/pulse", struct PulsePcmHandle),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(PulsePcmHandle = 16|128),
+    test_size_of2(PulsePcmHandle = { 64: 16 align 8, 32: 12 align 4 }),
 }]
 /// It is opened by [`Pulse`][crate::Pulse], with a fixed spec.
 /// Its frames travel interleaved, so planar buffers are converted on the way,

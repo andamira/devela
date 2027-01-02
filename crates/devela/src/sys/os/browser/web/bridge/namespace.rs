@@ -9,7 +9,7 @@ use crate::{_js_doc, WebDocument, WebWindow};
 /// A Web API namespace.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", struct Web),
-    test_size_of(Web = 0),
+    test_size_of2(Web = 0 align 1),
 }]
 /// # Methods
 /// - core APis

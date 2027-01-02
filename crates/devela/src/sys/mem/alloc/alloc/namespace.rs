@@ -15,7 +15,7 @@ use crate::{Box, RandQualities, RandTry, SplitMix64};
 /// Memory-allocation-related operations.
 #[doc = crate::_doc_meta!{
     location("sys/mem", struct Alloc),
-    test_size_of(Alloc = 0),
+    test_size_of2(Alloc = 0 align 1),
 }]
 /// See also: [`Mem`][crate::Mem], [`MemExt`][crate::MemExt],
 /// [`Ptr`][crate::Ptr], [`Slice`][crate::Slice].

@@ -6,7 +6,7 @@
 /// An error of reading or writing a GIF image.
 #[doc = crate::_doc_meta!{
     location("media/visual/image/format", enum GifError),
-    test_size_of(GifError = 1|8),
+    test_size_of2(GifError = 1 align 1),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum GifError {

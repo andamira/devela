@@ -8,7 +8,7 @@ use crate::{is, whilst};
 /// The identifier at the start of a System Exclusive payload.
 #[doc = crate::_doc_meta!{
     location("sys/device/midi", enum MidiSysExId),
-    test_size_of(MidiSysExId = 3|24; niche Option),
+    test_size_of2(MidiSysExId = 3 align 1; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MidiSysExId {
@@ -28,10 +28,9 @@ pub enum MidiSysExId {
 /// A borrowed System Exclusive payload with a validated identifier.
 #[doc = crate::_doc_meta!{
     location("sys/device/midi", struct MidiSysExRef),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(MidiSysExRef = 8|64; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(MidiSysExRef = 16|128; niche Option),
+    test_size_of2(MidiSysExRef = {
+        64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche Option),
 }]
 /// Checks seven-bit data and header structure. Manufacturer assignments,
 /// message-specific lengths and checksums remain the caller's responsibility.

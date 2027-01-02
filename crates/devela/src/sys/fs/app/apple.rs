@@ -10,14 +10,10 @@ use super::info::AppInfo;
 /// Apple environment for directories.
 #[doc = crate::_doc_meta!{
     location("sys/fs/app", struct AppPathsApple),
-    #[cfg(all(target_pointer_width = "32", not(windows)))]
-    test_size_of(AppPathsApple = 24|192; niche Option),
-    #[cfg(all(target_pointer_width = "32", windows))]
-    test_size_of(AppPathsApple = 28|224; niche Option),
-    #[cfg(all(target_pointer_width = "64", not(windows)))]
-    test_size_of(AppPathsApple = 48|384; niche Option),
-    #[cfg(all(target_pointer_width = "64", windows))]
-    test_size_of(AppPathsApple = 56|448; niche Option),
+    #[cfg(not(windows))]
+    test_size_of2(AppPathsApple = { 64: 48 align 8, 32: 24 align 4 }; niche Option),
+    #[cfg(windows)]
+    test_size_of2(AppPathsApple = { 64: 56 align 8, 32: 28 align 4 }; niche Option),
 }]
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct AppPathsApple {

@@ -8,7 +8,7 @@ use crate::{Ordering, TimePoint, TimeScale, TimeSource, TimeSpan};
 /// Represents the absence of time.
 #[doc = crate::_doc_meta!{
     location("phys/time", type NoTime),
-    test_size_of(NoTime = 0),
+    test_size_of2(NoTime = 0 align 1),
 }]
 /// This can be used anywhere an implementation of a time-related trait or
 /// a time component is expected, serving as a no-op placeholder.

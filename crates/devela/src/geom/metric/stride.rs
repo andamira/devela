@@ -9,7 +9,9 @@
 /// A step size for traversing dimensions or repetitions.
 #[doc = crate::_doc_meta!{
     location("geom/metric", struct Stride),
-    test_size_of(Stride<u32, 2> = 8|64; niche !Option),
+    test_size_of2(Stride<u32, 2> = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 /// `Stride` defines the spacing between adjacent elements in a structured layout.
 /// It does not define structure itself, but rather **how elements are accessed within it**.
@@ -32,7 +34,9 @@ pub struct Stride<T, const D: usize> {
 /// A 1-dimensional [`Stride`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Stride1),
-    test_size_of(Stride1<u32> = 4|32; niche !Option),
+    test_size_of2(Stride1<u32> = {
+        64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche !Option),
 }]
 pub type Stride1<T> = Stride<T, 1>;
 
@@ -40,7 +44,9 @@ pub type Stride1<T> = Stride<T, 1>;
 /// A 2-dimensional [`Stride`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Stride2),
-    test_size_of(Stride2<u32> = 8|64; niche !Option),
+    test_size_of2(Stride2<u32> = {
+        64: 8 align 4, 32: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 pub type Stride2<T> = Stride<T, 2>;
 
@@ -48,7 +54,9 @@ pub type Stride2<T> = Stride<T, 2>;
 /// A 3-dimensional [`Stride`].
 #[doc = crate::_doc_meta!{
     location("geom/metric", type Stride3),
-    test_size_of(Stride3<u32> = 12|96; niche !Option),
+    test_size_of2(Stride3<u32> = {
+        64: 12 align 4, 32: 12 align 4, 16a1: 12 align 1, 16a2: 12 align 2,
+    }; niche !Option),
 }]
 pub type Stride3<T> = Stride<T, 3>;
 

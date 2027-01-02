@@ -12,7 +12,7 @@ use crate::{KeyMod, KeyMods};
 /// Which part of the keyboard the key event originates from.
 #[doc = crate::_doc_meta!{
     location("sys/os/browser/web", enum WebKeyLocation),
-    test_size_of(WebKeyLocation = 1|8; niche Option),
+    test_size_of2(WebKeyLocation = 1 align 1; niche Option),
 }]
 /// - <https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent#keyboard_locations>
 #[repr(u8)]

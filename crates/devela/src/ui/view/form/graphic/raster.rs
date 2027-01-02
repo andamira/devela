@@ -9,7 +9,9 @@ use crate::{UiDensity, UiDrawListView, UiRows, UiTextMeasure};
 /// Draws logical UI records on borrowed raster bytes.
 #[doc = crate::_doc_meta!{
     location("ui/view", struct RasterUi),
-    test_size_of(RasterUi = 16|128),
+    test_size_of2(RasterUi = {
+        64: 16 align 4, 32: 16 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }),
 }]
 /// It needs no window or system, so any host able to show an image can present a UI.
 ///

@@ -8,7 +8,7 @@ use crate::ConstInit;
 /// Media key codes.
 #[doc = crate::_doc_meta!{
     location("ui/event", enum KeyMedia),
-    test_size_of(KeyMedia = 1|8; niche Option),
+    test_size_of2(KeyMedia = 1 align 1; niche Option),
 }]
 /// These keys are commonly found on multimedia keyboards and remote controls.
 //

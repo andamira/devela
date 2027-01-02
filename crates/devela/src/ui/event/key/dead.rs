@@ -13,7 +13,7 @@ use crate::{ConstInit, NonZeroU32, impl_trait, is};
 /// Dead-key accent operators used during text composition.
 #[doc = crate::_doc_meta!{
     location("ui/event", enum KeyDead),
-    test_size_of(KeyDead = 1|8; niche Option),
+    test_size_of2(KeyDead = 1 align 1; niche Option),
 }]
 ///
 /// Modeled after XKB dead keysym from `xkbcommon-keysyms.h`.

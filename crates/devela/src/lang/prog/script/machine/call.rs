@@ -10,7 +10,9 @@ use crate::{ConstInit, InvalidValue, NonMaxU16, WordTry, unwrap};
 /// A compact contextual identifier for a host operation.
 #[doc = crate::_doc_meta!{
     location("lang/prog/script/machine"),
-    test_size_of(ScriptCallId = 2|16; niche Option),
+    test_size_of2(ScriptCallId = {
+        64: 2 align 2, 32: 2 align 2, 16a1: 2 align 1, 16a2: 2 align 2,
+    }; niche Option),
 }]
 #[must_use]
 #[repr(transparent)]
@@ -54,10 +56,9 @@ impl WordTry for ScriptCallId {
 /// A host operation awaiting resolution by the caller.
 #[doc = crate::_doc_meta!{
     location("lang/prog/script/machine"),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(ScriptCall = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(ScriptCall = 24|192; niche Option),
+    test_size_of2(ScriptCall = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 7 align 1, 16a2: 8 align 2,
+    }; niche Option),
 }]
 /// A call remains valid while the originating machine is left unchanged.
 /// It may be inspected and then completed with [`ScriptMachine::complete_call`].

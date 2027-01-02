@@ -8,7 +8,7 @@ use crate::{Str, charu, is, slice, unwrap, whilst, write_at};
 /// Reversibly maps bytes to 2×4 Unicode octant tiles.
 #[doc = crate::_doc_meta!{
     location("data/codec/symbol", struct Octant),
-    test_size_of(Octant = 0),
+    test_size_of2(Octant = 0 align 1),
 }]
 /// Bits map to filled octants as follows:
 /// ```text

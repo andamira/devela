@@ -9,10 +9,9 @@ use ::core::fmt::{Display, Formatter, Result};
 /// A precise location in the source code.
 #[doc = crate::_doc_meta!{
     location("code/source", struct CodeLocation),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(CodeLocation = 24|192; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(CodeLocation = 40|320; niche Option),
+    test_size_of2(CodeLocation = {
+        64: 40 align 8, 32: 24 align 4, 16a1: 16 align 1, 16a2: 16 align 2,
+    }; niche Option),
 }]
 /// Captures the module path, file name, line, and column of a specific
 /// invocation site. Intended as a lightweight, zero-cost provenance

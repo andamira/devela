@@ -17,7 +17,9 @@ use crate::{Gregorian, TimeSplit, TimeSplitYearSec, TryFromIntError};
 /// 64-bit Unix time, supporting negative values.
 #[doc = crate::_doc_meta!{
     location("phys/time", struct TimeUnixI64),
-    test_size_of(TimeUnixI64 = 8|64; niche !Option),
+    test_size_of2(TimeUnixI64 = {
+        64: 8 align 8, 32: 8 align 8, 32a4: 8 align 4, 16a1: 8 align 1, 16a2: 8 align 2,
+    }; niche !Option),
 }]
 /// Stores the number of seconds relative to the Unix Epoch (`1970-01-01 00:00:00 UTC`).
 #[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -30,7 +32,9 @@ pub struct TimeUnixI64 {
 /// 32-bit Unix time, supporting only non-negative values.
 #[doc = crate::_doc_meta!{
     location("phys/time", struct TimeUnixU32),
-    test_size_of(TimeUnixU32 = 4|32; niche !Option),
+    test_size_of2(TimeUnixU32 = {
+        64: 4 align 4, 32: 4 align 4, 16a1: 4 align 1, 16a2: 4 align 2,
+    }; niche !Option),
 }]
 /// Stores the number of seconds since the Unix Epoch (`1970-01-01 00:00:00 UTC`).
 ///

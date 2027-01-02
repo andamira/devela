@@ -20,7 +20,7 @@ use ::core::arch::wasm32::{memory_grow, memory_size};
 /// A Wasm namespace.
 #[doc = crate::_doc_meta!{
     location("sys/arch", struct Wasm),
-    test_size_of(Wasm = 0),
+    test_size_of2(Wasm = 0 align 1),
 }]
 #[derive(Debug)]
 pub struct Wasm;

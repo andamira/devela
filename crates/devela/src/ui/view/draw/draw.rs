@@ -11,10 +11,9 @@ use crate::{Lunit, UiPos, UiRect, UiTextMeasure};
 /// A resolved backend-neutral draw record in logical UI space.
 #[doc = crate::_doc_meta! {
     location("ui/view", struct UiDraw),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(UiDraw<u8, &str> = 28|224; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(UiDraw<u8, &str> = 40|320; niche Option),
+    test_size_of2(UiDraw<u8, &str> = {
+        64: 40 align 8, 32: 28 align 4, 16a1: 22 align 1, 16a2: 22 align 2,
+    }; niche Option),
 }]
 /// A draw record describes one spatial presentation operation produced during
 /// UI view projection. Its rectangle is fully resolved and expressed in [`Lunit`]s.
@@ -117,10 +116,9 @@ impl<S, T> UiDraw<S, T> {
 /// Operation and payload of a [`UiDraw`].
 #[doc = crate::_doc_meta! {
     location("ui/view", enum UiDrawKind),
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(UiDrawKind<u8, &str> = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(UiDrawKind<u8, &str> = 24|192; niche Option),
+    test_size_of2(UiDrawKind<u8, &str> = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 6 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 /// Geometry common to every operation is stored by [`UiDraw`]. This enum
 /// contains only the operation-specific data required by the presenter.
