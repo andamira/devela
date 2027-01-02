@@ -91,6 +91,13 @@ items! { #[allow(unused_imports)] use items; }
 #[proc_macro] #[rustfmt::skip]
 pub fn __build_parts(input: TS) -> TS { body_build_parts(input) }
 
+/* size badge */
+
+#[doc(hidden)]
+/// The sizes shown by `devela::_doc_test_size_of2!`, its intended caller.
+#[proc_macro] #[rustfmt::skip]
+pub fn __size_badge(input: TS) -> TS { body_size_badge(input) }
+
 /* compile */
 
 /// Evaluates to either a `true` of `false` literal based on the [predicate].

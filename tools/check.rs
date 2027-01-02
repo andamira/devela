@@ -23,6 +23,9 @@ toml_edit = "0.25"
 //   - const linux_arches
 //   - const size_arches
 //   - const size_features
+//   - const size_arches_16
+//   - const size_features_16
+//   - const no_test_crate
 //
 // - fn main:
 //   - tests
@@ -208,11 +211,38 @@ const SIZE_ARCHES: &[&str] = &[
     // Windows
     "x86_64-pc-windows-gnu",
     "i686-pc-windows-gnu",
+    // 32-bit, aligns `u64` to 4 bytes
+    "i686-unknown-linux-gnu",
     // MacOs
     "aarch64-apple-darwin",
 ];
 /// The feature sets of the size checks.
 const SIZE_FEATURES: &[&str] = &["allest", "allest,std,unsafe"];
+
+/// 16-bit targets, which need `core` to be built from its sources,
+/// and what rustdoc needs to be told about each one.
+// Only their `test_size_of2!` claims are checked, until the migration ends.
+const SIZE_ARCHES_16: &[(&str, &str)] = &[
+    // the same cpu as in `.cargo/config.toml`, or rustdoc refuses to mix them
+    ("avr-none", "-Ctarget-cpu=atmega328p"),
+    ("msp430-none-elf", ""),
+];
+/// `allest` without the devices, the operating systems, `alloc` and GIF,
+/// which don't build for 16-bit targets.
+const SIZE_FEATURES_16: &[&str] = &["code_all,data_all,error_all,geom_all,lang_all,audio_all,\
+    font_all,color,draw,image,png,pnm,qoi,num_all,phys_all,run_all,hw,io,mem_all,text_all,ui_all,\
+    work_all"];
+/// What lets a test file compile where there's no `test` crate.
+const NO_TEST_CRATE: &str = r"#![no_std]
+#![no_main]
+#![feature(custom_test_frameworks)]
+#![test_runner(no_tests)]
+fn no_tests(_: &[&dyn Fn()]) {}
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! {
+    loop {}
+}
+";
 
 type Result<T> = core::result::Result<T, Box<dyn core::error::Error>>;
 
@@ -1205,39 +1235,65 @@ fn check_sizes() -> Result<()> {
     std::fs::create_dir_all(&dir)?;
     let file = Generated(format!("{}/{NAME}.rs", dir.display()));
 
-    let total = SIZE_ARCHES.len() * SIZE_FEATURES.len();
+    // the target, the features, and for 16-bit ones what rustdoc needs
+    let mut runs: Vec<(&str, &str, Option<&str>)> = Vec::new();
+    for arch in SIZE_ARCHES {
+        runs.extend(SIZE_FEATURES.iter().map(|features| (*arch, *features, None)));
+    }
+    for (arch, rustdoc) in SIZE_ARCHES_16 {
+        runs.extend(SIZE_FEATURES_16.iter().map(|features| (*arch, *features, Some(*rustdoc))));
+    }
+    let total = runs.len();
     let mut failed = Vec::new();
     headline(0, &format!("size checking ({total} runs):"));
 
-    for (i, arch) in SIZE_ARCHES.iter().enumerate() {
-        let status = Command::new("rustup")
-            .args(["target", "add", arch, "--toolchain", NIGHTLY])
-            .status()?;
-        is! { !status.success(), return Err(format!("failed to install target `{arch}`").into()) }
+    for (i, (arch, features, rustdoc_16)) in runs.into_iter().enumerate() {
+        let is_16 = rustdoc_16.is_some();
+        headline(1, &format!("{features}: {arch} ({}/{total})", i + 1));
+        // 16-bit targets have no prebuilt libraries to install, only the sources
+        let install =
+            if is_16 { ["component", "add", "rust-src"] } else { ["target", "add", arch] };
+        let status =
+            Command::new("rustup").args(install).args(["--toolchain", NIGHTLY]).status()?;
+        is! { !status.success(), return Err(format!("failed to prepare target `{arch}`").into()) }
 
-        for (j, features) in SIZE_FEATURES.iter().enumerate() {
-            let a = i * SIZE_FEATURES.len() + j + 1;
-            headline(1, &format!("{features}: {arch} ({a}/{total})"));
-            let (source, count) = size_assertions(arch, features)?;
-            println!("{count} size assertions");
-            std::fs::write(&file.0, source)?;
-            let args = ["-p", "devela", "--test", NAME, "--target", arch, "-F", features];
-            if run_cargo(NIGHTLY, "check", &args).is_err() {
-                failed.push(format!("{arch} ({features})"));
-            }
+        // their flags; the panic ones are for the test file, which can't unwind
+        let flags = format!("target.{arch}.rustflags=[\"-Cpanic=abort\",\"-Zpanic_abort_tests\"]");
+        let build: &[&str] = if is_16 {
+            &["-Zbuild-std=core", "--config", "profile.dev.opt-level=1", "--config", &flags]
+        } else {
+            &[]
+        };
+        let (source, count) = size_assertions(arch, features, build, rustdoc_16)?;
+        println!("{count} size assertions");
+        std::fs::write(&file.0, source)?;
+        let mut args = vec!["-p", "devela", "--test", NAME, "--target", arch, "-F", features];
+        args.extend_from_slice(build);
+        if run_cargo(NIGHTLY, "check", &args).is_err() {
+            failed.push(format!("{arch} ({features})"));
         }
     }
-    is! { failed.is_empty(), Ok(()), Err(format!("size checks failed: {}", failed.join(", ")).into()) }
+    is! { failed.is_empty(), return Ok(()) }
+    Err(format!("size checks failed: {}", failed.join(", ")).into())
 }
 
 /// Returns the source of the size assertions for a target, and how many there are.
-fn size_assertions(arch: &str, features: &str) -> Result<(String, usize)> {
-    const MACRO: &str = "devela::test_size_of!(";
+fn size_assertions(
+    arch: &str,
+    features: &str,
+    build: &[&str],
+    rustdoc_16: Option<&str>,
+) -> Result<(String, usize)> {
+    const MACROS: &[&str] = &["devela::test_size_of!(", "devela::test_size_of2!("];
+    let is_16 = rustdoc_16.is_some();
+    let macros = if is_16 { &MACROS[1..] } else { MACROS };
+    let rustdoc = rustdoc_16.unwrap_or("");
 
     let output = Command::new("cargo")
         .arg(format!("+{NIGHTLY}"))
         .args(["test", "-q", "-p", "devela", "--doc", "--target", arch, "-F", features])
-        .env("RUSTDOCFLAGS", "-Zunstable-options --output-format=doctest")
+        .args(build)
+        .env("RUSTDOCFLAGS", format!("{rustdoc} -Zunstable-options --output-format=doctest"))
         .stderr(Stdio::inherit())
         .output()?;
     is! { !output.status.success(), return Err("failed to list the doctests".into()) }
@@ -1249,15 +1305,18 @@ fn size_assertions(arch: &str, features: &str) -> Result<(String, usize)> {
 
     let mut source =
         String::from("// Generated by tools/check.rs --sizes\n#![allow(missing_docs)]\n");
+    is! { is_16, source.push_str(NO_TEST_CRATE) }
     let mut count = 0;
     for code in doctests.iter().filter_map(|test| test["original_code"].as_str()) {
-        let Some((cfgs, assertion)) = code.trim().split_once("devela::test_size_of!(assert ")
-        else {
+        let Some((cfgs, name, assertion)) = macros.iter().find_map(|name| {
+            let (cfgs, assertion) = code.trim().split_once(&format!("{name}assert "))?;
+            Some((cfgs, name, assertion))
+        }) else {
             continue;
         };
         // only the generated doctests: attributes followed by a single assertion
         is! { !(cfgs.is_empty() || cfgs.starts_with("#[")) || assertion.contains('\n'), continue }
-        source.push_str(&format!("{cfgs}{MACRO}const {assertion}\n"));
+        source.push_str(&format!("{cfgs}{name}const {assertion}\n"));
         count += 1;
     }
     is! { count == 0, return Err("found no size doctests".into()) }

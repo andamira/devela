@@ -5,23 +5,15 @@
 #[cfg(feature = "alloc")]
 use devela::RangeFull;
 
-#[cfg(target_pointer_width = "16")]
-crate::test_size_of!(const Backing<'_> = 4|32; niche Option);
-
 #[doc = crate::_tags!(maybe lifetime)]
 /// Controls how memory is provided for a value.
 #[doc = crate::_doc_meta!{
     location("sys/mem/view", enum Backing),
-    #[cfg(target_pointer_width = "16")]
-    test_size_of(Backing<'_> = 4|32; niche Option),
-    #[cfg(all(feature = "alloc", target_pointer_width = "32"))]
-    test_size_of(Backing<'_> = 8|64; niche !Option),
-    #[cfg(all(not(feature = "alloc"), target_pointer_width = "32"))]
-    test_size_of(Backing<'_> = 8|64; niche Option),
-    #[cfg(all(feature = "alloc", target_pointer_width = "64"))]
-    test_size_of(Backing<'_> = 16|128; niche !Option),
-    #[cfg(all(not(feature = "alloc"), target_pointer_width = "64"))]
-    test_size_of(Backing<'_> = 16|128; niche Option),
+    #[cfg(feature = "alloc")]
+    test_size_of2(Backing<'_> = { 64: 16 align 8, 32: 8 align 4 }; niche !Option),
+    #[cfg(not(feature = "alloc"))]
+    test_size_of2(Backing<'_> = { 64: 16 align 8, 32: 8 align 4, 16a1: 4 align 1, 16a2: 4 align 2 };
+        niche Option),
 }]
 /// Complements [`MaybeOwned`][super::MaybeOwned] by specifying whether to:
 /// - Use an existing mutable buffer (`Buf`)

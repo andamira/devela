@@ -4,25 +4,13 @@
 
 use crate::{CmdDataWrite, I2cBusWrite, I2cTarget};
 
-#[cfg(all(target_pointer_width = "16", target_arch = "avr"))]
-crate::test_size_of!(const I2cCmdData<()> = 5|40; niche Option);
-#[cfg(all(target_pointer_width = "16", target_arch = "msp430"))]
-crate::test_size_of!(const I2cCmdData<()> = 6|48; niche Option);
-
 #[doc = crate::_tags!(hw io protocol)]
 /// Command/data framing over an addressed I²C target.
 #[doc = crate::_doc_meta!{
     location("sys/hw/pin", struct I2cCmdData),
-
-    #[cfg(all(target_pointer_width = "16", target_arch = "avr"))]
-    test_size_of(I2cCmdData<()> = 5|40; niche Option),
-    #[cfg(all(target_pointer_width = "16", target_arch = "msp430"))]
-    test_size_of(I2cCmdData<()> = 6|48; niche Option),
-
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(I2cCmdData<()> = 12|96; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(I2cCmdData<()> = 24|192; niche Option),
+    test_size_of2(I2cCmdData<()> = {
+        64: 24 align 8, 32: 12 align 4, 16a1: 5 align 1, 16a2: 6 align 2,
+    }; niche Option),
 }]
 /// Prefixes command and data transactions with their respective control byte.
 pub struct I2cCmdData<'a, B: ?Sized> {

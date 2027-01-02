@@ -18,6 +18,7 @@ crate::items! {
     #[path = "paste/_.rs"]
     mod paste; // paste!
     mod repeat; // repeat!
+    mod size_badge; // __size_badge!
 
     pub(crate) use {
         build_info::*,
@@ -28,5 +29,6 @@ crate::items! {
         mods_in::*,
         paste::*,
         repeat::*,
+        size_badge::*,
     };
 }

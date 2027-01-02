@@ -19,6 +19,9 @@
 ## dependencies
 - bump sdl3 to `0.24`.
 
+## tools
+- `check.rs --sizes`: add the i686 Linux, AVR and MSP430 targets.
+
 
 ---
 
@@ -35,6 +38,8 @@
 - add strict parsing: `Version::parse`, `VersionFull::parse`, `VersionParseError[Kind]`.
 - add `VersionSpelled`, for versions as projects write them, and `VersionSuffix`.
 - add `VersionReq`, `VersionComparator[s]` and `VersionOp`, for version requirements.
+- add `test_size_of2!`, checking size and alignment per platform; replaces `test_size_of!` later.
+- migrate a first batch of size claims to it, fixing `TextError` on MSP430.
 
 ### text
 - add `TextLineColumn`, the line and column of a byte position.

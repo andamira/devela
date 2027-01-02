@@ -123,7 +123,7 @@ macro_rules! impl_non_value {
             #[doc = $doc " integer that is known not to equal some specific value." ]
             #[doc = crate::_doc_meta!{
                 location("num/grain/niche", struct $name),
-                test_size_of($name<13> = $B|$b; niche Option),
+                test_size_of2($name<13> = $B; niche Option),
             }]
             #[doc = "It has the same memory layout optimization as [`NonZero<" $IP
             ">`][crate::NonZero], so that `Option<" $name ">` is the same size as `" $name "`."]

@@ -4,30 +4,13 @@
 
 use crate::{I2cAddr7, I2cBusRead, I2cBusWrite, I2cCmdData};
 
-#[cfg(all(target_pointer_width = "16", target_arch = "avr"))]
-const _: [(); 1] = [(); align_of::<I2cTarget<()>>()];
-#[cfg(all(target_pointer_width = "16", target_arch = "msp430"))]
-const _: [(); 2] = [(); align_of::<I2cTarget<()>>()];
-
-#[cfg(all(target_pointer_width = "16", target_arch = "avr"))]
-crate::test_size_of!(const I2cTarget<()> = 3|24; niche Option);
-#[cfg(all(target_pointer_width = "16", target_arch = "msp430"))]
-crate::test_size_of!(const I2cTarget<()> = 4|32; niche Option);
-
 #[doc = crate::_tags!(hw io protocol)]
 /// An I²C bus target with a bound address.
 #[doc = crate::_doc_meta!{
     location("sys/hw/pin", struct I2cTarget),
-
-    #[cfg(all(target_pointer_width = "16", target_arch = "avr"))]
-    test_size_of(I2cTarget<()> = 3|24; niche Option),
-    #[cfg(all(target_pointer_width = "16", target_arch = "msp430"))]
-    test_size_of(I2cTarget<()> = 4|32; niche Option),
-
-    #[cfg(target_pointer_width = "32")]
-    test_size_of(I2cTarget<()> = 8|64; niche Option),
-    #[cfg(target_pointer_width = "64")]
-    test_size_of(I2cTarget<()> = 16|128; niche Option),
+    test_size_of2(I2cTarget<()> = {
+        64: 16 align 8, 32: 8 align 4, 16a1: 3 align 1, 16a2: 4 align 2,
+    }; niche Option),
 }]
 pub struct I2cTarget<'a, B: ?Sized> {
     bus: &'a mut B,
