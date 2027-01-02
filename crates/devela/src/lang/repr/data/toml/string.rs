@@ -20,7 +20,6 @@ pub struct TomlKey<'a> {
 
 impl<'a> TomlKey<'a> {
     /// Wraps a key that has already been validated.
-    #[allow(dead_code, reason = "used by the reader")]
     pub(super) const fn new(written: &'a str) -> Self {
         Self { written }
     }
@@ -45,7 +44,6 @@ pub struct TomlStr<'a> {
 
 impl<'a> TomlStr<'a> {
     /// Wraps the contents of a string that has already been validated.
-    #[allow(dead_code, reason = "used by the reader")]
     pub(super) const fn new(written: &'a str, kind: TomlStrKind) -> Self {
         Self { written, kind }
     }

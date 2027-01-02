@@ -5,23 +5,28 @@
 #![doc = crate::_doc!(flat:"lang")]
 #![doc = crate::_doc!(hr)]
 //!
-//! [TOML 1.1](https://toml.io/en/v1.1.0) is read as a sequence of events,
-//! without allocating. Each [`TomlEvent`] records what's written:
+//! [TOML 1.1](https://toml.io/en/v1.1.0) is read by [`TomlEvents`] as a sequence
+//! of events, without allocating. Each [`TomlEvent`] records what's written:
 //! a dotted key is one event, and values are converted only on request.
 //!
-//! The reader is still to come.
+//! Not all the grammar is [read yet][TomlEvents#whats-read-so-far].
 //
 
 crate::mods_in! {
     mod error; // TomlError[Kind]
     mod event; // TomlEvent, TomlScalar
+    mod reader; // TomlEvents
     mod string; // TomlKey, TomlStr, TomlStrKind
+
+    #[cfg(test)]
+    mod _test;
 }
 crate::mods_out! { // _mods
     _mods {
         pub use super::{
             error::*,
             event::*,
+            reader::*,
             string::*,
         };
     }

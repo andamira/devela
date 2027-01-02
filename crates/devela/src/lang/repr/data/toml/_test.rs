@@ -1,0 +1,198 @@
+//
+//! Tests of the TOML reader.
+//
+
+use crate::{TextLineColumn, TomlErrorKind as K, TomlEvent as E, TomlEvents, TomlScalar as S};
+use crate::{TomlStrKind, whilst};
+
+/// Checks the events of `text`, written as a compact list.
+#[track_caller]
+fn reads(text: &str, expected: &[&str]) {
+    let mut events = TomlEvents::new(text);
+    let mut n = 0;
+    while let Some(event) = events.next_event().unwrap() {
+        let (tag, body) = match event {
+            E::Table(k) => ('t', k.as_written()),
+            E::ArrayTable(k) => ('a', k.as_written()),
+            E::Key(k) => ('k', k.as_written()),
+            E::Value(S::String(s)) if s.kind() == TomlStrKind::Basic => ('s', s.as_written()),
+            E::Value(S::String(s)) => ('l', s.as_written()),
+            E::Value(S::Integer(i)) => ('i', i),
+            E::Value(S::Bool(b)) => ('b', if b { "true" } else { "false" }),
+            E::Value(_) => ('?', ""),
+            E::ArrayStart => ('[', ""),
+            E::ArrayEnd => (']', ""),
+            E::InlineStart => ('{', ""),
+            E::InlineEnd => ('}', ""),
+        };
+        let mut chars = expected[n].chars();
+        assert_eq!((chars.next(), chars.as_str()), (Some(tag), body), "event {n}");
+        n += 1;
+    }
+    assert_eq!(n, expected.len());
+}
+
+/// Checks that `text` fails with `kind` at the byte `at`, and stays failed.
+#[track_caller]
+fn fails(text: &str, kind: K, at: usize) {
+    let mut events = TomlEvents::new(text);
+    let err = loop {
+        match events.next_event() {
+            Ok(Some(_)) => {}
+            Ok(None) => panic!("no error for {text:?}"),
+            Err(err) => break err,
+        }
+    };
+    assert_eq!((err.kind, err.at.index.as_usize()), (kind, at), "{text:?}");
+    assert_eq!(events.next_event(), Err(err));
+}
+
+#[test]
+fn toml_empty_and_comments() {
+    reads("", &[]);
+    reads("  \n\r\n\t# a comment ñ\n#", &[]);
+    reads("\u{FEFF}a=1", &["ka", "i1"]);
+}
+#[test]
+fn toml_keys_and_headers() {
+    reads("a = 1\nb-2_C= 2\r\n3 =3", &["ka", "i1", "kb-2_C", "i2", "k3", "i3"]);
+    reads("a . \"b c\" .'d'  = 1", &["ka . \"b c\" .'d'", "i1"]);
+    reads("\"\" = 1\n'' = 2", &["k\"\"", "i1", "k''", "i2"]);
+    reads("[a]\n[ b . c ] # x\n[[d]]\n[[ e.f ]]", &["ta", "tb . c", "ad", "ae.f"]);
+}
+#[test]
+fn toml_scalars() {
+    reads(
+        r#"a = "x\n\t\"\\\e\x41\u00f1\U0001F600""#,
+        &["ka", r#"sx\n\t\"\\\e\x41\u00f1\U0001F600"#],
+    );
+    reads(r#"a = 'C:\path "q"'"#, &["ka", r#"lC:\path "q""#]);
+    reads("a = \"tab\there ñ # no comment\"", &["ka", "stab\there ñ # no comment"]);
+    reads("a=true\nb=false#c", &["ka", "btrue", "kb", "bfalse"]);
+    reads("a=0\nb=+0\nc=-17\nd=+99", &["ka", "i0", "kb", "i+0", "kc", "i-17", "kd", "i+99"]);
+}
+#[test]
+fn toml_arrays() {
+    reads("a = []", &["ka", "[", "]"]);
+    reads("a = [1,2, ]", &["ka", "[", "i1", "i2", "]"]);
+    reads(
+        "a = [ # c\n  [\"x\"],\n  [[]]\n  , # d\n] # e\nb=1",
+        &["ka", "[", "[", "sx", "]", "[", "[", "]", "]", "]", "kb", "i1"],
+    );
+}
+#[test]
+fn toml_errors() {
+    fails("= 1", K::ExpectedKey, 0);
+    fails("a.= 1", K::ExpectedKey, 2);
+    fails("ñ = 1", K::ExpectedKey, 0);
+    fails("[]", K::ExpectedKey, 1);
+    fails("a b", K::ExpectedEquals, 2);
+    fails("a", K::ExpectedEquals, 1);
+    fails("a =", K::ExpectedValue, 3);
+    fails("a =\n1", K::ExpectedValue, 3);
+    fails("a = yes", K::ExpectedValue, 4);
+    fails("a = True", K::ExpectedValue, 4);
+    fails("a = [,]", K::ExpectedValue, 5);
+    fails("a = 1 b = 2", K::ExpectedNewline, 6);
+    fails("[a] b = 1", K::ExpectedNewline, 4);
+    fails("a = []]", K::ExpectedNewline, 6);
+    fails("a = [1 2]", K::ExpectedSeparator, 7);
+    fails("a = [1", K::ExpectedSeparator, 6);
+    fails("a = [", K::ExpectedValue, 5);
+    fails("[a", K::ExpectedHeaderEnd, 2);
+    fails("[[a]", K::ExpectedHeaderEnd, 3);
+    fails("[[a] ]", K::ExpectedHeaderEnd, 3);
+    fails("[ [a]]", K::ExpectedKey, 2);
+    fails("a = \"x", K::UnterminatedString, 6);
+    fails("a = 'x\ny'", K::UnterminatedString, 6);
+    fails("a = \"x\r\n\"", K::UnterminatedString, 6);
+    fails(r#"a = "\0""#, K::InvalidEscape, 5);
+    fails(r#"a = "\x4""#, K::InvalidEscape, 5);
+    fails(r#"a = "\uD800""#, K::InvalidEscape, 5);
+    fails(r#"a = "\U00110000""#, K::InvalidEscape, 5);
+    fails("a = 1\rb = 2", K::ControlChar, 5);
+    fails("a = 'x\u{1}'", K::ControlChar, 6);
+    fails("a = \"x\u{7f}\"", K::ControlChar, 6);
+    fails("# x\u{0}", K::ControlChar, 3);
+    fails("a\u{b}= 1", K::ControlChar, 1);
+    fails("a = 01", K::InvalidNumber, 4);
+    fails("a = -", K::InvalidNumber, 4);
+    fails("a = +x", K::InvalidNumber, 4);
+}
+#[test]
+fn toml_unsupported() {
+    for value in [
+        "{}",
+        "1.5",
+        "-2e3",
+        "inf",
+        "-nan",
+        "0xff",
+        "1_000",
+        "1979-05-27",
+        "07:32",
+        "\"\"\"x\"\"\"",
+        "'''x'''",
+    ] {
+        // as the value of `a`
+        let mut buf = [0u8; 32];
+        buf[..2].copy_from_slice(b"a=");
+        buf[2..2 + value.len()].copy_from_slice(value.as_bytes());
+        let mut events = TomlEvents::new(crate::Str::from_utf8(&buf[..2 + value.len()]).unwrap());
+        events.next_event().unwrap();
+        assert_eq!(events.next_event().unwrap_err().kind, K::Unsupported, "{value}");
+    }
+}
+#[test]
+fn toml_depth() {
+    // 64 arrays can be open, but not 65
+    let mut buf = [b'['; 67];
+    buf[..2].copy_from_slice(b"a=");
+    fails(crate::Str::from_utf8(&buf[..66]).unwrap(), K::ExpectedValue, 66);
+    fails(crate::Str::from_utf8(&buf).unwrap(), K::TooDeep, 66);
+}
+#[test]
+fn toml_ranges() {
+    let text = "[t]\nk.l = [ \"x\", 12 ]\n";
+    let mut events = TomlEvents::new(text);
+    let mut ranges = [""; 8];
+    let mut n = 0;
+    while events.next_event().unwrap().is_some() {
+        let r = events.range();
+        ranges[n] = &text[r.start.as_usize()..r.end.as_usize()];
+        n += 1;
+    }
+    assert_eq!(&ranges[..n], ["[t]", "k.l", "[", "\"x\"", "12", "]"]);
+    let mut events = TomlEvents::new("a=1\n  b=2");
+    whilst! { _i in 0..3; { events.next_event().unwrap(); }}
+    let at = events.range().start;
+    assert_eq!(TextLineColumn::locate(b"a=1\n  b=2", at), TextLineColumn { line: 2, column: 3 });
+}
+#[test]
+fn toml_never_panics() {
+    // every short combination of the bytes the grammar cares about
+    const ALPHABET: [&str; 16] =
+        ["a", "1", " ", "\n", "\r", "=", ".", ",", "[", "]", "\"", "'", "\\", "#", "ñ", "u"];
+    let mut buf = [0u8; 16];
+    for n in 0..16usize.pow(5) {
+        let (mut rest, mut len) = (n, 0);
+        for _ in 0..5 {
+            let s = ALPHABET[rest % 16].as_bytes();
+            buf[len..len + s.len()].copy_from_slice(s);
+            len += s.len();
+            rest /= 16;
+        }
+        let mut events = TomlEvents::new(crate::Str::from_utf8(&buf[..len]).unwrap());
+        let mut steps = 0;
+        while let Ok(Some(_)) = events.next_event() {
+            steps += 1;
+            assert!(steps <= len);
+        }
+    }
+}
+const _: () = {
+    let mut events = TomlEvents::new("a = 1");
+    assert!(matches!(events.next_event(), Ok(Some(E::Key(_)))));
+    assert!(matches!(events.next_event(), Ok(Some(E::Value(S::Integer(_))))));
+    assert!(matches!(events.next_event(), Ok(None)));
+};

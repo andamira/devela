@@ -35,6 +35,8 @@ pub enum TomlErrorKind {
     InvalidNumber,
     /// Arrays and inline tables are nested too deeply.
     TooDeep,
+    /// The text is too long, over `u32::MAX` bytes.
+    TooLong,
     /// Valid TOML that the reader can't read yet.
     ///
     /// It will go away once the whole grammar is covered.
@@ -55,6 +57,7 @@ impl_trait![fmt::Display for TomlErrorKind |self, f| {
         K::ControlChar => "control character not allowed",
         K::InvalidNumber => "invalid number",
         K::TooDeep => "nested too deeply",
+        K::TooLong => "text too long",
         K::Unsupported => "not supported yet",
     })
 }];
