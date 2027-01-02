@@ -4,6 +4,7 @@
 
 use super::{
     args::{self, Group, Spectrum48Option, Spectrum48Option as Opt},
+    config,
     export::{Export, Screen},
     host::{self, prelude::*},
     joystick,
@@ -53,6 +54,8 @@ pub trait Spectrum48Frontend {
     const PLACE: &str;
     /// The options of its own, besides the ones that they all have.
     const OPTIONS: &[Spectrum48Option] = &[];
+    /// The table of the configuration file where its own options can be set, if any.
+    const TABLE: &str = "";
     /// How many frames the machine can be late and catch up. Beyond that it slows down.
     const LATE_FRAMES: u32 = 4;
 
@@ -135,6 +138,8 @@ const ROM: &str = is![
 const OTHER: Group = (
     "Other",
     &[
+        Opt::value("--config", "FILE", "Read the settings from another file"),
+        Opt::flag("--no-config", "Don't read the configuration file"),
         Opt::flag("--help", "Show this help").short('h'),
         Opt::flag("--version", "Show the version").short('V'),
     ],
@@ -166,15 +171,72 @@ struct Options<'a> {
     volume: Volume,
     session: session::Options,
     paths: Vec<&'a str>,
+    /// The settings of the file that only apply when they can.
+    config_rom: Option<String>,
+    config_turbo: bool,
+    warnings: Vec<String>,
+}
+
+impl<'a> Options<'a> {
+    /// The ROM file that was asked for, if any.
+    fn rom_path(&self) -> Option<&str> {
+        self.rom.or(self.config_rom.as_deref())
+    }
+
+    /// Sets one of the options that have a value or change something.
+    fn set(&mut self, name: &str, value: &str, front: &mut impl Frontend) -> Result<(), String> {
+        match name {
+            "--volume" => self.volume = Volume::from_text(value)?,
+            "--joystick" => self.session.joystick = joystick::from_text(value)?,
+            _ if self.session.option(name, value)? => {}
+            _ => front.option(name, value)?,
+        }
+        Ok(())
+    }
+
+    /// Applies the settings of a configuration file, before those of the arguments.
+    fn configure<F: Frontend>(&mut self, file: &config::File, front: &mut F) -> Result<(), String> {
+        self.warnings = config::read(file, &groups::<F>(), F::TABLE, F::OPTIONS, |name, value| {
+            match name {
+                "--rom" => self.config_rom = Some(config::path_in(&file.path, value)),
+                "--turbo-tape" => self.config_turbo = true,
+                _ => self.set(name, value, front)?,
+            }
+            Ok(())
+        })?;
+        Ok(())
+    }
 }
 
 impl<'a> Request<'a> {
-    fn parse<F: Frontend>(args: &'a [String], front: &mut F) -> Result<Self, String> {
+    /// Reads the arguments, and the configuration file that `find` returns.
+    fn parse<F: Frontend>(
+        args: &'a [String],
+        front: &mut F,
+        find: impl FnOnce(Option<&str>) -> Result<Option<config::File>, String>,
+    ) -> Result<Self, String> {
         let (mut o, mut other) = (Options::default(), None);
+        let (mut given, mut file, mut no_file) = (vec![], None, false);
         o.paths = args::parse(args, &groups::<F>(), |name, value| {
             match name {
                 "--help" => other = Some(Self::Help),
                 "--version" => other = Some(Self::Version),
+                "--config" => file = Some(value),
+                "--no-config" => no_file = true,
+                _ => given.push((name, value)),
+            }
+            Ok(other.is_none())
+        })?;
+        is! { file.is_some() && no_file, return Err("--config and --no-config are exclusive".into()) }
+        // The help and the version don't depend on the file.
+        if other.is_none()
+            && !no_file
+            && let Some(file) = find(file)?
+        {
+            o.configure(&file, front)?;
+        }
+        for (name, value) in given {
+            match name {
                 "--boot" => o.boot = true,
                 "--live" => o.live = true,
                 "--autoload" => o.autoload = true,
@@ -183,17 +245,13 @@ impl<'a> Request<'a> {
                 "--turbo-tape" => o.turbo_tape = true,
                 "--tape" => o.tape = Some(value),
                 "--rom" => o.rom = Some(value),
-                "--volume" => o.volume = Volume::from_text(value)?,
-                "--joystick" => o.session.joystick = joystick::from_text(value)?,
                 "--frames" => {
                     let count = value.parse().ok().filter(|&v| v != 0);
                     o.frames = Some(count.ok_or("expected --frames with a positive number")?);
                 }
-                _ if o.session.option(name, value)? => {}
-                _ => front.option(name, value)?,
+                _ => o.set(name, value, front)?,
             }
-            Ok(other.is_none())
-        })?;
+        }
         is! { let Some(other) = other, return Ok(other) }
         // A tape file alone boots and loads it.
         if let [file, ..] = o.paths[..]
@@ -213,7 +271,7 @@ impl<'a> Request<'a> {
         }
         o.boot |= o.tape.is_some() || o.snapshot.is_some();
         // Without any file it boots into BASIC, if there's a ROM.
-        let rom = o.rom.is_some() || BUILTIN.is_some();
+        let rom = o.rom_path().is_some() || BUILTIN.is_some();
         o.boot |= o.paths.is_empty() && rom && !o.live && o.frames.is_none();
         is! { o.live && o.frames.is_some(), return Err("--live and --frames are exclusive".into()) }
         Ok(Self::Run(o))
@@ -236,6 +294,9 @@ fn help<F: Frontend>(name: &str, styles: [&str; 2]) -> String {
 
   With an output.png, .ppm or .scr it saves the screen instead of showing it.
   With an output.wav and --frames it saves the sound.
+
+  Settings can be kept in devela-spectrum/config.toml, inside ~/.config
+  (or %APPDATA% in Windows), like `volume = -20` or `turbo-tape = true`.
 ",
         F::PLACE
     );
@@ -267,9 +328,12 @@ impl Spectrum48App {
 
 fn start<F: Frontend>(name: &str, front: &mut F) -> Result<(), String> {
     let args = host::args()?;
-    let request = Request::parse(&args, front);
+    let request = Request::parse(&args, front, config::find);
     let text = match request.map_err(|error| format!("{error}\nTry {name} --help"))? {
-        Request::Run(o) => return is![o.boot, boot(&o, front), open(&o, front)],
+        Request::Run(o) => {
+            o.warnings.iter().for_each(|warning| host::tell(&format!("{name}: {warning}")));
+            return is![o.boot, boot(&o, front), open(&o, front)];
+        }
         Request::Version => format!("{name} {}\n{}\n", BUILD.version, BUILD.stamps()),
         Request::Help => {
             let styled = host::is_terminal() && host::variable("NO_COLOR").is_none();
@@ -311,7 +375,7 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
         return Err("--frames with --tape requires --autoload".into());
     }
     let headless_load = o.fast_load && o.frames.is_some();
-    let rom = read_rom(o.rom)?.ok_or("this build has no ROM: use --rom FILE")?;
+    let rom = read_rom(o.rom_path())?.ok_or("this build has no ROM: use --rom FILE")?;
     let shelf = Shelf::default();
     let mut ram = [0; S::RAM_LEN as usize];
     let tape_data = o.tape.map(read).transpose()?;
@@ -354,7 +418,8 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
                     .into(),
             );
         }
-        let host = Spectrum48Host::new(machine).with_tape_turbo(o.turbo_tape || o.fast_load);
+        let host = Spectrum48Host::new(machine)
+            .with_tape_turbo(o.turbo_tape || o.fast_load || o.config_turbo);
         let media = Media {
             name: "BASIC",
             tape: o.tape,
@@ -367,7 +432,7 @@ fn boot(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     let [output] = o.paths[..] else {
         return Err("--frames needs an output.png, .ppm, .scr or .wav".into());
     };
-    check_output(output, o.rom, "ROM")?;
+    check_output(output, o.rom_path(), "ROM")?;
     check_output(output, o.tape, "tape")?;
     check_output(output, o.snapshot, "snapshot")?;
     let mut export = Export::new(output, o.volume)?;
@@ -395,7 +460,7 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     if o.autoload || o.manual_tape || o.turbo_tape {
         return Err("the options of the tape need one".into());
     }
-    if (o.live || o.frames.is_some()) && o.rom.is_none() && BUILTIN.is_none() {
+    if (o.live || o.frames.is_some()) && o.rom_path().is_none() && BUILTIN.is_none() {
         return Err("continuous execution requires --rom 48.rom".into());
     }
     let (input, output) = match o.paths[..] {
@@ -409,7 +474,7 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
     }
     if let Some(output) = output {
         check_output(output, Some(input), "input")?;
-        check_output(output, o.rom, "ROM")?;
+        check_output(output, o.rom_path(), "ROM")?;
     }
     let kind = host::extension(input);
     is! { o.rom.is_some() && kind != Some("bin"), return Err("--rom requires a .bin input".into()) }
@@ -429,7 +494,7 @@ fn open(o: &Options<'_>, front: &mut impl Frontend) -> Result<(), String> {
             SpectrumUlaOut::default(), // .scr omits the border
         ),
         Some("bin") => {
-            let data = read_rom(o.rom)?;
+            let data = read_rom(o.rom_path())?;
             let rom = data.as_deref().unwrap_or(program::BLANK);
             if o.live {
                 let (pc, sp) = program::EXIT;
@@ -501,6 +566,7 @@ mod _test {
     struct Front(String);
     impl Frontend for Front {
         const PLACE: &str = "in a test";
+        const TABLE: &str = "test";
         const OPTIONS: &[Opt] = &[Opt::value("--look", "NAME", "How it looks")];
 
         fn option(&mut self, _: &str, value: &str) -> Result<(), String> {
@@ -517,7 +583,13 @@ mod _test {
         let read = |args: &str| {
             let args: Vec<_> = args.split_whitespace().map(String::from).collect();
             let mut front = Front::default();
-            let text = match Request::parse(&args, &mut front)? {
+            let text = match Request::parse(&args, &mut front, |given| {
+                let text = match given {
+                    Some("wrong") => "look = 'red'\n[test]\nlook = 'bad'",
+                    _ => "turbo-tape = true\n[test]\nlook = 'blue'",
+                };
+                Ok(Some(config::File { path: "c".into(), text: text.into() }))
+            })? {
                 Request::Help => "help".into(),
                 Request::Version => "version".into(),
                 Request::Run(o) => {
@@ -532,18 +604,26 @@ mod _test {
             ("-h", "help"),
             ("a b c --help --other", "help"),
             ("-TV", "version"),
-            ("a.TAP", "[1, 1, 0, 0] Some(\"a.TAP\") []"),
+            ("a.TAP", "[1, 1, 0, 0] Some(\"a.TAP\") []blue"),
             ("a.tap -T --look red", "[1, 1, 1, 0] Some(\"a.tap\") []red"),
-            ("-T a.tap b.ppm --frames=2", "[1, 1, 1, 0] Some(\"a.tap\") [\"b.ppm\"]"),
-            ("-t a.tap", "[1, 0, 0, 0] Some(\"a.tap\") []"),
-            ("a.bin --live", "[0, 0, 0, 1] None [\"a.bin\"]"),
-            ("a.scr b.ppm", "[0, 0, 0, 0] None [\"a.scr\", \"b.ppm\"]"),
+            ("a.tap --no-config", "[1, 1, 0, 0] Some(\"a.tap\") []"),
+            ("-T a.tap b.ppm --frames=2", "[1, 1, 1, 0] Some(\"a.tap\") [\"b.ppm\"]blue"),
+            ("-t a.tap", "[1, 0, 0, 0] Some(\"a.tap\") []blue"),
+            ("a.bin --live", "[0, 0, 0, 1] None [\"a.bin\"]blue"),
+            ("a.scr b.ppm", "[0, 0, 0, 0] None [\"a.scr\", \"b.ppm\"]blue"),
         ] {
             assert_eq!(read(args).as_deref(), Ok(expected), "{args}");
         }
-        for args in
-            ["--look bad", "--look", "--frames 0", "a.tap -t b.tap", "-x", "--live --frames 1"]
-        {
+        for args in [
+            "--look bad",
+            "--look",
+            "--frames 0",
+            "a.tap -t b.tap",
+            "-x",
+            "--live --frames 1",
+            "--config wrong",
+            "--config a --no-config",
+        ] {
             assert!(read(args).is_err(), "{args}");
         }
     }

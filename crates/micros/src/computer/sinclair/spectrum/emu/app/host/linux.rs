@@ -51,6 +51,10 @@ pub(crate) fn read(path: &str) -> Result<Vec<u8>, String> {
         }
     }
 }
+/// Returns whether there's something at the path.
+pub(crate) fn exists(path: &str) -> bool {
+    c_string(path).is_ok_and(|path| Linux::path_exists(&path))
+}
 /// Writes a file, replacing the one that is there.
 pub(crate) fn write(path: &str, data: &[u8]) -> Result<(), String> {
     Linux::write_file(&c_string(path)?, data).map_err(to_text)

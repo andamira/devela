@@ -24,6 +24,7 @@ struct Front(Term);
 impl Spectrum48Frontend for Front {
     const PLACE: &str = Term::PLACE;
     const OPTIONS: &[Spectrum48Option] = Term::OPTIONS;
+    const TABLE: &str = Term::TABLE;
     const LATE_FRAMES: u32 = Term::LATE_FRAMES;
 
     fn option(&mut self, name: &str, value: &str) -> Result<(), String> {

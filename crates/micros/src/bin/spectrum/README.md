@@ -160,6 +160,35 @@ RUSTFLAGS="--cfg emu_libc" cargo build --profile release-small --bin devela-spec
 
 It needs a profile with `panic = "abort"`, like that one.
 
+## The configuration file
+
+What doesn't need to be given every time can be kept in a TOML file,
+at `$XDG_CONFIG_HOME/devela-spectrum/config.toml`, by default inside `~/.config`.
+In Windows it's inside `%APPDATA%`. Every executable reads the same one.
+
+```toml
+rom = "~/roms/48.rom"
+turbo-tape = true
+volume = -20
+joystick = "kempston"
+border = "thin"
+scale = "fill"
+no-status = true
+
+[terminal]
+style = "octant"
+```
+
+Each setting has the name of its option, and the arguments are applied after the file.
+`--config FILE` reads another one, and `--no-config` none.
+
+- Paths can start with `~/`, and the relative ones start where the file is.
+- `rom` and `turbo-tape` are only used when they can be, so they don't have to be
+  removed to show a screen, or to boot without a tape.
+- Unknown settings are warned about. Wrong values and text that isn't TOML stop the program.
+- Not every part of TOML is [read yet](https://docs.rs/devela/latest/devela/lang/repr/data/toml/),
+  like floats and multiline strings.
+
 ## While it runs
 
 `F1` opens the menu, with the machine stopped until `Escape` closes it:

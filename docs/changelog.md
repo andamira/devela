@@ -76,6 +76,10 @@
 
 ## Modules
 
+### computer
+- the Spectrum emulator reads its settings from `devela-spectrum/config.toml`,
+  with the new `--config`, `--no-config` and `Spectrum48Frontend::TABLE`.
+
 
 ---
 

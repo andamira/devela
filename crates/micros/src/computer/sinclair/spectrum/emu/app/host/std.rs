@@ -27,6 +27,10 @@ pub(crate) fn variable(name: &str) -> Option<String> {
 pub(crate) fn read(path: &str) -> Result<Vec<u8>, String> {
     fs::read(path).map_err(|e| e.to_string())
 }
+/// Returns whether there's something at the path.
+pub(crate) fn exists(path: &str) -> bool {
+    Path::new(path).exists()
+}
 /// Writes a file, replacing the one that is there.
 pub(crate) fn write(path: &str, data: &[u8]) -> Result<(), String> {
     fs::write(path, data).map_err(|e| e.to_string())

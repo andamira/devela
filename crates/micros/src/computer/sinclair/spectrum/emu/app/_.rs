@@ -6,6 +6,7 @@
 
 mod args;
 mod cli;
+mod config;
 mod export;
 mod fit;
 mod host;

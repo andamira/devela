@@ -56,6 +56,7 @@ where
 {
     const PLACE: &str = "in the terminal";
     const OPTIONS: &[Opt] = &[Opt::value("--style", "NAME", STYLES)];
+    const TABLE: &str = "terminal";
     // A picture can take long to reach the terminal.
     const LATE_FRAMES: u32 = 12;
 

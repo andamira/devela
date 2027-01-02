@@ -47,6 +47,10 @@ impl Spectrum48Option {
         self.short = Some(short);
         self
     }
+    /// Whether it doesn't have a value.
+    pub(super) const fn is_flag(&self) -> bool {
+        self.value.is_empty()
+    }
 }
 
 /// Some options with a title, or without one if they go with the ones before.

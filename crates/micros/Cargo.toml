@@ -137,6 +137,7 @@ emu = ["devela/event", "devela/float", "devela/run"]
 		"devela/linux", "devela/term", "devela/time", "devela/unit", # sys, phys
 		"devela/unsafe_layout", "devela/unsafe_ffi", # the allocator, without std
 		"devela/widget", # ui
+		"devela/toml", # lang
 		"devela/sync", "devela/unsafe_sync", # work: SpinLock
 	]
 	emu_pulse = ["emu_app", "devela/pulse"]    # play its sound with PulseAudio
