@@ -16,9 +16,9 @@ devela matures from what I learn along the way and is gradually finding its shap
 It is still becoming, and growing from small parts. You're welcome to look around.
 
 
-## Crates
+## Libraries
 
- | crate                 | role                              | source       | docs   | [maturity] | [coverage] |
+ | library               | role                              | source       | docs   | [maturity] | [coverage] |
  | --------------------- | --------------------------------- | ------------ | -------------------- | :-: | :-: |
  | [`devela`][c1]        | foundation                        | [source][s1] | [latest][d1] · [wip][w1] | 5 | 3 |
  | [`devela_macros`][c2] | procedural macros                 | [source][s2] | [latest][d2] · [wip][w2] | 4 | 5 |
@@ -29,8 +29,14 @@ It is still becoming, and growing from small parts. You're welcome to look aroun
 
 Before 1.0, APIs remain free to evolve.
 
-[maturity]: docs/assessment.md
-[coverage]: docs/assessment.md
+
+## Binaries
+
+ | binary                     | role                         | interface        | source        |
+ | -------------------------- | ---------------------------- | ---------------- | ------------- |
+ | [`devela`][s40]            | what a project needs (early) | command line     | [source][s40] |
+ | [`devela-spectrum-*`][s41] | ZX Spectrum 48K emulator     | terminal, window | [source][s41] |
+
 
 ## Examples
 
@@ -43,8 +49,19 @@ Before 1.0, APIs remain free to evolve.
 - [`devela_bridge` examples](crates/bridge/examples/) show interfaces
   with C and Odin.
 
-The [ZX Spectrum emulator](crates/micros/src/bin/spectrum/README.md) runs
-the same 48K machine in a terminal or an X11 window.
+
+## Project
+
+- [Changelog](docs/changelog.md): what changes in each version.
+  Before 1.0, APIs remain free to evolve.
+- [Contributing](docs/contributing.md): how devela grows,
+  what we can share, and working with AI.
+- License: [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option.
+  Some assets have their own terms.
+
+
+[maturity]: docs/assessment.md
+[coverage]: docs/assessment.md
 
 [c1]: https://crates.io/crates/devela
 [s1]: crates/devela
@@ -72,3 +89,6 @@ the same 48K machine in a terminal or an X11 window.
 [w5]: https://andamira.github.io/devela_micros/wip/devela_micros/
 
 [s6]: crates/sentry
+
+[s40]: progs/devela
+[s41]: crates/micros/src/bin/spectrum
