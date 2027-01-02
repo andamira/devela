@@ -1,4 +1,3 @@
-## Conditional compilation
 
 Each form of conditional compilation takes a compilation predicate that
 evaluates to `true` or `false`.

@@ -11,7 +11,6 @@
 //
 
 crate::mods_in! {
-    /// # Concepts, patterns, and practical notes on Rust macros.
     pub mod_ macros;
 }
 // /// # Repository tooling and maintenance workflows.

@@ -1,11 +1,13 @@
 //
 // NOTE: proc. macro crates can only export procedural macros.
 //
-//! A development substrate of coherence.
-//!
 //! Procedural macros for devela.
 //!
-#![doc = include_str!("./docs/compile.md")]
+//! Rust requires procedural macros to live in a crate of their own.
+//! Most users should depend on devela instead, which re-exports them.
+//!
+//! See the [guide to devela's procedural macros][guide].
+#![doc = doclink!(devela "[guide]" "_doc/practice/macros/procedural" @mod)]
 //
 // TOC
 // - helpers
@@ -95,7 +97,7 @@ pub fn __build_parts(input: TS) -> TS { body_build_parts(input) }
 #[doc = crate::_doc_location!(proc in devela "code/util/cfg", macro cif)]
 ///
 #[doc = doclink!(devela "[predicate]"
-    "_doc/practice/macros/procedural" @mod "#compilation-predicates")]
+    "_doc/practice/macros/procedural/conditional" @mod "#compilation-predicates")]
 #[doc = concat!("# Example\n```\n", include_str!("../examples/cif.rs"), "\n```")]
 #[proc_macro] #[rustfmt::skip]
 pub fn cif(input: TS) -> TS { body_cif(input) }
@@ -104,7 +106,7 @@ pub fn cif(input: TS) -> TS { body_cif(input) }
 #[doc = crate::_doc_location!(proc in devela "code/util/cfg", attr compile)]
 ///
 #[doc = doclink!(devela "[predicate]"
-    "_doc/practice/macros/procedural" @mod "#compilation-predicates")]
+    "_doc/practice/macros/procedural/conditional" @mod "#compilation-predicates")]
 #[doc = concat!("# Example\n```\n", include_str!("../examples/compile.rs"), "\n```")]
 #[proc_macro_attribute] #[rustfmt::skip]
 pub fn compile(args: TS, input: TS) -> TS { body_compile(args, input) }
@@ -113,7 +115,7 @@ pub fn compile(args: TS, input: TS) -> TS { body_compile(args, input) }
 #[doc = crate::_doc_location!(proc in devela "code/util/cfg", attr compile_attr)]
 ///
 #[doc = doclink!(devela "[predicate]"
-    "_doc/practice/macros/procedural" @mod "#compilation-predicates")]
+    "_doc/practice/macros/procedural/conditional" @mod "#compilation-predicates")]
 #[doc = concat!("# Example\n```\n", include_str!("../examples/compile_attr.rs"), "\n```")]
 #[proc_macro_attribute] #[rustfmt::skip]
 pub fn compile_attr(args: TS, input: TS) -> TS { body_compile_attr(args, input) }
@@ -123,7 +125,7 @@ pub fn compile_attr(args: TS, input: TS) -> TS { body_compile_attr(args, input) 
 // #[doc = crate::_doc_location!(proc in devela "code/util/cfg", attr compile_docs)]
 // ///
 // #[doc = doclink!(devela "[predicate]"
-// "_doc/practice/macros/procedural" @mod "#compilation-predicates")]
+// "_doc/practice/macros/procedural/conditional" @mod "#compilation-predicates")]
 // #[doc = concat!("# Example\n```\n", include_str!("../examples/compile_doc.rs"), "\n```")]
 // #[proc_macro_attribute] #[rustfmt::skip]
 // pub fn compile_doc(args: TS, input: TS) -> TS { body_compile_doc(args, input) }
