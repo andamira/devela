@@ -174,7 +174,9 @@ fn toml_never_panics() {
     const ALPHABET: [&str; 16] =
         ["a", "1", " ", "\n", "\r", "=", ".", ",", "[", "]", "\"", "'", "\\", "#", "ñ", "u"];
     let mut buf = [0u8; 16];
-    for n in 0..16usize.pow(5) {
+    // miri takes a sample: parsing all of them takes hours there
+    let step = if cfg!(miri) { 509 } else { 1 };
+    for n in (0..16usize.pow(5)).step_by(step) {
         let (mut rest, mut len) = (n, 0);
         for _ in 0..5 {
             let s = ALPHABET[rest % 16].as_bytes();

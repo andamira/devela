@@ -165,7 +165,10 @@ fn ignores_what_is_not_finite() {
     // huge but finite coordinates must not panic
     let _ = render(|f| {
         polygon(f, &[(-f32::MAX, -f32::MAX), (f32::MAX, 3.0), (-f32::MAX, f32::MAX)]);
-        f.quad_to(p(1e30, -1e30), p(2.0, 2.0));
+        // this curve takes the most lines there can be, too many for miri
+        if !cfg!(miri) {
+            f.quad_to(p(1e30, -1e30), p(2.0, 2.0));
+        }
     });
 }
 #[test]
