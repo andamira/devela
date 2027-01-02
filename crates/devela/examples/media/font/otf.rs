@@ -3,24 +3,27 @@
 //! a PPM image, and previews it in the terminal.
 //!
 //! ```sh
-//! cargo run --release --example font_otf -F std,otf,pnm,color,term -- FONT.ttf "some text" 96
+//! cargo run --release --example font_otf -F std,otf,pnm,color,term -- FONT.ttf "some text" 96 0
 //!
 //! # alternatively:
-//! ./x rre font_otf -F std,otf,pnm,color,term -- FONT.ttf "some text" 96
+//! ./x rre font_otf -F std,otf,pnm,color,term -- FONT.ttf "some text" 96 0
 //! ```
 //!
-//! The text and the size of the em square, in pixels, are optional.
+//! The text, the size of the em square in pixels, and which font of a
+//! collection to use, are optional.
 //! The preview needs a terminal with 24-bit color, and fits in `COLUMNS`.
 //
 
-use devela::{AffineMap2, Ansi, Extent2, FontGlyphId, Otf, OtfError, OtfOutlineKind, Pnm, Rgb8};
+use devela::{
+    AffineMap2, Ansi, Extent2, FontGlyphId, Otf, OtfCollection, OtfError, OtfOutlineKind, Pnm, Rgb8,
+};
 use devela::{RasterBuf, RasterFormat, RasterGrid, RasterPathFill, RasterSlice};
 use std::{env, error::Error, fs};
 
 const TEXT: &str = "¡Feliz año!";
 const PIXELS: f32 = 96.0;
 const OUT: &str = "font_otf.ppm";
-const USAGE: &str = "usage: font_otf FONT [TEXT] [PIXELS, from 1 to 1000]";
+const USAGE: &str = "usage: font_otf FONT [TEXT] [PIXELS, from 1 to 1000] [INDEX]";
 
 const BACKGROUND: Rgb8 = Rgb8::new(20, 22, 30);
 /// The ink goes from left to right, through one pair of colors above the middle
@@ -41,8 +44,19 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
 
+    let index = args.next().map_or(Ok(0), |arg| arg.parse())?;
+
     let data = fs::read(path)?;
-    let font = Otf::parse(&data)?;
+    // A file holds either one font, or a collection of them.
+    let font = match OtfCollection::parse(&data) {
+        Ok(collection) => {
+            let font = collection.font(index)?;
+            println!("font {index} of a collection of {}", collection.font_count());
+            font
+        }
+        Err(OtfError::NotCollection) => Otf::parse(&data)?,
+        Err(error) => return Err(error.into()),
+    };
 
     let image = Image::of_text(&font, &text, pixels)?;
     image.save(OUT)?;

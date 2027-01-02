@@ -18,7 +18,7 @@ const RECORD_LEN: usize = 16;
 #[doc = crate::_doc_meta!{
     location("media/font", struct Otf),
     test_size_of(Otf<'_> = {
-        64: 176 align 8, 32: 100 align 4, 16a1: 63 align 1, 16a2: 66 align 2,
+        64: 192 align 8, 32: 104 align 4, 16a1: 65 align 1, 16a2: 68 align 2,
     }; niche Option),
 }]
 /// [`parse`][Self::parse] checks what every later query relies on,
@@ -40,15 +40,16 @@ const RECORD_LEN: usize = 16;
 #[must_use]
 #[derive(Clone, Copy, Debug)]
 pub struct Otf<'a> {
-    /// The whole font: table offsets count from its start.
+    /// The whole file: table offsets count from its start.
     data: &'a [u8],
+    /// The records of the table directory.
+    records: &'a [u8],
     pub(super) glyphs: Glyphs<'a>,
     /// The number of glyphs, at least one.
     pub(super) count: u16,
     pub(super) hmtx: &'a [u8],
     /// The character map in format 4, empty if the font has none.
     pub(super) cmap: &'a [u8],
-    tables: u16,
     /// The glyphs with a full entry in `hmtx`, at least one.
     pub(super) long_metrics: u16,
     pub(super) ascender: i16,
@@ -105,31 +106,42 @@ impl<'a> Otf<'a> {
     /// the font starts with `OTTO`.
     ///
     /// # Errors
-    /// Returns [`OtfError::Unsupported`] for collections of fonts, and for the
-    /// variable `CFF2` outlines.
+    /// - [`OtfError::Collection`] for several fonts in one file, which
+    ///   [`OtfCollection`][crate::OtfCollection] reads.
+    /// - [`OtfError::Unsupported`] for the variable `CFF2` outlines.
+    /// - The other variants say what's wrong with the data.
     pub const fn parse(data: &'a [u8]) -> Result<Self, OtfError> {
-        let mut cursor = Cursor::new(data);
+        is! { matches!(data, [b't', b't', b'c', b'f', ..]), return Err(OtfError::Collection) }
+        Self::parse_at(data, 0)
+    }
+
+    /// Reads the font whose table directory starts `start` bytes into `data`.
+    pub(super) const fn parse_at(data: &'a [u8], start: u32) -> Result<Self, OtfError> {
+        // in `u64` since it can overflow a 16 or 32-bit `usize`
+        is! { start as u64 > data.len() as u64, return Err(OtfError::Truncated) }
+        let mut cursor = Cursor::at(data, start as usize);
         let Some(version) = cursor.take_4() else { return Err(OtfError::NotSfnt) };
         let cff = match &version {
             [0, 1, 0, 0] | b"true" => false,
             b"OTTO" => true,
-            b"ttcf" => return Err(OtfError::Unsupported),
             _ => return Err(OtfError::NotSfnt),
         };
         let Some(tables) = cursor.take_u16_be() else {
             return Err(OtfError::Truncated);
         };
-        // in `u64` since it can overflow a 16-bit `usize`
-        let directory = HEADER_LEN as u64 + tables as u64 * RECORD_LEN as u64;
-        is! { (data.len() as u64) < directory, return Err(OtfError::Truncated) }
+        let records_at = start as u64 + HEADER_LEN as u64;
+        let records_len = tables as u64 * RECORD_LEN as u64;
+        is! { records_at + records_len > data.len() as u64, return Err(OtfError::Truncated) }
+        let (_, rest) = data.split_at(records_at as usize);
+        let (records, _) = rest.split_at(records_len as usize);
 
         let mut font = Self {
             data,
+            records,
             glyphs: Glyphs::Glyf(Glyf { loca: &[], glyf: &[], count: 0, long_loca: false }),
             count: 0,
             hmtx: &[],
             cmap: &[],
-            tables,
             long_metrics: 0,
             ascender: 0,
             descender: 0,
@@ -237,13 +249,13 @@ impl<'a> Otf<'a> {
     /// Returns the number of tables in the font.
     #[must_use]
     pub const fn table_count(&self) -> u16 {
-        self.tables
+        (self.records.len() / RECORD_LEN) as u16
     }
     /// Returns the tag of the table at `index` in the directory.
     #[must_use]
     pub const fn table_tag(&self, index: u16) -> Option<OtfTag> {
-        is! { index >= self.tables, return None }
-        let mut cursor = Cursor::at(self.data, HEADER_LEN + index as usize * RECORD_LEN);
+        is! { index >= self.table_count(), return None }
+        let mut cursor = Cursor::at(self.records, index as usize * RECORD_LEN);
         match cursor.take_4() {
             Some(bytes) => Some(OtfTag::new(bytes)),
             None => None,
@@ -306,8 +318,8 @@ impl<'a> Otf<'a> {
     /// Returns the table named `tag`, with at least `min_len` bytes.
     pub(super) const fn required(&self, tag: OtfTag, min_len: usize) -> Result<&'a [u8], OtfError> {
         let [a, b, c, d] = tag.bytes();
-        whilst! { i in 0..self.tables as usize; {
-            let mut cursor = Cursor::at(self.data, HEADER_LEN + i * RECORD_LEN);
+        whilst! { i in 0..self.table_count() as usize; {
+            let mut cursor = Cursor::at(self.records, i * RECORD_LEN);
             // tag, checksum, offset, length
             let (Some(found), Some(_), Some(offset), Some(len)) = (
                 cursor.take_4(),

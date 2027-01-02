@@ -10,8 +10,8 @@
 //! Nothing gets copied: an [`Otf`] borrows the font and reads it on request.
 //!
 //! So far it maps characters to glyphs, streams their outlines, both TrueType
-//! and `CFF ` ones, and reads their horizontal metrics. Kerning and ligatures
-//! are still to come.
+//! and `CFF ` ones, and reads their horizontal metrics, from lone fonts and from
+//! collections. Kerning and ligatures are still to come.
 //
 
 crate::mods_in! {
@@ -25,6 +25,7 @@ crate::mods_in! {
     mod cff; //
     mod charstring; //
     mod cmap; //
+    mod collection; // OtfCollection
     mod define; // Otf
     mod error; // OtfError
     mod glyf; //
@@ -35,6 +36,7 @@ crate::mods_in! {
 crate::mods_out! { // _mods
     _mods {
         pub use super::{
+            collection::OtfCollection,
             define::Otf,
             error::OtfError,
             outline::{OtfOutline, OtfOutlineKind},

@@ -17,12 +17,17 @@ pub enum OtfError {
     ///
     /// Compressed web fonts (WOFF) are among these.
     NotSfnt,
-    /// Something that can't be read yet: CFF outlines, a collection of fonts,
-    /// or a compound glyph that places a part by matching points.
-    ///
-    /// It will go away once these are covered.
+    /// The data is a collection of fonts: read it with
+    /// [`OtfCollection`][crate::OtfCollection].
+    Collection,
+    /// The data doesn't start like a collection of fonts.
+    NotCollection,
+    /// There's no font at that index of the collection.
+    MissingFont,
+    /// Something that can't be read: the variable `CFF2` outlines, or what very
+    /// few fonts use, which [`Otf::outline`][crate::Otf::outline] lists.
     Unsupported,
-    /// The data ends before the table directory does.
+    /// The data ends before a header or the table directory does.
     Truncated,
     /// A required table is absent.
     MissingTable(OtfTag),
@@ -33,6 +38,9 @@ pub enum OtfError {
 }
 impl_trait![fmt::Display+Error for OtfError |self, f| match self {
     Self::NotSfnt => f.write_str("not an OpenType or TrueType font"),
+    Self::Collection => f.write_str("a collection of fonts, not a single one"),
+    Self::NotCollection => f.write_str("not a collection of fonts"),
+    Self::MissingFont => f.write_str("no such font in the collection"),
     Self::Unsupported => f.write_str("font feature not supported yet"),
     Self::Truncated => f.write_str("truncated font"),
     Self::MissingTable(tag) => write!(f, "missing font table `{tag}`"),

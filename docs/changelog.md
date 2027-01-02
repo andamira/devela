@@ -70,7 +70,8 @@
 - add `RasterPathFill` and `RasterPathIter`, an anti-aliased filled path.
 - add the `otf` feature, reading the characters, outlines and metrics
   of TrueType and OpenType fonts, with `glyf` or `CFF ` outlines.
-- add `Otf`, `OtfOutline`, `OtfOutlineKind`, `OtfTag`, `OtfError` and `FontGlyphId`.
+- add `Otf`, `OtfCollection`, `OtfOutline`, `OtfOutlineKind`, `OtfTag`, `OtfError`
+  and `FontGlyphId`.
 
 ### text
 - add `TextLineColumn`, the line and column of a byte position.

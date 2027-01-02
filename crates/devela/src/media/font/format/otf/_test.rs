@@ -1,4 +1,4 @@
-use crate::{FontGlyphId, Otf, OtfError, OtfTag, whilst};
+use crate::{FontGlyphId, Otf, OtfCollection, OtfError, OtfTag, whilst};
 
 /// The length of the test font.
 const LEN: usize = 308;
@@ -141,8 +141,61 @@ fn what_is_not_a_font() {
     assert_eq!(Otf::parse(b"").unwrap_err(), OtfError::NotSfnt);
     assert_eq!(broken(0, b"wOF2"), OtfError::NotSfnt);
     assert_eq!(broken(0, b"OTTO"), OtfError::MissingTable(OtfTag::CFF));
-    assert_eq!(broken(0, b"ttcf"), OtfError::Unsupported);
+    assert_eq!(broken(0, b"ttcf"), OtfError::Collection);
     assert_eq!(broken(4, &[0xFF, 0xFF]), OtfError::Truncated);
+}
+/// Two fonts sharing their tables, the second one without a `cmap`.
+fn collection() -> [u8; 452] {
+    const FIRST: usize = 20;
+    const SECOND: usize = FIRST + LEN;
+    let mut file = [0; 452];
+    put(&mut file, 0, b"ttcf\0\x01\0\0\0\0\0\x02");
+    put(&mut file, 12, &(FIRST as u32).to_be_bytes());
+    put(&mut file, 16, &(SECOND as u32).to_be_bytes());
+    put(&mut file, FIRST, &FONT);
+    put(&mut file, SECOND, &[0, 1, 0, 0, 0, 6]);
+    // table offsets count from the start of the file
+    for i in 0..7 {
+        let record = FIRST + 12 + i * 16;
+        let offset = u32::from_be_bytes(file[record + 8..record + 12].try_into().unwrap());
+        put(&mut file, record + 8, &(offset + FIRST as u32).to_be_bytes());
+        // all the records but the first one, which is that of `cmap`
+        if i > 0 {
+            file.copy_within(record..record + 16, SECOND + 12 + (i - 1) * 16);
+        }
+    }
+    file
+}
+#[test]
+fn fonts_of_a_collection() {
+    let file = collection();
+    let collection = OtfCollection::parse(&file).unwrap();
+    assert_eq!(collection.font_count(), 2);
+    let [first, second] = [0, 1].map(|i| collection.font(i).unwrap());
+    assert_eq!([first.table_count(), second.table_count()], [7, 6]);
+    assert_eq!(first.glyph_id('A').map(FontGlyphId::get), Some(1));
+    assert_eq!(second.glyph_id('A'), None);
+    assert_eq!(first.glyph_data(glyph(0)), Some(&FONT[GLYF..GLYF + 8]));
+    assert_eq!(second.glyph_data(glyph(0)), first.glyph_data(glyph(0)));
+    assert_eq!(collection.font(2).unwrap_err(), OtfError::MissingFont);
+    assert_eq!(Otf::parse(&file).unwrap_err(), OtfError::Collection);
+}
+#[test]
+fn damaged_collections() {
+    assert_eq!(OtfCollection::parse(&FONT).unwrap_err(), OtfError::NotCollection);
+    assert_eq!(OtfCollection::parse(b"tt").unwrap_err(), OtfError::NotCollection);
+    assert_eq!(OtfCollection::parse(b"ttcf\0\x01").unwrap_err(), OtfError::Truncated);
+
+    let broken = |at: usize, bytes: &[u8]| {
+        let mut file = collection();
+        put(&mut file, at, bytes);
+        OtfCollection::parse(&file).and_then(|c| c.font(0).map(|_| ())).unwrap_err()
+    };
+    assert_eq!(broken(4, &[0, 3]), OtfError::Unsupported); // version
+    assert_eq!(broken(8, &[0xFF; 4]), OtfError::Truncated); // too many fonts
+    assert_eq!(broken(12, &[0xFF; 4]), OtfError::Truncated); // past the end
+    assert_eq!(broken(12, &[0, 0, 1, 0xC4]), OtfError::NotSfnt); // at the end
+    assert_eq!(broken(12, &[0, 0, 0, 0]), OtfError::NotSfnt); // a collection in itself
 }
 #[test]
 fn damaged_tables() {
