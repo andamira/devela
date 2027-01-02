@@ -21,7 +21,7 @@
 /// An alignment of 1 isn't shown for a single byte, but it's still checked.
 ///
 /// Hovering a line names the platforms it applies to, and the icon links to
-/// their reference page, from devela's own docs.
+/// their reference page.
 ///
 /// # Examples
 /// ```ignore
@@ -75,7 +75,9 @@ macro_rules! _doc_test_size_of· {
         concat!(
             "\n\n",
             "<sup class='_doc_meta _doc_test_size_of' title='checked by hidden doctest'>",
-            $crate::__size_badge!(icon), " ", $head,
+            // an absolute URL, as other crates can't link to devela's `_doc` module
+            "<a href=\"", $crate::doclink·![custom devela "_doc/reference/sizes" @mod],
+            "\" title='about these sizes'>📦</a> ", $head,
             $crate::_doc_test_size_of!(%meta $(#[$meta])*),
             "</sup>",
             $crate::_doc_test_size_of!(%niche_doc [$($niche)*]),
