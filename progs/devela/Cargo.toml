@@ -18,7 +18,7 @@ path = "src/main.rs"
 doc = false # its docs would overwrite the ones of the library
 
 [dependencies]
-devela = { workspace = true, features = ["std", "build"] }
+devela = { workspace = true, features = ["std", "build", "toml"] }
 
 [lints]
 workspace = true

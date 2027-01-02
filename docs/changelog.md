@@ -23,7 +23,8 @@
 - `check.rs --sizes`: add the i686 Linux, AVR and MSP430 targets.
 
 ## programs
-- add `progs/devela`, the start of the `devela` binary (package `devela_tool`).
+- add `progs/devela`, the start of the `devela` binary (package `devela_tool`),
+  reading the goals and needs declared in `.devela.toml`.
 
 
 ---

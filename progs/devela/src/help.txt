@@ -1,6 +1,9 @@
 Knows what a project needs from the machine, and where each thing stands.
 
-Usage: devela [OPTION]
+Usage: devela [OPTION] [COMMAND]
+
+Commands:
+  needs          List the goals and needs in the .devela.toml of this project
 
 Options:
   -h, --help     Show this help
