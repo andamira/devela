@@ -20,6 +20,10 @@ impl OtfTag {
     pub const CFF: Self = Self(*b"CFF ");
     /// Which glyph stands for each character.
     pub const CMAP: Self = Self(*b"cmap");
+    /// The metrics common to all glyphs in horizontal text.
+    pub const HHEA: Self = Self(*b"hhea");
+    /// The horizontal metrics of each glyph.
+    pub const HMTX: Self = Self(*b"hmtx");
     /// TrueType outlines.
     pub const GLYF: Self = Self(*b"glyf");
     /// The font header.

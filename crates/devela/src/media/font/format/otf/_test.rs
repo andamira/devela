@@ -1,13 +1,15 @@
 use crate::{FontGlyphId, Otf, OtfError, OtfTag, whilst};
 
 /// The length of the test font.
-const LEN: usize = 230;
+const LEN: usize = 308;
 /// Where each of its tables starts.
-const HEAD: usize = 92;
-const MAXP: usize = 146;
-const LOCA: usize = 152;
-const CMAP: usize = 160;
-const GLYF: usize = 218;
+const HEAD: usize = 124;
+const MAXP: usize = 178;
+const LOCA: usize = 184;
+const CMAP: usize = 192;
+const HHEA: usize = 250;
+const HMTX: usize = 286;
+const GLYF: usize = 296;
 /// Where the format 4 subtable starts.
 const SEGMENTS: usize = CMAP + 12;
 
@@ -18,12 +20,20 @@ const SEGMENTS: usize = CMAP + 12;
 /// `b` to nothing and `c` to a glyph it doesn't have.
 const FONT: [u8; LEN] = {
     let mut font = [0; LEN];
-    put(&mut font, 0, &[0, 1, 0, 0, 0, 5]);
+    put(&mut font, 0, &[0, 1, 0, 0, 0, 7]);
     record(&mut font, 0, *b"cmap", CMAP, 58);
     record(&mut font, 1, *b"glyf", GLYF, 12);
     record(&mut font, 2, *b"head", HEAD, 54);
-    record(&mut font, 3, *b"loca", LOCA, 8);
-    record(&mut font, 4, *b"maxp", MAXP, 6);
+    record(&mut font, 3, *b"hhea", HHEA, 36);
+    record(&mut font, 4, *b"hmtx", HMTX, 10);
+    record(&mut font, 5, *b"loca", LOCA, 8);
+    record(&mut font, 6, *b"maxp", MAXP, 6);
+
+    // ascender, descender, line gap, and two glyphs with a full entry
+    put16s(&mut font, HHEA + 4, &[800, (-200_i16).cast_unsigned(), 90]);
+    put16(&mut font, HHEA + 34, 2);
+    // two advances with their bearings, and the bearing of the third glyph
+    put16s(&mut font, HMTX, &[500, 10, 600, (-20_i16).cast_unsigned(), 30]);
 
     // one subtable, for Windows Unicode, in format 4 with 3 segments
     put16s(&mut font, CMAP, &[0, 1, 3, 1, 0, 12]);
@@ -93,9 +103,9 @@ fn header_values() {
 #[test]
 fn tables() {
     let font = Otf::parse(&FONT).unwrap();
-    assert_eq!(font.table_count(), 5);
+    assert_eq!(font.table_count(), 7);
     assert_eq!(font.table_tag(0), Some(OtfTag::CMAP));
-    assert_eq!(font.table_tag(5), None);
+    assert_eq!(font.table_tag(7), None);
     assert_eq!(font.table(OtfTag::MAXP), Some(&FONT[MAXP..MAXP + 6]));
     assert_eq!(font.table(OtfTag::new(*b"name")), None);
 }
@@ -190,6 +200,31 @@ fn outline_of_a_blank_or_missing_glyph() {
     let font = Otf::parse(&FONT).unwrap();
     assert_eq!(font.outline(glyph(1)).unwrap().next(), None);
     assert_eq!(font.outline(glyph(3)).unwrap_err(), OtfError::BadGlyph(glyph(3)));
+}
+#[test]
+fn metrics() {
+    let font = Otf::parse(&FONT).unwrap();
+    assert_eq!((font.ascent(), font.descent(), font.line_advance()), (800, 200, 1090));
+    let advance = |i| font.advance_x(glyph(i));
+    let bearing = |i| font.side_bearing_x(glyph(i));
+    // the last glyph takes the advance of the one before
+    assert_eq!(
+        [advance(0), advance(1), advance(2), advance(3)],
+        [Some(500), Some(600), Some(600), None]
+    );
+    assert_eq!(
+        [bearing(0), bearing(1), bearing(2), bearing(3)],
+        [Some(10), Some(-20), Some(30), None]
+    );
+}
+#[test]
+fn damaged_metrics() {
+    use OtfError::{BadTable, MissingTable};
+    // the records of `hhea` and `hmtx` are the fourth and fifth
+    assert_eq!(broken(60, b"hhex"), MissingTable(OtfTag::HHEA));
+    assert_eq!(broken(76, b"hmtz"), MissingTable(OtfTag::HMTX));
+    assert_eq!(broken(HHEA + 34, &[0, 0]), BadTable(OtfTag::HHEA)); // no metrics
+    assert_eq!(broken(HHEA + 34, &[0, 3]), BadTable(OtfTag::HMTX)); // too few of them
 }
 #[test]
 fn every_truncation_fails() {

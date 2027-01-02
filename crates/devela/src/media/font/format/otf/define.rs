@@ -17,7 +17,7 @@ const RECORD_LEN: usize = 16;
 #[doc = crate::_doc_meta!{
     location("media/font/format/otf", struct Otf),
     test_size_of(Otf<'_> = {
-        64: 80 align 8, 32: 48 align 4, 16a1: 31 align 1, 16a2: 32 align 2,
+        64: 112 align 8, 32: 64 align 4, 16a1: 43 align 1, 16a2: 44 align 2,
     }; niche Option),
 }]
 /// [`parse`][Self::parse] checks what every later query relies on,
@@ -38,23 +38,56 @@ const RECORD_LEN: usize = 16;
 pub struct Otf<'a> {
     /// The whole font: table offsets count from its start.
     data: &'a [u8],
-    loca: &'a [u8],
-    glyf: &'a [u8],
+    pub(super) glyphs: Glyphs<'a>,
+    pub(super) hmtx: &'a [u8],
     /// The character map in format 4, empty if the font has none.
     pub(super) cmap: &'a [u8],
     tables: u16,
-    pub(super) glyphs: u16,
+    /// The glyphs with a full entry in `hmtx`, at least one.
+    pub(super) long_metrics: u16,
+    pub(super) ascender: i16,
+    pub(super) descender: i16,
+    pub(super) line_gap: i16,
     units_per_em: u16,
     /// `x_min, y_min, x_max, y_max`.
     bounds: [i16; 4],
+}
+
+/// Where the data of each glyph is.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Glyphs<'a> {
+    loca: &'a [u8],
+    glyf: &'a [u8],
+    pub(super) count: u16,
     /// Whether `loca` holds `u32` offsets, instead of halved `u16` ones.
     long_loca: bool,
+}
+
+impl<'a> Glyphs<'a> {
+    /// Returns the `glyf` data of the glyph at `glyph`, if it can be found.
+    pub(super) const fn data(&self, glyph: FontGlyphId) -> Option<&'a [u8]> {
+        is! { glyph.get() >= self.count, return None }
+        let index = glyph.get() as usize;
+        let (start, end) = if self.long_loca {
+            match (u32_at(self.loca, index * 4), u32_at(self.loca, index * 4 + 4)) {
+                (Some(start), Some(end)) => (start, end),
+                _ => return None,
+            }
+        } else {
+            match (u16_at(self.loca, index * 2), u16_at(self.loca, index * 2 + 2)) {
+                (Some(start), Some(end)) => (start as u32 * 2, end as u32 * 2),
+                _ => return None,
+            }
+        };
+        is! { start > end, return None }
+        slice_at(self.glyf, start, end - start)
+    }
 }
 
 impl<'a> Otf<'a> {
     /// Reads the font in `data`.
     ///
-    /// It needs the `head`, `maxp`, `loca` and `glyf` tables,
+    /// It needs the `head`, `maxp`, `loca`, `glyf`, `hhea` and `hmtx` tables,
     /// and reads `cmap` if it's there.
     pub const fn parse(data: &'a [u8]) -> Result<Self, OtfError> {
         let mut cursor = Cursor::new(data);
@@ -73,14 +106,16 @@ impl<'a> Otf<'a> {
 
         let mut font = Self {
             data,
-            loca: &[],
-            glyf: &[],
+            glyphs: Glyphs { loca: &[], glyf: &[], count: 0, long_loca: false },
+            hmtx: &[],
             cmap: &[],
             tables,
-            glyphs: 0,
+            long_metrics: 0,
+            ascender: 0,
+            descender: 0,
+            line_gap: 0,
             units_per_em: 0,
             bounds: [0; 4],
-            long_loca: false,
         };
 
         /* head */
@@ -99,7 +134,7 @@ impl<'a> Otf<'a> {
             let Some(bound) = u16_at(head, 36 + i * 2) else { return Err(bad_head) };
             font.bounds[i] = bound.cast_signed();
         }}
-        font.long_loca = match u16_at(head, 50) {
+        font.glyphs.long_loca = match u16_at(head, 50) {
             Some(0) => false,
             Some(1) => true,
             _ => return Err(bad_head),
@@ -111,7 +146,7 @@ impl<'a> Otf<'a> {
             Ok(table) => table,
             Err(e) => return Err(e),
         };
-        font.glyphs = match u16_at(maxp, 4) {
+        font.glyphs.count = match u16_at(maxp, 4) {
             Some(glyphs @ 1..) => glyphs,
             _ => return Err(OtfError::BadTable(OtfTag::MAXP)),
         };
@@ -119,14 +154,37 @@ impl<'a> Otf<'a> {
         /* loca, glyf */
 
         // one offset per glyph, and one more to end the last
-        let entry = is![font.long_loca, 4, 2];
-        let loca_len = (font.glyphs as u64 + 1) * entry;
+        let entry = is![font.glyphs.long_loca, 4, 2];
+        let loca_len = (font.glyphs.count as u64 + 1) * entry;
         is! { loca_len > usize::MAX as u64, return Err(OtfError::BadTable(OtfTag::LOCA)) }
-        font.loca = match font.required(OtfTag::LOCA, loca_len as usize) {
+        font.glyphs.loca = match font.required(OtfTag::LOCA, loca_len as usize) {
             Ok(table) => table,
             Err(e) => return Err(e),
         };
-        font.glyf = match font.required(OtfTag::GLYF, 0) {
+        font.glyphs.glyf = match font.required(OtfTag::GLYF, 0) {
+            Ok(table) => table,
+            Err(e) => return Err(e),
+        };
+
+        /* hhea, hmtx */
+
+        let hhea = match font.required(OtfTag::HHEA, 36) {
+            Ok(table) => table,
+            Err(e) => return Err(e),
+        };
+        let bad_hhea = OtfError::BadTable(OtfTag::HHEA);
+        let (Some(ascender), Some(descender), Some(line_gap), Some(long_metrics @ 1..)) =
+            (u16_at(hhea, 4), u16_at(hhea, 6), u16_at(hhea, 8), u16_at(hhea, 34))
+        else {
+            return Err(bad_hhea);
+        };
+        font.ascender = ascender.cast_signed();
+        font.descender = descender.cast_signed();
+        font.line_gap = line_gap.cast_signed();
+        font.long_metrics = long_metrics;
+        let metrics_len = long_metrics as u64 * 4;
+        is! { metrics_len > usize::MAX as u64, return Err(OtfError::BadTable(OtfTag::HMTX)) }
+        font.hmtx = match font.required(OtfTag::HMTX, metrics_len as usize) {
             Ok(table) => table,
             Err(e) => return Err(e),
         };
@@ -173,7 +231,7 @@ impl<'a> Otf<'a> {
     /// Returns the number of glyphs, which is at least one.
     #[must_use]
     pub const fn glyph_count(&self) -> u16 {
-        self.glyphs
+        self.glyphs.count
     }
     /// Returns the size of the em square in font units, from `16` to `16384`.
     #[must_use]
@@ -195,21 +253,7 @@ impl<'a> Otf<'a> {
     /// Returns `None` if there's no such glyph, or its offsets make no sense.
     #[must_use]
     pub const fn glyph_data(&self, glyph: FontGlyphId) -> Option<&'a [u8]> {
-        is! { glyph.get() >= self.glyphs, return None }
-        let index = glyph.get() as usize;
-        let (start, end) = if self.long_loca {
-            match (u32_at(self.loca, index * 4), u32_at(self.loca, index * 4 + 4)) {
-                (Some(start), Some(end)) => (start, end),
-                _ => return None,
-            }
-        } else {
-            match (u16_at(self.loca, index * 2), u16_at(self.loca, index * 2 + 2)) {
-                (Some(start), Some(end)) => (start as u32 * 2, end as u32 * 2),
-                _ => return None,
-            }
-        };
-        is! { start > end, return None }
-        slice_at(self.glyf, start, end - start)
+        self.glyphs.data(glyph)
     }
 
     /* private */

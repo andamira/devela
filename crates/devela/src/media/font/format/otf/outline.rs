@@ -3,7 +3,7 @@
 //
 
 use super::{
-    define::u16_at,
+    define::{Glyphs, u16_at},
     glyf::{Component, ComponentError, ON_CURVE, Simple},
 };
 use crate::{AffineMap2, FontGlyphId, IteratorFused, Otf, OtfError, PathCommand, Point2};
@@ -63,7 +63,7 @@ impl<'a> Otf<'a> {
     /// }
     /// ```
     pub const fn outline(&self, glyph: FontGlyphId) -> Result<OtfOutline<'a>, OtfError> {
-        OtfOutline::new(*self, glyph)
+        OtfOutline::new(self.glyphs, glyph)
     }
 }
 
@@ -72,7 +72,7 @@ impl<'a> Otf<'a> {
 #[doc = crate::_doc_meta!{
     location("media/font/format/otf", struct OtfOutline),
     test_size_of(OtfOutline<'_> = {
-        64: 576 align 8, 32: 440 align 4, 16a1: 359 align 1, 16a2: 364 align 2,
+        64: 536 align 8, 32: 412 align 4, 16a1: 339 align 1, 16a2: 344 align 2,
     }; niche Option),
 }]
 /// It yields a [`PathCommand`] at a time, in font units, without storing the
@@ -83,7 +83,8 @@ impl<'a> Otf<'a> {
 #[must_use]
 #[derive(Clone, Debug)]
 pub struct OtfOutline<'a> {
-    font: Otf<'a>,
+    /// Where to find the parts of a compound glyph.
+    glyphs: Glyphs<'a>,
     /// The glyph that was asked for.
     glyph: FontGlyphId,
 
@@ -151,9 +152,9 @@ impl<'a> OtfOutline<'a> {
     /* private */
 
     /// Reads a glyph, checking that it can be decoded to its end.
-    pub(super) const fn new(font: Otf<'a>, glyph: FontGlyphId) -> Result<Self, OtfError> {
+    const fn new(glyphs: Glyphs<'a>, glyph: FontGlyphId) -> Result<Self, OtfError> {
         let bad = OtfError::BadGlyph(glyph);
-        let Some(data) = font.glyph_data(glyph) else { return Err(bad) };
+        let Some(data) = glyphs.data(glyph) else { return Err(bad) };
         let mut bounds = [0; 4];
         if !data.is_empty() {
             whilst! { i in 0..4; {
@@ -163,7 +164,7 @@ impl<'a> OtfOutline<'a> {
         }
 
         // go through all of it once, so that reading it later can't fail
-        let mut check = Self::empty(font, glyph);
+        let mut check = Self::empty(glyphs, glyph);
         if let Err(e) = check.enter(data, AffineMap2::IDENTITY) {
             return Err(e);
         }
@@ -175,7 +176,7 @@ impl<'a> OtfOutline<'a> {
             }
         }
 
-        let mut outline = Self::empty(font, glyph);
+        let mut outline = Self::empty(glyphs, glyph);
         outline.bounds = bounds;
         match outline.enter(data, AffineMap2::IDENTITY) {
             Ok(_) => Ok(outline),
@@ -183,10 +184,10 @@ impl<'a> OtfOutline<'a> {
         }
     }
 
-    const fn empty(font: Otf<'a>, glyph: FontGlyphId) -> Self {
+    const fn empty(glyphs: Glyphs<'a>, glyph: FontGlyphId) -> Self {
         let frame = Frame { records: &[], map: AffineMap2::IDENTITY };
         Self {
-            font,
+            glyphs,
             glyph,
             simple: Simple::EMPTY,
             map: AffineMap2::IDENTITY,
@@ -246,7 +247,7 @@ impl<'a> OtfOutline<'a> {
             self.frames[top].records = component.rest;
             self.components += 1;
             is! { self.components > MAX_COMPONENTS, return Err(bad) }
-            let Some(data) = self.font.glyph_data(component.glyph) else { return Err(bad) };
+            let Some(data) = self.glyphs.data(component.glyph) else { return Err(bad) };
             match self.enter(data, component.map.then(&map)) {
                 Ok(true) => return Ok(true),
                 Ok(false) => {}

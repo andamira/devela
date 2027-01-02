@@ -9,8 +9,9 @@
 //! and TrueType fonts are read in place from their bytes, without allocating.
 //! Nothing gets copied: an [`Otf`] borrows the font and reads it on request.
 //!
-//! So far it maps characters to glyphs, and streams the outlines of TrueType
-//! glyphs. Metrics are still to come.
+//! So far it maps characters to glyphs, streams the outlines of TrueType
+//! glyphs, and reads their horizontal metrics. Kerning and ligatures are still
+//! to come.
 //
 
 crate::mods_in! {
@@ -23,6 +24,7 @@ crate::mods_in! {
     mod define; // Otf
     mod error; // OtfError
     mod glyf; //
+    mod metrics; //
     mod outline; // OtfOutline
     mod tag; // OtfTag
 }

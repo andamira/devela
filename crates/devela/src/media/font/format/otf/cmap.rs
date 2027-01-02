@@ -55,7 +55,7 @@ impl<'a> Otf<'a> {
                 Some(glyph) => glyph.wrapping_add(delta),
             }
         };
-        is! { glyph == 0 || glyph >= self.glyphs, return None }
+        is! { glyph == 0 || glyph >= self.glyphs.count, return None }
         Some(FontGlyphId::new(glyph))
     }
 

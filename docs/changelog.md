@@ -62,7 +62,7 @@
 
 ### media
 - add `RasterPathFill` and `RasterPathIter`, an anti-aliased filled path.
-- add the `otf` feature, reading the characters and outlines of TrueType fonts.
+- add the `otf` feature, reading the characters, outlines and metrics of TrueType fonts.
 - add `Otf`, `OtfOutline`, `OtfTag`, `OtfError` and `FontGlyphId`.
 
 ### text

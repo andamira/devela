@@ -21,8 +21,8 @@ const fn put32(font: &mut [u8], at: usize, value: usize) {
 /// Builds a font that holds `glyphs`, with nothing else it can do without.
 const fn font_of(glyphs: &[&[u8]]) -> [u8; SIZE] {
     let mut font = [0; SIZE];
-    put(&mut font, 0, &[0, 1, 0, 0, 0, 4]);
-    let (head, maxp, loca) = (76, 130, 136);
+    put(&mut font, 0, &[0, 1, 0, 0, 0, 6]);
+    let (head, maxp, hhea, hmtx, loca) = (108, 162, 168, 204, 208);
     let glyf = loca + (glyphs.len() + 1) * 4;
     let mut end = 0;
     whilst! { i in 0..glyphs.len(); {
@@ -33,15 +33,18 @@ const fn font_of(glyphs: &[&[u8]]) -> [u8; SIZE] {
     let tables = [
         (b"head", head, 54),
         (b"maxp", maxp, 6),
+        (b"hhea", hhea, 36),
+        (b"hmtx", hmtx, 4),
         (b"loca", loca, glyf - loca),
         (b"glyf", glyf, end),
     ];
-    whilst! { i in 0..4; {
+    whilst! { i in 0..6; {
         let (tag, offset, len) = tables[i];
         put(&mut font, 12 + i * 16, tag);
         put32(&mut font, 12 + i * 16 + 8, offset);
         put32(&mut font, 12 + i * 16 + 12, len);
     }}
+    put(&mut font, hhea + 34, &[0, 1]); // one entry in `hmtx`
     put(&mut font, head + 12, &[0x5F, 0x0F, 0x3C, 0xF5]);
     put(&mut font, head + 18, &[3, 232]); // units per em
     put(&mut font, head + 50, &[0, 1]); // long offsets
