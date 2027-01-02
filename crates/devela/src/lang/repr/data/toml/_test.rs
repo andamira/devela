@@ -607,6 +607,73 @@ const _: () = {
     let mut out = [0; 32];
     let mut toml = crate::TomlWriter::from_slice(&mut out);
     toml.table(&["a b"]).key("c").array().integer(-1).string("\"").end();
-    let Ok(text) = toml.finish() else { panic!() };
+    let text = crate::unwrap![ok toml.finish()];
     assert!(crate::Str::eq(text, "[\"a b\"]\nc = [-1, \"\\\"\"]\n"));
 };
+
+#[test]
+fn toml_find() {
+    #[track_caller]
+    fn finds(text: &str, path: &[&str], expected: Option<&str>) {
+        let found = TomlEvents::find(text, path).unwrap();
+        let found = found.map(|r| &text[r.start.as_usize()..r.end.as_usize()]);
+        assert_eq!(found, expected, "{text:?} {path:?}");
+    }
+    finds("a = 1", &["a"], Some("1"));
+    finds("a = 1", &[], None);
+    finds("a = 1", &["a", "b"], None);
+    finds("[t]\na = 1", &["a"], None);
+    finds("[t]\na = 1", &["t"], None);
+    finds("[t]\na = 1", &["t", "a"], Some("1"));
+    finds("t.a = 'x' # c", &["t", "a"], Some("'x'"));
+    finds("[t.u]\nv.w = [1, 2]", &["t", "u", "v", "w"], Some("[1, 2]"));
+    finds("[ \"t\" . 'u' ]\n\"\\x61\" = 1", &["t", "u", "a"], Some("1"));
+    finds("t = { u = { a = 1 }, b = 2 }", &["t", "u", "a"], Some("1"));
+    finds("t = { u = { a = 1 }, b = 2 }", &["t", "u"], Some("{ a = 1 }"));
+    finds("t = { u = { a = 1 }, b = 2 }", &["t", "b"], Some("2"));
+    // the keys after a closed inline table aren't taken as its own
+    finds("t = { u = { a = 1 }, x = 2 }", &["t", "u", "x"], None);
+    finds("t = {}\nx = 2", &["t", "x"], None);
+    finds("t = [{ a = 1 }]\n[u]\na = 2", &["t", "a"], None);
+    finds("t = [\n{ a = 1 },\n]\nb = 2", &["b"], Some("2"));
+    finds("[[t]]\na = 1\n[t.u]\nb = 2\n[v]\nc = 3", &["t", "a"], None);
+    finds("[[t]]\na = 1\n[t.u]\nb = 2\n[v]\nc = 3", &["t", "u", "b"], None);
+    finds("[[t]]\na = 1\n[t.u]\nb = 2\n[v]\nc = 3", &["v", "c"], Some("3"));
+    finds("[t]\na = 1\n[[t.u]]\nb = 2", &["t", "a"], Some("1"));
+    // syntax errors are reported, even after the value
+    assert!(TomlEvents::find("a = 1\nb =", &["a"]).is_err());
+}
+#[test]
+fn toml_writer_replace() {
+    use crate::{TextIndex, TextRange, TomlValue as V, TomlWriteError as W, TomlWriter};
+    let text = "# ñ\nvolume  =  3  # loud\nkeys = [\n 'a',\n]\n";
+    let find = |name| TomlEvents::find(text, &[name]).unwrap().unwrap();
+    let mut out = [0; 128];
+    let new = TomlWriter::from_slice(&mut out).replace(text, find("volume"), V::Integer(-12));
+    assert_eq!(new, Ok("# ñ\nvolume  =  -12  # loud\nkeys = [\n 'a',\n]\n"));
+    let values = [V::Bool(true), V::Array(&[V::String("b\n"), V::Formatted("1.5")])];
+    let new = TomlWriter::from_slice(&mut out).replace(text, find("keys"), V::Array(&values));
+    assert_eq!(new, Ok("# ñ\nvolume  =  3  # loud\nkeys = [true, [\"b\\n\", 1.5]]\n"));
+
+    let range = |a, b| TextRange::new(TextIndex(a), TextIndex(b));
+    for (bad, value, error) in [
+        (range(3, 4), V::Bool(true), W::Misplaced), // inside the `ñ`
+        (range(0, 999), V::Bool(true), W::Misplaced),
+        (find("volume"), V::Formatted("no"), W::InvalidValue),
+    ] {
+        let new = TomlWriter::from_slice(&mut out).replace(text, bad, value);
+        assert_eq!(new, Err(error), "{bad:?}");
+    }
+    let mut out = [0; 8];
+    let new = TomlWriter::from_slice(&mut out).replace(text, find("volume"), V::Integer(1));
+    assert_eq!(new, Err(W::Full));
+}
+#[test]
+fn toml_writer_put() {
+    use crate::{TomlValue as V, TomlWriter};
+    let mut out = [0; 128];
+    let mut toml = TomlWriter::from_slice(&mut out);
+    toml.key("a").put(V::Integer(1));
+    toml.key("b").array().put(V::Array(&[])).put(V::String("x")).end();
+    assert_eq!(toml.finish(), Ok("a = 1\nb = [[], \"x\"]\n"));
+}

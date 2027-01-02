@@ -1,10 +1,10 @@
 //
-//! Defines [`TomlWriter`], [`TomlBuf`].
+//! Defines [`TomlWriter`], [`TomlBuf`], [`TomlValue`].
 //
 
 use super::reader::MAX_DEPTH;
 use super::word::classify;
-use crate::{IoWrite, TomlWriteError, is, whilst};
+use crate::{IoWrite, TextRange, TomlWriteError, is, whilst};
 
 type Error = TomlWriteError;
 
@@ -21,7 +21,26 @@ pub struct TomlBuf<'a> {
 }
 
 #[doc = crate::_tags!(lang)]
-/// Writes a new TOML document, without allocating.
+/// A value to be written by a [`TomlWriter`].
+#[doc = crate::_doc_meta!{
+    location("lang/repr/data/toml", enum TomlValue),
+}]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TomlValue<'a> {
+    /// A boolean.
+    Bool(bool),
+    /// An integer.
+    Integer(i64),
+    /// A string, which gets quoted and escaped.
+    String(&'a str),
+    /// A number, a boolean or a date-time that's already formatted.
+    Formatted(&'a str),
+    /// An array of values.
+    Array(&'a [TomlValue<'a>]),
+}
+
+#[doc = crate::_tags!(lang)]
+/// Writes TOML, without allocating.
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", struct TomlWriter),
     test_size_of(TomlWriter<devela::TomlBuf<'static>> = {
@@ -37,6 +56,9 @@ pub struct TomlBuf<'a> {
 /// The methods can be chained. The first error is kept, nothing is written after it,
 /// and [`finish`][Self::finish] returns it. A call that would break the syntax,
 /// like a value without a key, is an error and writes nothing.
+///
+/// To change a value of an existing document keeping everything else,
+/// use [`replace`][Self::replace].
 ///
 /// Repeated keys and tables aren't detected.
 /// Use [`TomlEvents::validate`][crate::TomlEvents::validate] on the result for that.
@@ -63,13 +85,12 @@ pub struct TomlBuf<'a> {
 /// ```
 /// At compile time:
 /// ```
-/// # use devela::TomlWriter;
+/// # use devela::{TomlWriter, unwrap};
 /// const DEFAULTS: ([u8; 16], usize) = {
 ///     let mut out = [0; 16];
 ///     let mut toml = TomlWriter::from_slice(&mut out);
 ///     toml.key("scale").integer(3);
-///     let Ok(text) = toml.finish() else { panic!() };
-///     let len = text.len();
+///     let len = unwrap![ok toml.finish()].len();
 ///     (out, len)
 /// };
 /// assert_eq!(&DEFAULTS.0[..DEFAULTS.1], b"scale = 3\n");
@@ -122,22 +143,7 @@ macro_rules! writer_methods {
 
         /// Writes an integer value.
         pub $($const)? fn integer(&mut self, value: i64) -> &mut Self {
-            let mut digits = [0; 20];
-            let (mut at, mut rest) = (digits.len(), value.unsigned_abs());
-            loop {
-                at -= 1;
-                digits[at] = b'0' + (rest % 10) as u8;
-                rest /= 10;
-                is! { rest == 0, break }
-            }
-            if value < 0 {
-                at -= 1;
-                digits[at] = b'-';
-            }
-            is! { self.start_value(), {
-                self.push(digits.split_at(at).1);
-                self.end_value();
-            }}
+            is! { self.start_value(), { self.digits(value); self.end_value(); } }
             self
         }
 
@@ -153,6 +159,16 @@ macro_rules! writer_methods {
         pub $($const)? fn value(&mut self, value: &str) -> &mut Self {
             is! { classify(value).is_err(), return self.fail(Error::InvalidValue) }
             is! { self.start_value(), { self.push(value.as_bytes()); self.end_value(); } }
+            self
+        }
+
+        /// Writes a value of any kind.
+        pub $($const)? fn put(&mut self, value: TomlValue) -> &mut Self {
+            is! { self.start_value(), {
+                let level = self.depth;
+                self.item(value, level);
+                self.end_value();
+            }}
             self
         }
 
@@ -292,6 +308,65 @@ macro_rules! writer_methods {
             self
         }
 
+        /// Writes a value, which is inside `level` arrays and inline tables.
+        $($const)? fn item(&mut self, value: TomlValue, level: u8) {
+            match value {
+                TomlValue::Bool(value) => self.push(is![value, b"true", b"false"]),
+                TomlValue::Integer(value) => self.digits(value),
+                TomlValue::String(value) => self.quoted(value),
+                TomlValue::Formatted(value) => {
+                    if classify(value).is_err() {
+                        self.fail(Error::InvalidValue);
+                    } else {
+                        self.push(value.as_bytes());
+                    }
+                }
+                TomlValue::Array(values) => {
+                    if level >= MAX_DEPTH {
+                        self.fail(Error::TooDeep);
+                        return;
+                    }
+                    self.push(b"[");
+                    whilst! { i in 0..values.len(); {
+                        is! { i > 0, self.push(b", ") }
+                        self.item(values[i], level + 1);
+                    }}
+                    self.push(b"]");
+                }
+            }
+        }
+
+        /// Writes `text` with the bytes in `range` replaced by `value`.
+        $($const)? fn splice(&mut self, text: &str, range: TextRange, value: TomlValue) {
+            let (start, end) = (range.start.as_usize(), range.end.as_usize());
+            let misplaced = self.depth > 0 || self.keyed || start > end
+                || !text.is_char_boundary(start) || !text.is_char_boundary(end);
+            if misplaced {
+                self.fail(Error::Misplaced);
+                return;
+            }
+            let bytes = text.as_bytes();
+            self.push(bytes.split_at(start).0);
+            self.item(value, 0);
+            self.push(bytes.split_at(end).1);
+        }
+
+        $($const)? fn digits(&mut self, value: i64) {
+            let mut digits = [0; 20];
+            let (mut at, mut rest) = (digits.len(), value.unsigned_abs());
+            loop {
+                at -= 1;
+                digits[at] = b'0' + (rest % 10) as u8;
+                rest /= 10;
+                is! { rest == 0, break }
+            }
+            if value < 0 {
+                at -= 1;
+                digits[at] = b'-';
+            }
+            self.push(digits.split_at(at).1);
+        }
+
         /// Writes the parts of a key, quoting the ones that can't be bare.
         $($const)? fn path(&mut self, parts: &[&str]) {
             whilst! { i in 0..parts.len(); {
@@ -363,6 +438,33 @@ impl<'a> TomlWriter<TomlBuf<'a>> {
         }
     }
 
+    /// Writes `text` with the value at `range` replaced, and finishes.
+    ///
+    /// Everything else is copied untouched, comments and layout included.
+    /// The range of a value is given by [`TomlEvents::find`][crate::TomlEvents::find].
+    /// It fails with [`TomlWriteError::Misplaced`] if the range isn't within `text`,
+    /// but it doesn't check that it covers a value.
+    ///
+    /// # Example
+    /// ```
+    /// # use devela::{TomlEvents, TomlValue, TomlWriter};
+    /// let text = "[terminal]\nstyle = 'half' # or octant\n";
+    /// let range = TomlEvents::find(text, &["terminal", "style"]).unwrap().unwrap();
+    /// let mut out = [0; 64];
+    /// let toml = TomlWriter::from_slice(&mut out);
+    /// let new = toml.replace(text, range, TomlValue::String("octant"));
+    /// assert_eq!(new, Ok("[terminal]\nstyle = \"octant\" # or octant\n"));
+    /// ```
+    pub const fn replace(
+        mut self,
+        text: &str,
+        range: TextRange,
+        value: TomlValue,
+    ) -> Result<&'a str, TomlWriteError> {
+        self.splice(text, range, value);
+        self.finish()
+    }
+
     writer_methods!(const);
 
     const fn push(&mut self, bytes: &[u8]) {
@@ -390,6 +492,22 @@ impl<W: IoWrite> TomlWriter<W> {
         is! { let Some(error) = self.error, return Err(error) }
         is! { self.depth > 0 || self.keyed, return Err(Error::Unfinished) }
         Ok(self.sink)
+    }
+
+    /// Writes `text` with the value at `range` replaced, and finishes.
+    ///
+    /// Everything else is copied untouched, comments and layout included.
+    /// The range of a value is given by [`TomlEvents::find`][crate::TomlEvents::find].
+    /// It fails with [`TomlWriteError::Misplaced`] if the range isn't within `text`,
+    /// but it doesn't check that it covers a value.
+    pub fn replace(
+        mut self,
+        text: &str,
+        range: TextRange,
+        value: TomlValue,
+    ) -> Result<W, TomlWriteError> {
+        self.splice(text, range, value);
+        self.finish()
     }
 
     /// Writes a float value.

@@ -10,18 +10,20 @@
 //! a dotted key is one event, and values are converted only on request.
 //! Nothing is kept, so what's defined twice is found by [`TomlEvents::validate`].
 //!
-//! New documents are written by [`TomlWriter`], also without allocating.
+//! Documents are written by [`TomlWriter`], also without allocating, which can replace
+//! a value found by [`TomlEvents::find`] keeping the rest as it was.
 //
 
 crate::mods_in! {
     mod check; // TomlSlot, validation
     mod error; // TomlError[Kind]
     mod event; // TomlEvent, TomlScalar
+    mod find; // TomlEvents::find
     mod key; // TomlKey, TomlKeyPart, TomlKeyParts
     mod reader; // TomlEvents
     mod string; // TomlStr, TomlStrKind
     mod word; // the unquoted values
-    mod writer; // TomlWriter, TomlBuf
+    mod writer; // TomlWriter, TomlBuf, TomlValue
 
     #[cfg(test)]
     mod _test;

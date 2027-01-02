@@ -60,7 +60,9 @@
 - add the `toml` feature, with `TomlEvents`, reading TOML 1.1 as events,
   with decoding of its keys and strings, skipping of values,
   `TomlEvents::validate`, which also rejects what's defined twice,
-  and `TomlWriter`, writing new documents into an `IoWrite` or a byte slice.
+  `TomlWriter`, writing documents into an `IoWrite` or a byte slice,
+  and `TomlEvents::find` with `TomlWriter::replace`, to change a value
+  keeping the comments and layout.
 
 ### media
 - add `Rgb8::mix`.

@@ -161,6 +161,14 @@ impl<'a> TomlEvents<'a> {
 
 /// Grammar.
 impl<'a> TomlEvents<'a> {
+    /// Whether the value that comes next is an inline table.
+    pub(super) const fn opens_table(&self) -> bool {
+        let (bytes, mut at) = (self.scanner.bytes(), self.scanner.pos().as_usize());
+        while at < bytes.len() && matches!(bytes[at], b' ' | b'\t') {
+            at += 1;
+        }
+        at < bytes.len() && bytes[at] == b'{'
+    }
     const fn advance(&mut self) -> Result<Option<TomlEvent<'a>>, TomlError> {
         loop {
             match self.state {
