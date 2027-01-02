@@ -58,7 +58,7 @@
 
 ### lang
 - add the `toml` feature, with `TomlEvents`, reading TOML 1.1 as events,
-  and decoding of its keys and strings.
+  with decoding of its keys and strings, and skipping of values.
 
 ### media
 - add `RasterPathFill` and `RasterPathIter`, an anti-aliased filled path.

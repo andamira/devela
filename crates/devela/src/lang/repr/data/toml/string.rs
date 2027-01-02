@@ -2,6 +2,8 @@
 //! Defines [`TomlStr`], [`TomlStrKind`].
 //
 
+#[cfg(feature = "alloc")]
+use crate::{Cow, String, vec_ as vec};
 use crate::{Slice, Str, is, whilst};
 
 #[doc = crate::_tags!(lang parser)]
@@ -99,6 +101,20 @@ impl<'a> TomlStr<'a> {
             Ok(text) => Some(text),
             Err(_) => None,
         }
+    }
+
+    /// Returns the value, borrowed from the document if it can be.
+    #[must_use]
+    #[cfg(feature = "alloc")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
+    pub fn to_cow(&self) -> Cow<'a, str> {
+        if let Some(text) = self.as_str() {
+            return Cow::Borrowed(text);
+        }
+        let mut buf = vec![0; self.written.len()];
+        let len = self.decode(&mut buf).map_or(0, str::len);
+        buf.truncate(len);
+        Cow::Owned(String::from_utf8(buf).expect("decoded text is UTF-8"))
     }
 
     /// Whether the value equals `text`, without needing a buffer.

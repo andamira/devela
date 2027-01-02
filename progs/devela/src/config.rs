@@ -3,8 +3,7 @@
 //
 
 use devela::{
-    Path, PathBuf, TextIndex, TextLineColumn, TomlEvent, TomlEvents, TomlKey, TomlKeyPart,
-    TomlScalar, TomlStr,
+    Path, PathBuf, TextIndex, TextLineColumn, TomlEvent, TomlEvents, TomlKey, TomlScalar,
 };
 
 /// The name of the file, at the root of a project.
@@ -102,7 +101,7 @@ impl Config {
             let at = reader.at();
             match event {
                 TomlEvent::Table(key) => {
-                    let parts: Vec<String> = key.parts().map(|p| key_part(&p)).collect();
+                    let parts: Vec<String> = key.parts().map(|p| p.to_cow().into_owned()).collect();
                     table = match parts.as_slice() {
                         [kind, name] if kind == "goal" => {
                             if config.goals.iter().any(|g| g.name == *name) {
@@ -215,9 +214,11 @@ impl<'a> Reader<'a> {
                 }
                 TomlEvent::ArrayEnd | TomlEvent::InlineEnd => depth -= 1,
                 TomlEvent::Value(TomlScalar::String(s)) if depth == 0 => {
-                    return Ok(Value::Text(string(&s)));
+                    return Ok(Value::Text(s.to_cow().into_owned()));
                 }
-                TomlEvent::Value(TomlScalar::String(s)) => list.push((string(&s), self.at())),
+                TomlEvent::Value(TomlScalar::String(s)) => {
+                    list.push((s.to_cow().into_owned(), self.at()));
+                }
                 _ => only_text = false,
             }
             if depth == 0 {
@@ -225,17 +226,6 @@ impl<'a> Reader<'a> {
             }
         }
         Ok(if only_text { Value::List(list) } else { Value::Other })
-    }
-}
-
-fn string(s: &TomlStr) -> String {
-    let mut buf = vec![0; s.as_written().len()];
-    s.decode(&mut buf).expect("the buffer is as long as the text").into()
-}
-fn key_part(part: &TomlKeyPart) -> String {
-    match part {
-        TomlKeyPart::Bare(name) => (*name).into(),
-        TomlKeyPart::Quoted(s) => string(s),
     }
 }
 

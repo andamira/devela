@@ -381,6 +381,44 @@ fn toml_key_parts() {
     assert!(!key.decoded_eq(&["a", "b.\"c", "d\\", "", ""]));
     assert!(!key.decoded_eq(&[]));
 }
+#[test]
+fn toml_skip_value() {
+    let text = "[t]\na = 1\nb = [ [2], {c = 3} ] # x\nd = {e = {}}\nf = [";
+    let mut events = TomlEvents::new(text);
+    // only after a key
+    assert_eq!(events.skip_value(), Ok(None));
+    events.next_event().unwrap();
+    assert_eq!(events.skip_value(), Ok(None));
+    for value in ["1", "[ [2], {c = 3} ]", "{e = {}}"] {
+        events.next_event().unwrap();
+        let range = events.skip_value().unwrap().unwrap();
+        assert_eq!(&text[range.start.as_usize()..range.end.as_usize()], value);
+        assert_eq!(events.skip_value(), Ok(None));
+    }
+    // inside an inline table too
+    let mut events = TomlEvents::new("a = {b = [1], c = 2}");
+    whilst! { _i in 0..3; { events.next_event().unwrap(); }}
+    assert!(events.skip_value().unwrap().is_some());
+    assert!(matches!(events.next_event(), Ok(Some(E::Key(k))) if k.as_written() == "c"));
+    // errors stay
+    let mut events = TomlEvents::new("f = [");
+    events.next_event().unwrap();
+    let error = events.skip_value().unwrap_err();
+    assert_eq!(events.skip_value(), Err(error));
+    assert_eq!(events.next_event(), Err(error));
+}
+#[test]
+#[cfg(feature = "alloc")]
+fn toml_to_cow() {
+    use crate::Cow;
+    let borrowed = string("a = 'x\\y'").to_cow();
+    assert!(matches!(borrowed, Cow::Borrowed("x\\y")));
+    let owned = string("a = \"x\\ty\"").to_cow();
+    assert!(matches!(owned, Cow::Owned(ref s) if s == "x\ty"));
+    let mut events = TomlEvents::new("a.\"\\x62\" = 1");
+    let Some(E::Key(key)) = events.next_event().unwrap() else { panic!() };
+    assert!(key.parts().map(|part| part.to_cow()).eq(["a", "b"]));
+}
 const _: () = {
     let mut events = TomlEvents::new(r#"[a."\x62"]"#);
     let Ok(Some(E::Table(table))) = events.next_event() else { panic!() };

@@ -117,6 +117,39 @@ impl<'a> TomlEvents<'a> {
         result
     }
 
+    /// Reads past the value of the last key, whole, even if it's an array
+    /// or an inline table, and returns the bytes that it covers.
+    ///
+    /// Returns `None`, without reading anything, if the last event wasn't a key.
+    ///
+    /// # Errors
+    /// Returns a [`TomlError`] like [`next_event`][Self::next_event] does.
+    ///
+    /// # Example
+    /// ```
+    /// # use devela::{TomlError, TomlEvent, TomlEvents};
+    /// let text = "ignored = [1, { a = 2 }]\nnext = 3";
+    /// let mut events = TomlEvents::new(text);
+    /// events.next_event()?; // the first key
+    /// let value = events.skip_value()?.unwrap();
+    /// assert_eq!(&text[value.start.as_usize()..value.end.as_usize()], "[1, { a = 2 }]");
+    /// assert!(matches!(events.next_event()?, Some(TomlEvent::Key(_))));
+    /// # Ok::<(), TomlError>(())
+    /// ```
+    pub const fn skip_value(&mut self) -> Result<Option<TextRange>, TomlError> {
+        if let Some(error) = self.error {
+            return Err(error);
+        }
+        is! { !matches!(self.state, State::Value), return Ok(None) }
+        let depth = self.depth;
+        is! { let Err(e) = self.next_event(), return Err(e) }
+        let start = self.range.start;
+        while self.depth != depth {
+            is! { let Err(e) = self.next_event(), return Err(e) }
+        }
+        Ok(Some(TextRange::new(start, self.range.end)))
+    }
+
     /// Returns the bytes covered by the last event.
     ///
     /// A header includes its brackets, and a string its quotes.

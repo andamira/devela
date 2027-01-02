@@ -2,6 +2,8 @@
 //! Defines [`TomlKey`], [`TomlKeyPart`], [`TomlKeyParts`].
 //
 
+#[cfg(feature = "alloc")]
+use crate::Cow;
 use crate::{Iterator, Str, TomlStr, TomlStrKind, is};
 
 #[doc = crate::_tags!(lang parser)]
@@ -99,6 +101,18 @@ impl<'a> TomlKeyPart<'a> {
         match self {
             Self::Bare(name) => Some(name),
             Self::Quoted(string) => string.decode(buf),
+        }
+    }
+    /// Returns the name, borrowed from the document if it can be.
+    ///
+    /// See [`TomlStr::to_cow`].
+    #[must_use]
+    #[cfg(feature = "alloc")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "alloc")))]
+    pub fn to_cow(&self) -> Cow<'a, str> {
+        match self {
+            Self::Bare(name) => Cow::Borrowed(name),
+            Self::Quoted(string) => string.to_cow(),
         }
     }
     /// Whether the name equals `text`, without needing a buffer.

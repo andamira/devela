@@ -9,7 +9,7 @@ use super::{
     args::{Group, Spectrum48Option as Opt},
     host::{self, prelude::*},
 };
-use devela::{TextLineColumn, TomlEvent, TomlEvents, TomlKey, TomlScalar, is};
+use devela::{TextLineColumn, TomlError, TomlEvent, TomlEvents, TomlKey, TomlScalar, is};
 
 /// The folder of the file, shared by every frontend.
 const FOLDER: &str = "devela-spectrum";
@@ -91,81 +91,68 @@ pub(super) fn read(
 ) -> Result<Vec<String>, String> {
     let File { path, text } = file;
     let mut events = TomlEvents::new(text);
-    let (mut warnings, mut seen) = (vec![], vec![]);
-    // The parts of the current table, the setting that waits for its value,
-    // and how deep we are in a value that is ignored.
-    let (mut header, mut pending, mut depth) = (vec![], None, 0_u32);
-    loop {
-        let event = events
-            .next_event()
-            .map_err(|error| format!("{path}:{}: {}", error.line_column(text), error.kind))?;
-        is! { let None = event, return Ok(warnings) }
-        let at = TextLineColumn::locate(text.as_bytes(), events.range().start);
-        let fail = |what: &str| format!("{path}:{at}: {what}");
-        match event.unwrap() {
-            TomlEvent::ArrayStart | TomlEvent::InlineStart => {
-                if let Some((opt, _)) = pending.take() {
-                    return Err(fail(&expected(opt)));
-                }
-                depth += 1;
+    let (mut warnings, mut seen, mut header) = (vec![], vec![], vec![]);
+    let located = |start, what: &str| {
+        format!("{path}:{}: {what}", TextLineColumn::locate(text.as_bytes(), start))
+    };
+    let broken = |error: TomlError| located(error.at.index, &error.kind.to_string());
+    while let Some(event) = events.next_event().map_err(broken)? {
+        let key = match event {
+            TomlEvent::Table(key) | TomlEvent::ArrayTable(key) => {
+                header = parts(key);
+                continue;
             }
-            TomlEvent::ArrayEnd | TomlEvent::InlineEnd => depth -= 1,
-            _ if depth > 0 => {}
-            TomlEvent::Table(key) | TomlEvent::ArrayTable(key) => header = parts(key),
-            TomlEvent::Key(key) => {
-                let mut full: Vec<String> = header.clone();
-                full.extend(parts(key));
-                let (of, name) = match &full[..] {
-                    [name] => ("", name.as_str()),
-                    [of, name] => (of.as_str(), name.as_str()),
-                    _ => ("?", ""),
-                };
-                let long = format!("--{name}");
-                let opt = if of.is_empty() {
-                    let mut all = groups.iter().flat_map(|(_, opts)| *opts);
-                    all.find(|opt| opt.name == long && SETTINGS.contains(&opt.name))
-                } else {
-                    own.iter().find(|opt| of == table && opt.name == long)
-                };
-                let full = full.join(".");
-                if let Some(opt) = opt {
-                    is! { seen.contains(&full), return Err(fail(&format!("repeated `{full}`"))) }
-                    seen.push(full);
-                    pending = Some((opt, at));
-                } else if of == table || !TABLES.contains(&of) {
-                    warnings.push(fail(&format!("unknown setting `{full}`")));
-                }
+            TomlEvent::Key(key) => key,
+            _ => continue,
+        };
+        let at = events.range().start;
+        let mut full: Vec<String> = header.clone();
+        full.extend(parts(key));
+        let (of, name) = match &full[..] {
+            [name] => ("", name.as_str()),
+            [of, name] => (of.as_str(), name.as_str()),
+            _ => ("?", ""),
+        };
+        let long = format!("--{name}");
+        let opt = if of.is_empty() {
+            let mut all = groups.iter().flat_map(|(_, opts)| *opts);
+            all.find(|opt| opt.name == long && SETTINGS.contains(&opt.name))
+        } else {
+            own.iter().find(|opt| of == table && opt.name == long)
+        };
+        let Some(opt) = opt else {
+            if of == table || !TABLES.contains(&of) {
+                warnings.push(located(at, &format!("unknown setting `{}`", full.join("."))));
             }
-            TomlEvent::Value(value) => {
-                let Some((opt, _)) = pending.take() else { continue };
-                let text = match value {
-                    TomlScalar::Bool(on) if opt.is_flag() => {
-                        is! { on, each(opt.name, "").map_err(|e| fail(&e))? }
-                        continue;
-                    }
-                    TomlScalar::String(string) if !opt.is_flag() => {
-                        let mut buf = vec![0; string.as_written().len()];
-                        string.decode(&mut buf).unwrap_or_default().to_string()
-                    }
-                    TomlScalar::Integer(number) | TomlScalar::Float(number) if !opt.is_flag() => {
-                        number.into()
-                    }
-                    _ => return Err(fail(&expected(opt))),
-                };
-                each(opt.name, &text).map_err(|e| fail(&e))?;
+            events.skip_value().map_err(broken)?;
+            continue;
+        };
+        let full = full.join(".");
+        is! { seen.contains(&full), return Err(located(at, &format!("repeated `{full}`"))) }
+        seen.push(full);
+        let value = events.next_event().map_err(broken)?;
+        let fail = |what: &str| located(events.range().start, what);
+        let value = match value {
+            Some(TomlEvent::Value(TomlScalar::Bool(on))) if opt.is_flag() => {
+                is! { on, each(opt.name, "").map_err(|e| fail(&e))? }
+                continue;
             }
-        }
+            Some(TomlEvent::Value(TomlScalar::String(string))) if !opt.is_flag() => string.to_cow(),
+            Some(TomlEvent::Value(TomlScalar::Integer(number) | TomlScalar::Float(number)))
+                if !opt.is_flag() =>
+            {
+                number.into()
+            }
+            _ => return Err(fail(&expected(opt))),
+        };
+        each(opt.name, &value).map_err(|e| fail(&e))?;
     }
+    Ok(warnings)
 }
 
 /// Returns the decoded parts of a key.
 fn parts(key: TomlKey) -> Vec<String> {
-    key.parts()
-        .map(|part| {
-            let mut buf = vec![0; key.as_written().len()];
-            part.decode(&mut buf).unwrap_or_default().to_string()
-        })
-        .collect()
+    key.parts().map(|part| part.to_cow().into_owned()).collect()
 }
 
 fn expected(opt: &Opt) -> String {
