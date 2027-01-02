@@ -8,8 +8,6 @@
 //! [TOML 1.1](https://toml.io/en/v1.1.0) is read by [`TomlEvents`] as a sequence
 //! of events, without allocating. Each [`TomlEvent`] records what's written:
 //! a dotted key is one event, and values are converted only on request.
-//!
-//! Not all the grammar is [read yet][TomlEvents#whats-read-so-far].
 //
 
 crate::mods_in! {
@@ -18,6 +16,7 @@ crate::mods_in! {
     mod key; // TomlKey, TomlKeyPart, TomlKeyParts
     mod reader; // TomlEvents
     mod string; // TomlStr, TomlStrKind
+    mod word; // the unquoted values
 
     #[cfg(test)]
     mod _test;

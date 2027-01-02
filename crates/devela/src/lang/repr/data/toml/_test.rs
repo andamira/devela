@@ -16,6 +16,7 @@ fn reads(text: &str, expected: &[&str]) {
             E::ArrayTable(k) => ('a', k.as_written()),
             E::Key(k) => ('k', k.as_written()),
             E::Value(S::String(s)) if s.kind() == TomlStrKind::Basic => ('s', s.as_written()),
+            E::Value(S::Datetime(d)) => ('d', d),
             E::Value(S::String(s)) => ('l', s.as_written()),
             E::Value(S::Integer(i)) => ('i', i),
             E::Value(S::Bool(b)) => ('b', if b { "true" } else { "false" }),
@@ -45,6 +46,31 @@ fn fails(text: &str, kind: K, at: usize) {
     };
     assert_eq!((err.kind, err.at.index.as_usize()), (kind, at), "{text:?}");
     assert_eq!(events.next_event(), Err(err));
+}
+
+/// Returns `a = <value>`, written in `buf`.
+fn assign<'a>(buf: &'a mut [u8], value: &str) -> &'a str {
+    buf[..4].copy_from_slice(b"a = ");
+    buf[4..4 + value.len()].copy_from_slice(value.as_bytes());
+    crate::Str::from_utf8(&buf[..4 + value.len()]).unwrap()
+}
+
+/// Checks the value of `a = <value>`.
+#[track_caller]
+fn scalar(value: &str, is: impl Fn(S) -> bool) {
+    let mut buf = [0; 64];
+    let mut events = TomlEvents::new(assign(&mut buf, value));
+    events.next_event().unwrap();
+    let event = events.next_event().unwrap();
+    assert!(matches!(event, Some(E::Value(v)) if is(v)), "{value}: {event:?}");
+    assert_eq!(events.next_event(), Ok(None), "{value}");
+}
+
+/// Checks that `a = <value>` fails at the start of the value.
+#[track_caller]
+fn wrong(value: &str, kind: K) {
+    let mut buf = [0; 64];
+    fails(assign(&mut buf, value), kind, 4);
 }
 
 #[test]
@@ -120,28 +146,123 @@ fn toml_errors() {
     fails("a = +x", K::InvalidNumber, 4);
 }
 #[test]
-fn toml_unsupported() {
-    for value in [
-        "{}",
-        "1.5",
-        "-2e3",
-        "inf",
-        "-nan",
-        "0xff",
-        "1_000",
-        "1979-05-27",
-        "07:32",
-        "\"\"\"x\"\"\"",
-        "'''x'''",
-    ] {
-        // as the value of `a`
-        let mut buf = [0u8; 32];
-        buf[..2].copy_from_slice(b"a=");
-        buf[2..2 + value.len()].copy_from_slice(value.as_bytes());
-        let mut events = TomlEvents::new(crate::Str::from_utf8(&buf[..2 + value.len()]).unwrap());
-        events.next_event().unwrap();
-        assert_eq!(events.next_event().unwrap_err().kind, K::Unsupported, "{value}");
+fn toml_inline_tables() {
+    reads("a = {}", &["ka", "{", "}"]);
+    reads("a = {b=1, c.d = {}}", &["ka", "{", "kb", "i1", "kc.d", "{", "}", "}"]);
+    reads(
+        "a = { # c\n b = [{}],\n c = 2, # d\n}\ne = 3",
+        &["ka", "{", "kb", "[", "{", "}", "]", "kc", "i2", "}", "ke", "i3"],
+    );
+    fails("a = {,}", K::ExpectedKey, 5);
+    fails("a = {b}", K::ExpectedEquals, 6);
+    fails("a = {b\n= 1}", K::ExpectedEquals, 6);
+    fails("a = {b =\n1}", K::ExpectedValue, 8);
+    fails("a = {b = 1 c = 2}", K::ExpectedSeparator, 11);
+    fails("a = {b = 1]", K::ExpectedSeparator, 10);
+    fails("a = [1}", K::ExpectedSeparator, 6);
+    fails("a = [}", K::ExpectedValue, 5);
+    fails("a = {", K::ExpectedKey, 5);
+}
+#[test]
+fn toml_numbers() {
+    for text in ["0", "-0", "+1_000", "5_3_21", "0xDEAD_beef", "0x00ff", "0o755", "0b0_1"] {
+        scalar(text, |v| matches!(v, S::Integer(s) if s == text));
     }
+    for text in [
+        "1.5",
+        "-0.0",
+        "6.022e23",
+        "1e06",
+        "-2E-2",
+        "5e+2_2",
+        "9_224.617_5",
+        "inf",
+        "+inf",
+        "-nan",
+    ] {
+        scalar(text, |v| matches!(v, S::Float(s) if s == text));
+    }
+    for text in [
+        "01", "-", "+x", "1__0", "_1_", "1_", "1._5", "1.", "1.e2", "1e", "1e_2", "00.1", "0x",
+        "0x_1", "0X1", "+0x1", "0b2", "0o8", "1.2.3",
+    ] {
+        let kind = if text.starts_with('_') { K::ExpectedValue } else { K::InvalidNumber };
+        wrong(text, kind);
+    }
+    wrong(".5", K::ExpectedValue);
+    wrong("infinity", K::ExpectedValue);
+}
+#[test]
+fn toml_datetimes() {
+    for text in [
+        "1979-05-27T07:32:00Z",
+        "1979-05-27t00:32:00.999999-07:00",
+        "1979-05-27 07:32z",
+        "1979-05-27T07:32",
+        "1979-05-27",
+        "2000-02-29",
+        "07:32",
+        "23:59:60.5",
+    ] {
+        scalar(text, |v| matches!(v, S::Datetime(s) if s == text));
+    }
+    for text in [
+        "1979-5-27",
+        "1900-02-29",
+        "1979-13-01",
+        "1979-04-31",
+        "1979-05-00",
+        "24:00",
+        "07:60",
+        "07:32:61",
+        "07:32:00.",
+        "07:32Z",
+        "1979-05-27T",
+        "1979-05-27Z",
+        "1979-05-27T07:32+24:00",
+        "1979-05-27T07:32+0700",
+    ] {
+        wrong(text, K::InvalidDatetime);
+    }
+    // a space only joins a time
+    reads("a = 1979-05-27 # c", &["ka", "d1979-05-27"]);
+    reads("a = [1979-05-27 , 07:32]", &["ka", "[", "d1979-05-27", "d07:32", "]"]);
+    fails("a = 1979-05-27 7", K::ExpectedNewline, 15);
+}
+#[test]
+fn toml_multiline_strings() {
+    for (written, value) in [
+        (r#""""""""#, ""),
+        ("\"\"\"\nx\ny\n\"\"\"", "x\ny\n"),
+        ("\"\"\"\r\n\r\nx\"\"\"", "\r\nx"),
+        (r#""""a "b" ""c""""#, r#"a "b" ""c"#),
+        (r#""""""a""""""#, r#"""a"""#),
+        ("\"\"\"a \\ \t\n\n  b\\\n\"\"\"", "a b"),
+        (
+            r#""""\t\\
+x""""#,
+            "\t\\\nx",
+        ),
+        ("'''\n\\a\\\n'b'''''", "\\a\\\n'b''"),
+        ("''''''", ""),
+    ] {
+        let mut text = [0; 64];
+        let text = assign(&mut text, written);
+        let s = string(text);
+        let mut buf = [0; 64];
+        assert_eq!(s.decode(&mut buf), Some(value), "{written:?}");
+        assert!(s.decoded_eq(value), "{written:?}");
+    }
+    // borrowed without its first newline
+    assert_eq!(string("a = '''\nx'''").as_str(), Some("x"));
+    assert_eq!(string("a = \"\"\"\nx\"\"\"").as_str(), Some("x"));
+    assert_eq!(string("a = \"\"\"\nx\"\"\"").as_written(), "\nx");
+    fails("a = \"\"\"x\"\"", K::UnterminatedString, 10);
+    fails("a = '''", K::UnterminatedString, 7);
+    fails("a = \"\"\"x\ry\"\"\"", K::ControlChar, 8);
+    fails("a = \"\"\"\\ x\"\"\"", K::InvalidEscape, 7);
+    fails("a = \"\"\"\"\"\"\"\"\"", K::ExpectedNewline, 12);
+    fails("\"\"\"k\"\"\" = 1", K::ExpectedEquals, 2);
 }
 #[test]
 fn toml_depth() {
@@ -171,8 +292,9 @@ fn toml_ranges() {
 #[test]
 fn toml_never_panics() {
     // every short combination of the bytes the grammar cares about
-    const ALPHABET: [&str; 16] =
-        ["a", "1", " ", "\n", "\r", "=", ".", ",", "[", "]", "\"", "'", "\\", "#", "ñ", "u"];
+    const ALPHABET: [&str; 16] = [
+        "a=", "1", " ", "\n", "\r", ".", ",", "[", "]", "{", "}", "\"\"\"", "'''", "\\", "-", ":",
+    ];
     let mut buf = [0u8; 16];
     // miri takes a sample: parsing all of them takes hours there
     let step = if cfg!(miri) { 509 } else { 1 };

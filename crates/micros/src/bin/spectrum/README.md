@@ -186,8 +186,6 @@ Each setting has the name of its option, and the arguments are applied after the
 - `rom` and `turbo-tape` are only used when they can be, so they don't have to be
   removed to show a screen, or to boot without a tape.
 - Unknown settings are warned about. Wrong values and text that isn't TOML stop the program.
-- Not every part of TOML is [read yet](https://docs.rs/devela/latest/devela/lang/repr/data/toml/),
-  like floats and multiline strings.
 
 ## While it runs
 

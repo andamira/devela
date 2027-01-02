@@ -57,7 +57,7 @@
 - add `PathCommand` and `PathSink`.
 
 ### lang
-- add the `toml` feature, with `TomlEvents`, reading part of TOML 1.1 as events,
+- add the `toml` feature, with `TomlEvents`, reading TOML 1.1 as events,
   and decoding of its keys and strings.
 
 ### media

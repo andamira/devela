@@ -147,7 +147,9 @@ pub(super) fn read(
                         let mut buf = vec![0; string.as_written().len()];
                         string.decode(&mut buf).unwrap_or_default().to_string()
                     }
-                    TomlScalar::Integer(number) if !opt.is_flag() => number.into(),
+                    TomlScalar::Integer(number) | TomlScalar::Float(number) if !opt.is_flag() => {
+                        number.into()
+                    }
                     _ => return Err(fail(&expected(opt))),
                 };
                 each(opt.name, &text).map_err(|e| fail(&e))?;

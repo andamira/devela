@@ -33,14 +33,12 @@ pub enum TomlErrorKind {
     ControlChar,
     /// A number is malformed.
     InvalidNumber,
+    /// A date or time is malformed, or doesn't exist.
+    InvalidDatetime,
     /// Arrays and inline tables are nested too deeply.
     TooDeep,
     /// The text is too long, over `u32::MAX` bytes.
     TooLong,
-    /// Valid TOML that the reader can't read yet.
-    ///
-    /// It will go away once the whole grammar is covered.
-    Unsupported,
 }
 _impl_init![Self::ExpectedKey => TomlErrorKind];
 impl_trait![fmt::Display for TomlErrorKind |self, f| {
@@ -56,9 +54,9 @@ impl_trait![fmt::Display for TomlErrorKind |self, f| {
         K::InvalidEscape => "invalid escape",
         K::ControlChar => "control character not allowed",
         K::InvalidNumber => "invalid number",
+        K::InvalidDatetime => "invalid date or time",
         K::TooDeep => "nested too deeply",
         K::TooLong => "text too long",
-        K::Unsupported => "not supported yet",
     })
 }];
 

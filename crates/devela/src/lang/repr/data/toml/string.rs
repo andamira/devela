@@ -25,7 +25,9 @@ impl<'a> TomlStr<'a> {
     pub(super) const fn new(written: &'a str, kind: TomlStrKind) -> Self {
         Self { written, kind }
     }
-    /// Returns the text between the quotes, with its escapes not decoded.
+    /// Returns the text between the quotes, as written.
+    ///
+    /// In a multiline string it includes the newline right after the opening quotes.
     #[must_use]
     pub const fn as_written(&self) -> &'a str {
         self.written
@@ -36,9 +38,12 @@ impl<'a> TomlStr<'a> {
         self.kind
     }
 
-    /// Returns the value, if it's the same as what's written.
+    /// Returns the value, if it can be borrowed from the document.
     ///
     /// Returns `None` if it has escapes, which need [`decode`][Self::decode].
+    ///
+    /// A newline right after the opening quotes of a multiline string isn't part of it.
+    /// Other newlines are as written, `\n` or `\r\n`.
     #[must_use]
     pub const fn as_str(&self) -> Option<&'a str> {
         let bytes = self.written.as_bytes();
@@ -47,7 +52,11 @@ impl<'a> TomlStr<'a> {
                 is! { bytes[i] == b'\\', return None }
             }}
         }
-        Some(self.written)
+        let (_, text) = bytes.split_at(self.start());
+        match Str::from_utf8(text) {
+            Ok(text) => Some(text),
+            Err(_) => unreachable!(),
+        }
     }
 
     /// Returns the value, borrowed from the document if it has no escapes,
@@ -75,25 +84,15 @@ impl<'a> TomlStr<'a> {
         if let Some(text) = self.as_str() {
             return Some(text);
         }
-        let bytes = self.written.as_bytes();
-        let (mut i, mut len) = (0, 0);
-        while i < bytes.len() {
-            if bytes[i] == b'\\' {
-                let Some((ch, next)) = unescape(bytes, i) else { return None };
-                let mut utf8 = [0; 4];
-                let encoded = ch.encode_utf8(&mut utf8).as_bytes();
-                is! { encoded.len() > buf.len() - len, return None }
-                whilst! { j in 0..encoded.len(); {
-                    buf[len] = encoded[j];
-                    len += 1;
-                }}
-                i = next;
-            } else {
-                is! { len == buf.len(), return None }
-                buf[len] = bytes[i];
+        let (mut i, mut len) = (self.start(), 0);
+        while i < self.written.len() {
+            let Some((piece, size, next)) = self.piece(i) else { return None };
+            is! { size > buf.len() - len, return None }
+            whilst! { j in 0..size; {
+                buf[len] = piece[j];
                 len += 1;
-                i += 1;
-            }
+            }}
+            i = next;
         }
         let buf: &'b [u8] = buf;
         match Str::from_utf8(Slice::range_to(buf, len)) {
@@ -105,32 +104,67 @@ impl<'a> TomlStr<'a> {
     /// Whether the value equals `text`, without needing a buffer.
     #[must_use]
     pub const fn decoded_eq(&self, text: &str) -> bool {
-        let (bytes, other) = (self.written.as_bytes(), text.as_bytes());
-        let escapes = self.has_escapes();
-        let (mut i, mut len) = (0, 0);
-        while i < bytes.len() {
-            if escapes && bytes[i] == b'\\' {
-                let Some((ch, next)) = unescape(bytes, i) else { return false };
-                let mut utf8 = [0; 4];
-                let encoded = ch.encode_utf8(&mut utf8).as_bytes();
-                is! { encoded.len() > other.len() - len, return false }
-                whilst! { j in 0..encoded.len(); {
-                    is! { other[len] != encoded[j], return false }
-                    len += 1;
-                }}
-                i = next;
-            } else {
-                is! { len == other.len() || other[len] != bytes[i], return false }
+        let other = text.as_bytes();
+        let (mut i, mut len) = (self.start(), 0);
+        while i < self.written.len() {
+            let Some((piece, size, next)) = self.piece(i) else { return false };
+            is! { size > other.len() - len, return false }
+            whilst! { j in 0..size; {
+                is! { other[len] != piece[j], return false }
                 len += 1;
-                i += 1;
-            }
+            }}
+            i = next;
         }
         len == other.len()
+    }
+
+    /// Where the value starts: after the first newline of a multiline string.
+    const fn start(&self) -> usize {
+        match (self.kind, self.written.as_bytes()) {
+            (TomlStrKind::MultiBasic | TomlStrKind::MultiLiteral, [b'\n', ..]) => 1,
+            (TomlStrKind::MultiBasic | TomlStrKind::MultiLiteral, [b'\r', b'\n', ..]) => 2,
+            _ => 0,
+        }
+    }
+
+    /// The bytes of the value at `i`, how many they are, and where the next ones are.
+    const fn piece(&self, i: usize) -> Option<([u8; 4], usize, usize)> {
+        let bytes = self.written.as_bytes();
+        let mut piece = [0; 4];
+        if !self.has_escapes() || bytes[i] != b'\\' {
+            piece[0] = bytes[i];
+            return Some((piece, 1, i + 1));
+        }
+        if matches!(self.kind, TomlStrKind::MultiBasic)
+            && let Some(next) = line_continuation(bytes, i)
+        {
+            return Some((piece, 0, next));
+        }
+        let Some((ch, next)) = unescape(bytes, i) else { return None };
+        let size = ch.encode_utf8(&mut piece).len();
+        Some((piece, size, next))
     }
 
     const fn has_escapes(&self) -> bool {
         matches!(self.kind, TomlStrKind::Basic | TomlStrKind::MultiBasic)
     }
+}
+
+/// Whether the `\` at `bytes[at]` ends its line, in a multiline string.
+///
+/// Returns the index after all the spaces and newlines that it trims.
+pub(super) const fn line_continuation(bytes: &[u8], at: usize) -> Option<usize> {
+    let mut i = at + 1;
+    let mut newline = false;
+    while i < bytes.len() {
+        match bytes[i] {
+            b' ' | b'\t' => i += 1,
+            b'\n' => (i, newline) = (i + 1, true),
+            b'\r' if i + 1 < bytes.len() && bytes[i + 1] == b'\n' => (i, newline) = (i + 2, true),
+            _ => break,
+        }
+    }
+    is![newline, Some(i), None]
 }
 
 /// Decodes the escape whose `\` is at `bytes[at]`.

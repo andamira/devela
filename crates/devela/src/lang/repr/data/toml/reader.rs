@@ -2,13 +2,14 @@
 //! Defines [`TomlEvents`].
 //
 
-use super::string::unescape;
-use crate::{TextIndex, TextRange, TextScanner, is, whilst};
+use super::string::{line_continuation, unescape};
+use super::word::{classify, is_date};
+use crate::{TextIndex, TextRange, TextScanner, is};
 use crate::{TomlError, TomlErrorKind, TomlEvent, TomlKey, TomlScalar, TomlStr, TomlStrKind};
 
 type Kind = TomlErrorKind;
 
-/// The deepest that arrays can be nested.
+/// The deepest that arrays and inline tables can be nested.
 const MAX_DEPTH: u8 = 64;
 
 /// What the reader expects next.
@@ -20,7 +21,9 @@ enum State {
     Value,
     /// A value or the `]`, inside an array.
     Item,
-    /// A `,` or the `]`, after a value inside an array.
+    /// A key or the `}`, inside an inline table.
+    InlineKey,
+    /// A `,` or the closing bracket, after a value inside an array or inline table.
     AfterItem,
     /// The end of the line, after a value or a header.
     LineEnd,
@@ -31,7 +34,7 @@ enum State {
 #[doc = crate::_doc_meta!{
     location("lang/repr/data/toml", struct TomlEvents),
     test_size_of(TomlEvents = {
-        64: 48 align 8, 32: 32 align 4, 16a1: 23 align 1, 16a2: 24 align 2,
+        64: 56 align 8, 32: 40 align 4, 16a1: 31 align 1, 16a2: 32 align 2,
     }; niche Option),
 }]
 /// It borrows from the text, doesn't allocate, and doesn't recurse.
@@ -40,16 +43,15 @@ enum State {
 /// to be valid once [`next_event`][Self::next_event] returns `Ok(None)`.
 /// After an error it keeps returning that same error.
 ///
-/// # What's read so far
-/// Comments, keys, table and array of tables headers, one-line strings,
-/// booleans, decimal integers without `_`, and arrays up to 64 deep.
+/// # What's read
+/// The whole grammar of [TOML 1.1](https://toml.io/en/v1.1.0),
+/// with arrays and inline tables up to 64 deep.
 ///
-/// Inline tables, floats, other integer forms, multiline strings and date-times
-/// give [`Unsupported`][TomlErrorKind::Unsupported]. A malformed one of those
-/// may give it too, until they're read.
+/// Dates and times are checked to exist.
 ///
 /// # What isn't checked
 /// - Repeated keys and tables, which TOML forbids.
+/// - Extending a table or an array that an inline value already defined.
 /// - Whether an integer fits in 64 bits.
 ///
 /// # Example
@@ -71,6 +73,8 @@ pub struct TomlEvents<'a> {
     scanner: TextScanner<'a>,
     state: State,
     depth: u8,
+    /// A bit for each level of nesting, set in the inline tables.
+    tables: [u8; MAX_DEPTH as usize / 8],
     range: TextRange,
     error: Option<TomlError>,
 }
@@ -91,6 +95,7 @@ impl<'a> TomlEvents<'a> {
             scanner,
             state: State::Line,
             depth: 0,
+            tables: [0; MAX_DEPTH as usize / 8],
             range,
             error,
         }
@@ -100,7 +105,7 @@ impl<'a> TomlEvents<'a> {
     ///
     /// # Errors
     /// Returns a [`TomlError`] if the text isn't valid TOML,
-    /// or uses something that isn't [read yet][Self#whats-read-so-far].
+    /// or is nested [too deeply][Self#whats-read].
     pub const fn next_event(&mut self) -> Result<Option<TomlEvent<'a>>, TomlError> {
         if let Some(error) = self.error {
             return Err(error);
@@ -142,18 +147,28 @@ impl<'a> TomlEvents<'a> {
                 State::Item => {
                     is! { let Err(e) = self.skip_blank(), return Err(e) }
                     return match self.scanner.peek_byte() {
-                        Some(b']') => Ok(Some(self.close_array())),
+                        Some(b']') => Ok(Some(self.close())),
                         _ => self.value(),
+                    };
+                }
+                State::InlineKey => {
+                    is! { let Err(e) = self.skip_blank(), return Err(e) }
+                    return match self.scanner.peek_byte() {
+                        Some(b'}') => Ok(Some(self.close())),
+                        _ => self.key_of_pair(),
                     };
                 }
                 State::AfterItem => {
                     is! { let Err(e) = self.skip_blank(), return Err(e) }
+                    let table = self.in_table();
                     if self.scanner.eat_byte(b',') {
-                        self.state = State::Item;
-                    } else if let Some(b']') = self.scanner.peek_byte() {
-                        return Ok(Some(self.close_array()));
+                        self.state = if table { State::InlineKey } else { State::Item };
                     } else {
-                        return Err(self.fail(Kind::ExpectedSeparator));
+                        match self.scanner.peek_byte() {
+                            Some(b'}') if table => return Ok(Some(self.close())),
+                            Some(b']') if !table => return Ok(Some(self.close())),
+                            _ => return Err(self.fail(Kind::ExpectedSeparator)),
+                        }
                     }
                 }
                 State::LineEnd => {
@@ -230,83 +245,165 @@ impl<'a> TomlEvents<'a> {
         }
     }
 
-    /// Reads a value, or the `[` that opens an array.
+    /// Reads a value, or what opens an array or an inline table.
     const fn value(&mut self) -> Result<Option<TomlEvent<'a>>, TomlError> {
         let start = self.scanner.pos();
         let scalar = match self.scanner.peek_byte() {
-            Some(b'[') => {
-                is! { self.depth == MAX_DEPTH, return Err(self.fail(Kind::TooDeep)) }
-                self.scanner.skip_byte();
-                self.depth += 1;
-                self.range = TextRange::new(start, self.scanner.pos());
-                self.state = State::Item;
-                return Ok(Some(TomlEvent::ArrayStart));
-            }
-            Some(b'{') => return Err(self.fail(Kind::Unsupported)),
-            Some(b'"') => {
-                is! { self.scanner.starts_with(b"\"\"\""),
-                return Err(self.fail(Kind::Unsupported)) }
-                match self.basic_string() {
-                    Ok(s) => TomlScalar::String(TomlStr::new(s, TomlStrKind::Basic)),
-                    Err(e) => return Err(e),
-                }
-            }
-            Some(b'\'') => {
-                is! { self.scanner.starts_with(b"'''"),
-                return Err(self.fail(Kind::Unsupported)) }
-                match self.literal_string() {
-                    Ok(s) => TomlScalar::String(TomlStr::new(s, TomlStrKind::Literal)),
-                    Err(e) => return Err(e),
-                }
-            }
+            Some(b'[') => return self.open(false),
+            Some(b'{') => return self.open(true),
+            Some(quote @ (b'"' | b'\'')) => match self.string(quote) {
+                Ok(string) => TomlScalar::String(string),
+                Err(e) => return Err(e),
+            },
             _ => match self.word() {
                 Ok(scalar) => scalar,
                 Err(e) => return Err(e),
             },
         };
         self.range = TextRange::new(start, self.scanner.pos());
-        self.state = if self.depth == 0 { State::LineEnd } else { State::AfterItem };
+        self.state = self.after_value();
         Ok(Some(TomlEvent::Value(scalar)))
     }
 
-    /// Consumes the `]` of an array.
-    const fn close_array(&mut self) -> TomlEvent<'a> {
+    /// Consumes the `[` of an array, or the `{` of an inline table.
+    const fn open(&mut self, table: bool) -> Result<Option<TomlEvent<'a>>, TomlError> {
+        is! { self.depth == MAX_DEPTH, return Err(self.fail(Kind::TooDeep)) }
+        let start = self.scanner.pos();
+        self.scanner.skip_byte();
+        let (byte, bit) = (self.depth as usize / 8, 1 << (self.depth % 8));
+        if table {
+            self.tables[byte] |= bit;
+        } else {
+            self.tables[byte] &= !bit;
+        }
+        self.depth += 1;
+        self.range = TextRange::new(start, self.scanner.pos());
+        self.state = if table { State::InlineKey } else { State::Item };
+        Ok(Some(if table { TomlEvent::InlineStart } else { TomlEvent::ArrayStart }))
+    }
+
+    /// Consumes the `]` or `}` that closes the current level.
+    const fn close(&mut self) -> TomlEvent<'a> {
+        let table = self.in_table();
         let start = self.scanner.pos();
         self.scanner.skip_byte();
         self.depth -= 1;
         self.range = TextRange::new(start, self.scanner.pos());
-        self.state = if self.depth == 0 { State::LineEnd } else { State::AfterItem };
-        TomlEvent::ArrayEnd
+        self.state = self.after_value();
+        if table { TomlEvent::InlineEnd } else { TomlEvent::ArrayEnd }
+    }
+
+    /// Whether the innermost level is an inline table.
+    const fn in_table(&self) -> bool {
+        let level = self.depth.saturating_sub(1);
+        self.depth != 0 && self.tables[level as usize / 8] & (1 << (level % 8)) != 0
+    }
+    const fn after_value(&self) -> State {
+        if self.depth == 0 { State::LineEnd } else { State::AfterItem }
     }
 
     /// Reads an unquoted value: a boolean, a number or a date-time.
     const fn word(&mut self) -> Result<TomlScalar<'a>, TomlError> {
         let start = self.scanner.mark();
-        while let Some(b) = self.scanner.peek_byte() {
-            is! { matches!(b, b' ' | b'\t' | b'\r' | b'\n' | b',' | b']' | b'}' | b'#'), break }
+        self.skip_word();
+        let mut text = self.text(self.scanner.range_from(start));
+        // A space can separate a date from its time.
+        if is_date(text.as_bytes())
+            && let [.., b' ', b'0'..=b'9', b'0'..=b'9', b':'] = self.peek_time()
+        {
             self.scanner.skip_byte();
+            self.skip_word();
+            text = self.text(self.scanner.range_from(start));
         }
-        let text = self.text(self.scanner.range_from(start));
-        let bytes = text.as_bytes();
-        match bytes {
-            b"true" => Ok(TomlScalar::Bool(true)),
-            b"false" => Ok(TomlScalar::Bool(false)),
-            _ => {
-                let kind = match classify_number(bytes) {
-                    Number::Integer => return Ok(TomlScalar::Integer(text)),
-                    Number::Malformed => Kind::InvalidNumber,
-                    Number::Other => Kind::Unsupported,
-                    Number::No => Kind::ExpectedValue,
-                };
+        match classify(text) {
+            Ok(scalar) => Ok(scalar),
+            Err(kind) => {
                 let _ = self.scanner.restore(start);
                 Err(self.fail(kind))
             }
         }
     }
+    const fn skip_word(&mut self) {
+        while let Some(b) = self.scanner.peek_byte() {
+            is! { matches!(b, b' ' | b'\t' | b'\r' | b'\n' | b',' | b']' | b'}' | b'#'), break }
+            self.scanner.skip_byte();
+        }
+    }
+    /// The next 4 bytes, or nothing if there aren't as many.
+    const fn peek_time(&self) -> &'a [u8] {
+        let (bytes, at) = (self.scanner.bytes(), self.scanner.pos().as_usize());
+        if bytes.len() - at < 4 {
+            return &[];
+        }
+        let (_, rest) = bytes.split_at(at);
+        rest.split_at(4).0
+    }
 }
 
 /// Strings.
 impl<'a> TomlEvents<'a> {
+    /// Reads a string of any kind, starting at its `quote`.
+    const fn string(&mut self, quote: u8) -> Result<TomlStr<'a>, TomlError> {
+        let basic = quote == b'"';
+        let multi = self.scanner.starts_with(if basic { b"\"\"\"" } else { b"'''" });
+        let (written, kind) = match (basic, multi) {
+            (true, false) => (self.basic_string(), TomlStrKind::Basic),
+            (false, false) => (self.literal_string(), TomlStrKind::Literal),
+            (true, true) => (self.multiline_string(quote), TomlStrKind::MultiBasic),
+            (false, true) => (self.multiline_string(quote), TomlStrKind::MultiLiteral),
+        };
+        match written {
+            Ok(written) => Ok(TomlStr::new(written, kind)),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Reads a `"""…"""` or `'''…'''` string and returns what's between the delimiters.
+    const fn multiline_string(&mut self, quote: u8) -> Result<&'a str, TomlError> {
+        let _ = self.scanner.advance(3);
+        let start = self.scanner.mark();
+        loop {
+            match self.scanner.peek_byte() {
+                Some(b) if b == quote => {
+                    // Up to two quotes can be part of the text, also right before the end.
+                    let mut count = 0;
+                    while count < 5
+                        && let Some(b) = self.scanner.peek_byte()
+                        && b == quote
+                    {
+                        self.scanner.skip_byte();
+                        count += 1;
+                    }
+                    if count >= 3 {
+                        let end = self.scanner.pos().as_usize() - 3;
+                        let end = TextIndex::new(end as u32);
+                        return Ok(self.text(TextRange::new(start.index, end)));
+                    }
+                }
+                Some(b'\\') if quote == b'"' => {
+                    let at = self.scanner.pos().as_usize();
+                    if line_continuation(self.scanner.bytes(), at).is_some() {
+                        // The newlines and spaces that it trims are read as any other.
+                        self.scanner.skip_byte();
+                    } else {
+                        is! { let Err(e) = self.escape(), return Err(e) }
+                    }
+                }
+                Some(b'\n') => {
+                    self.scanner.skip_byte();
+                }
+                Some(b'\r') if self.scanner.starts_with(b"\r\n") => {
+                    let _ = self.scanner.advance(2);
+                }
+                Some(b) if !is_control(b) => {
+                    self.scanner.skip_byte();
+                }
+                None => return Err(self.fail(Kind::UnterminatedString)),
+                _ => return Err(self.fail(Kind::ControlChar)),
+            }
+        }
+    }
+
     /// Reads a one-line `"…"` string and returns what's between the quotes.
     const fn basic_string(&mut self) -> Result<&'a str, TomlError> {
         self.scanner.skip_byte();
@@ -434,37 +531,4 @@ const fn is_bare_key(b: u8) -> bool {
 /// Whether a byte is a control character other than tab.
 const fn is_control(b: u8) -> bool {
     b.is_ascii_control() && b != b'\t'
-}
-
-/// What an unquoted word is, as far as numbers go.
-enum Number {
-    /// A decimal integer.
-    Integer,
-    /// A decimal integer that breaks the rules, like `01`.
-    Malformed,
-    /// It may be a float, another kind of integer, or a date-time.
-    Other,
-    /// None of those.
-    No,
-}
-
-const fn classify_number(word: &[u8]) -> Number {
-    let (sign, digits) = match word {
-        [b'+' | b'-', rest @ ..] => (true, rest),
-        _ => (false, word),
-    };
-    match digits {
-        [] => return if sign { Number::Malformed } else { Number::No },
-        b"inf" | b"nan" => return Number::Other,
-        [b'0'..=b'9', ..] => {}
-        _ => return if sign { Number::Malformed } else { Number::No },
-    }
-    whilst! { i in 0..digits.len(); {
-        is! { !digits[i].is_ascii_digit(), return Number::Other }
-    }}
-    if digits.len() > 1 && digits[0] == b'0' {
-        Number::Malformed
-    } else {
-        Number::Integer
-    }
 }
