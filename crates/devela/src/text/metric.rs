@@ -4,7 +4,7 @@
 #![doc = crate::_doc!(flat:"text")]
 #![doc = crate::_doc!(hr)]
 //!
-//! Defines the primitive quantities, indices, cursors, and ranges
+//! Defines the primitive quantities, indices, cursors, ranges, and positions
 //! used to address text-oriented sequences and measure inline space.
 //!
 //! These types do not prescribe whether a sequence is indexed by
@@ -12,7 +12,7 @@
 //! That interpretation belongs to the consuming abstraction.
 //
 
-use crate::_impl_init;
+use crate::{_impl_init, Char, is, whilst};
 
 #[doc = crate::_tags!(text)]
 /// Basic text-domain unit.
@@ -162,4 +162,132 @@ impl TextRange {
     pub const fn len(self) -> TextUnit {
         self.end.0 - self.start.0
     }
+}
+
+#[must_use]
+#[doc = crate::_tags!(text)]
+/// The line and column of a position in a text.
+#[doc = crate::_doc_meta!{
+    location("text/metric", struct TextLineColumn),
+    test_size_of(TextLineColumn = 8|64; niche !Option),
+}]
+/// Both count from 1, as compilers and editors report them.
+///
+/// [`locate`][Self::locate] counts the column in Unicode scalars,
+/// not in bytes, graphemes, or terminal cells. A tab counts as one.
+///
+/// A line ends with `\n`, `\r\n`, or a lone `\r`,
+/// the same as for `TextScanner::next_line`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TextLineColumn {
+    /// The line number, starting at 1.
+    pub line: u32,
+    /// The column number, starting at 1.
+    pub column: u32,
+}
+_impl_init![Self { line: 1, column: 1 } => TextLineColumn];
+crate::impl_trait![fmt::Display for TextLineColumn |self, f|
+    write!(f, "{}:{}", self.line, self.column)
+];
+
+impl TextLineColumn {
+    /// Returns the line and column of the byte at index `at`.
+    ///
+    /// An `at` inside a multibyte character gives the position of that character,
+    /// and one beyond the end of `bytes` is taken as the end.
+    ///
+    /// It reads `bytes` from the start on each call,
+    /// so it's meant for an occasional position, like that of an error.
+    ///
+    /// # Example
+    /// ```
+    /// # use devela::{TextIndex, TextLineColumn};
+    /// let text = "ñ = 1\nb = ?";
+    /// let pos = TextLineColumn::locate(text.as_bytes(), TextIndex(11));
+    /// assert_eq!((pos.line, pos.column), (2, 5));
+    /// ```
+    pub const fn locate(bytes: &[u8], at: TextIndex) -> Self {
+        let mut end = at.as_usize();
+        is! { end > bytes.len(), end = bytes.len() }
+        let (mut line, mut column) = (1u32, 1u32);
+        whilst! { i in 0..end; {
+            let byte = bytes[i];
+            // the `\r` of a `\r\n` doesn't end the line by itself
+            let lone_cr = byte == b'\r' && (i + 1 == bytes.len() || bytes[i + 1] != b'\n');
+            if byte == b'\n' || lone_cr {
+                line = line.saturating_add(1);
+                column = 1;
+            } else if Char(byte).is_utf8_boundary() {
+                column = column.saturating_add(1);
+            }
+        }}
+        // inside a character, its first byte has already been counted
+        if end < bytes.len() && Char(bytes[end]).is_utf8_continuation() && column > 1 {
+            column -= 1;
+        }
+        Self { line, column }
+    }
+}
+
+#[cfg(test)]
+mod _test {
+    use crate::{TextIndex, TextLineColumn};
+
+    const fn locate(text: &[u8], at: u32) -> (u32, u32) {
+        let pos = TextLineColumn::locate(text, TextIndex(at));
+        (pos.line, pos.column)
+    }
+
+    #[test]
+    fn line_column() {
+        assert_eq!(locate(b"", 0), (1, 1));
+        assert_eq!(locate(b"ab\ncd", 0), (1, 1));
+        assert_eq!(locate(b"ab\ncd", 2), (1, 3)); // the newline itself
+        assert_eq!(locate(b"ab\ncd", 3), (2, 1));
+        assert_eq!(locate(b"ab\ncd", 5), (2, 3)); // the end
+        assert_eq!(locate(b"ab\ncd", 99), (2, 3)); // beyond the end
+        assert_eq!(locate(b"ab\n", 3), (2, 1));
+        assert_eq!(locate(b"\tx", 1), (1, 2));
+    }
+    #[test]
+    fn line_column_line_endings() {
+        let text = b"a\r\nb\rc\n";
+        assert_eq!(locate(text, 1), (1, 2)); // `\r` of `\r\n`
+        assert_eq!(locate(text, 2), (1, 3)); // `\n` of `\r\n`
+        assert_eq!(locate(text, 3), (2, 1));
+        assert_eq!(locate(text, 5), (3, 1)); // after a lone `\r`
+        assert_eq!(locate(text, 7), (4, 1));
+        assert_eq!(locate(b"a\r", 2), (2, 1));
+    }
+    #[test]
+    fn line_column_multibyte() {
+        let text = "ñ€𝄞x".as_bytes();
+        let columns = [1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 5];
+        for (at, column) in columns.into_iter().enumerate() {
+            assert_eq!(locate(text, at as u32), (1, column), "at {at}");
+        }
+        // a stray continuation byte doesn't go back to the previous line
+        assert_eq!(locate(b"\n\x80", 1), (2, 1));
+    }
+    #[test]
+    #[cfg(feature = "parse")]
+    fn line_column_agrees_with_the_scanner() {
+        let text = "a\n\nbb\r\nc\rd";
+        let mut scanner = crate::TextScanner::new(text);
+        let mut line = 0;
+        loop {
+            let at = scanner.pos();
+            if scanner.next_line().is_none() {
+                break;
+            }
+            line += 1;
+            assert_eq!(locate(text.as_bytes(), at.0), (line, 1));
+        }
+        assert_eq!(line, 5);
+    }
+
+    const _: () = {
+        let (line, column) = locate(b"a\nbc", 3);
+        assert!(line == 2 && column == 2);
+    };
 }

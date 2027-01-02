@@ -143,6 +143,7 @@
         random, // random_source,
         refcell_try_map,
         str_as_str,
+        slice_partition_dedup,
         supertrait_item_shadowing,
         unsafe_cell_from_mut,
         maybe_uninit_fill, // WAIT: write_filled,

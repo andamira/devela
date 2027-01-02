@@ -36,6 +36,9 @@
 - add `VersionSpelled`, for versions as projects write them, and `VersionSuffix`.
 - add `VersionReq`, `VersionComparator[s]` and `VersionOp`, for version requirements.
 
+### text
+- add `TextLineColumn`, the line and column of a byte position.
+
 ---
 
 # devela_extend
