@@ -3,8 +3,11 @@ Knows what a project needs from the machine, and where each thing stands.
 Usage: devela [OPTION] [COMMAND]
 
 Commands:
-  needs          List the goals and needs in the .devela.toml of this project
+  status            Show which goals of this project are ready, and what's missing
+  status GOAL...    Show all that these goals need. Fails if they aren't ready
+  needs             List the goals and needs in the .devela.toml of this project
 
 Options:
-  -h, --help     Show this help
-  -V, --version  Show the version and the build
+      --paths       Show where the configuration and the tools are
+  -h, --help        Show this help
+  -V, --version     Show the version and the build

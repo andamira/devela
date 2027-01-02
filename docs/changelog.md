@@ -25,7 +25,7 @@
 
 ## programs
 - add `progs/devela`, the start of the `devela` binary (package `devela_tool`),
-  reading the goals and needs declared in `.devela.toml`.
+  showing which goals declared in `.devela.toml` are ready, and the needs they miss.
 
 
 ---

@@ -1,10 +1,10 @@
-# What devela needs from the machine. Read by `devela needs`.
+# What devela needs from the machine. See `devela status`.
 
 [goal.spectrum]
 needs = ["rust-z80", "fuse"]
 
 [goal.android]
-needs = ["rust-android-arm64", "cargo-ndk", "adb"]
+needs = ["rust-android-arm64", "cargo-ndk", "android-ndk", "adb"]
 
 [need.rust-z80]
 toolchain = "rust-z80"
@@ -21,6 +21,10 @@ get = "rustup target add aarch64-linux-android"
 [need.cargo-ndk]
 command = "cargo-ndk"
 get = "cargo install cargo-ndk --locked"
+
+[need.android-ndk]
+path = "$ANDROID_NDK_HOME/source.properties"
+get = "see crates/devela/examples/sys/os/android/README.md"
 
 [need.adb]
 command = "adb"
