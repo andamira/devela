@@ -108,7 +108,7 @@ targets = [ ## +std:
 ]
 
 
-[features] # 218/300 (82 remaining), 190 visible, 28 hidden
+[features] # 219/300 (81 remaining), 191 visible, 28 hidden
 # ==============================================================================
 # https://doc.rust-lang.org/cargo/reference/features.html
 
@@ -297,11 +297,13 @@ lang = [] # ----------------------------
 lang_all = [
 	"ffi_all",
 	"script_all",
+	"toml",
 ]
 	# hum = []
 		# i18n = []
 
 	# repr = []
+		toml = ["lang", "parse"]       # TOML reading
 
 	# prog_all = ["ffi", "script"]
 		ffi = ["lang"]

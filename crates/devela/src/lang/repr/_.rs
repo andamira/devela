@@ -9,7 +9,7 @@
 //
 
 crate::mods_in! {
-    // mod_ data; // json, toml, ini, csv, usv, …
+    mod_ data; // json, toml, ini, csv, usv, …
     // mod item; // ReprITem
     // mod_ markup; // html, css, xml
     // mod_ style; // css, sass, …
@@ -17,8 +17,8 @@ crate::mods_in! {
 }
 crate::mods_out! { // _pub_mods, _crate_internals
     _mods {
+        pub use super::data::_all::*;
         // pub use super::{
-        //     data::_all::*,
         //     item::ReprItem,
         //     markup::_all::*,
         //     style::_all::*,

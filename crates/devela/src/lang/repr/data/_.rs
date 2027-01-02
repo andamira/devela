@@ -9,18 +9,21 @@ crate::mods_in! {
     // mod_ csv; // WIP
     // mod_ ini;
     // mod_ json;
-    // mod_ toml;
+    #[cfg(feature = "toml")]
+    #[cfg_attr(nightly_doc, doc(cfg(feature = "toml")))]
+    mod_ toml; // TOML reading
     // mod_ usv;
     // mod_ uxf;
     // mod_ yaml;
 }
 crate::mods_out! { // _mods
     _mods {
+        #[cfg(feature = "toml")]
+        pub use super::toml::_all::*;
         // pub use super::{
         //     csv::_all::*,
         //     // ini::_all::*,
         //     // json::_all::*,
-        //     // toml::_all::*,
         //     // usv::_all::*,
         //     // yaml::_all::*,
         // };

@@ -184,6 +184,7 @@ crate::CONST! { pub(crate),
         "<a href='https://en.wikipedia.org/wiki/C_(programming_language)'>C</a> interfacing.";
     _DOC_LANG_REPR             = "Representation languages.";
     _DOC_LANG_REPR_DATA        = "Structured data and configuration languages.";
+    _DOC_LANG_REPR_DATA_TOML   = "Reading TOML documents.";
     _DOC_LANG_REPR_DATA_SCHEMA = "Schema and grammar languages.";
     _DOC_LANG_REPR_MARKUP      = "Tagged document and markup languages.";
     _DOC_LANG_REPR_STYLE       = "Stylesheet and presentation languages.";

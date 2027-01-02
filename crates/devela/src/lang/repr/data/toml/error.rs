@@ -1,0 +1,106 @@
+//
+//! Defines [`TomlError`], [`TomlErrorKind`].
+//
+
+use crate::{_impl_init, TextCursor, TextLineColumn, impl_trait};
+
+#[doc = crate::_tags!(lang parser error)]
+/// Why a TOML document couldn't be read.
+#[doc = crate::_doc_meta!{
+    location("lang/repr/data/toml", enum TomlErrorKind),
+    test_size_of2(TomlErrorKind = 1 align 1; niche Option),
+}]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum TomlErrorKind {
+    /// A key was expected.
+    ExpectedKey,
+    /// An `=` was expected after a key.
+    ExpectedEquals,
+    /// A value was expected.
+    ExpectedValue,
+    /// The line should end here, except for spaces and a comment.
+    ExpectedNewline,
+    /// A `,` or the closing bracket was expected.
+    ExpectedSeparator,
+    /// The closing `]` or `]]` of a table header was expected.
+    ExpectedHeaderEnd,
+    /// A string isn't closed.
+    UnterminatedString,
+    /// An escape is unknown or malformed.
+    InvalidEscape,
+    /// A control character that isn't allowed here, like a lone `\r`.
+    ControlChar,
+    /// A number is malformed.
+    InvalidNumber,
+    /// Arrays and inline tables are nested too deeply.
+    TooDeep,
+    /// Valid TOML that the reader can't read yet.
+    ///
+    /// It will go away once the whole grammar is covered.
+    Unsupported,
+}
+_impl_init![Self::ExpectedKey => TomlErrorKind];
+impl_trait![fmt::Display for TomlErrorKind |self, f| {
+    use TomlErrorKind as K;
+    f.write_str(match self {
+        K::ExpectedKey => "expected a key",
+        K::ExpectedEquals => "expected `=`",
+        K::ExpectedValue => "expected a value",
+        K::ExpectedNewline => "expected the end of the line",
+        K::ExpectedSeparator => "expected `,` or a closing bracket",
+        K::ExpectedHeaderEnd => "expected the end of the table header",
+        K::UnterminatedString => "unterminated string",
+        K::InvalidEscape => "invalid escape",
+        K::ControlChar => "control character not allowed",
+        K::InvalidNumber => "invalid number",
+        K::TooDeep => "nested too deeply",
+        K::Unsupported => "not supported yet",
+    })
+}];
+
+#[doc = crate::_tags!(lang parser error)]
+/// A TOML reading failure and where it was detected.
+#[doc = crate::_doc_meta!{
+    location("lang/repr/data/toml", struct TomlError),
+    test_size_of2(TomlError = 8 align 4; niche Option),
+}]
+/// It displays the byte position. To report a line and column instead,
+/// combine [`line_column`][Self::line_column] with the kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct TomlError {
+    /// Where the failure was detected.
+    pub at: TextCursor,
+    /// What went wrong.
+    pub kind: TomlErrorKind,
+}
+_impl_init![Self { at: TextCursor::INIT, kind: TomlErrorKind::INIT } => TomlError];
+impl_trait![fmt::Display+Error for TomlError |self, f|
+    write!(f, "TOML error at byte {}: {}", self.at.index.as_usize(), self.kind)
+];
+
+impl TomlError {
+    /// Creates an error from its position and kind.
+    pub const fn new(at: TextCursor, kind: TomlErrorKind) -> Self {
+        Self { at, kind }
+    }
+    /// Returns the line and column of the error within `text`,
+    /// which must be the document that was being read.
+    pub const fn line_column(&self, text: &str) -> TextLineColumn {
+        TextLineColumn::locate(text.as_bytes(), self.at.index)
+    }
+}
+
+#[cfg(test)]
+mod _test {
+    use crate::{TextCursor, TextLineColumn, TomlError, TomlErrorKind};
+
+    #[test]
+    fn toml_error_line_column() {
+        let text = "a = 1\nb 2";
+        let err = TomlError::new(TextCursor::new_prim(8), TomlErrorKind::ExpectedEquals);
+        assert_eq!(err.line_column(text), TextLineColumn { line: 2, column: 3 });
+        #[cfg(feature = "alloc")]
+        assert_eq!(crate::format!("{err}"), "TOML error at byte 8: expected `=`");
+    }
+}

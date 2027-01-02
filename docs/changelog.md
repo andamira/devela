@@ -41,6 +41,9 @@
 - add `test_size_of2!`, checking size and alignment per platform; replaces `test_size_of!` later.
 - migrate a first batch of size claims to it, fixing `TextError` on MSP430.
 
+### lang
+- add the `toml` feature, so far with the TOML event and error types.
+
 ### text
 - add `TextLineColumn`, the line and column of a byte position.
 
