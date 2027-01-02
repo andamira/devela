@@ -134,6 +134,29 @@ impl<'a> TomlStr<'a> {
         len == other.len()
     }
 
+    /// Whether both strings have the same value.
+    pub(super) const fn same_value(&self, other: &TomlStr) -> bool {
+        let (mut i, mut j) = (self.start(), other.start());
+        // the current piece of each one, how long it is, and how much was compared
+        let (mut a, mut a_len, mut a_at) = ([0; 4], 0, 0);
+        let (mut b, mut b_len, mut b_at) = ([0; 4], 0, 0);
+        loop {
+            while a_at == a_len && i < self.written.len() {
+                let Some((piece, size, next)) = self.piece(i) else { return false };
+                (a, a_len, a_at, i) = (piece, size, 0, next);
+            }
+            while b_at == b_len && j < other.written.len() {
+                let Some((piece, size, next)) = other.piece(j) else { return false };
+                (b, b_len, b_at, j) = (piece, size, 0, next);
+            }
+            match (a_at < a_len, b_at < b_len) {
+                (true, true) if a[a_at] == b[b_at] => (a_at, b_at) = (a_at + 1, b_at + 1),
+                (false, false) => return true,
+                _ => return false,
+            }
+        }
+    }
+
     /// Where the value starts: after the first newline of a multiline string.
     const fn start(&self) -> usize {
         match (self.kind, self.written.as_bytes()) {

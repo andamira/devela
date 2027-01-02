@@ -8,9 +8,11 @@
 //! [TOML 1.1](https://toml.io/en/v1.1.0) is read by [`TomlEvents`] as a sequence
 //! of events, without allocating. Each [`TomlEvent`] records what's written:
 //! a dotted key is one event, and values are converted only on request.
+//! Nothing is kept, so what's defined twice is found by [`TomlEvents::validate`].
 //
 
 crate::mods_in! {
+    mod check; // TomlSlot, validation
     mod error; // TomlError[Kind]
     mod event; // TomlEvent, TomlScalar
     mod key; // TomlKey, TomlKeyPart, TomlKeyParts
@@ -24,6 +26,7 @@ crate::mods_in! {
 crate::mods_out! { // _mods
     _mods {
         pub use super::{
+            check::*,
             error::*,
             event::*,
             key::*,

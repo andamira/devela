@@ -9,7 +9,7 @@ use super::{
     args::{Group, Spectrum48Option as Opt},
     host::{self, prelude::*},
 };
-use devela::{TextLineColumn, TomlError, TomlEvent, TomlEvents, TomlKey, TomlScalar, is};
+use devela::{TextLineColumn, TomlError, TomlEvent, TomlEvents, TomlKey, TomlScalar, TomlSlot, is};
 
 /// The folder of the file, shared by every frontend.
 const FOLDER: &str = "devela-spectrum";
@@ -18,6 +18,9 @@ const SETTINGS: &[&str] =
     &["--rom", "--turbo-tape", "--volume", "--joystick", "--border", "--scale", "--no-status"];
 /// The tables of the known frontends. Each one ignores those of the others.
 const TABLES: &[&str] = &["terminal"];
+
+/// How many different keys and tables the file can have.
+const SLOTS: usize = 128;
 
 /// A configuration file that was read.
 pub(super) struct File {
@@ -91,11 +94,12 @@ pub(super) fn read(
 ) -> Result<Vec<String>, String> {
     let File { path, text } = file;
     let mut events = TomlEvents::new(text);
-    let (mut warnings, mut seen, mut header) = (vec![], vec![], vec![]);
+    let (mut warnings, mut header) = (vec![], vec![]);
     let located = |start, what: &str| {
         format!("{path}:{}: {what}", TextLineColumn::locate(text.as_bytes(), start))
     };
     let broken = |error: TomlError| located(error.at.index, &error.kind.to_string());
+    TomlEvents::validate(text, &mut [TomlSlot::EMPTY; SLOTS]).map_err(broken)?;
     while let Some(event) = events.next_event().map_err(broken)? {
         let key = match event {
             TomlEvent::Table(key) | TomlEvent::ArrayTable(key) => {
@@ -127,9 +131,6 @@ pub(super) fn read(
             events.skip_value().map_err(broken)?;
             continue;
         };
-        let full = full.join(".");
-        is! { seen.contains(&full), return Err(located(at, &format!("repeated `{full}`"))) }
-        seen.push(full);
         let value = events.next_event().map_err(broken)?;
         let fail = |what: &str| located(events.range().start, what);
         let value = match value {
@@ -222,7 +223,7 @@ mod _test {
             ("rom = ['a']", "c:1:7: expected a string for `rom`"),
             ("no-status = 'yes'", "c:1:13: expected true or false for `no-status`"),
             ("\nvolume = 'bad'", "c:2:10: a bad one"),
-            ("rom = 'a'\nrom = 'b'", "c:2:1: repeated `rom`"),
+            ("rom = 'a'\nrom = 'b'", "c:2:1: repeated or redefined key or table"),
             ("rom =", "c:1:6: expected a value"),
         ] {
             assert_eq!(settings(text, "").unwrap_err(), expected, "{text}");

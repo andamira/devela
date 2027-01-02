@@ -140,6 +140,11 @@ pub struct TomlKeyParts<'a> {
 }
 
 impl<'a> TomlKeyParts<'a> {
+    /// The bytes of the written key that haven't been read.
+    pub(super) const fn remaining(&self) -> usize {
+        self.rest.len()
+    }
+
     /// Returns the next part. It's the `const` form of [`next`][Iterator::next].
     pub const fn next_part(&mut self) -> Option<TomlKeyPart<'a>> {
         let bytes = self.rest.as_bytes();

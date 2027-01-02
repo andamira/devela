@@ -3,7 +3,7 @@
 //
 
 use devela::{
-    Path, PathBuf, TextIndex, TextLineColumn, TomlEvent, TomlEvents, TomlKey, TomlScalar,
+    Path, PathBuf, TextIndex, TextLineColumn, TomlEvent, TomlEvents, TomlKey, TomlScalar, TomlSlot,
 };
 
 /// The name of the file, at the root of a project.
@@ -93,6 +93,10 @@ impl Config {
     pub fn read(text: &str) -> Result<Self, Note> {
         let mut reader = Reader { text, events: TomlEvents::new(text) };
         let mut config = Self::default();
+        // first, that it's valid and nothing is defined twice
+        let mut slots = vec![TomlSlot::EMPTY; 1024];
+        TomlEvents::validate(text, &mut slots)
+            .map_err(|e| reader.note(e.at.index, e.kind.to_string()))?;
         let mut table = Table::Top;
         // the needs that the goals name, to look for them at the end
         let mut named = Vec::new();
@@ -104,16 +108,10 @@ impl Config {
                     let parts: Vec<String> = key.parts().map(|p| p.to_cow().into_owned()).collect();
                     table = match parts.as_slice() {
                         [kind, name] if kind == "goal" => {
-                            if config.goals.iter().any(|g| g.name == *name) {
-                                return Err(reader.note(at, format!("repeated goal `{name}`")));
-                            }
                             config.goals.push(Goal { name: name.clone(), needs: Vec::new() });
                             Table::Goal
                         }
                         [kind, name] if kind == "need" => {
-                            if config.needs.iter().any(|n| n.name == *name) {
-                                return Err(reader.note(at, format!("repeated need `{name}`")));
-                            }
                             config.needs.push(Need { name: name.clone(), find: None, get: None });
                             Table::Need
                         }
@@ -270,7 +268,10 @@ mod tests {
         assert_eq!(error("[goal.a]\nneeds = [\"b\"]"), (2, 10, "there's no `[need.b]`".into()));
         assert_eq!(error("[goal.a]\nneeds = \"b\"").2, "`needs` must be a list of names");
         assert_eq!(error("[goal.a]\nneeds = [\"b\", 3]").2, "`needs` must be a list of names");
-        assert_eq!(error("[need.a]\n[need.a]"), (2, 1, "repeated need `a`".into()));
+        assert_eq!(
+            error("[need.a]\n[need.a]"),
+            (2, 7, "repeated or redefined key or table".into())
+        );
         assert_eq!(error("[need.a]\npath = true").2, "`path` must be a string");
         assert_eq!(error("[need.a]\npath = \"a\"\ncommand = \"a\"").0, 3);
         assert_eq!(error("[need.a]\npath \"a\"").2, "expected `=`");

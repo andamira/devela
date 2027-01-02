@@ -10,7 +10,7 @@ use crate::{TomlError, TomlErrorKind, TomlEvent, TomlKey, TomlScalar, TomlStr, T
 type Kind = TomlErrorKind;
 
 /// The deepest that arrays and inline tables can be nested.
-const MAX_DEPTH: u8 = 64;
+pub(super) const MAX_DEPTH: u8 = 64;
 
 /// What the reader expects next.
 #[derive(Clone, Copy, Debug)]
@@ -50,8 +50,7 @@ enum State {
 /// Dates and times are checked to exist.
 ///
 /// # What isn't checked
-/// - Repeated keys and tables, which TOML forbids.
-/// - Extending a table or an array that an inline value already defined.
+/// - Repeated or redefined keys and tables, which [`validate`][Self::validate] finds.
 /// - Whether an integer fits in 64 bits.
 ///
 /// # Example

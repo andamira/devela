@@ -58,7 +58,8 @@
 
 ### lang
 - add the `toml` feature, with `TomlEvents`, reading TOML 1.1 as events,
-  with decoding of its keys and strings, and skipping of values.
+  with decoding of its keys and strings, skipping of values,
+  and `TomlEvents::validate`, which also rejects what's defined twice.
 
 ### media
 - add `Rgb8::mix`.

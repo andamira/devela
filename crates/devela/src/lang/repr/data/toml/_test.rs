@@ -3,7 +3,7 @@
 //
 
 use crate::{TextLineColumn, TomlErrorKind as K, TomlEvent as E, TomlEvents, TomlScalar as S};
-use crate::{TomlKeyPart, TomlStr, TomlStrKind, whilst};
+use crate::{TomlKeyPart, TomlSlot, TomlStr, TomlStrKind, whilst};
 
 /// Checks the events of `text`, written as a compact list.
 #[track_caller]
@@ -306,7 +306,9 @@ fn toml_never_panics() {
             len += s.len();
             rest /= 16;
         }
-        let mut events = TomlEvents::new(crate::Str::from_utf8(&buf[..len]).unwrap());
+        let text = crate::Str::from_utf8(&buf[..len]).unwrap();
+        let _ = TomlEvents::validate(text, &mut [TomlSlot::EMPTY; 3]);
+        let mut events = TomlEvents::new(text);
         let mut steps = 0;
         while let Ok(Some(event)) = events.next_event() {
             let mut out = [0; 16];
@@ -419,6 +421,69 @@ fn toml_to_cow() {
     let Some(E::Key(key)) = events.next_event().unwrap() else { panic!() };
     assert!(key.parts().map(|part| part.to_cow()).eq(["a", "b"]));
 }
+/// Checks where a document is rejected for defining something twice.
+#[track_caller]
+fn redefines(text: &str, at: u32) {
+    let error = TomlEvents::validate(text, &mut [TomlSlot::EMPTY; 32]).unwrap_err();
+    assert_eq!((error.kind, error.at.index.0), (K::Redefined, at), "{text:?}");
+}
+
+#[test]
+fn toml_validate() {
+    for text in [
+        "",
+        "a = 1\nb = 2\n[c]\na = 3",
+        "a.b = 1\na.c = 2\n[a.d]\ne = 3",
+        "[a.b.c]\n[a]\nx = 1",
+        "[[a]]\nb = 1\n[a.c]\n[[a]]\nb = 2\n[a.c]",
+        "[[a.b]]\n[[a.b]]\n[a.b.c]",
+        "a = [{b = 1}, {b = {b = 2}}, [{b = 3}]]",
+        "a = {b.c = 1, b.d = 2, e = {b = 3}}",
+        "'' = 1\na = 2\n\"a \" = 3",
+    ] {
+        let mut slots = [TomlSlot::EMPTY; 32];
+        assert_eq!(TomlEvents::validate(text, &mut slots), Ok(()), "{text:?}");
+    }
+    redefines("a = 1\na = 2", 6);
+    redefines("a = 1\n\"\\x61\" = 2", 7);
+    redefines("'b' = 1\n b = 2", 9);
+    redefines("[a]\n[ a ]", 6);
+    redefines("a = 1\n[a]", 7);
+    redefines("a = 1\na.b = 2", 6);
+    redefines("a.b = 1\na = 2", 8);
+    redefines("a.b = 1\n[a]", 9);
+    redefines("[a.b]\n[a]\nb = 1", 10);
+    redefines("[a.b]\n[a]\nb.x = 1", 10);
+    redefines("[a]\nb.c = 1\n[a.b]", 15);
+    redefines("a = []\n[[a]]", 9);
+    redefines("[[a]]\n[a]", 7);
+    redefines("[a]\n[[a]]", 6);
+    redefines("a = {}\n[a.b]", 8);
+    redefines("a = {b = 1, b = 2}", 12);
+    redefines("a = {b = {}, b.c = 2}", 13);
+    redefines("a = [{b = 1}, {c = 1, c = 2}]", 22);
+    redefines("[[a]]\nb = 1\nb = 2", 12);
+}
+#[test]
+fn toml_validate_slots() {
+    let mut slots = [TomlSlot::EMPTY; 3];
+    let full = |error: crate::TomlError| (error.kind, error.at.index.0);
+    let error = TomlEvents::validate("a = 1\nb = 2\nc = 3\nd = 4", &mut slots).unwrap_err();
+    assert_eq!(full(error), (K::TooManyKeys, 18));
+    // those of arrays of tables and inline tables are reused
+    for text in ["[[a]]\nb=1\nc=1\n[[a]]\nb=1\nc=1", "a = [{b=1, c=1}, {d=1, e=1}]"] {
+        assert_eq!(TomlEvents::validate(text, &mut slots), Ok(()), "{text:?}");
+    }
+    // the ones that stay keep their parents when others are removed
+    let mut slots = [TomlSlot::EMPTY; 8];
+    let text = "[[a]]\nb=1\n[x.y]\nz=1\n[[a]]\n[x]\ny.z=2";
+    let error = TomlEvents::validate(text, &mut slots).unwrap_err();
+    assert_eq!(full(error), (K::Redefined, 30));
+    // syntax errors are reported too
+    let error = TomlEvents::validate("a = ", &mut slots).unwrap_err();
+    assert_eq!(full(error), (K::ExpectedValue, 4));
+}
+
 const _: () = {
     let mut events = TomlEvents::new(r#"[a."\x62"]"#);
     let Ok(Some(E::Table(table))) = events.next_event() else { panic!() };

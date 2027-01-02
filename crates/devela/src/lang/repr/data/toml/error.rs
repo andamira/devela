@@ -39,6 +39,10 @@ pub enum TomlErrorKind {
     TooDeep,
     /// The text is too long, over `u32::MAX` bytes.
     TooLong,
+    /// A key or table is defined twice, or extends something that can't be.
+    Redefined,
+    /// There aren't enough slots for the keys and tables.
+    TooManyKeys,
 }
 _impl_init![Self::ExpectedKey => TomlErrorKind];
 impl_trait![fmt::Display for TomlErrorKind |self, f| {
@@ -57,6 +61,8 @@ impl_trait![fmt::Display for TomlErrorKind |self, f| {
         K::InvalidDatetime => "invalid date or time",
         K::TooDeep => "nested too deeply",
         K::TooLong => "text too long",
+        K::Redefined => "repeated or redefined key or table",
+        K::TooManyKeys => "too many keys and tables",
     })
 }];
 
