@@ -7,7 +7,7 @@ use crate::{Debug, FmtResult, Formatter, impl_trait, whilst, word};
 #[doc = crate::_tags!(font codec)]
 /// The four-byte name of a table or feature in an OpenType font.
 #[doc = crate::_doc_meta!{
-    location("media/font/format/otf", struct OtfTag),
+    location("media/font", struct OtfTag),
     test_size_of(OtfTag = 4 align 1; niche !Option),
 }]
 #[must_use]

@@ -66,8 +66,9 @@
 - add `Rgb8::mix`.
 - add `RasterBuf::raster_paint_elements`.
 - add `RasterPathFill` and `RasterPathIter`, an anti-aliased filled path.
-- add the `otf` feature, reading the characters, outlines and metrics of TrueType fonts.
-- add `Otf`, `OtfOutline`, `OtfTag`, `OtfError` and `FontGlyphId`.
+- add the `otf` feature, reading the characters, outlines and metrics
+  of TrueType and OpenType fonts, with `glyf` or `CFF ` outlines.
+- add `Otf`, `OtfOutline`, `OtfOutlineKind`, `OtfTag`, `OtfError` and `FontGlyphId`.
 
 ### text
 - add `TextLineColumn`, the line and column of a byte position.

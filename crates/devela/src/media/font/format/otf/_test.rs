@@ -140,7 +140,7 @@ fn senseless_offsets() {
 fn what_is_not_a_font() {
     assert_eq!(Otf::parse(b"").unwrap_err(), OtfError::NotSfnt);
     assert_eq!(broken(0, b"wOF2"), OtfError::NotSfnt);
-    assert_eq!(broken(0, b"OTTO"), OtfError::Unsupported);
+    assert_eq!(broken(0, b"OTTO"), OtfError::MissingTable(OtfTag::CFF));
     assert_eq!(broken(0, b"ttcf"), OtfError::Unsupported);
     assert_eq!(broken(4, &[0xFF, 0xFF]), OtfError::Truncated);
 }

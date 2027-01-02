@@ -1,9 +1,10 @@
 //
-//! Defines [`OtfOutline`], decoding the `glyf` table.
+//! Defines [`OtfOutline`] and [`OtfOutlineKind`], and decodes the outlines.
 //
 
 use super::{
-    define::{Glyphs, u16_at},
+    charstring::{Charstring, Fault},
+    define::{Glyf, Glyphs, u16_at},
     glyf::{Component, ComponentError, ON_CURVE, Simple},
 };
 use crate::{AffineMap2, FontGlyphId, IteratorFused, Otf, OtfError, PathCommand, Point2};
@@ -33,12 +34,16 @@ impl<'a> Otf<'a> {
     ///
     /// The whole glyph gets checked here, so that the stream can't fail.
     ///
+    /// The numbers of `CFF ` outlines are taken to be font units, as fonts
+    /// state them in `head`: its `FontMatrix` is not read.
+    ///
     /// # Errors
     /// - [`OtfError::BadGlyph`] if there's no such glyph, or it's damaged.
     ///   That includes a compound glyph nested deeper than
     ///   [`OtfOutline::MAX_DEPTH`], like one that contains itself.
-    /// - [`OtfError::Unsupported`] for a compound glyph that places a part by
-    ///   making two points meet, which is very rare.
+    /// - [`OtfError::Unsupported`] for what very few fonts do: a compound glyph
+    ///   that places a part by making two points meet, or a `CFF ` one that
+    ///   computes its numbers or composes an accented letter.
     ///
     /// # Examples
     /// ```
@@ -63,28 +68,67 @@ impl<'a> Otf<'a> {
     /// }
     /// ```
     pub const fn outline(&self, glyph: FontGlyphId) -> Result<OtfOutline<'a>, OtfError> {
-        OtfOutline::new(self.glyphs, glyph)
+        is! { glyph.get() >= self.count, return Err(OtfError::BadGlyph(glyph)) }
+        match self.glyphs {
+            Glyphs::Glyf(glyf) => OtfOutline::from_glyf(glyf, glyph),
+            Glyphs::Cff(cff) => {
+                let bad = OtfError::BadGlyph(glyph);
+                let (Some(code), Some(local)) = (cff.charstring(glyph), cff.subrs(glyph)) else {
+                    return Err(bad);
+                };
+                OtfOutline::from_cff(Charstring::new(code, cff.global_subrs, local), glyph)
+            }
+        }
     }
 }
 
-#[doc = crate::_tags!(font codec iterator)]
-/// The path of a TrueType glyph, decoded as it's read.
+#[doc = crate::_tags!(font codec)]
+/// How the glyphs of a font are described.
 #[doc = crate::_doc_meta!{
-    location("media/font/format/otf", struct OtfOutline),
+    location("media/font", enum OtfOutlineKind),
+    test_size_of(OtfOutlineKind = 1 align 1; niche Option),
+}]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum OtfOutlineKind {
+    /// TrueType outlines, in the `glyf` table, with quadratic curves.
+    Glyf,
+    /// Compact Font Format outlines, in the `CFF ` table, with cubic curves.
+    Cff,
+}
+
+#[doc = crate::_tags!(font codec iterator)]
+/// The path of a glyph, decoded as it's read.
+#[doc = crate::_doc_meta!{
+    location("media/font", struct OtfOutline),
     test_size_of(OtfOutline<'_> = {
         64: 536 align 8, 32: 412 align 4, 16a1: 339 align 1, 16a2: 344 align 2,
     }; niche Option),
 }]
 /// It yields a [`PathCommand`] at a time, in font units, without storing the
-/// points. Curves are quadratic, and every contour ends with
-/// [`Close`][PathCommand::Close].
+/// points. Curves are quadratic or cubic, as the [`OtfOutlineKind`] says, and
+/// every contour ends with [`Close`][PathCommand::Close].
 ///
 /// Get one from [`Otf::outline`].
 #[must_use]
 #[derive(Clone, Debug)]
 pub struct OtfOutline<'a> {
+    decoder: Decoder<'a>,
+    /// `x_min, y_min, x_max, y_max`.
+    bounds: [i16; 4],
+}
+
+#[derive(Clone, Debug)]
+enum Decoder<'a> {
+    Glyf(GlyfOutline<'a>),
+    Cff(Charstring<'a>),
+}
+
+/// The state of decoding a glyph from `glyf`.
+#[derive(Clone, Debug)]
+struct GlyfOutline<'a> {
     /// Where to find the parts of a compound glyph.
-    glyphs: Glyphs<'a>,
+    glyphs: Glyf<'a>,
     /// The glyph that was asked for.
     glyph: FontGlyphId,
 
@@ -108,8 +152,6 @@ pub struct OtfOutline<'a> {
     /// A control point waiting for the next point.
     last_off: Option<Point2<f32>>,
     closing: bool,
-    /// `x_min, y_min, x_max, y_max`.
-    bounds: [i16; 4],
 }
 
 impl<'a> OtfOutline<'a> {
@@ -117,7 +159,10 @@ impl<'a> OtfOutline<'a> {
     pub const MAX_DEPTH: usize = 8;
 
     /// Returns the lower left and upper right corners of the box that holds
-    /// the glyph, as the font states it. A blank glyph has both at the origin.
+    /// the glyph. A blank glyph has both at the origin.
+    ///
+    /// `glyf` states it for each glyph. `CFF ` doesn't, so it's the box of all
+    /// the points of the path, control points included.
     pub const fn bounds(&self) -> [Point2<i16>; 2] {
         let [x_min, y_min, x_max, y_max] = self.bounds;
         [Point2::new([x_min, y_min]), Point2::new([x_max, y_max])]
@@ -126,6 +171,95 @@ impl<'a> OtfOutline<'a> {
     /// Advances the outline and returns its next command.
     #[must_use]
     pub const fn next(&mut self) -> Option<PathCommand<f32>> {
+        match &mut self.decoder {
+            Decoder::Glyf(glyf) => glyf.next(),
+            Decoder::Cff(charstring) => match charstring.next() {
+                Ok(command) => command,
+                // `outline` already went through all this, so it can't fail
+                Err(_) => None,
+            },
+        }
+    }
+
+    /* private */
+
+    /// Reads a `glyf` record, checking that it can be decoded to its end.
+    const fn from_glyf(glyphs: Glyf<'a>, glyph: FontGlyphId) -> Result<Self, OtfError> {
+        let bad = OtfError::BadGlyph(glyph);
+        let Some(data) = glyphs.data(glyph) else { return Err(bad) };
+        let mut bounds = [0; 4];
+        if !data.is_empty() {
+            whilst! { i in 0..4; {
+                let Some(bound) = u16_at(data, 2 + i * 2) else { return Err(bad) };
+                bounds[i] = bound.cast_signed();
+            }}
+        }
+
+        // go through all of it once, so that reading it later can't fail
+        let mut check = GlyfOutline::empty(glyphs, glyph);
+        if let Err(e) = check.enter(data, AffineMap2::IDENTITY) {
+            return Err(e);
+        }
+        loop {
+            match check.advance() {
+                Ok(true) => {}
+                Ok(false) => break,
+                Err(e) => return Err(e),
+            }
+        }
+
+        let mut outline = GlyfOutline::empty(glyphs, glyph);
+        match outline.enter(data, AffineMap2::IDENTITY) {
+            Ok(_) => Ok(Self { decoder: Decoder::Glyf(outline), bounds }),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Runs a charstring to its end, to check it and to measure what it draws.
+    const fn from_cff(charstring: Charstring<'a>, glyph: FontGlyphId) -> Result<Self, OtfError> {
+        let mut check = charstring;
+        // `x_min, y_min, x_max, y_max`, once there's a point
+        let mut measured: Option<[f32; 4]> = None;
+        loop {
+            let command = match check.next() {
+                Ok(Some(command)) => command,
+                Ok(None) => break,
+                Err(Fault::Damaged) => return Err(OtfError::BadGlyph(glyph)),
+                Err(Fault::Unsupported) => return Err(OtfError::Unsupported),
+            };
+            let (points, count) = match command {
+                PathCommand::MoveTo(p) | PathCommand::LineTo(p) => ([p, p, p], 1),
+                PathCommand::QuadTo(a, p) => ([a, p, p], 2),
+                PathCommand::CubicTo(a, b, p) => ([a, b, p], 3),
+                PathCommand::Close => continue,
+            };
+            whilst! { i in 0..count; {
+                let [x, y] = points[i].coords;
+                measured = Some(match measured {
+                    None => [x, y, x, y],
+                    Some([a, b, c, d]) => [a.min(x), b.min(y), c.max(x), d.max(y)],
+                });
+            }}
+        }
+        let bounds = match measured {
+            None => [0; 4],
+            Some([a, b, c, d]) => [floor_i16(a), floor_i16(b), -floor_i16(-c), -floor_i16(-d)],
+        };
+        Ok(Self { decoder: Decoder::Cff(charstring), bounds })
+    }
+}
+
+impl Iterator for OtfOutline<'_> {
+    type Item = PathCommand<f32>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        Self::next(self)
+    }
+}
+impl IteratorFused for OtfOutline<'_> {}
+
+impl<'a> GlyfOutline<'a> {
+    const fn next(&mut self) -> Option<PathCommand<f32>> {
         loop {
             if self.closing {
                 match self.close_step() {
@@ -136,7 +270,7 @@ impl<'a> OtfOutline<'a> {
             if self.simple.index == self.simple.points {
                 match self.advance() {
                     Ok(true) => continue,
-                    // `new` already went through all this, so it can't fail
+                    // `from_glyf` already went through all this, so it can't fail
                     Ok(false) | Err(_) => return None,
                 }
             }
@@ -151,47 +285,14 @@ impl<'a> OtfOutline<'a> {
 
     /* private */
 
-    /// Reads a glyph, checking that it can be decoded to its end.
-    const fn new(glyphs: Glyphs<'a>, glyph: FontGlyphId) -> Result<Self, OtfError> {
-        let bad = OtfError::BadGlyph(glyph);
-        let Some(data) = glyphs.data(glyph) else { return Err(bad) };
-        let mut bounds = [0; 4];
-        if !data.is_empty() {
-            whilst! { i in 0..4; {
-                let Some(bound) = u16_at(data, 2 + i * 2) else { return Err(bad) };
-                bounds[i] = bound.cast_signed();
-            }}
-        }
-
-        // go through all of it once, so that reading it later can't fail
-        let mut check = Self::empty(glyphs, glyph);
-        if let Err(e) = check.enter(data, AffineMap2::IDENTITY) {
-            return Err(e);
-        }
-        loop {
-            match check.advance() {
-                Ok(true) => {}
-                Ok(false) => break,
-                Err(e) => return Err(e),
-            }
-        }
-
-        let mut outline = Self::empty(glyphs, glyph);
-        outline.bounds = bounds;
-        match outline.enter(data, AffineMap2::IDENTITY) {
-            Ok(_) => Ok(outline),
-            Err(e) => Err(e),
-        }
-    }
-
-    const fn empty(glyphs: Glyphs<'a>, glyph: FontGlyphId) -> Self {
+    const fn empty(glyphs: Glyf<'a>, glyph: FontGlyphId) -> Self {
         let frame = Frame { records: &[], map: AffineMap2::IDENTITY };
         Self {
             glyphs,
             glyph,
             simple: Simple::EMPTY,
             map: AffineMap2::IDENTITY,
-            frames: [frame; Self::MAX_DEPTH],
+            frames: [frame; OtfOutline::MAX_DEPTH],
             depth: 0,
             components: 0,
             points: 0,
@@ -199,7 +300,6 @@ impl<'a> OtfOutline<'a> {
             first_off: None,
             last_off: None,
             closing: false,
-            bounds: [0; 4],
         }
     }
 
@@ -214,7 +314,7 @@ impl<'a> OtfOutline<'a> {
 
         // a negative count marks a compound glyph
         if contours.cast_signed() < 0 {
-            is! { self.depth == Self::MAX_DEPTH || data.len() <= 10, return Err(bad) }
+            is! { self.depth == OtfOutline::MAX_DEPTH || data.len() <= 10, return Err(bad) }
             let (_, records) = data.split_at(10);
             self.frames[self.depth] = Frame { records, map };
             self.depth += 1;
@@ -324,18 +424,16 @@ impl<'a> OtfOutline<'a> {
     }
 }
 
-impl Iterator for OtfOutline<'_> {
-    type Item = PathCommand<f32>;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        Self::next(self)
-    }
-}
-impl IteratorFused for OtfOutline<'_> {}
-
 /* helpers */
 
 const fn midpoint(a: Point2<f32>, b: Point2<f32>) -> Point2<f32> {
     let ([ax, ay], [bx, by]) = (a.coords, b.coords);
     Point2::new([(ax + bx) * 0.5, (ay + by) * 0.5])
+}
+
+/// Returns `value` rounded down, within the range of an `i16`.
+const fn floor_i16(value: f32) -> i16 {
+    let value = value.clamp(-32_767.0, 32_767.0);
+    let truncated = value as i16;
+    is![truncated as f32 > value, truncated - 1, truncated]
 }

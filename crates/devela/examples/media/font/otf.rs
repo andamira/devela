@@ -1,6 +1,6 @@
 //
-//! Draws a line of colored text with a TrueType font, saves it as a PPM image,
-//! and previews it in the terminal.
+//! Draws a line of colored text with an OpenType or TrueType font, saves it as
+//! a PPM image, and previews it in the terminal.
 //!
 //! ```sh
 //! cargo run --release --example font_otf -F std,otf,pnm,color,term -- FONT.ttf "some text" 96
@@ -10,18 +10,17 @@
 //! ```
 //!
 //! The text and the size of the em square, in pixels, are optional.
-//! The font must have TrueType outlines: CFF ones are not read yet.
 //! The preview needs a terminal with 24-bit color, and fits in `COLUMNS`.
 //
 
-use devela::{AffineMap2, Ansi, Extent2, FontGlyphId, Otf, OtfError, Pnm, Rgb8};
+use devela::{AffineMap2, Ansi, Extent2, FontGlyphId, Otf, OtfError, OtfOutlineKind, Pnm, Rgb8};
 use devela::{RasterBuf, RasterFormat, RasterGrid, RasterPathFill, RasterSlice};
 use std::{env, error::Error, fs};
 
 const TEXT: &str = "¡Feliz año!";
 const PIXELS: f32 = 96.0;
 const OUT: &str = "font_otf.ppm";
-const USAGE: &str = "usage: font_otf FONT.ttf [TEXT] [PIXELS, from 1 to 1000]";
+const USAGE: &str = "usage: font_otf FONT [TEXT] [PIXELS, from 1 to 1000]";
 
 const BACKGROUND: Rgb8 = Rgb8::new(20, 22, 30);
 /// The ink goes from left to right, through one pair of colors above the middle
@@ -89,12 +88,13 @@ impl Image {
         let (mut pen, baseline) = (margin, margin + ascent);
         for glyph in glyphs {
             let outline = font.outline(glyph)?;
-            // Where the font's metrics put the left side of a glyph elsewhere
-            // than its outline does, the metrics win.
+            // Where a TrueType font's metrics put the left side of a glyph
+            // elsewhere than its outline does, the metrics win.
             let [min, _] = outline.bounds();
-            let shift = font
-                .side_bearing_x(glyph)
-                .map_or(0.0, |bearing| f32::from(bearing) - f32::from(min.x()));
+            let shift = match (font.outline_kind(), font.side_bearing_x(glyph)) {
+                (OtfOutlineKind::Glyf, Some(bearing)) => f32::from(bearing) - f32::from(min.x()),
+                _ => 0.0,
+            };
             let place = AffineMap2::translating(shift, 0.0)
                 .then(&AffineMap2::scaling(scale, -scale))
                 .then(&AffineMap2::translating(pen, baseline));

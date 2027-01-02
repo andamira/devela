@@ -30,7 +30,7 @@ impl Otf<'_> {
     /// Returns `None` if there's no such glyph.
     #[must_use]
     pub const fn advance_x(&self, glyph: FontGlyphId) -> Option<u16> {
-        is! { glyph.get() >= self.glyphs.count, return None }
+        is! { glyph.get() >= self.count, return None }
         // the last full entry also stands for the glyphs after it
         let last = self.long_metrics - 1;
         let index = is![glyph.get() < last, glyph.get(), last];
@@ -40,14 +40,16 @@ impl Otf<'_> {
     /// Returns the distance from the origin of a glyph to its left side.
     ///
     /// Fonts usually make it match the left of the [`bounds`] of the outline.
-    /// Where they differ, shift the outline by their difference.
+    /// Where they differ in a TrueType font, shift the outline by their
+    /// difference. [`CFF`][crate::OtfOutlineKind::Cff] outlines are already in
+    /// place.
     ///
     /// Returns `None` if there's no such glyph, or the table lacks it.
     ///
     /// [`bounds`]: crate::OtfOutline::bounds
     #[must_use]
     pub const fn side_bearing_x(&self, glyph: FontGlyphId) -> Option<i16> {
-        is! { glyph.get() >= self.glyphs.count, return None }
+        is! { glyph.get() >= self.count, return None }
         let (index, full) = (glyph.get() as u64, self.long_metrics as u64);
         // after the full entries, there's only one bearing for each glyph
         let at = is![index < full, index * 4 + 2, full * 4 + (index - full) * 2];

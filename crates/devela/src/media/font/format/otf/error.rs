@@ -7,7 +7,7 @@ use crate::{FontGlyphId, OtfTag, impl_trait};
 #[doc = crate::_tags!(font error)]
 /// Why a font, or a part of it, couldn't be read.
 #[doc = crate::_doc_meta!{
-    location("media/font/format/otf", enum OtfError),
+    location("media/font", enum OtfError),
     test_size_of(OtfError = { _: 6 align 2, 16a1: 5 align 1 }; niche Option),
 }]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

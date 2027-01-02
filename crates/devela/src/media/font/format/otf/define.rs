@@ -2,7 +2,8 @@
 //! Defines [`Otf`].
 //
 
-use crate::{ByteCursor, FontGlyphId, OtfError, OtfTag, Point2, is, whilst};
+use super::cff::Cff;
+use crate::{ByteCursor, FontGlyphId, OtfError, OtfOutlineKind, OtfTag, Point2, is, whilst};
 
 /// Reads from shared bytes, which `ByteCursor::at` alone can't infer.
 type Cursor<'a> = ByteCursor<&'a [u8]>;
@@ -15,9 +16,9 @@ const RECORD_LEN: usize = 16;
 #[doc = crate::_tags!(font codec)]
 /// An OpenType or TrueType font, borrowed from its bytes.
 #[doc = crate::_doc_meta!{
-    location("media/font/format/otf", struct Otf),
+    location("media/font", struct Otf),
     test_size_of(Otf<'_> = {
-        64: 112 align 8, 32: 64 align 4, 16a1: 43 align 1, 16a2: 44 align 2,
+        64: 176 align 8, 32: 100 align 4, 16a1: 63 align 1, 16a2: 66 align 2,
     }; niche Option),
 }]
 /// [`parse`][Self::parse] checks what every later query relies on,
@@ -30,7 +31,10 @@ const RECORD_LEN: usize = 16;
 /// A character becomes a glyph with [`glyph_id`][Self::glyph_id], and a glyph a
 /// path with [`outline`][Self::outline].
 ///
-/// For now it reads fonts with TrueType outlines.
+/// It reads both kinds of outlines: TrueType ones, in the `glyf` table, and
+/// those of the Compact Font Format, in `CFF `. Their [`OtfOutlineKind`] can't
+/// be told from the extension of a file: `.ttf` usually means the first, and
+/// `.otf` the second.
 ///
 /// [`units_per_em`]: Self::units_per_em
 #[must_use]
@@ -39,6 +43,8 @@ pub struct Otf<'a> {
     /// The whole font: table offsets count from its start.
     data: &'a [u8],
     pub(super) glyphs: Glyphs<'a>,
+    /// The number of glyphs, at least one.
+    pub(super) count: u16,
     pub(super) hmtx: &'a [u8],
     /// The character map in format 4, empty if the font has none.
     pub(super) cmap: &'a [u8],
@@ -55,15 +61,22 @@ pub struct Otf<'a> {
 
 /// Where the data of each glyph is.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Glyphs<'a> {
+pub(super) enum Glyphs<'a> {
+    Glyf(Glyf<'a>),
+    Cff(Cff<'a>),
+}
+
+/// Where the data of each glyph is, with TrueType outlines.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Glyf<'a> {
     loca: &'a [u8],
     glyf: &'a [u8],
-    pub(super) count: u16,
+    count: u16,
     /// Whether `loca` holds `u32` offsets, instead of halved `u16` ones.
     long_loca: bool,
 }
 
-impl<'a> Glyphs<'a> {
+impl<'a> Glyf<'a> {
     /// Returns the `glyf` data of the glyph at `glyph`, if it can be found.
     pub(super) const fn data(&self, glyph: FontGlyphId) -> Option<&'a [u8]> {
         is! { glyph.get() >= self.count, return None }
@@ -87,16 +100,22 @@ impl<'a> Glyphs<'a> {
 impl<'a> Otf<'a> {
     /// Reads the font in `data`.
     ///
-    /// It needs the `head`, `maxp`, `loca`, `glyf`, `hhea` and `hmtx` tables,
-    /// and reads `cmap` if it's there.
+    /// It needs the `head`, `maxp`, `hhea` and `hmtx` tables, and reads `cmap`
+    /// if it's there. The outlines are in `loca` and `glyf`, or in `CFF ` when
+    /// the font starts with `OTTO`.
+    ///
+    /// # Errors
+    /// Returns [`OtfError::Unsupported`] for collections of fonts, and for the
+    /// variable `CFF2` outlines.
     pub const fn parse(data: &'a [u8]) -> Result<Self, OtfError> {
         let mut cursor = Cursor::new(data);
         let Some(version) = cursor.take_4() else { return Err(OtfError::NotSfnt) };
-        match &version {
-            [0, 1, 0, 0] | b"true" => {}
-            b"OTTO" | b"ttcf" => return Err(OtfError::Unsupported),
+        let cff = match &version {
+            [0, 1, 0, 0] | b"true" => false,
+            b"OTTO" => true,
+            b"ttcf" => return Err(OtfError::Unsupported),
             _ => return Err(OtfError::NotSfnt),
-        }
+        };
         let Some(tables) = cursor.take_u16_be() else {
             return Err(OtfError::Truncated);
         };
@@ -106,7 +125,8 @@ impl<'a> Otf<'a> {
 
         let mut font = Self {
             data,
-            glyphs: Glyphs { loca: &[], glyf: &[], count: 0, long_loca: false },
+            glyphs: Glyphs::Glyf(Glyf { loca: &[], glyf: &[], count: 0, long_loca: false }),
+            count: 0,
             hmtx: &[],
             cmap: &[],
             tables,
@@ -134,11 +154,6 @@ impl<'a> Otf<'a> {
             let Some(bound) = u16_at(head, 36 + i * 2) else { return Err(bad_head) };
             font.bounds[i] = bound.cast_signed();
         }}
-        font.glyphs.long_loca = match u16_at(head, 50) {
-            Some(0) => false,
-            Some(1) => true,
-            _ => return Err(bad_head),
-        };
 
         /* maxp */
 
@@ -146,24 +161,43 @@ impl<'a> Otf<'a> {
             Ok(table) => table,
             Err(e) => return Err(e),
         };
-        font.glyphs.count = match u16_at(maxp, 4) {
+        font.count = match u16_at(maxp, 4) {
             Some(glyphs @ 1..) => glyphs,
             _ => return Err(OtfError::BadTable(OtfTag::MAXP)),
         };
 
-        /* loca, glyf */
+        /* the outlines */
 
-        // one offset per glyph, and one more to end the last
-        let entry = is![font.glyphs.long_loca, 4, 2];
-        let loca_len = (font.glyphs.count as u64 + 1) * entry;
-        is! { loca_len > usize::MAX as u64, return Err(OtfError::BadTable(OtfTag::LOCA)) }
-        font.glyphs.loca = match font.required(OtfTag::LOCA, loca_len as usize) {
-            Ok(table) => table,
-            Err(e) => return Err(e),
-        };
-        font.glyphs.glyf = match font.required(OtfTag::GLYF, 0) {
-            Ok(table) => table,
-            Err(e) => return Err(e),
+        font.glyphs = if cff {
+            let table = match font.required(OtfTag::CFF, 0) {
+                Ok(table) => table,
+                Err(e) => {
+                    let variable = font.table(OtfTag::new(*b"CFF2")).is_some();
+                    return Err(is![variable, OtfError::Unsupported, e]);
+                }
+            };
+            match Cff::parse(table, font.count) {
+                Ok(cff) => Glyphs::Cff(cff),
+                Err(e) => return Err(e),
+            }
+        } else {
+            let long_loca = match u16_at(head, 50) {
+                Some(0) => false,
+                Some(1) => true,
+                _ => return Err(bad_head),
+            };
+            // one offset per glyph, and one more to end the last
+            let loca_len = (font.count as u64 + 1) * is![long_loca, 4, 2];
+            is! { loca_len > usize::MAX as u64, return Err(OtfError::BadTable(OtfTag::LOCA)) }
+            let loca = match font.required(OtfTag::LOCA, loca_len as usize) {
+                Ok(table) => table,
+                Err(e) => return Err(e),
+            };
+            let glyf = match font.required(OtfTag::GLYF, 0) {
+                Ok(table) => table,
+                Err(e) => return Err(e),
+            };
+            Glyphs::Glyf(Glyf { loca, glyf, count: font.count, long_loca })
         };
 
         /* hhea, hmtx */
@@ -231,7 +265,7 @@ impl<'a> Otf<'a> {
     /// Returns the number of glyphs, which is at least one.
     #[must_use]
     pub const fn glyph_count(&self) -> u16 {
-        self.glyphs.count
+        self.count
     }
     /// Returns the size of the em square in font units, from `16` to `16384`.
     #[must_use]
@@ -247,13 +281,24 @@ impl<'a> Otf<'a> {
 
     /* glyphs */
 
-    /// Returns the `glyf` data of a glyph, which is empty for a blank one,
-    /// like a space.
+    /// Returns the kind of outlines of the glyphs.
+    pub const fn outline_kind(&self) -> OtfOutlineKind {
+        match self.glyphs {
+            Glyphs::Glyf(_) => OtfOutlineKind::Glyf,
+            Glyphs::Cff(_) => OtfOutlineKind::Cff,
+        }
+    }
+    /// Returns the bytes that draw a glyph: its `glyf` record, which is empty
+    /// for a blank one like a space, or its `CFF ` charstring.
     ///
     /// Returns `None` if there's no such glyph, or its offsets make no sense.
     #[must_use]
     pub const fn glyph_data(&self, glyph: FontGlyphId) -> Option<&'a [u8]> {
-        self.glyphs.data(glyph)
+        is! { glyph.get() >= self.count, return None }
+        match self.glyphs {
+            Glyphs::Glyf(glyf) => glyf.data(glyph),
+            Glyphs::Cff(cff) => cff.charstring(glyph),
+        }
     }
 
     /* private */
@@ -292,7 +337,7 @@ pub(super) const fn u32_at(bytes: &[u8], at: usize) -> Option<u32> {
     Cursor::at(bytes, at).take_u32_be()
 }
 /// Returns `len` bytes from `offset`, if they all exist.
-const fn slice_at(bytes: &[u8], offset: u32, len: u32) -> Option<&[u8]> {
+pub(super) const fn slice_at(bytes: &[u8], offset: u32, len: u32) -> Option<&[u8]> {
     // in `u64` so that nothing overflows, whatever the pointer width
     is! { offset as u64 + len as u64 > bytes.len() as u64, return None }
     let (_, rest) = bytes.split_at(offset as usize);
